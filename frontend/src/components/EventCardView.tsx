@@ -1,11 +1,13 @@
 import type { EventCard } from "@shared/protocol";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import { Icon } from "@/components/Icon";
 import { liveAccent } from "@/components/LiveAccent";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
 import { EventMap } from "./EventMap";
+import { SocialIcon } from "./SocialIcon";
 
 /** "sáb 15 nov, 21:00" in the user's language, or null when the date is absent. */
 export function formatWhen(
@@ -57,6 +59,32 @@ function formatPrice(card: EventCard, free: string): string | null {
 }
 
 /**
+ * Always the apex and never window.location.origin: a share sent from a
+ * preview deploy must not carry that deploy's host into somebody's chat.
+ */
+const LAIIVE_URL = "https://laiive.com";
+
+/**
+ * Where a share points: laiive itself, opening on this card. Chat.tsx reads
+ * `event` and shows the card as its first turn — there is no page per event.
+ */
+export function shareLink(card: EventCard): string {
+  return `${LAIIVE_URL}/?event=${encodeURIComponent(card.uid)}`;
+}
+
+/**
+ * What a share carries: the night in one line, then the link. One link and no
+ * other — WhatsApp builds its preview card from the first URL in a message,
+ * so laiive's artwork is what shows. The tickets are on the card it opens.
+ */
+export function shareMessage(card: EventCard, place: string, when: string | null): string {
+  const night = [card.name, [place, when].filter(Boolean).join(" · ")]
+    .filter(Boolean)
+    .join(" — ");
+  return `${night}\n${shareLink(card)}`;
+}
+
+/**
  * A pill kept visually compact (17px, ~35px tall) with a 44px touch target
  * underneath — the artwork's spacing and the accessibility floor both hold,
  * which they do not if the pill is simply grown to 44px. The `after` overlay
@@ -65,6 +93,11 @@ function formatPrice(card: EventCard, free: string): string | null {
 const PILL =
   "relative inline-flex items-center rounded-full px-3 py-[9px] text-sm font-medium leading-none " +
   "transition-colors after:absolute after:inset-x-0 after:-top-[5px] after:h-11 after:content-['']";
+
+/** A share target. Icon-only, so the circle is itself the 44px touch target. */
+const ROUND =
+  "inline-flex h-11 w-11 flex-none items-center justify-center rounded-full bg-field-border " +
+  "text-white transition-colors hover:bg-muted";
 
 export function EventCardView({
   card,
@@ -95,6 +128,7 @@ export function EventCardView({
   const [expanded, setExpanded] = useState(false);
   const [showMap, setShowMap] = useState(false);
   const [showProvenance, setShowProvenance] = useState(false);
+  const [showShare, setShowShare] = useState(false);
 
   // Rows written before the flag existed have no value and keep the old
   // behaviour, which was right for every seed event.
@@ -146,6 +180,34 @@ export function EventCardView({
   const meta = [place, when && card.start_time_known === false ? `${when}, ${t.cards.timeUnknown}` : when,typeof card.distance_km === "number" ? `${card.distance_km.toFixed(1)} km` : null]
     .filter(Boolean)
     .join(" · ");
+
+  // Built from `place` and `when`, not from `meta`: the distance in `meta` is
+  // the reader's, and it means nothing to whoever receives the message.
+  const link = shareLink(card);
+  const message = shareMessage(card, place, when);
+
+  const copy = async (text: string, done: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(done);
+    } catch {
+      // Refused outside a secure context and in some in-app browsers. The
+      // link is on screen and selectable either way.
+      toast.error(t.cards.shareCopyFailed);
+    }
+  };
+
+  const canSheet = typeof navigator.share === "function";
+  // A phone, near enough: a share sheet to open and a finger to open it with.
+  // Desktop Chrome and Edge have navigator.share as well and their sheet lists
+  // almost nothing, so its mere existence is not the test.
+  const onPhone = canSheet && window.matchMedia?.("(pointer: coarse)").matches === true;
+
+  const shareNative = (data: ShareData) => {
+    // Closing the sheet rejects, and so does a double tap. Neither is worth a
+    // toast — the icons and the copy row are still on screen.
+    navigator.share(data).catch(() => {});
+  };
 
   return (
     <article className="rounded-[20px] border border-hairline/[0.07] bg-card px-[15px] py-[13px]">
@@ -319,7 +381,144 @@ export function EventCardView({
             {t.cards.tickets}
           </a>
         )}
+        <button
+          type="button"
+          onClick={() => setShowShare(!showShare)}
+          aria-expanded={showShare}
+          aria-label={t.cards.share}
+          className={cn(
+            // Icon-only, so a 35px circle beside the 35px pills, carried out
+            // to the same 44px target by the same overlay they use.
+            "relative ml-auto inline-flex h-[35px] w-[35px] flex-none items-center justify-center",
+            "rounded-full text-white transition-colors",
+            "after:absolute after:-inset-[5px] after:content-['']",
+            showShare ? "bg-muted" : "bg-field-border hover:bg-muted",
+          )}
+        >
+          {/* Three joined nodes, the owner's pick over the sprite's `share`
+              (a box and an arrow) — which stays what it is for the Maps link
+              above. Nodes filled: outlined at 17px they close up anyway. */}
+          <svg
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            className="h-[17px] w-[17px]"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M6 12 18 5.5M6 12l12 6.5" fill="none" />
+            <circle cx="6" cy="12" r="3" stroke="none" />
+            <circle cx="18" cy="5.5" r="3" stroke="none" />
+            <circle cx="18" cy="18.5" r="3" stroke="none" />
+          </svg>
+        </button>
       </footer>
+
+      {/* Below the footer, not above it like the map: the icon that was
+          tapped stays under the thumb instead of sliding away from it. */}
+      {showShare && (
+        <div className="flex flex-col gap-2.5 pt-3">
+          <div className="flex items-center gap-2.5">
+            {/* Real anchors with the href built during render. A link into an
+                app only opens the app on a direct tap; navigation from script
+                is what iOS and popup blockers both refuse. api.whatsapp.com
+                rather than wa.me, which redirects here and turns every emoji
+                into U+FFFD on the way. */}
+            <a
+              href={`https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="WhatsApp"
+              title="WhatsApp"
+              className={ROUND}
+            >
+              <SocialIcon name="whatsapp" />
+            </a>
+            {/* Instagram has no share link of any kind. So this copies the
+                message and opens Instagram, and its label says exactly that
+                rather than promising a share it cannot make. */}
+            <a
+              href="https://www.instagram.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => void copy(message, t.cards.sharePaste)}
+              aria-label={t.cards.shareInstagram}
+              title={t.cards.shareInstagram}
+              className={ROUND}
+            >
+              <SocialIcon name="instagram" />
+            </a>
+            {/* Facebook takes one link and drops any text sent with it. On a
+                phone its share link is not usable: it has answered "Sorry,
+                something went wrong" on iPhones with the app since late 2025,
+                and every facebook.com host hands the tap to the app. So there
+                the sheet is the way in, given a bare `url` because a link is
+                all Facebook's target accepts. Elsewhere the link works, and
+                the words go to the clipboard to be pasted. */}
+            {onPhone ? (
+              <button
+                type="button"
+                onClick={() => shareNative({ url: link })}
+                aria-label="Facebook"
+                title="Facebook"
+                className={ROUND}
+              >
+                <SocialIcon name="facebook" />
+              </button>
+            ) : (
+              <a
+                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => void copy(message, t.cards.sharePaste)}
+                aria-label="Facebook"
+                title="Facebook"
+                className={ROUND}
+              >
+                <SocialIcon name="facebook" />
+              </a>
+            )}
+            {/* The device's own sheet: Telegram, mail, everything else. One
+                string and no `url` field — iOS hands the two to each app
+                separately and several keep only one, while Android joins them
+                anyway. Absent in Firefox on a desktop and inside Android
+                in-app browsers, where the icons and the copy row are the
+                whole panel. */}
+            {canSheet && (
+              <button
+                type="button"
+                onClick={() => shareNative({ text: message })}
+                aria-label={t.cards.shareMore}
+                title={t.cards.shareMore}
+                className={ROUND}
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5" aria-hidden="true">
+                  <circle cx="5" cy="12" r="1.8" />
+                  <circle cx="12" cy="12" r="1.8" />
+                  <circle cx="19" cy="12" r="1.8" />
+                </svg>
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-2 rounded-full bg-field-border py-1 pl-4 pr-1">
+            <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+              {link.slice("https://".length)}
+            </span>
+            <button
+              type="button"
+              onClick={() => void copy(link, t.cards.shareCopied)}
+              className={cn(
+                "relative flex-none rounded-full bg-muted px-3.5 py-[10px] text-sm font-medium leading-none text-white",
+                "transition-colors hover:bg-muted/80 after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
+              )}
+            >
+              {t.cards.shareCopy}
+            </button>
+          </div>
+        </div>
+      )}
     </article>
   );
 }

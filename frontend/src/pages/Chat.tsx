@@ -1,6 +1,6 @@
 import type { EventCard } from "@shared/protocol";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { ApiError } from "@/api/client";
 import {
@@ -12,7 +12,7 @@ import {
   type UserLocation,
 } from "@/api/chat";
 import { transcribe as transcribeRecording } from "@/api/ingest";
-import { useSavedUids, useToggleSaved } from "@/api/savedEvents";
+import { fetchEventsByUid, useSavedUids, useToggleSaved } from "@/api/savedEvents";
 import { Composer } from "@/components/Composer";
 import { Button } from "@/components/ui/Button";
 import { EventCardView } from "@/components/EventCardView";
@@ -34,6 +34,10 @@ export default function Chat() {
     composing: t.chat.statusWriting,
   };
   const { user, role } = useAuth();
+
+  // A shared link — EventCardView's shareLink — opens on its card.
+  const { search } = useLocation();
+  const sharedUid = new URLSearchParams(search).get("event");
 
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -65,6 +69,26 @@ export default function Chat() {
       { timeout: 8000 },
     );
   }, []);
+
+  useEffect(() => {
+    if (!sharedUid) return;
+    let stale = false;
+    fetchEventsByUid([sharedUid])
+      .then((events) => {
+        if (stale || events.length === 0) return;
+        // Only into an empty chat. A reader who has already asked something is
+        // mid-conversation, and a card arriving late would land in the middle.
+        setMessages((prev) =>
+          prev.length ? prev : [{ role: "assistant", content: t.chat.shared, events }],
+        );
+      })
+      // An event that is gone, a gateway older than the open route, no
+      // network: the chat is still a chat, and there is nothing to say.
+      .catch(() => undefined);
+    return () => {
+      stale = true;
+    };
+  }, [sharedUid, t.chat.shared]);
 
   // Without a location, the first finished reply also offers to share it, once
   // per session and never again, so it improves answers without nagging (owner,
