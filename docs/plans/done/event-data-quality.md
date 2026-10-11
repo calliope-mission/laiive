@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: supply
-next: step 4, the backfill (Aura write, waiting for the owner's OK)
+next: none; genres is next in the owner's order
 ---
 # Event data quality: unknown times and event names
 
@@ -31,11 +31,14 @@ From the 2026-10-10 feedback replay (wrong-event-data thread).
 - [x] 3. Name rule in the shared writer (`event_name()`): the event's own title,
       else the artists' names. Both duplicate probes (writer and sweep) also look
       for the old "live at" name, so a resweep does not copy a saved event.
-- [ ] 4. Backfill (Aura write, owner's OK first):
+- [x] 4. Backfill (owner's OK 2026-10-11; the owner ran it, `left: 0`):
       - the 62: `start_time_known = false` where `source = 'admin_search'`,
         the time is 00:00 and the flag is true;
       - the 3 "live at" names renamed to the artist only (promoter-owned rows).
-      After it, `legacy_event_name()` can go.
+      Then `legacy_event_name()` and the two-name probe were removed. The 3 renamed
+      events lost their embedding (re-embedding failed in the owner's shell with
+      "invalid model ID"; it works from the service config), so the next sweep's
+      backfill embeds them again.
 
 ## Decisions
 - 2026-10-11: midnight from a sweep means "no time", without reading the page
