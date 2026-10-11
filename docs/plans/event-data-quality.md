@@ -1,7 +1,7 @@
 ---
-status: todo
+status: active
 step: supply
-next: third in the owner's fix order (after follow-up-context, date ranges)
+next: step 4, the backfill (Aura write, waiting for the owner's OK)
 ---
 # Event data quality: unknown times and event names
 
@@ -12,20 +12,38 @@ From the 2026-10-10 feedback replay (wrong-event-data thread).
 - An event without its own name is named after the artist only, never
   artist + venue.
 
-## Today
-- The writer stores a missing time as 00:00, so the card says 00:00 and the user
-  thinks the show starts at midnight.
-- Extraction sometimes builds the name from artist + venue.
+## What was found (2026-10-11, read-only count on Aura)
+- The flag already existed: the writer stores `start_time_known`, the card hides
+  the hour when it is false. 43 of 341 events had it false.
+- But 62 swept events sat at exactly 00:00 with the flag TRUE. The extraction
+  model writes "T00:00:00" for a date-only page (the prompt says not to), and
+  `has_explicit_time()` reads "00:00" as a stated time. All 62 were read by
+  hand: operas, arena shows, jazz nights; none a real midnight show.
+- The name "<artist> live at <venue>" came from our own writer fallback, not
+  from extraction. 3 saved events carry it, all promoter submissions.
+- The reply text got the raw `start_at`, so it could say "at 00:00" too.
 
 ## Steps
-- [ ] 1. Writer (`laiive_shared/neo4j_writer.py`): store whether the time is known
-      (`time_known: false` when only a date was found). Extraction says which.
-- [ ] 2. Protocol: `EventCard.time_known` (optional, TS mirror). The card shows the
-      date and "time unknown" in en/es/it/ca.
-- [ ] 3. Name rule at validation (`/validate-event`): no event name → the artist
-      name(s). Strip a trailing " at/a/en <venue>" from a name that repeats the venue.
-- [ ] 4. Backfill: mark existing 00:00 events with no time on the source page.
-      Aura write: the owner's OK first. Real midnight shows (DJ sets) must keep
-      their time, so the backfill checks the page or the source, not the clock.
-- [ ] 5. Cases from truth: per the memory rule, check drafts against the pages,
-      including a stale one, not against draft counts.
+- [x] 1. Writer: a swept event at exactly 00:00 is saved as time unknown. A
+      promoter who types 00:00 keeps it.
+- [x] 2. Card: the date plus "time unknown" (en/es/it/ca). The reply gets the
+      date and "(time unknown)", never the midnight.
+- [x] 3. Name rule in the shared writer (`event_name()`): the event's own title,
+      else the artists' names. Both duplicate probes (writer and sweep) also look
+      for the old "live at" name, so a resweep does not copy a saved event.
+- [ ] 4. Backfill (Aura write, owner's OK first):
+      - the 62: `start_time_known = false` where `source = 'admin_search'`,
+        the time is 00:00 and the flag is true;
+      - the 3 "live at" names renamed to the artist only (promoter-owned rows).
+      After it, `legacy_event_name()` can go.
+
+## Decisions
+- 2026-10-11: midnight from a sweep means "no time", without reading the page
+  again. Checking each page was the plan's first idea; the 62-of-62 sample made
+  it unnecessary. Cost: a real midnight DJ set found by a sweep shows "time
+  unknown" instead of 00:00. That is less information, not a wrong one.
+- 2026-10-11: no "strip ' at <venue>' from a name" rule. Every artist + venue
+  name found came from our own fallback, now gone.
+- 2026-10-11: no extraction prompt change. The prompt already asks for a date
+  only; changing it needs a truth measurement on pages, and the writer rule
+  covers it either way.

@@ -249,6 +249,8 @@ export interface Translations {
     verifiedAria: string;
     verifiedTitle: string;
     fieldTime: string;
+    /** After the date when the listing gave no start time. */
+    timeUnknown: string;
     fieldPrice: string;
     fieldLocation: string;
   };
@@ -526,6 +528,7 @@ export const translations: Record<Language, Translations> = {
         "We found this listing with our own web search. The promoter has not confirmed it, so anything the page did not state is left blank rather than guessed.",
       webMissing: "Not stated on the page",
       fieldTime: "start time",
+      timeUnknown: "time unknown",
       fieldPrice: "price",
       fieldLocation: "exact address",
     },
@@ -800,6 +803,7 @@ export const translations: Record<Language, Translations> = {
         "Encontramos este anuncio con nuestra propia búsqueda web. El promotor no lo ha confirmado, así que lo que la página no decía se deja en blanco en vez de inventarlo.",
       webMissing: "La página no lo indicaba",
       fieldTime: "hora de inicio",
+      timeUnknown: "hora por confirmar",
       fieldPrice: "precio",
       fieldLocation: "dirección exacta",
     },
@@ -1074,6 +1078,7 @@ export const translations: Record<Language, Translations> = {
         "Abbiamo trovato questo annuncio con la nostra ricerca sul web. Il promoter non lo ha confermato, quindi ciò che la pagina non diceva resta vuoto invece di essere inventato.",
       webMissing: "Non indicato sulla pagina",
       fieldTime: "orario di inizio",
+      timeUnknown: "orario da confermare",
       fieldPrice: "prezzo",
       fieldLocation: "indirizzo esatto",
     },
@@ -1348,6 +1353,7 @@ export const translations: Record<Language, Translations> = {
         "Hem trobat aquest anunci amb la nostra cerca web. El promotor no l'ha confirmat, així que allò que la pàgina no deia es deixa en blanc en lloc d'inventar-ho.",
       webMissing: "La pàgina no ho indicava",
       fieldTime: "hora d'inici",
+      timeUnknown: "hora per confirmar",
       fieldPrice: "preu",
       fieldLocation: "adreça exacta",
     },

@@ -200,9 +200,15 @@ def test_created_event_carries_identity_and_provenance():
     assert result.status == "created"
     assert result.warnings == []
 
+    # An untitled event is named after its artists only (owner, 2026-10-10),
+    # and the duplicate probe also finds one saved under the old name.
+    assert session.queries[0][1]["name_norms"] == [
+        "ana beck quartet",
+        "ana beck quartet live at quasimodo",
+    ]
     write_params = session.queries[1][1]
-    assert write_params["name"] == "Ana Beck Quartet live at Quasimodo"
-    assert write_params["name_norm"] == "ana beck quartet live at quasimodo"
+    assert write_params["name"] == "Ana Beck Quartet"
+    assert write_params["name_norm"] == "ana beck quartet"
     assert write_params["country_code"] == "DE"
     assert write_params["venue_lat"] == 52.5058
     assert write_params["genre"] == "jazz"
@@ -546,6 +552,24 @@ class TestStartTimeKnown:
         write_event(session, draft, source="admin_search")
         create = next(p for q, p in session.queries if "CREATE (e:Event" in q)
         assert create["start_time_known"] is False
+
+    def test_a_swept_midnight_is_a_date_only_page(self):
+        """The extraction model writes T00:00 for a date-only page; a promoter
+        who types 00:00 means it."""
+        for source, known in (("admin_search", False), ("pro_submission", True)):
+            session = FakeSession()
+            draft = EventDraft(
+                name="Midnight",
+                artists=["Klangfeld"],
+                start_at="2026-08-29T00:00:00",
+                venue="Berghain",
+                address="Am Wriezener Bahnhof",
+                city="Berlin",
+                price_min=0,
+            )
+            write_event(session, draft, source=source, owner_id="user-1")
+            create = next(p for q, p in session.queries if "CREATE (e:Event" in q)
+            assert create["start_time_known"] is known, source
 
 
 def test_resolve_timezone_reads_the_zone_off_the_coordinate():
