@@ -86,6 +86,15 @@ class TestComposeStream:
         assert "Situation: first_query" in context
         assert "Noche de Jazz" in context
 
+    def test_an_unstated_time_is_not_midnight(self):
+        card = CARD.model_copy(
+            update={"start_at": "2026-10-12T00:00:00", "start_time_known": False}
+        )
+        _, call = self._compose(cards=[card])
+        context = call["messages"][-1]["content"]
+        assert "2026-10-12 (time unknown)" in context
+        assert "00:00" not in context
+
     def test_empty_results_change_the_situation(self):
         _, call = self._compose(cards=[])
         assert "Situation: empty" in call["messages"][-1]["content"]

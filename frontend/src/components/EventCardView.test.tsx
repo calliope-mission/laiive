@@ -79,7 +79,7 @@ describe("the time a card prints", () => {
       start_time_known: false,
     });
     expect(screen.queryByText(/AM|PM/)).toBeNull();
-    expect(screen.getByText(/Aug 22/)).toBeTruthy();
+    expect(screen.getByText(/Aug 22, time unknown/)).toBeTruthy();
   });
 });
 

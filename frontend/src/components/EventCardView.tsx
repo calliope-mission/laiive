@@ -135,7 +135,7 @@ export function EventCardView({
     ? encodeURIComponent(place || card.name)
     : `${card.lat},${card.lng}`;
 
-  const meta = [place, when, typeof card.distance_km === "number" ? `${card.distance_km.toFixed(1)} km` : null]
+  const meta = [place, when && card.start_time_known === false ? `${when}, ${t.cards.timeUnknown}` : when,typeof card.distance_km === "number" ? `${card.distance_km.toFixed(1)} km` : null]
     .filter(Boolean)
     .join(" · ");
 

@@ -108,6 +108,24 @@ def has_explicit_time(raw: str) -> bool:
 _timezone_finder: TimezoneFinder | None = None
 
 
+def event_name(name: str | None, artists: list[str]) -> str:
+    """The event's own title, else its artists' names only (owner, 2026-10-10).
+
+    It used to be "<artist> live at <venue>", and the card already shows the
+    venue right under it, so users read the venue twice.
+    """
+    return (name or "").strip() or ", ".join(artists)
+
+
+def legacy_event_name(artists: list[str], venue: str | None) -> str | None:
+    """The name untitled events got before 2026-10-11. Duplicate probes also
+    look for it, so a resweep does not write a second copy of a saved event.
+
+    ponytail: drop once the saved "live at" names are renamed in the graph.
+    """
+    return f"{artists[0]} live at {venue}" if artists and venue else None
+
+
 def resolve_timezone(lat: float | None, lng: float | None) -> str | None:
     """IANA zone for a coordinate, or None when there is no coordinate.
 
@@ -257,7 +275,10 @@ def write_event(
     # Generated once and kept: the write proposes it, and comparing it against
     # what comes back is how "this call created the venue" is known.
     proposed_venue_uid = str(uuid.uuid4())
-    name = draft.name or f"{draft.artists[0]} live at {ident.name}"
+    name = event_name(draft.name, draft.artists)
+    name_norms = [norm(name)]
+    if not draft.name and (legacy := legacy_event_name(draft.artists, ident.name)):
+        name_norms.append(norm(legacy))
     city = ident.city
     warnings: list[str] = []
 
@@ -272,11 +293,12 @@ def write_event(
     try:
         existing = session.run(
             """
-            MATCH (e:Event {name_norm: $name_norm})-[:HOSTED_AT]->(v:Venue {name_norm: $venue_norm})
-            WHERE date(e.start_at) = date(datetime($start_at))
+            MATCH (e:Event)-[:HOSTED_AT]->(v:Venue {name_norm: $venue_norm})
+            WHERE e.name_norm IN $name_norms
+              AND date(e.start_at) = date(datetime($start_at))
             RETURN e.uid AS uid, e.name AS name, e.owner_id AS owner_id LIMIT 1
             """,
-            name_norm=norm(name),
+            name_norms=name_norms,
             venue_norm=ident.name_norm,
             start_at=start_at.isoformat(),
         ).single()
@@ -538,7 +560,11 @@ def write_event(
             timezone=timezone or "",
             # A listing that gave only a date parses to midnight, and midnight
             # then reads as a stated fact on the card. Record which it was.
-            start_time_known=has_explicit_time(draft.start_at or ""),
+            # The extraction model writes "T00:00" for a page with only a date:
+            # 62 of 62 swept midnights on 2026-10-11 were operas, arena shows
+            # and jazz nights. A promoter typing 00:00 means it.
+            start_time_known=has_explicit_time(draft.start_at or "")
+            and (source == "pro_submission" or start_at.strftime("%H:%M") != "00:00"),
             price_min=draft.price_min,
             price_max=draft.price_max
             if draft.price_max is not None
