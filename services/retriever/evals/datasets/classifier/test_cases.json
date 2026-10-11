@@ -1,6 +1,6 @@
 {
-  "notes": "Golden set for agent/classifier.py. Labels are what a reader of the message would expect, not a transcript of what the model currently answers - a case the model fails is a finding, not a broken test. Every case runs with timezone Europe/Madrid, so 'today' and 'tomorrow' are that clock's. Values: a string asserts equality (case-insensitive), null asserts the field is empty, 'any' asserts it is filled, 'today'/'tomorrow' assert that date.",
-  "prompt_version": "v2",
+  "notes": "Golden set for agent/classifier.py. Labels are what a reader of the message would expect, not a transcript of what the model currently answers - a case the model fails is a finding, not a broken test. Every case runs with timezone Europe/Madrid, so 'today' and 'tomorrow' are that clock's. Values: a string asserts equality (case-insensitive), null asserts the field is empty, 'any' asserts it is filled, 'today'/'tomorrow' assert that date. A case with 'now' runs on that fixed Madrid clock, so its dates are exact.",
+  "prompt_version": "v7",
   "test_cases": [
     {
       "id": "tonight-in-madrid",
@@ -38,9 +38,9 @@
       "id": "near-me",
       "message": "gigs near me this week",
       "has_location": true,
-      "known_gap": "returns query_type event_search with near_me true. Nothing defines when \"nearby\" is the type and route() keys off near_me alone, so the value is unreachable vocabulary - either the prompt names it or the Literal loses it.",
+      "label_note": "event_search, not nearby: prompt v3 removed the nearby type, since route() reads near_me alone.",
       "expect": {
-        "query_type": "nearby",
+        "query_type": "event_search",
         "moment": "first_query",
         "sub_query_count": 1,
         "constraints": {"near_me": true, "date_from": "any"}
@@ -50,7 +50,6 @@
       "id": "near-me-without-a-location",
       "message": "gigs near me this week",
       "has_location": false,
-      "known_gap": "returns first_query with near_me true and no clarification. route() then drops the only plan, so the turn answers \"nothing found\" instead of asking where the user is - and router.py's own comment claims the classifier marks these ambiguous.",
       "expect": {
         "moment": "ambiguous",
         "clarification": "any"
@@ -68,7 +67,6 @@
     {
       "id": "two-cities-one-message",
       "message": "techno in Berlin or Madrid this weekend",
-      "known_gap": "splits the two cities correctly but calls the moment \"refinement\" on a message with no history at all.",
       "expect": {
         "query_type": "event_search",
         "moment": "first_query",
@@ -97,7 +95,6 @@
     {
       "id": "free-gigs",
       "message": "free concerts in Bilbao",
-      "known_gap": "leaves price_max unset. The prompt never says that \"free\" is price_max 0, so the word is dropped and the answer includes paid gigs.",
       "expect": {
         "query_type": "event_search",
         "sub_query_count": 1,
@@ -177,7 +174,6 @@
     {
       "id": "bare-city-is-answerable",
       "message": "Granada",
-      "known_gap": "returns no sub_queries for a bare city name, so nothing is searched. Arguable - a one-word message could also be read as needing a clarification - but silence is the one answer that helps nobody.",
       "expect": {
         "query_type": "event_search",
         "sub_query_count": 1,
@@ -187,8 +183,204 @@
     {
       "id": "empty-ask-needs-more",
       "message": "find me something",
-      "known_gap": "returns moment new_topic with no sub_queries and no clarification, which is the prompt's own ambiguous rule going unused: no place, no location, nothing to search.",
       "expect": {"moment": "ambiguous", "clarification": "any"}
+    },
+    {
+      "id": "near-a-named-place",
+      "message": "concerts tomorrow near Bergamo",
+      "source": "user feedback 2026-10-09, location-and-distance",
+      "expect": {
+        "query_type": "event_search",
+        "moment": "first_query",
+        "sub_query_count": 1,
+        "constraints": {"city": "Bergamo", "near_me": false, "radius_km": "any", "date_from": "tomorrow"}
+      }
+    },
+    {
+      "id": "near-a-named-place-italian",
+      "message": "concerti domani vicino a Bergamo",
+      "source": "user feedback 2026-10-09, location-and-distance",
+      "expect": {
+        "query_type": "event_search",
+        "language": "it",
+        "sub_query_count": 1,
+        "constraints": {"city": "Bergamo", "near_me": false, "radius_km": "any"}
+      }
+    },
+    {
+      "id": "near-me-answered-with-a-place",
+      "message": "in Bergamo?",
+      "source": "user feedback 2026-10-09, location-and-distance",
+      "history": [
+        {"role": "user", "content": "rock gigs near me this weekend"},
+        {"role": "assistant", "content": "Which city are you in?"}
+      ],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "sub_query_count": 1,
+        "constraints": {"city": "Bergamo", "genre": "rock", "near_me": false}
+      }
+    },
+    {
+      "id": "towns-around-a-place",
+      "message": "other towns near Bergamo?",
+      "source": "user feedback 2026-10-09, location-and-distance",
+      "history": [
+        {"role": "user", "content": "concerts in Bergamo this week"},
+        {"role": "assistant", "content": "Two gigs in Bergamo this week."}
+      ],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "sub_query_count": 1,
+        "constraints": {"city": "Bergamo", "near_me": false, "radius_km": "any"}
+      }
+    },
+    {
+      "id": "no-place-without-a-location",
+      "message": "any events today?",
+      "has_location": false,
+      "source": "owner rule 2026-10-10: place, day and hour",
+      "expect": {
+        "query_type": "event_search",
+        "moment": "ambiguous",
+        "clarification": "any",
+        "constraints": {"near_me": true, "date_from": "today"}
+      }
+    },
+    {
+      "id": "no-place-with-a-location",
+      "message": "any events today?",
+      "has_location": true,
+      "source": "owner rule 2026-10-10: place, day and hour",
+      "expect": {
+        "query_type": "event_search",
+        "moment": "first_query",
+        "sub_query_count": 1,
+        "constraints": {"city": null, "date_from": "today"}
+      }
+    },
+    {
+      "id": "the-venue-carries-over",
+      "message": "e a ottobre?",
+      "source": "user feedback 2026-10-09, wrong-event-data",
+      "request_id": "aeea0236-1ef3-4d80-8bfe-bfced05e258a",
+      "label_note": "Paraphrased. The venue was dropped from the follow-up, so the turn listed every event in the city.",
+      "previous": [{"city": "Bergamo", "venue": "ChorusLife Arena", "date_from": "2026-09-01T00:00:00", "date_to": "2026-09-30T23:59:59"}],
+      "history": [
+        {"role": "user", "content": "eventi alla ChorusLife Arena a settembre?"},
+        {"role": "assistant", "content": "A settembre la ChorusLife Arena ospita tre concerti."}
+      ],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "sub_query_count": 1,
+        "constraints": {"venue": "ChorusLife Arena"}
+      }
+    },
+    {
+      "id": "the-city-carries-through-other-concerts",
+      "message": "Other concerts?",
+      "source": "user feedback 2026-10-09, conversation-issues",
+      "request_id": "04d6d10d-012c-4a2d-9933-dd3076641709",
+      "label_note": "Paraphrased. The place was lost after two turns about nearby towns. Open gap on prompt v5; v6 gets the previous search from the chat and keeps what the follow-up leaves out.",
+      "previous": [{"city": "Bergamo", "radius_km": 30}],
+      "history": [
+        {"role": "user", "content": "concerts near Bergamo?"},
+        {"role": "assistant", "content": "Nothing around Bergamo right now."},
+        {"role": "user", "content": "check nearby towns, yes"},
+        {"role": "assistant", "content": "Still nothing in the nearby towns."}
+      ],
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"city": "Bergamo"}
+      }
+    },
+    {
+      "id": "a-named-show-keeps-the-place",
+      "message": "dov'è il concerto Candlelight?",
+      "source": "user feedback 2026-10-09, wrong-event-data",
+      "request_id": "ea52b812-3882-4e52-bc38-b844b5266cea",
+      "label_note": "Paraphrased. The conversation was about Bergamo; the turn lost the place and asked for a city. Open gap on prompt v5, closed by the previous search in v6.",
+      "previous": [{"city": "Bergamo", "venue": "ChorusLife Arena", "date_from": "2026-10-01T00:00:00", "date_to": "2026-10-31T23:59:59"}],
+      "history": [
+        {"role": "user", "content": "eventi alla ChorusLife Arena di Bergamo a ottobre?"},
+        {"role": "assistant", "content": "A ottobre la ChorusLife Arena di Bergamo ha diversi eventi."}
+      ],
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"city": "Bergamo"}
+      }
+    },
+    {
+      "id": "thanks-after-a-find-is-smalltalk",
+      "message": "perfetto!!",
+      "source": "user feedback 2026-10-09, unwanted-reply-text",
+      "request_id": "f01c36dc-381a-49ea-b3ae-e34720270a5d",
+      "label_note": "Paraphrased history. The old reply listed more concerts; the user only wanted the thanks acknowledged.",
+      "history": [
+        {"role": "user", "content": "un concerto di Rameau?"},
+        {"role": "assistant", "content": "C'è un concerto su Rameau a Torino."}
+      ],
+      "expect": {"query_type": "smalltalk", "sub_query_count": 0}
+    },
+    {
+      "id": "this-weekend-asked-on-a-saturday",
+      "message": "anything on this weekend in Bergamo?",
+      "source": "user feedback 2026-10-09, wrong weekend on a Saturday",
+      "now": "2026-10-10T15:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "constraints": {"city": "Bergamo", "date_from": "2026-10-10T00:00:00", "date_to": "2026-10-12T06:00:00"}
+      }
+    },
+    {
+      "id": "this-weekend-asked-on-a-wednesday",
+      "message": "concerti questo weekend a Milano",
+      "now": "2026-10-07T11:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "constraints": {"city": "Milano", "date_from": "2026-10-09T00:00:00", "date_to": "2026-10-12T06:00:00"}
+      }
+    },
+    {
+      "id": "this-weekend-asked-on-a-sunday",
+      "message": "qué hay este finde en Sevilla?",
+      "now": "2026-10-11T12:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "constraints": {"city": "Sevilla", "date_from": "2026-10-11T00:00:00", "date_to": "2026-10-12T06:00:00"}
+      }
+    },
+    {
+      "id": "a-weekday-is-the-next-one",
+      "message": "jazz on thursday in Madrid",
+      "now": "2026-10-10T15:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "constraints": {"genre": "jazz", "date_from": "2026-10-15T00:00:00", "date_to": "2026-10-16T06:00:00"}
+      }
+    },
+    {
+      "id": "from-tomorrow-until-sunday",
+      "message": "gigs in Torino from tomorrow until sunday",
+      "now": "2026-10-07T11:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "constraints": {"city": "Torino", "date_from": "2026-10-08T00:00:00", "date_to": "2026-10-12T06:00:00"}
+      }
+    },
+    {
+      "id": "next-month-crosses-the-year",
+      "message": "techno in Berlin next month",
+      "now": "2026-12-10T15:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "constraints": {"genre": "techno", "date_from": "2027-01-01T00:00:00", "date_to": "2027-02-01T06:00:00"}
+      }
     }
   ]
 }

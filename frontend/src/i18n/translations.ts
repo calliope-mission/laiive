@@ -27,12 +27,23 @@ export interface Translations {
     rateLimitedAnon: string; // markdown, links to /auth
     sessionExpired: string; // markdown, links to /auth
     genericError: string;
+    /** The events database is down (Aura paused): an outage, said as one. */
+    graphUnavailable: string;
     stop: string;
     send: string;
     feedbackUp: string;
     feedbackDown: string;
     feedbackReasonPlaceholder: string;
     feedbackThanks: string;
+    /** "Show 10 more (of 50+)": the next page of cards under an answer. */
+    showMore: (next: number, total: string) => string;
+    /** Under a list too long to browse: the count, and how to narrow it. */
+    manyResults: (total: string) => string;
+    /** Under a reply that needed the asker's position and had none. */
+    shareLocation: string;
+    offerLocation: string;
+    /** The browser said no: blocked in settings, or the ask timed out. */
+    locationDenied: string;
   };
   auth: {
     signInTitle: string;
@@ -280,22 +291,31 @@ export const translations: Record<Language, Translations> = {
       placeholder: "search your event here…",
       statusReading: "reading your question…",
       statusSearching: "searching for events…",
+      // Wide on purpose: a genre plus a narrow week matched nothing on the live
+      // graph (2026-10-08). Tied to cities that have events; revisit as they pass.
       examples: [
-        "rock concerts this weekend near me",
-        "concerts today near me",
-        "rock concerts this week in Torino",
+        "live music this weekend",
+        "concerts in Torino this month",
+        "what's on in Bergamo?",
       ],
       statusWriting: "writing…",
       rateLimited: "You are sending requests a little fast — give it a minute.",
       rateLimitedAnon: "That's the free quota for now. [Sign in →](/auth) for a higher limit.",
       sessionExpired: "Your session expired. [Sign in again →](/auth)",
       genericError: "Something went wrong.",
+      graphUnavailable: "I can't reach the events list right now. Try again in a few minutes.",
       stop: "Stop",
       send: "Send",
       feedbackUp: "Helpful",
       feedbackDown: "Not helpful",
       feedbackReasonPlaceholder: "What went wrong? (optional)",
       feedbackThanks: "Thanks for the feedback",
+      showMore: (next, total) => `Show ${next} more (of ${total})`,
+      manyResults: (total) =>
+        `${total} events found. Narrow it down by genre, distance or price for a shorter list.`,
+      shareLocation: "Share my location",
+      offerLocation: "Share my location for events near you",
+      locationDenied: "Your browser did not share the location. Type your city or town instead.",
     },
     auth: {
       signInTitle: "sign in",
@@ -546,21 +566,28 @@ export const translations: Record<Language, Translations> = {
       statusReading: "leyendo tu pregunta…",
       statusSearching: "buscando eventos…",
       examples: [
-        "conciertos de rock este fin de semana cerca de mí",
-        "conciertos hoy cerca de mí",
-        "conciertos de rock esta semana en Turín",
+        "música en directo este fin de semana",
+        "conciertos en Barcelona este mes",
+        "próximos conciertos en Madrid",
       ],
       statusWriting: "escribiendo…",
       rateLimited: "Estás enviando mensajes muy rápido — dale un minuto.",
       rateLimitedAnon: "Ese es el límite gratuito por ahora. [Inicia sesión →](/auth) para un límite mayor.",
       sessionExpired: "Tu sesión ha caducado. [Vuelve a iniciar sesión →](/auth)",
       genericError: "Algo ha ido mal.",
+      graphUnavailable: "Ahora mismo no puedo consultar los eventos. Prueba de nuevo en unos minutos.",
       stop: "Detener",
       send: "Enviar",
       feedbackUp: "Útil",
       feedbackDown: "No útil",
       feedbackReasonPlaceholder: "¿Qué ha fallado? (opcional)",
       feedbackThanks: "Gracias por tu opinión",
+      showMore: (next, total) => `Ver ${next} más (de ${total})`,
+      manyResults: (total) =>
+        `${total} eventos encontrados. Afina por género, distancia o precio para una lista más corta.`,
+      shareLocation: "Compartir mi ubicación",
+      offerLocation: "Compartir mi ubicación para ver eventos cerca",
+      locationDenied: "Tu navegador no compartió la ubicación. Escribe tu ciudad o pueblo.",
     },
     auth: {
       signInTitle: "inicia sesión",
@@ -813,21 +840,28 @@ export const translations: Record<Language, Translations> = {
       statusReading: "leggo la tua domanda…",
       statusSearching: "cerco eventi…",
       examples: [
-        "concerti rock questo fine settimana vicino a me",
-        "concerti oggi vicino a me",
-        "concerti rock questa settimana a Torino",
+        "musica dal vivo questo fine settimana",
+        "concerti a Torino questo mese",
+        "cosa c'è a Bergamo?",
       ],
       statusWriting: "scrivo…",
       rateLimited: "Stai inviando richieste un po' troppo in fretta — aspetta un minuto.",
       rateLimitedAnon: "Questo è il limite gratuito per ora. [Accedi →](/auth) per un limite più alto.",
       sessionExpired: "La tua sessione è scaduta. [Accedi di nuovo →](/auth)",
       genericError: "Qualcosa è andato storto.",
+      graphUnavailable: "Al momento non riesco a consultare gli eventi. Riprova tra qualche minuto.",
       stop: "Interrompi",
       send: "Invia",
       feedbackUp: "Utile",
       feedbackDown: "Non utile",
       feedbackReasonPlaceholder: "Cosa non andava? (facoltativo)",
       feedbackThanks: "Grazie per il feedback",
+      showMore: (next, total) => `Mostra altri ${next} (su ${total})`,
+      manyResults: (total) =>
+        `${total} eventi trovati. Restringi per genere, distanza o prezzo per una lista più corta.`,
+      shareLocation: "Condividi la mia posizione",
+      offerLocation: "Condividi la posizione per eventi vicino a te",
+      locationDenied: "Il browser non ha condiviso la posizione. Scrivi la tua città o il tuo paese.",
     },
     auth: {
       signInTitle: "accedi",
@@ -1080,21 +1114,28 @@ export const translations: Record<Language, Translations> = {
       statusReading: "llegint la teva pregunta…",
       statusSearching: "cercant esdeveniments…",
       examples: [
-        "concerts de rock aquest cap de setmana a prop meu",
-        "concerts avui a prop meu",
-        "concerts de rock aquesta setmana a Torí",
+        "música en directe aquest cap de setmana",
+        "què hi ha a Barcelona aquest mes?",
+        "propers concerts a Madrid",
       ],
       statusWriting: "escrivint…",
       rateLimited: "Estàs enviant missatges molt ràpid — espera un minut.",
       rateLimitedAnon: "Aquest és el límit gratuït per ara. [Inicia sessió →](/auth) per a un límit més alt.",
       sessionExpired: "La teva sessió ha caducat. [Torna a iniciar sessió →](/auth)",
       genericError: "Alguna cosa ha anat malament.",
+      graphUnavailable: "Ara mateix no puc consultar els esdeveniments. Torna-ho a provar d'aquí a uns minuts.",
       stop: "Atura",
       send: "Envia",
       feedbackUp: "Útil",
       feedbackDown: "Poc útil",
       feedbackReasonPlaceholder: "Què ha fallat? (opcional)",
       feedbackThanks: "Gràcies pel feedback",
+      showMore: (next, total) => `Mostra ${next} més (de ${total})`,
+      manyResults: (total) =>
+        `${total} esdeveniments trobats. Afina per gènere, distància o preu per a una llista més curta.`,
+      shareLocation: "Comparteix la meva ubicació",
+      offerLocation: "Comparteix la ubicació per veure esdeveniments a prop",
+      locationDenied: "El navegador no ha compartit la ubicació. Escriu la teva ciutat o poble.",
     },
     auth: {
       signInTitle: "inicia sessió",

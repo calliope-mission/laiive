@@ -4,12 +4,15 @@ Error handling across the pipeline components — everything mocked.
 
 from unittest.mock import Mock, patch
 
+from neo4j.exceptions import ServiceUnavailable
+
 from agent.classifier import Classification, Classifier, Constraints
 from agent.executor import Executor, Outcome
 from agent.pipeline import Pipeline, TurnResult
 from agent.router import ExecutionPlan, PlanKind
 from agent.tools.query_builder import GeneratedQuery
 from agent.tools.safety_guard import SafetyGuardTool
+from laiive_shared import SearchContext, Status
 
 
 def make_response(content: str):
@@ -96,6 +99,76 @@ class TestPipelineErrors:
         list(pipeline.run_turn("jazz in berlin", result=result))
         assert result.errors == ["db down"]
         assert result.text == "still here"  # the composer ALWAYS runs
+
+    def test_unreachable_graph_is_an_error_frame_not_a_quiet_city(self):
+        pipeline = self._pipeline()
+        pipeline.classifier = Mock()
+        pipeline.classifier.classify.return_value = Classification(
+            query_type="event_search",
+            moment="first_query",
+            sub_queries=[Constraints(city="Barcelona")],
+        )
+        pipeline.executor = Mock()
+        pipeline.executor.execute.return_value = Outcome(error="dns", unavailable=True)
+        pipeline.composer = Mock()
+
+        frames = list(pipeline.run_turn("concerts in barcelona", result=TurnResult()))
+        assert frames[-1].code == "graph_unavailable"
+        pipeline.composer.compose_stream.assert_not_called()
+
+    def test_near_me_without_a_location_asks_the_chat_for_one(self):
+        pipeline = self._pipeline()
+        pipeline.classifier = Mock()
+        pipeline.classifier.classify.return_value = Classification(
+            query_type="event_search",
+            moment="ambiguous",
+            sub_queries=[Constraints(near_me=True)],
+            clarification="your city or your location",
+        )
+        pipeline.composer = Mock()
+        pipeline.composer.compose_stream.return_value = iter(["Which city?"])
+
+        states = [
+            f.state
+            for f in pipeline.run_turn("gigs near me", result=TurnResult())
+            if isinstance(f, Status)
+        ]
+        assert "needs_location" in states
+        with_location = pipeline.run_turn(
+            "gigs near me", location={"latitude": 45.7, "longitude": 9.7}
+        )
+        pipeline.executor = Mock()
+        pipeline.executor.execute.return_value = Outcome()
+        pipeline.composer.compose_stream.return_value = iter(["Here."])
+        assert not any(
+            isinstance(f, Status) and f.state == "needs_location" for f in with_location
+        )
+
+    def test_a_search_sends_its_context_back_to_the_chat(self):
+        pipeline = self._pipeline()
+        pipeline.classifier = Mock()
+        pipeline.classifier.classify.return_value = Classification(
+            query_type="event_search",
+            moment="first_query",
+            sub_queries=[Constraints(city="Bergamo", genre="jazz", query_text="jazz")],
+        )
+        pipeline.executor = Mock()
+        pipeline.executor.execute.return_value = Outcome()
+        pipeline.composer = Mock()
+        pipeline.composer.compose_stream.return_value = iter(["None."])
+
+        frames = list(pipeline.run_turn("jazz in bergamo", result=TurnResult()))
+        context = [f for f in frames if isinstance(f, SearchContext)]
+        assert context[0].searches == [{"city": "Bergamo", "genre": "jazz"}]
+
+    def test_driver_outage_marks_the_outcome_unavailable(self):
+        neo4j = Mock()
+        neo4j.execute_read.side_effect = ServiceUnavailable("Failed to DNS resolve")
+        executor = Executor(neo4j, embed_fn=Mock(), query_builder=Mock())
+        outcome = executor.execute(
+            ExecutionPlan(PlanKind.TEMPLATE, Constraints(city="Berlin"))
+        )
+        assert outcome.unavailable is True
 
     def test_unsafe_input_skips_search_but_composes(self):
         pipeline = self._pipeline()

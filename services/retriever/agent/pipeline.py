@@ -8,7 +8,14 @@ import json
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
-from laiive_shared import EventCard, EventsResult, MessageDelta, Status
+from laiive_shared import (
+    Error,
+    EventCard,
+    EventsResult,
+    MessageDelta,
+    SearchContext,
+    Status,
+)
 from laiive_shared.geocode import NominatimGeocoder
 from laiive_shared.geocode_store import RedisGeocodeStore
 from laiive_shared.tracing import get_tracer, stage, start_child
@@ -17,7 +24,13 @@ from opentelemetry.trace import use_span
 
 from config import settings
 
-from .classifier import CLASSIFIER_PROMPT_VERSION, Classification, Classifier
+from .classifier import (
+    CLASSIFIER_PROMPT_VERSION,
+    Classification,
+    Classifier,
+    now_in,
+    previous_searches,
+)
 from .composer import COMPOSER_PROMPT_VERSION, Composer
 from .executor import Executor
 from .router import route
@@ -67,6 +80,35 @@ def verified_first(cards: list[EventCard]) -> None:
     cards.sort(key=lambda card: card.source != "pro_submission")
 
 
+def known_context(location: dict | None, timezone: str | None) -> str:
+    """Place, day and hour, which the composer must always know (owner,
+    2026-10-10). Without it "do you have my location?" got a guess."""
+    now = now_in(timezone)
+    place = (
+        "shared"
+        if location
+        else "not shared; if asked, say so and suggest typing a town (the chat"
+        " offers a share button once, so never insist)"
+    )
+    return f"the user's clock: {now:%A %Y-%m-%d %H:%M}; their location is {place}"
+
+
+def many_results_note(count: int, capped: bool) -> str | None:
+    """Tell the composer it reads only the first page of a longer list.
+
+    The chat shows ten cards and a "show more" button for the rest; past two
+    pages the list is too long to browse, so the reply suggests narrowing it.
+    """
+    page = settings.max_results_limit
+    if count <= page:
+        return None
+    total = f"{count}+" if capped else str(count)
+    note = f"{total} events matched; you see the first {page}, the chat shows the rest on demand"
+    if count > 2 * page:
+        note += "; in one short sentence, suggest narrowing by genre, distance or price"
+    return note
+
+
 class Pipeline:
     def __init__(self, neo4j_client):
         self.client = get_openai_client()
@@ -104,12 +146,14 @@ class Pipeline:
         result: TurnResult | None = None,
         timezone: str | None = None,
         request_id: str = "",
-    ) -> Iterator[MessageDelta | EventsResult | Status]:
+        previous: list[dict] | None = None,
+    ) -> Iterator[MessageDelta | EventsResult | SearchContext | Status | Error]:
         """Stream one turn. Pass a TurnResult to collect side data as it runs.
 
         `timezone` is the asker's IANA zone; it decides what "today" means.
         `request_id` is the gateway's, and is what joins this turn's trace to
         its `eval_records` row and to the gateway's own log line.
+        `previous` is the last answer's search.context, sent back by the chat.
         """
         result = result if result is not None else TurnResult()
 
@@ -134,7 +178,7 @@ class Pipeline:
         )
         try:
             yield from self._traced_turn(
-                turn, user_message, history, location, result, timezone
+                turn, user_message, history, location, result, timezone, previous
             )
         except Exception as e:
             turn.record_exception(e)
@@ -161,7 +205,8 @@ class Pipeline:
         location: dict | None,
         result: TurnResult,
         timezone: str | None,
-    ) -> Iterator[MessageDelta | EventsResult | Status]:
+        previous: list[dict] | None = None,
+    ) -> Iterator[MessageDelta | EventsResult | SearchContext | Status | Error]:
         """The turn itself. Every stage names `turn` as its parent explicitly —
         see the span-shape note in `laiive_shared.tracing`."""
         if settings.enable_moderation:
@@ -182,6 +227,7 @@ class Pipeline:
                     history,
                     has_location=bool(location),
                     timezone=timezone,
+                    previous=previous_searches(previous),
                 )
                 span.set_attributes(
                     {
@@ -197,6 +243,26 @@ class Pipeline:
                         ),
                     }
                 )
+            if result.classification.sub_queries:
+                # Sent back with the next message, so a follow-up keeps what it
+                # does not change (classifier.merge_previous).
+                yield SearchContext(
+                    searches=[
+                        q.model_dump(
+                            mode="json",
+                            exclude_none=True,
+                            exclude_defaults=True,
+                            exclude={"query_text", "needs_custom_cypher", "when"},
+                        )
+                        for q in result.classification.sub_queries
+                    ]
+                )
+            if not location and any(
+                q.near_me for q in result.classification.sub_queries
+            ):
+                # The reply asks for a city; the chat also offers a button that
+                # shares the browser's location and asks the same question again.
+                yield Status(state="needs_location")
             with stage(tracer, turn, "route") as span:
                 plans = route(result.classification, has_location=bool(location))
                 span.set_attribute(
@@ -205,6 +271,8 @@ class Pipeline:
             if plans:
                 yield Status(state="searching")
                 seen: set = set()
+                unreachable = 0
+                capped = False
                 for plan in plans:
                     with stage(
                         tracer, turn, "execute", {"laiive.plan_kind": str(plan.kind)}
@@ -225,15 +293,29 @@ class Pipeline:
                     if outcome.error:
                         result.errors.append(outcome.error)
                         logger.warning(f"Sub-query failed: {outcome.error}")
+                    unreachable += outcome.unavailable
+                    capped |= len(outcome.cards) >= settings.fetch_results_limit
                     for card in outcome.cards:
                         key = card.uid or (card.name, card.start_at)
                         if key not in seen:
                             seen.add(key)
                             result.cards.append(card)
+                # An unreachable graph is an outage, not an empty city: left to
+                # the composer it read as "a quiet spell, try another city"
+                # while Aura was paused. The client words it in the UI language.
+                if unreachable == len(plans) and not result.cards:
+                    yield Error(
+                        code="graph_unavailable",
+                        message="The events database cannot be reached.",
+                    )
+                    return
                 # Cards go out the moment results exist, before any prose.
                 verified_first(result.cards)
-                yield EventsResult(events=result.cards)
+                if (note := many_results_note(len(result.cards), capped)) is not None:
+                    result.notes.append(note)
+                yield EventsResult(events=result.cards, capped=capped)
 
+        result.notes.append(known_context(location, timezone))
         yield Status(state="composing")
         yield from self._compose(turn, user_message, history, result)
 

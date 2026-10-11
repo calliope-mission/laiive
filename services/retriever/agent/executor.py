@@ -16,6 +16,7 @@ from laiive_shared import EventCard
 from laiive_shared.geocode import CENTROID_COLLAPSE_M
 from laiive_shared.normalize import genre_family, norm
 from loguru import logger
+from neo4j.exceptions import ServiceUnavailable, SessionExpired
 
 from config import settings
 
@@ -118,7 +119,7 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
 def build_template_query(c: Constraints) -> tuple[str, dict]:
     where, params = _constraint_clauses(c)
     where.insert(0, "e.status = 'scheduled'")
-    params["limit"] = settings.max_results_limit
+    params["limit"] = settings.fetch_results_limit
     cypher = (
         "MATCH (e:Event)-[:HOSTED_AT]->(v:Venue)-[:LOCATED_IN]->(c:City)\n"
         "WHERE "
@@ -148,7 +149,7 @@ def build_nearby_query(
         lng=lng,
         radius_m=radius_km * 1000,
         centroid_penalty_m=settings.location_centroid_penalty_km * 1000,
-        limit=settings.max_results_limit,
+        limit=settings.fetch_results_limit,
     )
     cypher = (
         "MATCH (e:Event)-[:HOSTED_AT]->(v:Venue)-[:LOCATED_IN]->(c:City)\n"
@@ -246,7 +247,7 @@ def build_bbox_query(
         west=west,
         east=east,
         centroid_collapse_m=CENTROID_COLLAPSE_M,
-        limit=settings.max_results_limit,
+        limit=settings.fetch_results_limit,
     )
     cypher = (
         "MATCH (e:Event)-[:HOSTED_AT]->(v:Venue)-[:LOCATED_IN]->(c:City)\n"
@@ -486,6 +487,9 @@ class Outcome:
     # How the rows were found, when that is not what the user literally asked
     # for. Reaches the composer so it does not overstate the match.
     note: str | None = None
+    # The graph could not be reached at all (Aura paused, DNS gone). Not the
+    # same as an error the composer can talk around, like a missing location.
+    unavailable: bool = False
 
 
 class Executor:
@@ -513,9 +517,17 @@ class Executor:
             if plan.kind == PlanKind.TEMPLATE:
                 cypher, params = build_template_query(plan.constraints)
                 rows = self.neo4j.execute_read(cypher, params)
-                if not rows and (found := self._execute_named_place(plan.constraints)):
-                    return found
-                return Outcome(rows_to_cards(rows), cypher)
+                best = Outcome(rows_to_cards(rows), cypher)
+                if not rows:
+                    best = self._execute_named_place(plan.constraints) or best
+                # "near X" (radius_km set) always looks around X; "in X" only
+                # when X alone came back thin (owner, 2026-10-09).
+                c = plan.constraints
+                if c.radius_km or len(best.cards) < settings.location_min_events:
+                    around = self._execute_around_place(c)
+                    if around and (c.radius_km or len(around.cards) > len(best.cards)):
+                        return around
+                return best
 
             if plan.kind == PlanKind.NEARBY:
                 return self._execute_nearby(plan.constraints, location)
@@ -532,7 +544,10 @@ class Executor:
             return self._execute_llm_cypher(plan.constraints, timezone)
         except Exception as e:
             logger.error(f"Execution failed for {plan.kind}: {e}")
-            return Outcome(error=str(e))
+            return Outcome(
+                error=str(e),
+                unavailable=isinstance(e, (ServiceUnavailable, SessionExpired)),
+            )
 
     def _execute_named_place(self, c: Constraints) -> Outcome | None:
         """Second chance for a place that is not a City node.
@@ -578,6 +593,56 @@ class Executor:
             note=(
                 f"{c.city!r} is not a city in the graph; these were found in the "
                 f"area around it, so some may be just outside it"
+            ),
+        )
+
+    def _execute_around_place(self, c: Constraints) -> Outcome | None:
+        """Widen around a named place: "near Bergamo" finds the gig in Ponteranica.
+
+        The point is the graph's own City centre when the place is a city we
+        hold, else Nominatim's; never the model's. Nominatim alone is not enough:
+        it answers "Bergamo" with the province, 98 km across, centred off the
+        city. The same radius steps as "near me" grow from the point until there
+        are enough events, and the place's own filter is dropped since the circle
+        replaces it. A region-sized place, or one with no extent to judge its size
+        by, is refused: 50 km around the middle of Lombardy is not "in Lombardy".
+        """
+        if not c.city:
+            return None
+        found = self.neo4j.execute_read(
+            "MATCH (c:City {name_norm: $city_norm}) WHERE c.location IS NOT NULL\n"
+            "RETURN c.location.latitude AS lat, c.location.longitude AS lng LIMIT 1",
+            {"city_norm": norm(c.city)},
+        )
+        if found:
+            lat, lng = found[0]["lat"], found[0]["lng"]
+        elif self.geocoder is None:
+            return None
+        else:
+            place = self.geocoder.geocode(c.city)
+            diagonal = place.bbox_diagonal_km() if place else None
+            if diagonal is None or diagonal > settings.named_place_max_diagonal_km:
+                return None
+            lat, lng = place.lat, place.lng
+        circle = c.model_copy(update={"city": None, "country_code": None})
+        cap = settings.location_max_radius_km
+        steps = (
+            [min(c.radius_km, cap)] if c.radius_km else settings.location_radius_steps
+        )
+        cypher, rows, radius_km = "", [], 0.0
+        for radius_km in steps:
+            cypher, params = build_nearby_query(circle, lat, lng, radius_km)
+            rows = self.neo4j.execute_read(cypher, params)
+            if len(rows) >= settings.location_min_events:
+                break
+        if not rows:
+            return None
+        return Outcome(
+            rows_to_cards(rows),
+            cypher,
+            note=(
+                f"searched within {radius_km:g} km of {c.city!r}, nearest first, so "
+                f"some events are in nearby towns: say so, and say which town"
             ),
         )
 

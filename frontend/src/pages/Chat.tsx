@@ -3,7 +3,14 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { ApiError } from "@/api/client";
-import { sendFeedback, streamChat, type ChatMessage, type UserLocation } from "@/api/chat";
+import {
+  rememberLocation,
+  sendFeedback,
+  storedLocation,
+  streamChat,
+  type ChatMessage,
+  type UserLocation,
+} from "@/api/chat";
 import { transcribe as transcribeRecording } from "@/api/ingest";
 import { useSavedUids, useToggleSaved } from "@/api/savedEvents";
 import { Composer } from "@/components/Composer";
@@ -32,7 +39,8 @@ export default function Chat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
-  const [location, setLocation] = useState<UserLocation | null>(null);
+  const [location, setLocation] = useState<UserLocation | null>(storedLocation);
+  const remember = (here: UserLocation) => setLocation(rememberLocation(here));
   const abortRef = useRef<AbortController | null>(null);
 
   // One query for every card on the page rather than one per card, which
@@ -47,15 +55,21 @@ export default function Chat() {
   }, [messages, status]);
 
   // Location is optional: "near me" queries need it, everything else does not,
-  // so a denied permission is not worth a toast.
+  // so a denied permission is not worth a toast. A live position replaces the
+  // one remembered from an earlier visit.
   useEffect(() => {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => setLocation({ latitude: coords.latitude, longitude: coords.longitude }),
+      ({ coords }) => remember({ latitude: coords.latitude, longitude: coords.longitude }),
       () => undefined,
       { timeout: 8000 },
     );
   }, []);
+
+  // Without a location, the first finished reply also offers to share it, once
+  // per session and never again, so it improves answers without nagging (owner,
+  // 2026-10-10). A reply that needs the location has its own button instead.
+  const offerAt = messages.findIndex((m) => m.role === "assistant" && m.requestId);
 
   const stop = () => {
     abortRef.current?.abort();
@@ -69,7 +83,7 @@ export default function Chat() {
    * and then call this, because the state they wrote is not readable until
    * the next render.
    */
-  const send = async (preset?: string) => {
+  const send = async (preset?: string, here?: UserLocation) => {
     const text = (preset ?? input).trim();
     if (!text || isStreaming) return;
 
@@ -88,10 +102,20 @@ export default function Chat() {
     // arrive — cards land before the first token, per the protocol's ordering.
     let answer = "";
     let cards: EventCard[] = [];
+    let capped = false;
+    let needsLocation = false;
+    let context: Record<string, unknown>[] | undefined;
     let started = false;
 
     const upsert = () => {
-      const turn: ChatMessage = { role: "assistant", content: answer, events: cards };
+      const turn: ChatMessage = {
+        role: "assistant",
+        content: answer,
+        events: cards,
+        capped,
+        needsLocation,
+        context,
+      };
       setMessages((prev) => {
         if (!started) return prev;
         const last = prev[prev.length - 1];
@@ -103,27 +127,51 @@ export default function Chat() {
 
     try {
       const requestId = await streamChat(history, {
-        location,
+        location: here ?? location,
         signal: controller.signal,
         handlers: {
-          onStatus: (state) => setStatus(statusLabel[state] ?? state),
-          onEvents: (events) => {
+          onStatus: (state) => {
+            if (state === "needs_location") needsLocation = true;
+            else setStatus(statusLabel[state] ?? state);
+          },
+          onContext: (searches) => {
+            context = searches;
+          },
+          onEvents: (events, more) => {
             cards = events;
+            capped = more;
             started = true;
-            setMessages((prev) => [...prev, { role: "assistant", content: "", events }]);
+            setMessages((prev) => [
+              ...prev,
+              { role: "assistant", content: "", events, capped, needsLocation, context },
+            ]);
             setStatus(null);
           },
           onDelta: (chunk) => {
             answer += chunk;
             if (!started) {
               started = true;
-              setMessages((prev) => [...prev, { role: "assistant", content: answer, events: [] }]);
+              setMessages((prev) => [
+                ...prev,
+                { role: "assistant", content: answer, events: [], needsLocation, context },
+              ]);
               setStatus(null);
               return;
             }
             upsert();
           },
-          onError: (message) => toast.error(message),
+          onError: (message, code) => {
+            // An outage is said in the chat, in the reader's language: a toast
+            // vanishes, and the server's English message is not theirs.
+            if (code === "graph_unavailable") {
+              setMessages((prev) => [
+                ...prev,
+                { role: "assistant", content: t.chat.graphUnavailable },
+              ]);
+              return;
+            }
+            toast.error(message);
+          },
         },
       });
       // Stamped after the stream ends: the id's presence is also what tells
@@ -263,8 +311,10 @@ export default function Chat() {
                     />
                   )}
                   {message.events && message.events.length > 0 && (
-                    <div className="flex flex-col gap-2 border-l-2 border-secondary/50 pl-[11px]">
-                      {message.events.map((card) => (
+                    <ResultCards
+                      events={message.events}
+                      capped={Boolean(message.capped)}
+                      render={(card) => (
                         <EventCardView
                           key={card.uid}
                           card={card}
@@ -277,8 +327,22 @@ export default function Chat() {
                             user ? (uid, next) => toggleSaved.mutate({ uid, next }) : undefined
                           }
                         />
-                      ))}
-                    </div>
+                      )}
+                    />
+                  )}
+                  {message.needsLocation &&
+                    message.requestId &&
+                    !location &&
+                    index === messages.length - 1 && (
+                      <ShareLocation
+                        onShared={(here) => {
+                          remember(here);
+                          void send(messages[index - 1]?.content, here);
+                        }}
+                      />
+                    )}
+                  {!message.needsLocation && !location && index === offerAt && (
+                    <ShareLocation label={t.chat.offerLocation} onShared={remember} />
                   )}
                   {message.requestId && <TurnFeedback requestId={message.requestId} />}
                 </div>
@@ -313,6 +377,79 @@ export default function Chat() {
         />
       </div>
     </div>
+  );
+}
+
+/** Cards shown a page at a time; the retriever sends up to 50 at once. */
+const RESULTS_PAGE = 10;
+
+/**
+ * An answer's cards, ten first and the rest behind "show more". A list past two
+ * pages is too long to browse, so it says how many there are and suggests
+ * narrowing the search instead (owner, 2026-10-09).
+ */
+export function ResultCards({
+  events,
+  capped,
+  render,
+}: {
+  events: EventCard[];
+  capped: boolean;
+  render: (card: EventCard) => ReactNode;
+}) {
+  const { t } = useTranslation();
+  const [shown, setShown] = useState(RESULTS_PAGE);
+  const left = events.length - shown;
+  const total = capped ? `${events.length}+` : String(events.length);
+  return (
+    <div className="flex flex-col gap-2 border-l-2 border-secondary/50 pl-[11px]">
+      {events.slice(0, shown).map(render)}
+      {events.length > 2 * RESULTS_PAGE && (
+        <p className="text-sm text-ink-dim">{t.chat.manyResults(total)}</p>
+      )}
+      {left > 0 && (
+        <button
+          type="button"
+          onClick={() => setShown((n) => n + RESULTS_PAGE)}
+          className="self-start rounded-full border border-secondary/50 px-4 py-1.5 text-sm text-foreground hover:bg-muted"
+        >
+          {t.chat.showMore(Math.min(left, RESULTS_PAGE), total)}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Offered under a reply that needed the asker's position and had none: one tap
+ * asks the browser, and the same question goes again with the location. The
+ * silent ask on page load is easy to miss or dismiss (owner, 2026-10-09).
+ */
+export function ShareLocation({
+  onShared,
+  label,
+}: {
+  onShared: (here: UserLocation) => void;
+  label?: string;
+}) {
+  const { t } = useTranslation();
+  const [denied, setDenied] = useState(false);
+  if (!navigator.geolocation) return null;
+  if (denied) return <p className="text-sm text-ink-dim">{t.chat.locationDenied}</p>;
+  const ask = () =>
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => onShared({ latitude: coords.latitude, longitude: coords.longitude }),
+      () => setDenied(true),
+      { timeout: 8000 },
+    );
+  return (
+    <button
+      type="button"
+      onClick={ask}
+      className="self-start rounded-full border border-secondary/50 px-4 py-1.5 text-sm text-foreground hover:bg-muted"
+    >
+      {label ?? t.chat.shareLocation}
+    </button>
   );
 }
 

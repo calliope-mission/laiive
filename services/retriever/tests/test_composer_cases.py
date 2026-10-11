@@ -1,4 +1,4 @@
-"""The answer-quality set — ten replies, checked by rule rather than by judge.
+"""The answer-quality set — twelve replies, checked by rule rather than by judge.
 
 The roadmap's `answer quality` suite (docs/roadmap/01-program.md §3) asked for a
 judge rubric at two calls per case. Most of that rubric turns out not to need
@@ -111,11 +111,10 @@ def test_every_case_names_a_situation_and_a_rule(case):
 
 
 def test_the_known_gap_is_counted_and_explained():
-    """One hole, with its sentence — pinned so xfailing a second case is a
-    decision taken here and not a quiet way to stay green."""
+    """None open since prompt v3 — pinned so xfailing a case is a decision
+    taken here and not a quiet way to stay green."""
     gaps = [case["id"] for case in CASES if case.get("known_gap")]
-    assert gaps == ["italian-question-italian-answer"], gaps
-    assert len(CASES[8]["known_gap"]) > 40
+    assert gaps == [], gaps
 
 
 def test_the_corpus_matches_the_live_prompt_version():
@@ -170,6 +169,11 @@ def test_composed_reply_case(case):
         invented = [name for name in DECOYS if name.lower() in text.lower()]
         if invented:
             wrong.append(f"invents: {invented}")
+
+    if "mentions_any" in expect and not any(
+        word in text.lower() for word in expect["mentions_any"]
+    ):
+        wrong.append(f"mentions none of {expect['mentions_any']}")
 
     # Last, because it is the one check that costs a second call. Skippable
     # per case: the detector reads a short English reply carrying "Malasana"

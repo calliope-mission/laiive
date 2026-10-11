@@ -15,12 +15,18 @@ nothing here touches the graph.
 """
 
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 
-from agent.classifier import CLASSIFIER_PROMPT_VERSION, Classifier, now_in
+from agent.classifier import (
+    CLASSIFIER_PROMPT_VERSION,
+    Classifier,
+    now_in,
+    previous_searches,
+)
 from agent.utils.llm_utils import get_openai_client
 
 # Every case is read on this clock, so "tonight" and "tomorrow" are a fixed
@@ -67,7 +73,7 @@ def test_the_corpus_matches_the_live_prompt_version():
 
 def test_every_case_asserts_something():
     """A case with an empty `expect` passes by doing nothing."""
-    assert len(CASES) == 20
+    assert len(CASES) == 36
     ids = [case["id"] for case in CASES]
     assert len(set(ids)) == len(ids), "duplicate case id"
     for case in CASES:
@@ -75,10 +81,12 @@ def test_every_case_asserts_something():
 
 
 def test_the_known_gaps_are_counted_and_explained():
-    """Six holes, each with a sentence. Pinned so that xfailing a seventh case
-    is a decision somebody makes here rather than a quiet way to go green."""
+    """None open: prompt v3 closed the first six, and v6 (the previous search,
+    carried by the chat) closed the two from the 2026-10-10 feedback. Pinned so
+    that xfailing a case is a decision somebody makes here rather than a quiet
+    way to go green."""
     gaps = [case["id"] for case in CASES if case.get("known_gap")]
-    assert len(gaps) == 6, gaps
+    assert gaps == [], gaps
     for case in CASES:
         if "known_gap" in case:
             assert len(case["known_gap"]) > 40, case["id"]
@@ -115,6 +123,10 @@ def test_classifier_case(case):
         case.get("history"),
         has_location=case.get("has_location", False),
         timezone=TIMEZONE,
+        previous=previous_searches(case.get("previous")),
+        now=datetime.fromisoformat(case["now"]).replace(tzinfo=ZoneInfo(TIMEZONE))
+        if "now" in case
+        else None,
     )
 
     # Collected rather than asserted one at a time: a case that gets the city

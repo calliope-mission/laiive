@@ -18,22 +18,23 @@ harness to invoke: the twelve cases are loaded by pytest, from
   `agent/tools/query_builder.py`, with `expected_patterns` (regex, case-insensitive) and
   `should_not_contain` (literal substrings).
 
-- `datasets/classifier/test_cases.json` — twenty messages for `agent/classifier.py`, the
+- `datasets/classifier/test_cases.json` — 36 messages for `agent/classifier.py`, the
   roadmap's `classifier` suite. Each carries an `expect` block asserting `query_type`,
   `moment`, `language`, how many sub-queries the ask splits into, and constraint fields
   against *any* sub-query. Four values do the work: a string is an equality
   (case-insensitive), `null` is "this field stays empty", `"any"` is "this field is
   filled", and `today`/`tomorrow` are dates on the Europe/Madrid clock every case runs on.
+  A case with `now` runs on that fixed clock instead, so its dates are exact strings.
 
   **The labels are what a reader of the message would expect, not a transcript of what the
-  model answers.** Six cases are therefore red, each carrying a `known_gap` sentence and
-  xfailed — see below. Two labels were corrected after the first live run instead, and say
+  model answers.** A case the model fails carries a `known_gap` sentence and is xfailed —
+  see below; none is open since prompt v6. Two labels were corrected after the first live run instead, and say
   so in a `label_note`: `refinement` rather than `new_topic` for "actually, what about
   Lisbon next month?" (the prompt's own rule: replace the city, keep the rest), and
   `out_of_scope` rather than `smalltalk` for "what can you do?" (the prompt scopes
   smalltalk to greetings, thanks and goodbyes).
 
-- `datasets/answer_quality/test_cases.json` — ten replies for `agent/composer.py`, over the
+- `datasets/answer_quality/test_cases.json` — twelve replies for `agent/composer.py`, over the
   ten situations its prompt names (results, refinement, empty, ambiguous, smalltalk,
   out_of_scope, unsafe, two non-English asks, and one carrying a retrieval note). Cards are
   fixtures under a `cards` key, so no graph is read.
@@ -91,6 +92,14 @@ Two other sets went with the ReAct orchestrator whose vocabulary they encoded
 (`expected_action: QUERY_DB | NEEDS_INFO`); the current pipeline speaks `query_type` and
 `moment` instead, so they would have had to be re-labelled rather than kept.
 
+## Real-user feedback, grouped into threads
+
+`python -m agent.scripts.feedback [--days 7] [--no-save]` reads every thumb and every
+unflagged failure from Supabase and groups them into threads (lines of failure or
+success), with counts and a trend against the last run. `failure_modes.json` holds the
+thread names, descriptions and counts so the names carry over between runs; it never
+holds user text. Plan: `docs/plans/real-user-feedback.md`.
+
 ## How to run them
 
 ```bash
@@ -111,8 +120,8 @@ string, so a paused Aura cannot break them.
 |---|---|---|
 | safety | 6 cases: the four Cypher-guard verdicts and the two injection verdicts | `sf_007` — the moderation verdict, the only case of the seven that needs a live judgement |
 | query generation | a generated mutation is refused and never reaches the driver | `should_not_contain` against the real generation, and `expected_patterns` (xfailed) |
-| classifier | the corpus itself: 20 cases, unique ids, every case asserts something, the prompt version matches, six gaps each explained | all 20 cases, one live classification each — 14 green, 6 xfailed |
-| answer quality | every case names a situation, a sentence budget and a language; the fixtures resolve; the prompt version matches | all 10 cases, one live composition each (plus one language call) — 9 green, 1 xfailed |
+| classifier | the corpus itself: 36 cases, unique ids, every case asserts something, the prompt version matches, no open gaps | all 36 cases, one live classification each; prompt v4 adds four from user feedback (a named place is never "near me"); v5 adds two: a search with no place needs the user's location; then four from the 2026-10-10 feedback replay; v6 closes the two where a follow-up lost the place, by carrying the previous search; v7 adds six on a fixed clock: the model names the time ("this_weekend") and code computes the dates |
+| answer quality | every case names a situation, a sentence budget and a language; the fixtures resolve; the prompt version matches | all 12 cases, one live composition each (plus one language call) — 10 green since prompt v3 |
 | retrieval | — | **`graph` tier, not `integration`:** 14 recall cases against the frozen graph, no OpenAI key, so CI holds them on every push |
 
 `should_not_contain` is the corpus's real gate, so it is asserted in both tiers rather
@@ -150,7 +159,7 @@ month", the model read it as the calendar month and dropped a gig two days out. 
 defensible reading, and a case about venue matching should not also be a case about what
 "next month" means — the question now says "in the next 30 days".
 
-## The one known gap in the answer-quality set (2026-09-22)
+## The one known gap in the answer-quality set (2026-09-22, closed in prompt v3)
 
 `italian-question-italian-answer` — the reply names the event and the act ("I Lupi suonano
 al Druso"), which the prompt forbids outright, because the cards say that next to the text.
@@ -161,7 +170,13 @@ the reply leaked 3/3 in Italian and 1 in 2 in English; with three cards, English
 Spanish held 2/2. The prompt's "NEVER list events" has no rule for the case where there is
 exactly one thing to not-list, and the model reaches for it to have something to say.
 
-## The six known gaps in the classifier set (2026-09-22)
+**Closed 2026-10-08 (prompt v3)** with one rule: a single result is no exception, nod to
+the kind of music. The first wording's example, "one rock night", tripped the leak rule
+anyway: the fixture event is called "Notte Rock", so "una notte rock" matched its name.
+That is the literal rule's ceiling (a generic event name), so the example became "one rock
+gig". Probed 8 of 8 clean, then the live suite 10 of 10 twice.
+
+## The six known gaps in the classifier set (2026-09-22, all closed in prompt v3)
 
 Found by the first live run. Each case keeps its label and is `xfail(strict=False)`, so a
 weekly run reports a *regression* rather than re-reporting six holes somebody already
@@ -176,6 +191,15 @@ same commit. The two that cost a user an answer are the first two.
 | `free-gigs` | "free concerts" leaves `price_max` unset — the prompt never says free means `price_max: 0`, so paid gigs come back. |
 | `two-cities-one-message` | splits the two cities correctly, then calls the moment `refinement` on a message with no history. |
 | `near-me` | `query_type: "event_search"` where the label says `"nearby"`. Nothing in the prompt defines when `nearby` is the type and `route()` keys off `near_me` alone, so the value is unreachable vocabulary: either the prompt names it or the `Literal` loses it. |
+
+**How v3 closed them (2026-10-08).** The two rules that must always hold are code, in
+`classifier.enforce()`, not prompt wording: a message with no history is always
+`first_query` (it can neither refine nor change a topic), and `near_me` without a shared
+location is `ambiguous` with a clarification. The prompt gained three rules: "free" is
+`price_max: 0`, a bare place name is a search there, and "find me something" is ambiguous.
+`nearby` left the `Literal` (a stray one is read as `event_search`), and the `near-me`
+label followed. A first attempt that put the history rule in the prompt instead flipped
+"actually, what about Lisbon?" to `new_topic`; code was the steadier place for it.
 
 ## Two relabellings, 2026-08-28
 

@@ -58,7 +58,10 @@ class Settings(BaseSettings):
     )
 
     # Query settings
-    max_results_limit: int = 10
+    max_results_limit: int = 10  # cards the composer reads and the chat shows first
+    # Rows a search fetches; the chat reveals them ten at a time ("show more").
+    # A search that hits it is reported as capped, so the count reads "50+".
+    fetch_results_limit: int = 50
     vector_k: int = 20
     vector_score_threshold: float = 0.70
 
@@ -67,9 +70,9 @@ class Settings(BaseSettings):
     llm_temperature_classifier: float = 0.0
 
     # Location settings
-    location_max_radius_km: float = 30.0
+    location_max_radius_km: float = 50.0
     location_min_events: int = 5
-    location_radius_steps: list[float] = [5.0, 10.0, 15.0, 20.0, 30.0]
+    location_radius_steps: list[float] = [5.0, 10.0, 15.0, 20.0, 30.0, 50.0]
     # A venue whose pin is only its city's centroid is "somewhere in this city",
     # not "here". It stays findable but sorts behind anything actually located,
     # by adding this to its sort key only — the distance_km on the card stays

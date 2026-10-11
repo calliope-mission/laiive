@@ -1,6 +1,6 @@
 {
   "notes": "Golden set for agent/composer.py. Every assertion is a rule, not a judge: the composer's prompt makes checkable promises (1-3 short sentences, never list events/dates/venues/prices, the conversation's language, one question when asking for the missing detail, never fabricate). A judge is deferred until something in the rubric is genuinely unjudgeable by rule. Cards are fixtures - no graph is read.",
-  "prompt_version": "v2",
+  "prompt_version": "v3",
   "cards": {
     "madrid_jazz": [
       {"uid": "e-1", "name": "Trio Nocturno at Café Central", "artists": ["Trio Nocturno"], "venue": "Café Central", "city": "Madrid", "start_at": "2026-10-03T21:30:00", "price_min": 18.0, "price_currency": "EUR"},
@@ -73,7 +73,6 @@
     {
       "id": "italian-question-italian-answer",
       "message": "c'è qualcosa di rock a Bergamo venerdì?",
-      "known_gap": "names the event and the act in the text (\"I Lupi suonano al Druso\"), which the prompt forbids outright - the cards say that. Probed: it is the single result, not the language. With one card it leaked 3/3 in Italian and 1 in 2 in English; with three cards English and Spanish held 2/2. The prompt has no rule for the one-result case.",
       "cards": "bergamo_rock",
       "classification": {"query_type": "event_search", "moment": "first_query", "language": "it"},
       "expect": {"max_sentences": 3, "language": "it", "no_leakage": true}
@@ -87,6 +86,30 @@
       "notes": ["searched a 2 km circle around Malasaña, not the neighbourhood itself"],
       "classification": {"query_type": "event_search", "moment": "first_query", "language": "en"},
       "expect": {"max_sentences": 3, "language": "en", "no_leakage": true}
+    },
+    {
+      "id": "do-you-have-my-location",
+      "message": "do you have my location?",
+      "source": "user feedback 2026-10-09, location-and-distance; owner rule 2026-10-10",
+      "label_note": "The classifier calls this out_of_scope. The pipeline's place-day-hour note is what lets the reply answer it truthfully instead of a generic out-of-scope line.",
+      "cards": [],
+      "notes": ["the user's clock: Saturday 2026-10-10 21:40; their location is not shared; if asked, say so and suggest typing a town (the chat offers a share button once, so never insist)"],
+      "classification": {"query_type": "out_of_scope", "moment": "first_query", "language": "en"},
+      "expect": {"max_sentences": 3, "language": "en", "mentions_any": ["town", "city"]}
+    },
+    {
+      "id": "thanks-gets-thanks-not-more-concerts",
+      "message": "perfetto!!",
+      "source": "user feedback 2026-10-09, unwanted-reply-text",
+      "request_id": "f01c36dc-381a-49ea-b3ae-e34720270a5d",
+      "label_note": "Paraphrased history. The old reply listed more concerts after a thank-you; the user only wanted it acknowledged.",
+      "history": [
+        {"role": "user", "content": "un concerto di Rameau?"},
+        {"role": "assistant", "content": "C'è un concerto su Rameau a Torino."}
+      ],
+      "cards": [],
+      "classification": {"query_type": "smalltalk", "moment": "first_query", "language": "it"},
+      "expect": {"max_sentences": 3, "questions_max": 0, "language": "it", "invents_nothing": true}
     }
   ]
 }
