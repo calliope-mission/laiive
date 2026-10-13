@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: Playwright on the missing pages (step 8), then design browser rendering (step 9)
+next: browser rendering inside the search service (step 9), separate PR
 ---
 # Marseille sweep
 
@@ -57,11 +57,40 @@ venues with live music. Plan the search, then extract the events.
       268 sent through `graph.write_event`: 259 created, 9 invalid (no venue). Census after:
       events 600, upcoming 405; Marseille upcoming 232, 77 in the next 14 days.
 - [x] 7. Owner: commit `feat/marseille-sweep` and PR to `develop` (2026-10-13).
-- [ ] 8. Playwright on what is still missing: RA (La Dame Noir), Ventilo, Cri du Port,
+- [x] 8. Playwright on what is still missing: RA (La Dame Noir), Ventilo, Cri du Port,
       Le Moulin, infoconcert venue pages, Lollipop.
+      RA 403 (bot check) and Ventilo (connection refused) fail in Playwright too; Cri du
+      Port's site is down (OVH 503). Infoconcert opens: its Marseille city page is 240
+      concerts over 10 pages, each "NAME / Jeudi 22 octobre 2026 à 20h30 / venue / status",
+      read in the page and dated in code (no model). 151 not yet in the graph (2 in
+      19-25 Oct, the rest to 2027). L'Intermédiaire and Dar Lamifa show only past concerts.
+      Infoconcert marks 4 written events cancelled or postponed: Patrick Bruel 30 Oct
+      (annulé), NEJ' 4 Nov (annulé), Camille Yembe 14 Nov (annulé), Jazzy Bazz 22 Oct
+      (reporté to 18 Feb 2027).
+- [x] 8b. Owner: OK to write the 151 infoconcert events; and how to remove the 4 above.
+- [ ] 10. Owner (2026-10-13): every agenda, small ones too, and the underground scene.
+  - Underground sources found (scratchpad `underground.csv`): Leda Atomica (via
+    concertandco.com), Agenda LGBT soirées, Mille Bâbords, Concerts-Metal, Quai M and
+    Le Talus open mics. Le Vortex (the live underground agenda) is Facebook only; Radar
+    (squat.net) has a bot check; Démosphère asleep since 2016.
+  - New agenda routes: sortiramarseille.fr (the city's own agenda, /concerts/), Curieux
+    `?page=N` and 16 genre pages, marseille.fr "que faire cette semaine", Gomet agenda.
+  - First runs stopped for low system memory; rerun in batches of 8 (owner asked).
+    Underground 53 drafts, agendas 213; after dedup against written + infoconcert + graph:
+    97, then Bouches-du-Rhône only and without Alentoor (wrong year: Ycare 2026 for 2027),
+    Quai M (it is in La Roche-sur-Yon) and Agenda LGBT (drag show dated 00:00): 49.
+    New: Leda Atomica (6 nights), Data, La Caverne du Jazz, Hypérion, Musicatreize,
+    La Meson, L'Intermédiaire, metal nights at Molotov. Spot checks match (LAM 16 and
+    24 Oct, Data 24 Oct). Nothing from OpenAgenda, Radar, Métropole, Radio Grenouille.
+- [x] 11. Owner OK (2026-10-13) to write all together: 151 infoconcert + 49 = 200 created.
+      Census: events 800, upcoming 605; Marseille upcoming 411, 100 in the next 14 days.
+- [x] 12. Owner (2026-10-13): keep them, make it clear. Through `update_event`: Bruel,
+      NEJ', Camille Yembe set `status: cancelled` with "ANNULÉ / CANCELLED" and the source in
+      the description; Jazzy Bazz 22 Oct cancelled with "REPORTÉ au 18 février 2027"; the
+      18 Feb copy says "NOUVELLE DATE". Cancelled ones drop out of search
+      (`status = 'scheduled'`) but stay on saved cards. Embeddings refill nightly.
 - [ ] 9. Owner (2026-10-13): browser rendering becomes part of the search service. Separate
-      PR. Design choice to settle first: Playwright + Chromium in the search image (about
-      +300 MB, one more dependency) or a small render service of its own.
+      PR. Owner chose: inside the search service (Playwright + Chromium in its image).
 
 ## Decisions
 - Owner (2026-10-13): French sweep, but as a single search to feed next week (19-25 Oct).
