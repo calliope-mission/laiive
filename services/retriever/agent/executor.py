@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 
 from laiive_shared import EventCard
 from laiive_shared.geocode import CENTROID_COLLAPSE_M
-from laiive_shared.normalize import genre_family, norm
+from laiive_shared.normalize import event_format, genre_family, norm
 from loguru import logger
 from neo4j.exceptions import ServiceUnavailable, SessionExpired
 
@@ -30,7 +30,7 @@ OPTIONAL MATCH (e)-[:HAS_GENRE]->(eg:Genre)
 OPTIONAL MATCH (art)-[:HAS_GENRE]->(ag:Genre)
 RETURN e.uid AS uid, e.name AS name, e.description AS description,
        toString(e.start_at) AS start_at, e.start_time_known AS start_time_known,
-       e.timezone AS timezone,
+       e.timezone AS timezone, e.format AS format,
        e.price_min AS price_min,
        e.price_max AS price_max, e.price_currency AS price_currency,
        e.ticket_url AS ticket_url, e.source AS source,
@@ -97,6 +97,15 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
             f"WHERE {genre_match} }})"
         )
         params["genres"] = genres
+    elif c.genre and event_format(c.genre) not in ("", "other", "concert"):
+        # "tribute bands" names a format, not a genre (owner, 2026-10-13). The
+        # tag is also matched as a genre: events swept before formats existed
+        # carry it as one. A concert is not filtered on: most never say so.
+        where.append(
+            "(e.format = $format OR "
+            "EXISTS { MATCH (e)-[:HAS_GENRE]->(:Genre {slug: $format}) })"
+        )
+        params["format"] = event_format(c.genre)
     # A date window is a wall-clock question: "tonight in Bergamo" means the
     # hours the door is open there, whatever clock the asker is on. The
     # classifier emits a naive window, and datetime() would read it as UTC and
@@ -412,6 +421,7 @@ def rows_to_cards(rows: list[dict]) -> list[EventCard]:
                     for g in (row.get("event_genres") or row.get("artist_genres") or [])
                     if g
                 ),
+                format=row.get("format"),
                 venue=row.get("venue"),
                 venue_uid=row.get("venue_uid"),
                 venue_address=row.get("venue_address"),

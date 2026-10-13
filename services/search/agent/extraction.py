@@ -11,6 +11,7 @@ from datetime import date
 
 from laiive_shared import EventDraft
 from laiive_shared.drafts import entries_from_json, entry_to_draft, strip_fences
+from laiive_shared.normalize import EVENT_FORMATS
 from loguru import logger
 from openai import OpenAI
 
@@ -205,12 +206,80 @@ def extract_events_from_page(
         )
         return []
     if not (vouched and date_first):
-        return _extract_with_fallback(
-            text[:PAGE_MAX_CHARS], url=url, city=city, hint=hint
+        return add_formats(
+            _extract_with_fallback(text[:PAGE_MAX_CHARS], url=url, city=city, hint=hint)
         )
     drafts: list[EventDraft] = []
     for chunk in _entry_chunks(text):
         drafts.extend(_extract_with_fallback(chunk, url=url, city=city, hint=hint))
+    return add_formats(drafts)
+
+
+# Its own call, after extraction, not two more fields in EXTRACTION_PROMPT:
+# asked there, the model kept 10 of Ink Club's 12 music nights in four runs,
+# against 11 and 12 without (2026-10-13, evals/inkclub_dates/live_page.py). Here
+# it only labels events already found, so it cannot lose one.
+FORMAT_PROMPT = """For each live music event below, say what kind of night it is,
+from its name and description only.
+
+Kinds: {formats}.
+
+Return JSON {{"formats": [{{"i": number, "format": kind, "words": string}}, ...]}}
+where "words" are the one to three words that name the kind of night, copied
+exactly ("DJ set", "jamsession", "tributo", "musical brunch"). The kind is never
+the style of music: "Tributo a Vasco Rossi" is "tribute", and "world music" is
+no kind. Use "other" for a kind not in the list, still with its words. Leave an
+event out when no word names its kind; an event's own name is not that word.
+JSON only.
+
+Events:
+{events}"""
+
+
+def add_formats(drafts: list[EventDraft]) -> list[EventDraft]:
+    """Fill format and format_words on drafts whose name or description says it.
+
+    Best effort: a failed call leaves the drafts as they were, because an
+    event without a format is still an event.
+    """
+    if not drafts:
+        return drafts
+    events = "\n".join(
+        json.dumps(
+            {
+                "i": i,
+                "name": d.name or ", ".join(d.artists),
+                "description": (d.description or "")[:300],
+            },
+            ensure_ascii=False,
+        )
+        for i, d in enumerate(drafts)
+    )
+    try:
+        response = _client.chat.completions.create(
+            model=settings.extraction_model,
+            messages=[
+                {
+                    "role": "user",
+                    "content": FORMAT_PROMPT.format(
+                        formats=", ".join(EVENT_FORMATS), events=events
+                    ),
+                }
+            ],
+            temperature=0.0,
+            response_format={"type": "json_object"},
+        )
+        rows = json.loads(response.choices[0].message.content)["formats"]
+    except Exception as e:  # noqa: BLE001 - formats are optional
+        logger.warning(f"Format labelling failed: {e}")
+        return drafts
+    for row in rows:
+        try:
+            draft = drafts[int(row["i"])]
+        except (KeyError, IndexError, TypeError, ValueError):
+            continue
+        draft.format = row.get("format") or None
+        draft.format_words = row.get("words") or None
     return drafts
 
 

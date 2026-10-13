@@ -154,12 +154,19 @@ export function EventCardView({
   const byline = card.artists
     .filter((a) => a && !title.includes(a.toLowerCase()))
     .join(", ");
-  // Line 3 opens with what kind of night it is: "jazz, blues". Slugs read as
-  // words until the cards carry the genre tree's translated labels.
-  const genres = (card.genres ?? [])
-    .slice(0, 2)
-    .map((g) => g.replace(/-/g, " "))
-    .join(", ");
+  // Line 3 opens with what kind of night it is: "tribute - rock" (owner,
+  // 2026-10-13). A concert is what nearly every card is, and "other" has no
+  // name to show, so neither is printed. Genre slugs read as words until the
+  // cards carry the genre tree's translated labels.
+  const genres = [
+    card.format ? t.cards.formats[card.format] : null,
+    (card.genres ?? [])
+      .slice(0, 2)
+      .map((g) => g.replace(/-/g, " "))
+      .join(", "),
+  ]
+    .filter(Boolean)
+    .join(" - ");
   const price = formatPrice(card, t.cards.free);
   const isFree = price === t.cards.free;
   const hasCoordinates =

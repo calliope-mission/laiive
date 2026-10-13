@@ -90,6 +90,7 @@ class Composer:
                 if card.start_time_known is not False or not card.start_at
                 else f"{card.start_at[:10]} (time unknown)",
                 "genres": card.genres,
+                "format": card.format,
                 "genre_hint": card.description[:80] if card.description else None,
             }
             for card in cards[: settings.max_results_limit]

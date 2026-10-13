@@ -946,3 +946,33 @@ def test_the_genre_tree_replaces_near_edges_and_creates_no_genre():
     assert session.queries[2][1]["rows"][0]["near"] == [
         {"slug": "techno", "score": 0.836}
     ]
+
+
+FORMATTED = EventDraft(
+    name="Tributo a Vasco",
+    artists=["Klangfeld"],
+    start_at="2026-08-29T21:00:00",
+    venue="Berghain",
+    address="Am Wriezener Bahnhof",
+    city="Berlin",
+)
+
+
+def _create_params(session):
+    return next(p for q, p in session.queries if "CREATE (e:Event" in q)
+
+
+def test_a_format_outside_the_list_is_kept_as_other_with_its_words():
+    session = FakeSession()
+    draft = FORMATTED.model_copy(
+        update={"format": "Tributo", "format_words": "Tributo a"}
+    )
+    write_event(session, draft, source="admin_search")
+    params = _create_params(session)
+    assert (params["format"], params["format_words"]) == ("other", "Tributo a")
+
+
+def test_no_format_is_stored_as_nothing():
+    session = FakeSession()
+    write_event(session, FORMATTED.model_copy(), source="admin_search")
+    assert _create_params(session)["format"] is None

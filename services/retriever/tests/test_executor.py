@@ -474,6 +474,13 @@ class TestGenreSpellings:
         _, params = build_template_query(Constraints(genre="electronica"))
         assert "electronic" in params["genres"]
 
+    def test_a_format_asked_as_a_genre_filters_on_the_format(self):
+        cypher, params = build_template_query(Constraints(genre="Tribute"))
+        assert params["format"] == "tribute" and "e.format = $format" in cypher
+        assert "$genres" not in cypher
+        _, params = build_template_query(Constraints(genre="concert"))
+        assert "format" not in params  # most concerts never say so
+
     def test_a_non_genre_filters_nothing(self):
         """'various' is a tag nobody can query for — it must not become one."""
         cypher, params = build_template_query(Constraints(genre="various"))

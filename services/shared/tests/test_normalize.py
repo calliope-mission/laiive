@@ -1,10 +1,18 @@
-from laiive_shared.normalize import genre_family, genre_slug, norm
+from laiive_shared.normalize import event_format, genre_family, genre_slug, norm
 
 
 def test_norm_strips_case_space_diacritics():
     assert norm("  Café Berlín ") == "cafe berlin"
     assert norm("Niña de las Dunas") == "nina de las dunas"
     assert norm("BERGHAIN") == "berghain"
+
+
+def test_event_format_keeps_the_list_and_files_the_rest_as_other():
+    assert event_format("DJ set") == event_format("djset") == "dj-set"
+    assert event_format("jamsession") == "jam-session"
+    assert event_format("Tributo") == "other"
+    assert event_format(None) == event_format("  ") == ""
+    assert genre_slug("Tribute") == ""  # a format, not a genre
 
 
 def test_genre_slug():

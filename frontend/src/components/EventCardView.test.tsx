@@ -84,6 +84,13 @@ describe("the time a card prints", () => {
     expect(screen.queryByText(/jazz/)).toBeNull();
   });
 
+  it("puts the kind of night before the genre, and never prints a concert", () => {
+    renderCard({ ...BERGAMO, format: "tribute", genres: ["rock"] });
+    expect(screen.getByText(/^tribute - rock · /)).toBeInTheDocument();
+    renderCard({ ...BERGAMO, name: "Gig", format: "concert", genres: ["rock"] });
+    expect(screen.getByText(/^rock · train station square/)).toBeInTheDocument();
+  });
+
   it("lists only the artists the event name does not already say", () => {
     renderCard({ ...BERGAMO, artists: ["BobSin", "Ana Beck Quartet"] });
     expect(screen.getByText("Ana Beck Quartet")).toBeInTheDocument();

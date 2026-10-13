@@ -253,6 +253,9 @@ export interface Translations {
     fieldTime: string;
     /** After the date when the listing gave no start time. */
     timeUnknown: string;
+    /** Event formats by slug (laiive_shared.normalize.EVENT_FORMATS). "concert"
+     * and "other" are not shown, so they have no entry. */
+    formats: Record<string, string>;
     fieldPrice: string;
     fieldLocation: string;
     share: string;
@@ -540,6 +543,7 @@ export const translations: Record<Language, Translations> = {
       webMissing: "Not stated on the page",
       fieldTime: "start time",
       timeUnknown: "time unknown",
+      formats: { "dj-set": "DJ set", festival: "festival", party: "party", workshop: "workshop", tribute: "tribute", "jam-session": "jam session", "open-mic": "open mic", brunch: "brunch", theatre: "theatre" },
       fieldPrice: "price",
       fieldLocation: "exact address",
       share: "share",
@@ -823,6 +827,7 @@ export const translations: Record<Language, Translations> = {
       webMissing: "La página no lo indicaba",
       fieldTime: "hora de inicio",
       timeUnknown: "hora por confirmar",
+      formats: { "dj-set": "DJ set", festival: "festival", party: "fiesta", workshop: "taller", tribute: "tributo", "jam-session": "jam session", "open-mic": "micro abierto", brunch: "brunch", theatre: "teatro" },
       fieldPrice: "precio",
       fieldLocation: "dirección exacta",
       share: "compartir",
@@ -1106,6 +1111,7 @@ export const translations: Record<Language, Translations> = {
       webMissing: "Non indicato sulla pagina",
       fieldTime: "orario di inizio",
       timeUnknown: "orario da confermare",
+      formats: { "dj-set": "DJ set", festival: "festival", party: "festa", workshop: "workshop", tribute: "tributo", "jam-session": "jam session", "open-mic": "open mic", brunch: "brunch", theatre: "teatro" },
       fieldPrice: "prezzo",
       fieldLocation: "indirizzo esatto",
       share: "condividi",
@@ -1389,6 +1395,7 @@ export const translations: Record<Language, Translations> = {
       webMissing: "La pàgina no ho indicava",
       fieldTime: "hora d'inici",
       timeUnknown: "hora per confirmar",
+      formats: { "dj-set": "DJ set", festival: "festival", party: "festa", workshop: "taller", tribute: "tribut", "jam-session": "jam session", "open-mic": "micro obert", brunch: "brunch", theatre: "teatre" },
       fieldPrice: "preu",
       fieldLocation: "adreça exacta",
       share: "comparteix",
