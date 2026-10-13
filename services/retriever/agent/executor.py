@@ -71,7 +71,7 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
     # An empty family means the word was not a genre ("various", "live"). The
     # clause is dropped rather than left to match nothing: a junk constraint
     # should stop filtering, not empty the answer.
-    if c.genre and (genres := genre_family(c.genre)):
+    if c.genre and (genres := genre_family(c.genre) + c.near_genres):
         # Extraction emits a composite slug whenever the page names more than
         # one style, and an exact match makes those invisible: 'pop-rock' is on
         # four artists and four events, and answers neither "rock" nor "pop".
@@ -519,6 +519,67 @@ class Executor:
         self.geocoder = geocoder
 
     def execute(
+        self,
+        plan: ExecutionPlan,
+        location: dict | None = None,
+        timezone: str | None = None,
+    ) -> Outcome:
+        outcome = self._execute(plan, location, timezone)
+        if plan.kind in (PlanKind.TEMPLATE, PlanKind.NEARBY):
+            return self._widen_genre(plan, outcome, location, timezone)
+        return outcome
+
+    def _widen_genre(
+        self,
+        plan: ExecutionPlan,
+        outcome: Outcome,
+        location: dict | None,
+        timezone: str | None,
+    ) -> Outcome:
+        """A thin genre answer also takes the genres the graph scores close.
+
+        "rock in Torino" finding two events is better answered with the punk
+        and alternative gigs beside them than with two cards, as long as the
+        reply says which are which. The asked genre stays in the filter, so
+        nothing the narrow search found is lost; the wider answer is kept only
+        when it adds events. NEAR edges come from `scripts/genre_tree.py`.
+        """
+        c = plan.constraints
+        if (
+            not c.genre
+            or c.near_genres
+            or outcome.error
+            or len(outcome.cards) >= settings.location_min_events
+        ):
+            return outcome
+        try:
+            # ponytail: exact slug only, so "punk" (the graph holds "punk-rock")
+            # does not widen; add a NEAR lookup by slug parts if that shows up.
+            rows = self.neo4j.execute_read(
+                "MATCH (g:Genre)-[n:NEAR]->(o:Genre) WHERE g.slug IN $genres\n"
+                "RETURN o.slug AS slug, max(n.score) AS score ORDER BY score DESC",
+                {"genres": genre_family(c.genre)},
+            )
+        except Exception as e:  # noqa: BLE001 - the narrow answer still stands
+            logger.warning(f"NEAR lookup failed: {e}")
+            return outcome
+        near = [r["slug"] for r in rows]
+        if not near:
+            return outcome
+        wide_plan = ExecutionPlan(plan.kind, c.model_copy(update={"near_genres": near}))
+        wide = self._execute(wide_plan, location, timezone)
+        if len(wide.cards) <= len(outcome.cards):
+            return outcome
+        names = ", ".join(s.replace("-", " ") for s in near)
+        note = (
+            f"few {c.genre!r} events, so close genres were added ({names}); each "
+            f"card lists its genres: say which events are {c.genre!r} and which "
+            f"are a close genre"
+        )
+        wide.note = f"{wide.note}; {note}" if wide.note else note
+        return wide
+
+    def _execute(
         self,
         plan: ExecutionPlan,
         location: dict | None = None,

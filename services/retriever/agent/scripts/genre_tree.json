@@ -1,0 +1,1455 @@
+{
+ "source": "Wikidata (CC0), music genres (P31 Q188451), parents P279",
+ "fetched": "2026-10-13",
+ "genres": {
+  "acoustic": {
+   "wikidata": [
+    "Q286080"
+   ],
+   "labels": {
+    "en": "acoustic music",
+    "es": "música acústica",
+    "it": "musica acustica",
+    "ca": "música acústica"
+   },
+   "near": [
+    [
+     "singer-songwriter",
+     0.81
+    ]
+   ]
+  },
+  "alternative-rock": {
+   "wikidata": [
+    "Q11366"
+   ],
+   "labels": {
+    "en": "alternative rock",
+    "es": "rock alternativo",
+    "it": "rock alternativo",
+    "ca": "rock alternatiu"
+   },
+   "near": [
+    [
+     "rock",
+     0.877
+    ],
+    [
+     "indie",
+     0.863
+    ],
+    [
+     "indie-rock",
+     0.863
+    ],
+    [
+     "pop-rock",
+     0.528
+    ],
+    [
+     "hard-rock",
+     0.504
+    ]
+   ]
+  },
+  "baroque": {
+   "wikidata": [
+    "Q8361"
+   ],
+   "labels": {
+    "en": "Baroque music",
+    "es": "música del Barroco",
+    "it": "musica barocca",
+    "ca": "música barroca"
+   },
+   "near": [
+    [
+     "classical",
+     0.842
+    ]
+   ]
+  },
+  "blues": {
+   "wikidata": [
+    "Q9759"
+   ],
+   "labels": {
+    "en": "blues",
+    "es": "blues",
+    "it": "blues",
+    "ca": "blues"
+   },
+   "near": [
+    [
+     "garage-blues-surf-rock-n-roll",
+     1.0
+    ],
+    [
+     "jazz-blues",
+     0.901
+    ],
+    [
+     "jazz",
+     0.684
+    ],
+    [
+     "rock",
+     0.669
+    ],
+    [
+     "country",
+     0.646
+    ]
+   ]
+  },
+  "brazilian": {
+   "wikidata": [
+    "Q899215"
+   ],
+   "labels": {
+    "en": "music of Brazil",
+    "es": "música brasileña",
+    "it": "musica in Brasile",
+    "ca": "Música del Brasil"
+   },
+   "near": []
+  },
+  "choral": {
+   "wikidata": [
+    "Q1076513"
+   ],
+   "labels": {
+    "en": "choral music",
+    "es": "música coral",
+    "it": "musica corale",
+    "ca": "música coral"
+   },
+   "near": []
+  },
+  "classical": {
+   "wikidata": [
+    "Q9730"
+   ],
+   "labels": {
+    "en": "classical music",
+    "es": "música clásica",
+    "it": "musica classica",
+    "ca": "música clàssica"
+   },
+   "near": [
+    [
+     "orchestral",
+     0.847
+    ],
+    [
+     "baroque",
+     0.842
+    ],
+    [
+     "opera",
+     0.828
+    ]
+   ]
+  },
+  "comedy": {
+   "wikidata": [],
+   "labels": {
+    "en": "",
+    "es": "",
+    "it": "",
+    "ca": ""
+   },
+   "near": []
+  },
+  "comedy-music": {
+   "wikidata": [
+    "Q5151495"
+   ],
+   "labels": {
+    "en": "comedy music",
+    "es": "música cómica",
+    "it": "Musica comica",
+    "ca": "comèdia musical"
+   },
+   "near": []
+  },
+  "country": {
+   "wikidata": [
+    "Q83440"
+   ],
+   "labels": {
+    "en": "country music",
+    "es": "country",
+    "it": "country",
+    "ca": "country"
+   },
+   "near": [
+    [
+     "blues",
+     0.646
+    ],
+    [
+     "garage-blues-surf-rock-n-roll",
+     0.646
+    ]
+   ]
+  },
+  "dance": {
+   "wikidata": [
+    "Q851213"
+   ],
+   "labels": {
+    "en": "electronic dance music",
+    "es": "música de baile electrónica",
+    "it": "electronic dance music",
+    "ca": "música dance"
+   },
+   "near": [
+    [
+     "dj",
+     1.0
+    ],
+    [
+     "electro-percusion",
+     0.948
+    ],
+    [
+     "electronic",
+     0.948
+    ],
+    [
+     "electronica",
+     0.948
+    ],
+    [
+     "house-progressive-electro",
+     0.948
+    ],
+    [
+     "techno",
+     0.836
+    ]
+   ]
+  },
+  "dj": {
+   "wikidata": [
+    "Q851213"
+   ],
+   "labels": {
+    "en": "electronic dance music",
+    "es": "música de baile electrónica",
+    "it": "electronic dance music",
+    "ca": "música dance"
+   },
+   "near": [
+    [
+     "dance",
+     1.0
+    ],
+    [
+     "electro-percusion",
+     0.948
+    ],
+    [
+     "electronic",
+     0.948
+    ],
+    [
+     "electronica",
+     0.948
+    ],
+    [
+     "house-progressive-electro",
+     0.948
+    ],
+    [
+     "techno",
+     0.836
+    ]
+   ]
+  },
+  "electro-percusion": {
+   "wikidata": [
+    "Q9778"
+   ],
+   "labels": {
+    "en": "electronic music",
+    "es": "música electrónica",
+    "it": "musica elettronica",
+    "ca": "música electrònica"
+   },
+   "near": [
+    [
+     "electronic",
+     1.0
+    ],
+    [
+     "electronica",
+     1.0
+    ],
+    [
+     "house-progressive-electro",
+     1.0
+    ],
+    [
+     "dance",
+     0.948
+    ],
+    [
+     "dj",
+     0.948
+    ],
+    [
+     "experimental",
+     0.544
+    ]
+   ]
+  },
+  "electronic": {
+   "wikidata": [
+    "Q9778"
+   ],
+   "labels": {
+    "en": "electronic music",
+    "es": "música electrónica",
+    "it": "musica elettronica",
+    "ca": "música electrònica"
+   },
+   "near": [
+    [
+     "electro-percusion",
+     1.0
+    ],
+    [
+     "electronica",
+     1.0
+    ],
+    [
+     "house-progressive-electro",
+     1.0
+    ],
+    [
+     "dance",
+     0.948
+    ],
+    [
+     "dj",
+     0.948
+    ],
+    [
+     "experimental",
+     0.544
+    ]
+   ]
+  },
+  "electronica": {
+   "wikidata": [
+    "Q9778"
+   ],
+   "labels": {
+    "en": "electronic music",
+    "es": "música electrónica",
+    "it": "musica elettronica",
+    "ca": "música electrònica"
+   },
+   "near": [
+    [
+     "electro-percusion",
+     1.0
+    ],
+    [
+     "electronic",
+     1.0
+    ],
+    [
+     "house-progressive-electro",
+     1.0
+    ],
+    [
+     "dance",
+     0.948
+    ],
+    [
+     "dj",
+     0.948
+    ],
+    [
+     "experimental",
+     0.544
+    ]
+   ]
+  },
+  "experimental": {
+   "wikidata": [
+    "Q1640319"
+   ],
+   "labels": {
+    "en": "experimental music",
+    "es": "música experimental",
+    "it": "musica sperimentale",
+    "ca": "música experimental"
+   },
+   "near": [
+    [
+     "electro-percusion",
+     0.544
+    ],
+    [
+     "electronic",
+     0.544
+    ],
+    [
+     "electronica",
+     0.544
+    ],
+    [
+     "house-progressive-electro",
+     0.544
+    ],
+    [
+     "world",
+     0.51
+    ]
+   ]
+  },
+  "flamenco": {
+   "wikidata": [
+    "Q9764"
+   ],
+   "labels": {
+    "en": "flamenco",
+    "es": "flamenco",
+    "it": "flamenco",
+    "ca": "flamenc"
+   },
+   "near": [
+    [
+     "latin",
+     0.8
+    ],
+    [
+     "latin-reggaeton",
+     0.8
+    ]
+   ]
+  },
+  "folk": {
+   "wikidata": [
+    "Q43343"
+   ],
+   "labels": {
+    "en": "folk music",
+    "es": "música folclórica",
+    "it": "folk",
+    "ca": "folk"
+   },
+   "near": [
+    [
+     "traditional",
+     0.92
+    ]
+   ]
+  },
+  "folk-punk": {
+   "wikidata": [
+    "Q1425661"
+   ],
+   "labels": {
+    "en": "folk punk",
+    "es": "folk punk",
+    "it": "folk punk",
+    "ca": "folk punk"
+   },
+   "near": [
+    [
+     "punk-rock",
+     0.724
+    ]
+   ]
+  },
+  "funk": {
+   "wikidata": [
+    "Q164444"
+   ],
+   "labels": {
+    "en": "funk",
+    "es": "funk",
+    "it": "funk",
+    "ca": "funk"
+   },
+   "near": [
+    [
+     "jazz",
+     0.663
+    ],
+    [
+     "r-b-pop-new-wave",
+     0.598
+    ],
+    [
+     "rnb",
+     0.598
+    ]
+   ]
+  },
+  "garage-blues-surf-rock-n-roll": {
+   "wikidata": [
+    "Q211573",
+    "Q9759",
+    "Q220830"
+   ],
+   "labels": {
+    "en": "garage rock / blues / surf music",
+    "es": "garage rock / blues / música surf",
+    "it": "garage rock / blues / surf music",
+    "ca": "garage rock / blues / música surf"
+   },
+   "near": [
+    [
+     "blues",
+     1.0
+    ],
+    [
+     "jazz-blues",
+     0.901
+    ],
+    [
+     "rock",
+     0.84
+    ],
+    [
+     "jazz",
+     0.684
+    ],
+    [
+     "country",
+     0.646
+    ]
+   ]
+  },
+  "gospel": {
+   "wikidata": [
+    "Q180268"
+   ],
+   "labels": {
+    "en": "gospel music",
+    "es": "góspel",
+    "it": "gospel",
+    "ca": "gòspel"
+   },
+   "near": []
+  },
+  "hard-rock": {
+   "wikidata": [
+    "Q83270"
+   ],
+   "labels": {
+    "en": "hard rock",
+    "es": "hard rock",
+    "it": "hard rock",
+    "ca": "rock dur"
+   },
+   "near": [
+    [
+     "rock",
+     0.89
+    ],
+    [
+     "alternative-rock",
+     0.504
+    ]
+   ]
+  },
+  "house-progressive-electro": {
+   "wikidata": [
+    "Q20502",
+    "Q9778"
+   ],
+   "labels": {
+    "en": "house music / electronic music",
+    "es": "música house / música electrónica",
+    "it": "musica house / musica elettronica",
+    "ca": "house / música electrònica"
+   },
+   "near": [
+    [
+     "electro-percusion",
+     1.0
+    ],
+    [
+     "electronic",
+     1.0
+    ],
+    [
+     "electronica",
+     1.0
+    ],
+    [
+     "dance",
+     0.948
+    ],
+    [
+     "dj",
+     0.948
+    ],
+    [
+     "techno",
+     0.641
+    ],
+    [
+     "experimental",
+     0.544
+    ]
+   ]
+  },
+  "indie": {
+   "wikidata": [
+    "Q183504"
+   ],
+   "labels": {
+    "en": "indie rock",
+    "es": "indie rock",
+    "it": "indie rock",
+    "ca": "indie rock"
+   },
+   "near": [
+    [
+     "indie-rock",
+     1.0
+    ],
+    [
+     "alternative-rock",
+     0.863
+    ],
+    [
+     "indie-pop",
+     0.797
+    ]
+   ]
+  },
+  "indie-pop": {
+   "wikidata": [
+    "Q842324"
+   ],
+   "labels": {
+    "en": "indie pop",
+    "es": "indie pop",
+    "it": "indie pop",
+    "ca": "indie pop"
+   },
+   "near": [
+    [
+     "italian-pop",
+     0.816
+    ],
+    [
+     "pop",
+     0.816
+    ],
+    [
+     "r-b-pop-new-wave",
+     0.816
+    ],
+    [
+     "indie",
+     0.797
+    ],
+    [
+     "indie-rock",
+     0.797
+    ]
+   ]
+  },
+  "indie-rock": {
+   "wikidata": [
+    "Q183504"
+   ],
+   "labels": {
+    "en": "indie rock",
+    "es": "indie rock",
+    "it": "indie rock",
+    "ca": "indie rock"
+   },
+   "near": [
+    [
+     "indie",
+     1.0
+    ],
+    [
+     "alternative-rock",
+     0.863
+    ],
+    [
+     "indie-pop",
+     0.797
+    ]
+   ]
+  },
+  "italian-folk": {
+   "wikidata": [
+    "Q1048249"
+   ],
+   "labels": {
+    "en": "Italian folk music",
+    "es": "Italian folk music",
+    "it": "musica tradizionale italiana",
+    "ca": "música popular italiana"
+   },
+   "near": [
+    [
+     "italian-pop",
+     0.929
+    ]
+   ]
+  },
+  "italian-pop": {
+   "wikidata": [
+    "Q37073",
+    "Q3679098"
+   ],
+   "labels": {
+    "en": "pop music / music of Italy",
+    "es": "pop / Música de Italia",
+    "it": "musica pop / musica italiana",
+    "ca": "pop / música d'Itàlia"
+   },
+   "near": [
+    [
+     "pop",
+     1.0
+    ],
+    [
+     "r-b-pop-new-wave",
+     1.0
+    ],
+    [
+     "italian-folk",
+     0.929
+    ],
+    [
+     "pop-rock",
+     0.919
+    ],
+    [
+     "pop-punk",
+     0.869
+    ],
+    [
+     "indie-pop",
+     0.816
+    ],
+    [
+     "rnb",
+     0.792
+    ]
+   ]
+  },
+  "jazz": {
+   "wikidata": [
+    "Q8341"
+   ],
+   "labels": {
+    "en": "jazz",
+    "es": "jazz",
+    "it": "jazz",
+    "ca": "jazz"
+   },
+   "near": [
+    [
+     "jazz-blues",
+     0.938
+    ],
+    [
+     "blues",
+     0.684
+    ],
+    [
+     "garage-blues-surf-rock-n-roll",
+     0.684
+    ],
+    [
+     "funk",
+     0.663
+    ]
+   ]
+  },
+  "jazz-blues": {
+   "wikidata": [
+    "Q1684520"
+   ],
+   "labels": {
+    "en": "jazz blues",
+    "es": "Jazz blues",
+    "it": "jazz blues",
+    "ca": "jazz blues"
+   },
+   "near": [
+    [
+     "jazz",
+     0.938
+    ],
+    [
+     "blues",
+     0.901
+    ],
+    [
+     "garage-blues-surf-rock-n-roll",
+     0.901
+    ]
+   ]
+  },
+  "latin": {
+   "wikidata": [
+    "Q18345375"
+   ],
+   "labels": {
+    "en": "Latin music",
+    "es": "música latina",
+    "it": "musica latina",
+    "ca": "música llatina"
+   },
+   "near": [
+    [
+     "latin-reggaeton",
+     1.0
+    ],
+    [
+     "flamenco",
+     0.8
+    ],
+    [
+     "tango",
+     0.786
+    ]
+   ]
+  },
+  "latin-reggaeton": {
+   "wikidata": [
+    "Q18345375",
+    "Q202930"
+   ],
+   "labels": {
+    "en": "Latin music / reggaeton",
+    "es": "música latina / reguetón",
+    "it": "musica latina / reggaeton",
+    "ca": "música llatina / reggaeton"
+   },
+   "near": [
+    [
+     "latin",
+     1.0
+    ],
+    [
+     "reggaeton",
+     1.0
+    ],
+    [
+     "flamenco",
+     0.8
+    ],
+    [
+     "tango",
+     0.786
+    ]
+   ]
+  },
+  "musical": {
+   "wikidata": [
+    "Q2743"
+   ],
+   "labels": {
+    "en": "musical play",
+    "es": "musical",
+    "it": "musical",
+    "ca": "musical"
+   },
+   "near": [
+    [
+     "opera",
+     0.679
+    ]
+   ]
+  },
+  "opera": {
+   "wikidata": [
+    "Q1344"
+   ],
+   "labels": {
+    "en": "opera",
+    "es": "ópera",
+    "it": "opera lirica",
+    "ca": "òpera"
+   },
+   "near": [
+    [
+     "classical",
+     0.828
+    ],
+    [
+     "musical",
+     0.679
+    ]
+   ]
+  },
+  "orchestral": {
+   "wikidata": [
+    "Q3328774"
+   ],
+   "labels": {
+    "en": "symphonic music",
+    "es": "música sinfónica",
+    "it": "musica sinfonica",
+    "ca": "música simfònica"
+   },
+   "near": [
+    [
+     "classical",
+     0.847
+    ]
+   ]
+  },
+  "party": {
+   "wikidata": [],
+   "labels": {
+    "en": "",
+    "es": "",
+    "it": "",
+    "ca": ""
+   },
+   "near": []
+  },
+  "percusion": {
+   "wikidata": [],
+   "labels": {
+    "en": "",
+    "es": "",
+    "it": "",
+    "ca": ""
+   },
+   "near": []
+  },
+  "pop": {
+   "wikidata": [
+    "Q37073"
+   ],
+   "labels": {
+    "en": "pop music",
+    "es": "pop",
+    "it": "musica pop",
+    "ca": "pop"
+   },
+   "near": [
+    [
+     "italian-pop",
+     1.0
+    ],
+    [
+     "r-b-pop-new-wave",
+     1.0
+    ],
+    [
+     "pop-rock",
+     0.919
+    ],
+    [
+     "pop-punk",
+     0.869
+    ],
+    [
+     "indie-pop",
+     0.816
+    ],
+    [
+     "rnb",
+     0.792
+    ],
+    [
+     "rock",
+     0.539
+    ]
+   ]
+  },
+  "pop-psicodelico": {
+   "wikidata": [
+    "Q206159"
+   ],
+   "labels": {
+    "en": "psychedelic rock",
+    "es": "rock psicodélico",
+    "it": "rock psichedelico",
+    "ca": "rock psicodèlic"
+   },
+   "near": [
+    [
+     "rock",
+     0.801
+    ]
+   ]
+  },
+  "pop-punk": {
+   "wikidata": [
+    "Q487914"
+   ],
+   "labels": {
+    "en": "pop-punk",
+    "es": "pop-punk",
+    "it": "pop punk",
+    "ca": "pop punk"
+   },
+   "near": [
+    [
+     "italian-pop",
+     0.869
+    ],
+    [
+     "pop",
+     0.869
+    ],
+    [
+     "r-b-pop-new-wave",
+     0.869
+    ],
+    [
+     "punk-rock",
+     0.837
+    ],
+    [
+     "pop-rock",
+     0.562
+    ]
+   ]
+  },
+  "pop-rock": {
+   "wikidata": [
+    "Q484641"
+   ],
+   "labels": {
+    "en": "pop rock",
+    "es": "pop rock",
+    "it": "pop rock",
+    "ca": "pop-rock"
+   },
+   "near": [
+    [
+     "italian-pop",
+     0.919
+    ],
+    [
+     "pop",
+     0.919
+    ],
+    [
+     "r-b-pop-new-wave",
+     0.919
+    ],
+    [
+     "rock",
+     0.882
+    ],
+    [
+     "pop-punk",
+     0.562
+    ]
+   ]
+  },
+  "post-rock": {
+   "wikidata": [
+    "Q209137"
+   ],
+   "labels": {
+    "en": "post-rock",
+    "es": "post-rock",
+    "it": "post-rock",
+    "ca": "post-rock"
+   },
+   "near": []
+  },
+  "progressive-rock": {
+   "wikidata": [
+    "Q49451"
+   ],
+   "labels": {
+    "en": "progressive rock",
+    "es": "rock progresivo",
+    "it": "rock progressivo",
+    "ca": "rock progressiu"
+   },
+   "near": [
+    [
+     "rock",
+     0.8
+    ]
+   ]
+  },
+  "punjabi": {
+   "wikidata": [],
+   "labels": {
+    "en": "",
+    "es": "",
+    "it": "",
+    "ca": ""
+   },
+   "near": []
+  },
+  "punk-rock": {
+   "wikidata": [
+    "Q3071"
+   ],
+   "labels": {
+    "en": "punk",
+    "es": "punk",
+    "it": "punk",
+    "ca": "punk rock"
+   },
+   "near": [
+    [
+     "pop-punk",
+     0.837
+    ],
+    [
+     "folk-punk",
+     0.724
+    ],
+    [
+     "rock",
+     0.669
+    ]
+   ]
+  },
+  "r-b-pop-new-wave": {
+   "wikidata": [
+    "Q850412",
+    "Q37073",
+    "Q187760"
+   ],
+   "labels": {
+    "en": "contemporary R&B / pop music / new wave",
+    "es": "R&B contemporáneo / pop / new wave",
+    "it": "contemporary R&B / musica pop / new wave",
+    "ca": "R&B contemporani / pop / new wave"
+   },
+   "near": [
+    [
+     "italian-pop",
+     1.0
+    ],
+    [
+     "pop",
+     1.0
+    ],
+    [
+     "rnb",
+     1.0
+    ],
+    [
+     "pop-rock",
+     0.919
+    ],
+    [
+     "pop-punk",
+     0.869
+    ],
+    [
+     "indie-pop",
+     0.816
+    ],
+    [
+     "rock",
+     0.78
+    ],
+    [
+     "funk",
+     0.598
+    ]
+   ]
+  },
+  "rap": {
+   "wikidata": [
+    "Q11401"
+   ],
+   "labels": {
+    "en": "hip-hop",
+    "es": "hiphop",
+    "it": "hip hop",
+    "ca": "rap"
+   },
+   "near": [
+    [
+     "trap",
+     0.818
+    ]
+   ]
+  },
+  "reggae": {
+   "wikidata": [
+    "Q9794"
+   ],
+   "labels": {
+    "en": "reggae",
+    "es": "reggae",
+    "it": "reggae",
+    "ca": "reggae"
+   },
+   "near": []
+  },
+  "reggaeton": {
+   "wikidata": [
+    "Q202930"
+   ],
+   "labels": {
+    "en": "reggaeton",
+    "es": "reguetón",
+    "it": "reggaeton",
+    "ca": "reggaeton"
+   },
+   "near": [
+    [
+     "latin-reggaeton",
+     1.0
+    ]
+   ]
+  },
+  "retro-soul": {
+   "wikidata": [
+    "Q6106812"
+   ],
+   "labels": {
+    "en": "retro-soul",
+    "es": "retro-soul",
+    "it": "retro-soul",
+    "ca": "retro-soul"
+   },
+   "near": []
+  },
+  "rnb": {
+   "wikidata": [
+    "Q850412"
+   ],
+   "labels": {
+    "en": "contemporary R&B",
+    "es": "R&B contemporáneo",
+    "it": "contemporary R&B",
+    "ca": "R&B contemporani"
+   },
+   "near": [
+    [
+     "r-b-pop-new-wave",
+     1.0
+    ],
+    [
+     "italian-pop",
+     0.792
+    ],
+    [
+     "pop",
+     0.792
+    ],
+    [
+     "funk",
+     0.598
+    ]
+   ]
+  },
+  "rock": {
+   "wikidata": [
+    "Q11399"
+   ],
+   "labels": {
+    "en": "rock music",
+    "es": "rock",
+    "it": "rock",
+    "ca": "rock"
+   },
+   "near": [
+    [
+     "hard-rock",
+     0.89
+    ],
+    [
+     "pop-rock",
+     0.882
+    ],
+    [
+     "alternative-rock",
+     0.877
+    ],
+    [
+     "garage-blues-surf-rock-n-roll",
+     0.84
+    ],
+    [
+     "pop-psicodelico",
+     0.801
+    ]
+   ]
+  },
+  "rumba": {
+   "wikidata": [
+    "Q388475"
+   ],
+   "labels": {
+    "en": "Cuban rumba",
+    "es": "Rumba cubana",
+    "it": "rumba cubana",
+    "ca": "rumba cubana"
+   },
+   "near": []
+  },
+  "singer-songwriter": {
+   "wikidata": [
+    "Q89363113"
+   ],
+   "labels": {
+    "en": "singer-songwriter music",
+    "es": "canción de autor",
+    "it": "singer-songwriter music",
+    "ca": "cançó d'autor"
+   },
+   "near": [
+    [
+     "acoustic",
+     0.81
+    ]
+   ]
+  },
+  "tango": {
+   "wikidata": [
+    "Q14390274"
+   ],
+   "labels": {
+    "en": "tango",
+    "es": "tango",
+    "it": "tango",
+    "ca": "tango"
+   },
+   "near": [
+    [
+     "latin",
+     0.786
+    ],
+    [
+     "latin-reggaeton",
+     0.786
+    ]
+   ]
+  },
+  "techno": {
+   "wikidata": [
+    "Q170611"
+   ],
+   "labels": {
+    "en": "techno",
+    "es": "techno",
+    "it": "techno",
+    "ca": "tecno"
+   },
+   "near": [
+    [
+     "dance",
+     0.836
+    ],
+    [
+     "dj",
+     0.836
+    ],
+    [
+     "house-progressive-electro",
+     0.641
+    ]
+   ]
+  },
+  "traditional": {
+   "wikidata": [
+    "Q235858"
+   ],
+   "labels": {
+    "en": "traditional folk music",
+    "es": "música tradicional",
+    "it": "musica tradizionale",
+    "ca": "música tradicional"
+   },
+   "near": [
+    [
+     "folk",
+     0.92
+    ]
+   ]
+  },
+  "trap": {
+   "wikidata": [
+    "Q2913982"
+   ],
+   "labels": {
+    "en": "trap music",
+    "es": "trap",
+    "it": "trap",
+    "ca": "trap"
+   },
+   "near": [
+    [
+     "rap",
+     0.818
+    ]
+   ]
+  },
+  "tribute": {
+   "wikidata": [],
+   "labels": {
+    "en": "",
+    "es": "",
+    "it": "",
+    "ca": ""
+   },
+   "near": []
+  },
+  "ukrainian": {
+   "wikidata": [
+    "Q155858"
+   ],
+   "labels": {
+    "en": "music of Ukraine",
+    "es": "música de Ucrania",
+    "it": "Musica tradizionale ucraina",
+    "ca": "música d'Ucraïna"
+   },
+   "near": []
+  },
+  "various": {
+   "wikidata": [],
+   "labels": {
+    "en": "",
+    "es": "",
+    "it": "",
+    "ca": ""
+   },
+   "near": []
+  },
+  "workshop": {
+   "wikidata": [],
+   "labels": {
+    "en": "",
+    "es": "",
+    "it": "",
+    "ca": ""
+   },
+   "near": []
+  },
+  "world": {
+   "wikidata": [
+    "Q205049"
+   ],
+   "labels": {
+    "en": "world music",
+    "es": "música del mundo",
+    "it": "world music",
+    "ca": "música del món"
+   },
+   "near": [
+    [
+     "experimental",
+     0.51
+    ]
+   ]
+  }
+ }
+}
