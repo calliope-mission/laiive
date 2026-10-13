@@ -200,12 +200,7 @@ def test_created_event_carries_identity_and_provenance():
     assert result.status == "created"
     assert result.warnings == []
 
-    # An untitled event is named after its artists only (owner, 2026-10-10),
-    # and the duplicate probe also finds one saved under the old name.
-    assert session.queries[0][1]["name_norms"] == [
-        "ana beck quartet",
-        "ana beck quartet live at quasimodo",
-    ]
+    # An untitled event is named after its artists only (owner, 2026-10-10).
     write_params = session.queries[1][1]
     assert write_params["name"] == "Ana Beck Quartet"
     assert write_params["name_norm"] == "ana beck quartet"

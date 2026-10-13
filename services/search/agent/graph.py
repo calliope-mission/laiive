@@ -19,7 +19,6 @@ from laiive_shared.neo4j_writer import (
     WriteResult,
     backfill_embeddings,
     event_name,
-    legacy_event_name,
     parse_start_at,
 )
 from laiive_shared.neo4j_writer import write_event as _shared_write_event
@@ -88,20 +87,16 @@ def probe_duplicate(draft: EventDraft) -> GraphMatch | None:
     name = event_name(draft.name, draft.artists)
     if not name:
         return None
-    name_norms = [norm(name)]
-    if not draft.name and (legacy := legacy_event_name(draft.artists, draft.venue)):
-        name_norms.append(norm(legacy))
     with _driver.session(database=settings.neo4j_database) as session:
         record = session.run(
             """
-            MATCH (e:Event)-[:HOSTED_AT]->(v:Venue)
-            WHERE e.name_norm IN $name_norms
-              AND date(e.start_at) = date(datetime($start_at))
+            MATCH (e:Event {name_norm: $name_norm})-[:HOSTED_AT]->(v:Venue)
+            WHERE date(e.start_at) = date(datetime($start_at))
               AND (v.name_norm = $venue_norm
                    OR EXISTS { (v)-[:LOCATED_IN]->(:City {name_norm: $city_norm}) })
             RETURN e.uid AS uid, e.name AS name LIMIT 1
             """,
-            name_norms=name_norms,
+            name_norm=norm(name),
             venue_norm=norm(draft.venue or ""),
             city_norm=norm(draft.city or ""),
             start_at=start_at.isoformat(),

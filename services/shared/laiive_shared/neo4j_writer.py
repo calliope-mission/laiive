@@ -117,15 +117,6 @@ def event_name(name: str | None, artists: list[str]) -> str:
     return (name or "").strip() or ", ".join(artists)
 
 
-def legacy_event_name(artists: list[str], venue: str | None) -> str | None:
-    """The name untitled events got before 2026-10-11. Duplicate probes also
-    look for it, so a resweep does not write a second copy of a saved event.
-
-    ponytail: drop once the saved "live at" names are renamed in the graph.
-    """
-    return f"{artists[0]} live at {venue}" if artists and venue else None
-
-
 def resolve_timezone(lat: float | None, lng: float | None) -> str | None:
     """IANA zone for a coordinate, or None when there is no coordinate.
 
@@ -276,9 +267,6 @@ def write_event(
     # what comes back is how "this call created the venue" is known.
     proposed_venue_uid = str(uuid.uuid4())
     name = event_name(draft.name, draft.artists)
-    name_norms = [norm(name)]
-    if not draft.name and (legacy := legacy_event_name(draft.artists, ident.name)):
-        name_norms.append(norm(legacy))
     city = ident.city
     warnings: list[str] = []
 
@@ -293,12 +281,11 @@ def write_event(
     try:
         existing = session.run(
             """
-            MATCH (e:Event)-[:HOSTED_AT]->(v:Venue {name_norm: $venue_norm})
-            WHERE e.name_norm IN $name_norms
-              AND date(e.start_at) = date(datetime($start_at))
+            MATCH (e:Event {name_norm: $name_norm})-[:HOSTED_AT]->(v:Venue {name_norm: $venue_norm})
+            WHERE date(e.start_at) = date(datetime($start_at))
             RETURN e.uid AS uid, e.name AS name, e.owner_id AS owner_id LIMIT 1
             """,
-            name_norms=name_norms,
+            name_norm=norm(name),
             venue_norm=ident.name_norm,
             start_at=start_at.isoformat(),
         ).single()
