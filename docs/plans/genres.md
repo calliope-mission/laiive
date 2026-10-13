@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: step 4, widen a genre search to its NEAR genres when it finds fewer than 5
+next: step 6, event formats from the name or description (needs the owner's go on the design)
 ---
 # Genres on cards, on artists, and close genres
 
@@ -54,7 +54,13 @@ similarity between genres lets the chat offer genres close to what was asked.
       scores pairs into `genre_tree.json` (committed, reviewable); `write` puts
       `wikidata`, `label_en/es/it/ca` and `NEAR {score}` on the existing Genre nodes
       (64 genres, 160 edges). dj → techno 0.84, jazz → blues 0.68, punk → rock 0.67.
-- [ ] 4. Retrieval: widen to close genres when few results, with a note.
+- [x] 4. Retrieval (2026-10-13): a template or "near me" search with a genre that
+      finds fewer than 5 runs once more with the genre's NEAR slugs added
+      (`Constraints.near_genres`, executor only), keeps it only if it finds more,
+      and tells the composer which genres were added. Live: "techno in Bergamo"
+      (0 techno) now answers with the 3 DJ nights. "rock in Torino" stays 0: no
+      close genre there either. Ceiling: the NEAR lookup is by exact slug, so
+      "punk" (the graph holds "punk-rock") does not widen.
 - [x] 5. Census: see above.
 - [ ] 6. Event formats (owner, 2026-10-13): workshop, party, festival, tribute,
       musical brunch describe the event, not its genre. Extraction reads them from

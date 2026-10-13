@@ -629,3 +629,35 @@ class TestAroundAPlace:
         assert len(self.run(ex).cards) == 5
         params = neo4j.execute_read.call_args[0][1]
         assert (params["lat"], params["lng"]) == (45.6983, 9.6773)
+
+
+class TestCloseGenres:
+    """A thin genre answer also takes the genres the graph scores close."""
+
+    HERE = {"latitude": 45.07, "longitude": 7.69}
+
+    def run(self, reads, **kwargs):
+        neo4j = Mock()
+        neo4j.execute_read.side_effect = reads
+        plan = ExecutionPlan(
+            PlanKind.NEARBY, Constraints(near_me=True, radius_km=10, **kwargs)
+        )
+        return Executor(neo4j, Mock(), Mock()).execute(plan, self.HERE), neo4j
+
+    def test_a_thin_genre_adds_its_close_genres_and_says_so(self):
+        near = [{"slug": "punk-rock", "score": 0.67}]
+        outcome, neo4j = self.run([[STANDARD_ROW], near, FIVE_ROWS], genre="rock")
+        assert len(outcome.cards) == 5
+        assert neo4j.execute_read.call_args[0][1]["genres"] == ["rock", "punk-rock"]
+        assert "close genres were added (punk rock)" in outcome.note
+
+    def test_widening_that_adds_nothing_keeps_the_narrow_answer(self):
+        near = [{"slug": "punk-rock", "score": 0.67}]
+        outcome, _ = self.run([[STANDARD_ROW], near, [STANDARD_ROW]], genre="rock")
+        assert len(outcome.cards) == 1 and outcome.note is None
+
+    def test_enough_events_or_no_genre_never_looks_for_close_genres(self):
+        _, neo4j = self.run([FIVE_ROWS], genre="rock")
+        assert neo4j.execute_read.call_count == 1
+        _, neo4j = self.run([[STANDARD_ROW]])
+        assert neo4j.execute_read.call_count == 1
