@@ -11,7 +11,9 @@ kill_timeout = 30
   GATEWAY_HOST = "::"
   RETRIEVER_URL = "http://laiive-retriever.internal:8002"
   PUSHER_URL = "http://laiive-pusher.internal:8003"
-  SEARCH_URL = "http://laiive-search.internal:8004"
+  # No SEARCH_URL: search runs only in a local Docker, never on Fly, so the
+  # deployed /api/admin/search proxy has nothing behind it (502). Admin search
+  # is used through the local compose stack's gateway.
   REDIS_URL = "redis://laiive-redis.internal:6379/0"
 
 [http_service]
