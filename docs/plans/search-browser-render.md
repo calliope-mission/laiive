@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: owner merges #161, then this PR; deploy search (1 GB VM) and sweep Marseille once
+next: owner merges #161, then this PR; rebuild the local search container and sweep Marseille
 ---
 # Browser rendering inside the search service
 
@@ -19,8 +19,8 @@ not by scratch scripts. Comes from `marseille-sweep.md` step 9.
 - [x] 4. Image: Playwright's Chromium headless shell, installed with its apt deps before
       USER. Built and run locally as uid 10001 with `--memory=1g`: Shotgun and the Opéra
       render. Image 1.08 GB.
-- [x] 5. Fly VM 512 MB -> 1 GB (`deploy/fly/search.toml`).
-- [ ] 6. Owner: deploy search, sweep Marseille, read the report.
+- [x] 5. No Fly change: search runs only in local Docker (owner, 2026-10-13).
+- [ ] 6. Owner: rebuild the local search container, sweep Marseille, read the report.
 
 ## Decisions
 - Inside the search service (owner's choice), not a render service of its own.
@@ -29,5 +29,6 @@ not by scratch scripts. Comes from `marseille-sweep.md` step 9.
 - Not a way past bot checks. Infoconcert and Resident Advisor answer headless Chromium
   with a verification page and are left out of the seeds. Infoconcert's events this
   week came in by hand (Playwright with a real Chrome), recorded in `marseille-sweep.md`.
-- Budget: 1 GB on shared-cpu-1x costs a few dollars a month more than 512 MB.
+- Search never goes to Fly; it always lives in a local Docker (owner, 2026-10-13). The
+  container needs about 1 GB free for Chromium during a sweep.
 - Rows marked "Annulé"/"Reporté" have no rule in the extraction prompt yet.

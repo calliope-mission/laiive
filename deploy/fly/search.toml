@@ -19,8 +19,6 @@ kill_timeout = 300
     timeout = "5s"
     grace_period = "15s"
 
-# 1 GB since the browser sources (agent/browser.py): headless Chromium on top
-# of a sweep does not fit in 512 MB.
 [[vm]]
   size = "shared-cpu-1x"
-  memory = "1gb"
+  memory = "512mb"

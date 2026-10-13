@@ -11,7 +11,8 @@ Not a way past bot checks, and not meant to be: infoconcert and Resident
 Advisor answer headless Chromium with a verification page, and are left out.
 
 One browser per call, one page at a time: Chromium is the heaviest thing this
-service runs, and the VM has 1 GB. Tests patch `render` (see tests/conftest.py).
+service runs (give its local container about 1 GB). Tests patch `render` (see
+tests/conftest.py).
 """
 
 from loguru import logger
