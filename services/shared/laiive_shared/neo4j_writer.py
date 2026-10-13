@@ -1419,3 +1419,46 @@ def backfill_embeddings(
             model=embedding_model,
         )
     return len(jobs)
+
+
+def write_genre_tree(session, genres: dict[str, dict]) -> dict[str, int]:
+    """Labels, Wikidata ids and NEAR edges on the Genre nodes that exist.
+
+    `genres` is the `genres` map of `genre_tree.json`
+    (`services/retriever/agent/scripts/genre_tree.py`). Never creates a Genre:
+    a slug the graph no longer holds is skipped. Every NEAR edge is replaced,
+    so a rebuilt tree drops the pairs it no longer scores close.
+    """
+    rows = [
+        {
+            "slug": slug,
+            "wikidata": g["wikidata"],
+            "labels": g["labels"],
+            "near": [{"slug": b, "score": score} for b, score in g["near"]],
+        }
+        for slug, g in genres.items()
+    ]
+    tagged = session.run(
+        """
+        UNWIND $rows AS row
+        MATCH (g:Genre {slug: row.slug})
+        SET g.wikidata = row.wikidata,
+            g.label_en = row.labels.en, g.label_es = row.labels.es,
+            g.label_it = row.labels.it, g.label_ca = row.labels.ca
+        RETURN count(g) AS n
+        """,
+        rows=rows,
+    ).single()["n"]
+    session.run("MATCH (:Genre)-[r:NEAR]->(:Genre) DELETE r")
+    near = session.run(
+        """
+        UNWIND $rows AS row
+        MATCH (a:Genre {slug: row.slug})
+        UNWIND row.near AS n
+        MATCH (b:Genre {slug: n.slug})
+        MERGE (a)-[r:NEAR]->(b) SET r.score = n.score
+        RETURN count(r) AS n
+        """,
+        rows=rows,
+    ).single()["n"]
+    return {"genres": tagged, "near": near}

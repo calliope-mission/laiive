@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: step 3, the Wikidata genre subset and NEAR edges (Aura write, owner's OK)
+next: step 4, widen a genre search to its NEAR genres when it finds fewer than 5
 ---
 # Genres on cards, on artists, and close genres
 
@@ -49,8 +49,27 @@ similarity between genres lets the chat offer genres close to what was asked.
       its event's genre. Now it skips an artist someone else owns. Owners already
       edit `genres` (`update_artist`). No backfill job needed: past events already
       tagged their artists.
-- [ ] 3. Import the Wikidata genre subset; build `NEAR` edges from tree distance
-      plus embeddings, a check that dj/electronic and
-      rock/punk come out close.
+- [x] 3. Wikidata genres on the graph (2026-10-13, owner OK'd the write):
+      `agent/scripts/genre_tree.py build` matches every Genre slug to Wikidata and
+      scores pairs into `genre_tree.json` (committed, reviewable); `write` puts
+      `wikidata`, `label_en/es/it/ca` and `NEAR {score}` on the existing Genre nodes
+      (64 genres, 160 edges). dj → techno 0.84, jazz → blues 0.68, punk → rock 0.67.
 - [ ] 4. Retrieval: widen to close genres when few results, with a note.
 - [x] 5. Census: see above.
+- [ ] 6. Event formats (owner, 2026-10-13): workshop, party, festival, tribute,
+      musical brunch describe the event, not its genre. Extraction reads them from
+      the event name or the first lines of the description into their own field;
+      the owner checks them in the traces. Then they stop being genre tags.
+
+## Decisions (step 3)
+- Closeness = half tree, half name embedding. Tree: 1.0 parent/child, 0.7 a shared
+  parent with ≤25 children or a hand pair, 0.3 a shared bucket ("popular music").
+  Names are embedded as "<name> (music genre)": bare names put techno nearer jazz
+  than house. Keep scores ≥ 0.5, the top 5 per genre plus same-genre spellings.
+- Wikidata's tree is flat at the top (rock, jazz, hip-hop all hang off "popular
+  music") and files punk rock under "punk music" only, so 6 pairs are hand-added
+  (`CLOSE_PAIRS`). Hand fixes for wrong matches live in `OVERRIDES`.
+- NEAR links the graph's own Genre nodes, compound slugs included; no new nodes.
+  A slug a sweep adds later has no labels or NEAR until `build` + `write` re-run.
+- Not genres, so no Wikidata id and no NEAR: workshop, party, tribute, comedy,
+  percusion, various, punjabi (no Wikidata match).

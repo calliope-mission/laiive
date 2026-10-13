@@ -5,8 +5,9 @@ from laiive_shared.neo4j_writer import (
     parse_start_at,
     resolve_timezone,
     write_event,
+    write_genre_tree,
 )
-from laiive_shared.testing import FakeSession
+from laiive_shared.testing import FakeResult, FakeSession
 
 
 class DictStore:
@@ -919,3 +920,29 @@ def test_an_artist_that_already_existed_is_not_reported_as_created():
 
     assert result.status == "created"
     assert result.artist_uids_created == []
+
+
+def test_the_genre_tree_replaces_near_edges_and_creates_no_genre():
+    class Session:
+        queries: list = []
+
+        def run(self, query, **params):
+            self.queries.append((query, params))
+            return FakeResult(single={"n": 1})
+
+    session = Session()
+    genres = {
+        "dj": {
+            "wikidata": ["Q851213"],
+            "labels": {"en": "electronic dance music", "es": "", "it": "", "ca": ""},
+            "near": [["techno", 0.836]],
+        }
+    }
+    assert write_genre_tree(session, genres) == {"genres": 1, "near": 1}
+
+    cyphers = [q for q, _ in session.queries]
+    assert "DELETE r" in cyphers[1] and "MERGE (a)-[r:NEAR]->(b)" in cyphers[2]
+    assert not any("MERGE (g:Genre" in q or "MERGE (b:Genre" in q for q in cyphers)
+    assert session.queries[2][1]["rows"][0]["near"] == [
+        {"slug": "techno", "score": 0.836}
+    ]
