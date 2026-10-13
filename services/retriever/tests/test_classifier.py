@@ -249,6 +249,17 @@ class TestEnforce:
             )
             assert c.moment == "first_query" and not c.sub_queries[0].near_me
 
+    def test_a_place_with_an_around_word_always_gets_a_radius(self):
+        for message, radius in [
+            ("other towns near Bergamo?", 30.0),
+            ("concerti nei dintorni di Lecco", 30.0),
+            ("jazz in Bergamo", None),
+            ("rock in Nearwood", None),  # a whole word, not part of a name
+        ]:
+            c = self._c(moment="first_query", sub_queries=[Constraints(city="X")])
+            c = enforce(c, has_history=False, has_location=False, message=message)
+            assert c.sub_queries[0].radius_km == radius, message
+
     def test_near_me_with_a_location_runs(self):
         c = self._c(moment="first_query", sub_queries=[Constraints(near_me=True)])
         assert enforce(c, has_history=False, has_location=True).moment == "first_query"
