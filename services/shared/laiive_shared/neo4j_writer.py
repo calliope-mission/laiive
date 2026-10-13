@@ -508,7 +508,11 @@ def write_event(
                               a.source = $source, a.owner_id = $owner_id,
                               a.created_at = datetime()
                 MERGE (a)-[:PERFORMS_AT]->(e)
-                FOREACH (_ IN CASE WHEN $genre <> '' THEN [1] ELSE [] END |
+                // A claimed artist's genres are its owner's to set (owner,
+                // 2026-10-10): someone else's event never adds one.
+                FOREACH (_ IN CASE WHEN $genre <> ''
+                                    AND (a.owner_id IS NULL OR a.owner_id = $owner_id)
+                               THEN [1] ELSE [] END |
                     MERGE (g:Genre {slug: $genre})
                     MERGE (a)-[:HAS_GENRE]->(g)
                 )

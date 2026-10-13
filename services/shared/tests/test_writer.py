@@ -548,6 +548,23 @@ class TestStartTimeKnown:
         create = next(p for q, p in session.queries if "CREATE (e:Event" in q)
         assert create["start_time_known"] is False
 
+    def test_an_event_never_tags_someone_elses_artist(self):
+        """A claimed artist's genres are its owner's (owner, 2026-10-10). The
+        fake cannot run Cypher, so this pins the guard in the write itself."""
+        session = FakeSession()
+        draft = EventDraft(
+            name="Tagged",
+            artists=["Klangfeld"],
+            start_at="2026-08-29T21:00:00",
+            venue="Berghain",
+            address="Am Wriezener Bahnhof",
+            city="Berlin",
+            genre="techno",
+        )
+        write_event(session, draft, source="admin_search")
+        write = next(q for q, _ in session.queries if "CREATE (e:Event" in q)
+        assert "a.owner_id IS NULL OR a.owner_id = $owner_id" in write
+
     def test_a_swept_midnight_is_a_date_only_page(self):
         """The extraction model writes T00:00 for a date-only page; a promoter
         who types 00:00 means it."""

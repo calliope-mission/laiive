@@ -55,6 +55,9 @@ class EventCard(BaseModel):
     # same trust a promoter's own submission gets. False until then --
     # including while a claim is merely pending.
     claimed: bool = False
+    # Genre slugs ("indie-rock"): the event's own, else its artists'. Empty
+    # when neither has one.
+    genres: list[str] = []
 
 
 class VenueHit(BaseModel):

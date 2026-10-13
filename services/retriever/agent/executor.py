@@ -26,6 +26,8 @@ from .router import ExecutionPlan, PlanKind
 STANDARD_RETURN = """
 WITH DISTINCT e, v, c{extra_with}
 OPTIONAL MATCH (art:Artist)-[:PERFORMS_AT]->(e)
+OPTIONAL MATCH (e)-[:HAS_GENRE]->(eg:Genre)
+OPTIONAL MATCH (art)-[:HAS_GENRE]->(ag:Genre)
 RETURN e.uid AS uid, e.name AS name, e.description AS description,
        toString(e.start_at) AS start_at, e.start_time_known AS start_time_known,
        e.timezone AS timezone,
@@ -38,7 +40,9 @@ RETURN e.uid AS uid, e.name AS name, e.description AS description,
        coalesce(e.claim_verified, false) AS claimed,
        v.location.latitude AS lat, v.location.longitude AS lng,
        v.geocode_precision AS geocode_precision,
-       collect(DISTINCT art.name) AS artists{extra_return}
+       collect(DISTINCT art.name) AS artists,
+       collect(DISTINCT eg.slug) AS event_genres,
+       collect(DISTINCT ag.slug) AS artist_genres{extra_return}
 """
 
 
@@ -401,6 +405,13 @@ def rows_to_cards(rows: list[dict]) -> list[EventCard]:
                 uid=row.get("uid") or "",
                 name=row.get("name") or "",
                 artists=[a for a in (row.get("artists") or []) if a],
+                # The event's own genres; an event the page gave none borrows
+                # its artists' (owner, 2026-10-10).
+                genres=sorted(
+                    g
+                    for g in (row.get("event_genres") or row.get("artist_genres") or [])
+                    if g
+                ),
                 venue=row.get("venue"),
                 venue_uid=row.get("venue_uid"),
                 venue_address=row.get("venue_address"),

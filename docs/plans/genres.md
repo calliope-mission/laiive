@@ -1,7 +1,7 @@
 ---
-status: todo
+status: active
 step: retrieval
-next: after follow-up-context, date ranges and event-data-quality (owner's order)
+next: step 3, the Wikidata genre subset and NEAR edges (Aura write, owner's OK)
 ---
 # Genres on cards, on artists, and close genres
 
@@ -34,12 +34,23 @@ similarity between genres lets the chat offer genres close to what was asked.
   graph plus their parents, and break loops.
 - Closeness = distance in that tree, adjusted by the genre-name embeddings.
 
+## Census (2026-10-13, read only)
+- 341 events: 144 (42%) have no genre; 126 have none on their artists either.
+- 233 artists: 84 have no genre; 8 are claimed (`owner_id`).
+- 64 genres, with noise: compound slugs ("garage-blues-surf-rock-n-roll"),
+  non-genres ("workshop", "party", "comedy", "various"). 8 have no event.
+- "rock in Torino" finds 0 events; Bergamo shows a genre on 32 of 50 cards.
+
 ## Steps
-- [ ] 1. Protocol: `EventCard.genres` (TS mirror); the card shows up to two.
-- [ ] 2. Artist genres from their events, unclaimed artists only; claimed artists
-      get a genre field their manager edits (one write job; Aura write, owner's OK).
+- [x] 1. Protocol: `EventCard.genres` (TS mirror); the card shows up to two after
+      the artists, as words ("indie rock") until step 3 brings translated labels.
+      An event with no genre borrows its artists'. The reply gets them too.
+- [x] 2. Artist genres from their events: the writer already linked each artist to
+      its event's genre. Now it skips an artist someone else owns. Owners already
+      edit `genres` (`update_artist`). No backfill job needed: past events already
+      tagged their artists.
 - [ ] 3. Import the Wikidata genre subset; build `NEAR` edges from tree distance
       plus embeddings, a check that dj/electronic and
       rock/punk come out close.
 - [ ] 4. Retrieval: widen to close genres when few results, with a note.
-- [ ] 5. Census: how many events and artists have no genre at all.
+- [x] 5. Census: see above.

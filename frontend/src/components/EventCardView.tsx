@@ -104,6 +104,14 @@ export function EventCardView({
     card.start_time_known !== false,
     card.timezone,
   );
+  // Who plays and what kind of music: "Ana Beck Quartet · jazz, blues".
+  // Slugs read as words until the genre tree brings translated labels.
+  const byline = [
+    card.artists.join(", "),
+    (card.genres ?? []).slice(0, 2).map((g) => g.replace(/-/g, " ")).join(", "),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const price = formatPrice(card, t.cards.free);
   const isFree = price === t.cards.free;
   const hasCoordinates =
@@ -182,9 +190,9 @@ export function EventCardView({
         )}
       </header>
 
-      {card.artists.length > 0 && (
+      {byline && (
         <p className="truncate pt-1 text-md leading-[1.45] text-muted-foreground">
-          {card.artists.join(", ")}
+          {byline}
         </p>
       )}
       {meta && (

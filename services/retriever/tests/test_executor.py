@@ -4,6 +4,7 @@ from unittest.mock import Mock
 
 from agent.classifier import Constraints
 from agent.executor import (
+    STANDARD_RETURN,
     Executor,
     build_bbox_query,
     build_uid_query,
@@ -476,7 +477,8 @@ class TestGenreSpellings:
     def test_a_non_genre_filters_nothing(self):
         """'various' is a tag nobody can query for — it must not become one."""
         cypher, params = build_template_query(Constraints(genre="various"))
-        assert "HAS_GENRE" not in cypher
+        # HAS_GENRE is still in the RETURN, which shows the card's genres.
+        assert "$genres" not in cypher
         assert "genres" not in params
 
 
@@ -498,6 +500,23 @@ class TestGenreBoundaries:
         cypher, _ = self.build("rap")
         assert "g.slug ENDS WITH '-' + asked" in cypher
         assert "g.slug CONTAINS asked" not in cypher  # never the bare form
+
+
+class TestGenresOnTheCard:
+    def test_the_events_own_genres_win(self):
+        row = {**STANDARD_ROW, "event_genres": ["jazz"], "artist_genres": ["rock"]}
+        assert rows_to_cards([row])[0].genres == ["jazz"]
+
+    def test_an_untagged_event_borrows_its_artists(self):
+        row = {**STANDARD_ROW, "event_genres": [], "artist_genres": ["rock", "blues"]}
+        assert rows_to_cards([row])[0].genres == ["blues", "rock"]
+
+    def test_no_genre_anywhere_is_an_empty_list(self):
+        assert rows_to_cards([STANDARD_ROW])[0].genres == []
+
+    def test_every_search_path_returns_them(self):
+        cypher = STANDARD_RETURN.format(extra_with="", extra_return="")
+        assert "AS event_genres" in cypher and "AS artist_genres" in cypher
 
 
 class TestStartTimeOnTheCard:
