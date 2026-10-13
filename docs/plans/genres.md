@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: step 6, event formats from the name or description (needs the owner's go on the design)
+next: owner checks formats in sweep traces; pusher formats with their own measurement
 ---
 # Genres on cards, on artists, and close genres
 
@@ -85,8 +85,9 @@ similarity between genres lets the chat offer genres close to what was asked.
   - [ ] Owner checks formats in the traces of the next sweeps.
   - [ ] Promoter chat (pusher) extraction does not ask for a format yet: add it
         the same way, with its own measurement.
-  - [ ] Move the old genre tags (tribute 9 events, workshop 1, party 1) to
-        `e.format` and drop those HAS_GENRE edges. Aura write: owner's OK.
+  - [x] Old genre tags moved to `e.format` (owner ran it, 2026-10-13): 11 events
+        (tribute 9, workshop 1, party 1), 15 HAS_GENRE edges removed from events
+        and artists. The empty Genre nodes stay; nothing links to them.
 
 ## Decisions (step 3)
 - Closeness = half tree, half name embedding. Tree: 1.0 parent/child, 0.7 a shared
