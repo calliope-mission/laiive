@@ -40,7 +40,7 @@ markers = [
   # Needs the frozen graph container (docker-compose.test.yml, `make
   # test-graph-up`) and nothing else: no OpenAI key, no Aura. Its own marker
   # rather than `integration`, because CI can run it as a service container
-  # while the integration tier stays weekly and keyed.
+  # while the integration tier runs by hand with a key (`make evals`).
   "graph: needs the frozen graph container",
 ]
 
