@@ -18,6 +18,7 @@ const LANGUAGE_LABELS: Record<Language, string> = {
   es: "español",
   it: "italiano",
   ca: "català",
+  fr: "français",
 };
 
 /**
