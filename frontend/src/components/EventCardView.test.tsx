@@ -72,6 +72,16 @@ describe("the time a card prints", () => {
     expect(container.textContent).toContain("BobSin");
   });
 
+  it("shows up to two genres after the artists", () => {
+    const { container } = renderCard({
+      ...BERGAMO,
+      artists: ["Ana Beck Quartet"],
+      genres: ["blues", "indie-rock", "jazz"],
+    });
+    expect(container.textContent).toContain("Ana Beck Quartet · blues, indie rock");
+    expect(container.textContent).not.toContain("jazz");
+  });
+
   it("hides the hour when the listing never stated one", () => {
     renderCard({
       ...BERGAMO,

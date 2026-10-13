@@ -57,6 +57,8 @@ export interface EventCard {
   // true once an organization's verified claim stamped the graph node — the
   // card treats it as vouched, like a promoter's own submission.
   claimed?: boolean;
+  // Genre slugs ("indie-rock"): the event's own, else its artists'.
+  genres?: string[];
 }
 
 // GET /api/venues — one venue in a lookup answer, enough to pick it and
