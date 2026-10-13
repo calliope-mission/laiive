@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 
 from laiive_shared import EventCard
 from laiive_shared.geocode import CENTROID_COLLAPSE_M
-from laiive_shared.normalize import genre_family, norm
+from laiive_shared.normalize import event_format, genre_family, norm
 from loguru import logger
 from neo4j.exceptions import ServiceUnavailable, SessionExpired
 
@@ -26,9 +26,11 @@ from .router import ExecutionPlan, PlanKind
 STANDARD_RETURN = """
 WITH DISTINCT e, v, c{extra_with}
 OPTIONAL MATCH (art:Artist)-[:PERFORMS_AT]->(e)
+OPTIONAL MATCH (e)-[:HAS_GENRE]->(eg:Genre)
+OPTIONAL MATCH (art)-[:HAS_GENRE]->(ag:Genre)
 RETURN e.uid AS uid, e.name AS name, e.description AS description,
        toString(e.start_at) AS start_at, e.start_time_known AS start_time_known,
-       e.timezone AS timezone,
+       e.timezone AS timezone, e.format AS format,
        e.price_min AS price_min,
        e.price_max AS price_max, e.price_currency AS price_currency,
        e.ticket_url AS ticket_url, e.source AS source,
@@ -38,7 +40,9 @@ RETURN e.uid AS uid, e.name AS name, e.description AS description,
        coalesce(e.claim_verified, false) AS claimed,
        v.location.latitude AS lat, v.location.longitude AS lng,
        v.geocode_precision AS geocode_precision,
-       collect(DISTINCT art.name) AS artists{extra_return}
+       collect(DISTINCT art.name) AS artists,
+       collect(DISTINCT eg.slug) AS event_genres,
+       collect(DISTINCT ag.slug) AS artist_genres{extra_return}
 """
 
 
@@ -67,7 +71,7 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
     # An empty family means the word was not a genre ("various", "live"). The
     # clause is dropped rather than left to match nothing: a junk constraint
     # should stop filtering, not empty the answer.
-    if c.genre and (genres := genre_family(c.genre)):
+    if c.genre and (genres := genre_family(c.genre) + c.near_genres):
         # Extraction emits a composite slug whenever the page names more than
         # one style, and an exact match makes those invisible: 'pop-rock' is on
         # four artists and four events, and answers neither "rock" nor "pop".
@@ -93,6 +97,15 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
             f"WHERE {genre_match} }})"
         )
         params["genres"] = genres
+    elif c.genre and event_format(c.genre) not in ("", "other", "concert"):
+        # "tribute bands" names a format, not a genre (owner, 2026-10-13). The
+        # tag is also matched as a genre: events swept before formats existed
+        # carry it as one. A concert is not filtered on: most never say so.
+        where.append(
+            "(e.format = $format OR "
+            "EXISTS { MATCH (e)-[:HAS_GENRE]->(:Genre {slug: $format}) })"
+        )
+        params["format"] = event_format(c.genre)
     # A date window is a wall-clock question: "tonight in Bergamo" means the
     # hours the door is open there, whatever clock the asker is on. The
     # classifier emits a naive window, and datetime() would read it as UTC and
@@ -401,6 +414,14 @@ def rows_to_cards(rows: list[dict]) -> list[EventCard]:
                 uid=row.get("uid") or "",
                 name=row.get("name") or "",
                 artists=[a for a in (row.get("artists") or []) if a],
+                # The event's own genres; an event the page gave none borrows
+                # its artists' (owner, 2026-10-10).
+                genres=sorted(
+                    g
+                    for g in (row.get("event_genres") or row.get("artist_genres") or [])
+                    if g
+                ),
+                format=row.get("format"),
                 venue=row.get("venue"),
                 venue_uid=row.get("venue_uid"),
                 venue_address=row.get("venue_address"),
@@ -508,6 +529,67 @@ class Executor:
         self.geocoder = geocoder
 
     def execute(
+        self,
+        plan: ExecutionPlan,
+        location: dict | None = None,
+        timezone: str | None = None,
+    ) -> Outcome:
+        outcome = self._execute(plan, location, timezone)
+        if plan.kind in (PlanKind.TEMPLATE, PlanKind.NEARBY):
+            return self._widen_genre(plan, outcome, location, timezone)
+        return outcome
+
+    def _widen_genre(
+        self,
+        plan: ExecutionPlan,
+        outcome: Outcome,
+        location: dict | None,
+        timezone: str | None,
+    ) -> Outcome:
+        """A thin genre answer also takes the genres the graph scores close.
+
+        "rock in Torino" finding two events is better answered with the punk
+        and alternative gigs beside them than with two cards, as long as the
+        reply says which are which. The asked genre stays in the filter, so
+        nothing the narrow search found is lost; the wider answer is kept only
+        when it adds events. NEAR edges come from `scripts/genre_tree.py`.
+        """
+        c = plan.constraints
+        if (
+            not c.genre
+            or c.near_genres
+            or outcome.error
+            or len(outcome.cards) >= settings.location_min_events
+        ):
+            return outcome
+        try:
+            # ponytail: exact slug only, so "punk" (the graph holds "punk-rock")
+            # does not widen; add a NEAR lookup by slug parts if that shows up.
+            rows = self.neo4j.execute_read(
+                "MATCH (g:Genre)-[n:NEAR]->(o:Genre) WHERE g.slug IN $genres\n"
+                "RETURN o.slug AS slug, max(n.score) AS score ORDER BY score DESC",
+                {"genres": genre_family(c.genre)},
+            )
+        except Exception as e:  # noqa: BLE001 - the narrow answer still stands
+            logger.warning(f"NEAR lookup failed: {e}")
+            return outcome
+        near = [r["slug"] for r in rows]
+        if not near:
+            return outcome
+        wide_plan = ExecutionPlan(plan.kind, c.model_copy(update={"near_genres": near}))
+        wide = self._execute(wide_plan, location, timezone)
+        if len(wide.cards) <= len(outcome.cards):
+            return outcome
+        names = ", ".join(s.replace("-", " ") for s in near)
+        note = (
+            f"few {c.genre!r} events, so close genres were added ({names}); each "
+            f"card lists its genres: say which events are {c.genre!r} and which "
+            f"are a close genre"
+        )
+        wide.note = f"{wide.note}; {note}" if wide.note else note
+        return wide
+
+    def _execute(
         self,
         plan: ExecutionPlan,
         location: dict | None = None,

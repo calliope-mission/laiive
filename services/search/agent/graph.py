@@ -18,6 +18,7 @@ from laiive_shared.geocode_store import RedisGeocodeStore
 from laiive_shared.neo4j_writer import (
     WriteResult,
     backfill_embeddings,
+    event_name,
     parse_start_at,
 )
 from laiive_shared.neo4j_writer import write_event as _shared_write_event
@@ -83,9 +84,7 @@ def probe_duplicate(draft: EventDraft) -> GraphMatch | None:
     start_at = parse_start_at(draft.start_at or "")
     if start_at is None or not (draft.venue or draft.city):
         return None
-    name = draft.name or (
-        f"{draft.artists[0]} live at {draft.venue}" if draft.artists else ""
-    )
+    name = event_name(draft.name, draft.artists)
     if not name:
         return None
     with _driver.session(database=settings.neo4j_database) as session:

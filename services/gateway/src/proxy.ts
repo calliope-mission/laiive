@@ -52,22 +52,21 @@ export function registerProxies(app: FastifyInstance, config: GatewayConfig): vo
     replyOptions,
   });
 
-  // /api/events → retriever /events — any signed-in account, no role floor.
+  // /api/events → retriever /events — anonymous allowed, read only.
   //
-  // Not folded into /api/chat: that prefix is anonymous by decision (D7) and
-  // scoped to a chat turn, and this is a by-uid lookup for the caller's own
-  // saved list. Saving needs an account, so the rule belongs here rather than
-  // only in a client we ship. requireRole("user") is exactly "present a valid
-  // token" — user is the floor of the role order, so it 401s anonymous and
-  // refuses nobody who is signed in.
-  app.register(async (scope) => {
-    scope.addHook("preHandler", requireRole("user"));
-    scope.register(httpProxy, {
-      upstream: config.retrieverUrl,
-      prefix: "/api/events",
-      rewritePrefix: "/events",
-      replyOptions,
-    });
+  // It was signed-in only while the saved list was its one caller. A shared
+  // link (laiive.com/?event=<uid>) is the second, and whoever taps one is
+  // usually signed out. Nothing new is exposed: anonymous chat (D7) already
+  // returns these same cards, the retriever caps a request at 50 uids, and the
+  // per-IP quota above bounds the rest. Saving still needs an account — that
+  // rule is the RLS policy on saved_events, which is where the list lives.
+  // GET only, so an open prefix can never become an open write.
+  app.register(httpProxy, {
+    upstream: config.retrieverUrl,
+    prefix: "/api/events",
+    rewritePrefix: "/events",
+    httpMethods: ["GET"],
+    replyOptions,
   });
 
   // /api/venues, /api/artists → retriever lookups — pro only. The consumers

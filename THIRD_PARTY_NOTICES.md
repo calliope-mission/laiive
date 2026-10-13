@@ -29,3 +29,6 @@ used unmodified. text-unidecode (dev-only, not in any image) is used under the A
   from OpenStreetMap too.
 - **Fonts:** Bebas Neue, DM Sans and IBM Plex Mono, SIL Open Font License 1.1, served by Google
   Fonts.
+- **Share icons** (WhatsApp, Instagram, Facebook marks on the event card): Simple Icons
+  16.31.0, CC0-1.0. The marks stay their owners' trademarks.
+- **Genre names and tree:** Wikidata, CC0 (`services/retriever/agent/scripts/genre_tree.json`).

@@ -310,11 +310,21 @@ describe("identity headers", () => {
 });
 
 describe("the by-uid event lookup", () => {
-  it("refuses an anonymous caller", async () => {
-    // Saving needs an account, so the rule lives here and not only in a
-    // client we ship.
+  it("lets an anonymous caller read, asserting no identity", async () => {
+    // Whoever taps a shared link (laiive.com/?event=<uid>) is usually signed
+    // out. The cards are the same ones anonymous chat already returns.
     const res = await app.inject({ method: "GET", url: "/api/events?uids=e1" });
-    expect(res.statusCode).toBe(401);
+    expect(res.statusCode).toBe(200);
+    const upstream = JSON.parse(res.body) as SeenRequest;
+    expect(upstream.url).toBe("/events?uids=e1");
+    expect(upstream.headers["x-user-id"]).toBeUndefined();
+  });
+
+  it("proxies reads only, so the open prefix cannot become an open write", async () => {
+    for (const method of ["POST", "PUT", "DELETE"] as const) {
+      const res = await app.inject({ method, url: "/api/events?uids=e1", payload: {} });
+      expect(res.statusCode).toBe(404);
+    }
   });
 
   it("lets any signed-in account through, query string intact", async () => {

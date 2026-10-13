@@ -28,6 +28,7 @@ from .geocode import AddressResolver, NominatimGeocoder
 from .normalize import (
     canonical_city_name,
     clean_city_name,
+    event_format,
     genre_slug,
     norm,
     source_domain,
@@ -106,6 +107,15 @@ def has_explicit_time(raw: str) -> bool:
 # Building the finder reads its boundary tables off disk, so it is built once
 # per process and shared. It is documented as thread-safe for lookups.
 _timezone_finder: TimezoneFinder | None = None
+
+
+def event_name(name: str | None, artists: list[str]) -> str:
+    """The event's own title, else its artists' names only (owner, 2026-10-10).
+
+    It used to be "<artist> live at <venue>", and the card already shows the
+    venue right under it, so users read the venue twice.
+    """
+    return (name or "").strip() or ", ".join(artists)
 
 
 def resolve_timezone(lat: float | None, lng: float | None) -> str | None:
@@ -257,7 +267,7 @@ def write_event(
     # Generated once and kept: the write proposes it, and comparing it against
     # what comes back is how "this call created the venue" is known.
     proposed_venue_uid = str(uuid.uuid4())
-    name = draft.name or f"{draft.artists[0]} live at {ident.name}"
+    name = event_name(draft.name, draft.artists)
     city = ident.city
     warnings: list[str] = []
 
@@ -454,6 +464,9 @@ def write_event(
                 e.price_currency = $price_currency,
                 e.description = CASE WHEN $description <> ''
                     THEN $description ELSE e.description END,
+                e.format = coalesce($format, e.format),
+                e.format_words = CASE WHEN $format IS NULL
+                    THEN e.format_words ELSE $format_words END,
                 e.ticket_url = CASE WHEN $ticket_url <> ''
                     THEN $ticket_url ELSE e.ticket_url END,
                 e.source_url = CASE WHEN $source_url <> ''
@@ -471,6 +484,7 @@ def write_event(
                 start_time_known: $start_time_known, timezone: $timezone,
                 price_min: $price_min, price_max: $price_max,
                 price_currency: $price_currency, ticket_url: $ticket_url,
+                format: $format, format_words: $format_words,
                 status: 'scheduled', source: $source, owner_id: $owner_id,
                 source_url: $source_url, source_domain: $source_domain,
                 created_at: datetime(), updated_at: datetime()
@@ -499,7 +513,11 @@ def write_event(
                               a.source = $source, a.owner_id = $owner_id,
                               a.created_at = datetime()
                 MERGE (a)-[:PERFORMS_AT]->(e)
-                FOREACH (_ IN CASE WHEN $genre <> '' THEN [1] ELSE [] END |
+                // A claimed artist's genres are its owner's to set (owner,
+                // 2026-10-10): someone else's event never adds one.
+                FOREACH (_ IN CASE WHEN $genre <> ''
+                                    AND (a.owner_id IS NULL OR a.owner_id = $owner_id)
+                               THEN [1] ELSE [] END |
                     MERGE (g:Genre {slug: $genre})
                     MERGE (a)-[:HAS_GENRE]->(g)
                 )
@@ -538,13 +556,21 @@ def write_event(
             timezone=timezone or "",
             # A listing that gave only a date parses to midnight, and midnight
             # then reads as a stated fact on the card. Record which it was.
-            start_time_known=has_explicit_time(draft.start_at or ""),
+            # The extraction model writes "T00:00" for a page with only a date:
+            # 62 of 62 swept midnights on 2026-10-11 were operas, arena shows
+            # and jazz nights. A promoter typing 00:00 means it.
+            start_time_known=has_explicit_time(draft.start_at or "")
+            and (source == "pro_submission" or start_at.strftime("%H:%M") != "00:00"),
             price_min=draft.price_min,
             price_max=draft.price_max
             if draft.price_max is not None
             else draft.price_min,
             price_currency=draft.price_currency or "EUR",
             ticket_url=draft.ticket_url or "",
+            # NULL, never "": most pages state no format, and an absent
+            # property is what "not stated" looks like everywhere else here.
+            format=event_format(draft.format) or None,
+            format_words=(draft.format_words or "").strip() or None,
             genre=genre,
             genre_name=(draft.genre or "").strip().title(),
             artists=artist_rows,
@@ -1402,3 +1428,46 @@ def backfill_embeddings(
             model=embedding_model,
         )
     return len(jobs)
+
+
+def write_genre_tree(session, genres: dict[str, dict]) -> dict[str, int]:
+    """Labels, Wikidata ids and NEAR edges on the Genre nodes that exist.
+
+    `genres` is the `genres` map of `genre_tree.json`
+    (`services/retriever/agent/scripts/genre_tree.py`). Never creates a Genre:
+    a slug the graph no longer holds is skipped. Every NEAR edge is replaced,
+    so a rebuilt tree drops the pairs it no longer scores close.
+    """
+    rows = [
+        {
+            "slug": slug,
+            "wikidata": g["wikidata"],
+            "labels": g["labels"],
+            "near": [{"slug": b, "score": score} for b, score in g["near"]],
+        }
+        for slug, g in genres.items()
+    ]
+    tagged = session.run(
+        """
+        UNWIND $rows AS row
+        MATCH (g:Genre {slug: row.slug})
+        SET g.wikidata = row.wikidata,
+            g.label_en = row.labels.en, g.label_es = row.labels.es,
+            g.label_it = row.labels.it, g.label_ca = row.labels.ca
+        RETURN count(g) AS n
+        """,
+        rows=rows,
+    ).single()["n"]
+    session.run("MATCH (:Genre)-[r:NEAR]->(:Genre) DELETE r")
+    near = session.run(
+        """
+        UNWIND $rows AS row
+        MATCH (a:Genre {slug: row.slug})
+        UNWIND row.near AS n
+        MATCH (b:Genre {slug: n.slug})
+        MERGE (a)-[r:NEAR]->(b) SET r.score = n.score
+        RETURN count(r) AS n
+        """,
+        rows=rows,
+    ).single()["n"]
+    return {"genres": tagged, "near": near}

@@ -1,7 +1,7 @@
 ---
-status: todo
+status: active
 step: retrieval
-next: after follow-up-context, date ranges and event-data-quality (owner's order)
+next: owner checks formats in sweep traces; pusher formats with their own measurement
 ---
 # Genres on cards, on artists, and close genres
 
@@ -34,12 +34,70 @@ similarity between genres lets the chat offer genres close to what was asked.
   graph plus their parents, and break loops.
 - Closeness = distance in that tree, adjusted by the genre-name embeddings.
 
+## Census (2026-10-13, read only)
+- 341 events: 144 (42%) have no genre; 126 have none on their artists either.
+- 233 artists: 84 have no genre; 8 are claimed (`owner_id`).
+- 64 genres, with noise: compound slugs ("garage-blues-surf-rock-n-roll"),
+  non-genres ("workshop", "party", "comedy", "various"). 8 have no event.
+- "rock in Torino" finds 0 events; Bergamo shows a genre on 32 of 50 cards.
+
 ## Steps
-- [ ] 1. Protocol: `EventCard.genres` (TS mirror); the card shows up to two.
-- [ ] 2. Artist genres from their events, unclaimed artists only; claimed artists
-      get a genre field their manager edits (one write job; Aura write, owner's OK).
-- [ ] 3. Import the Wikidata genre subset; build `NEAR` edges from tree distance
-      plus embeddings, a check that dj/electronic and
-      rock/punk come out close.
-- [ ] 4. Retrieval: widen to close genres when few results, with a note.
-- [ ] 5. Census: how many events and artists have no genre at all.
+- [x] 1. Protocol: `EventCard.genres` (TS mirror); the card shows up to two after
+      the artists, as words ("indie rock") until step 3 brings translated labels.
+      An event with no genre borrows its artists'. The reply gets them too.
+- [x] 2. Artist genres from their events: the writer already linked each artist to
+      its event's genre. Now it skips an artist someone else owns. Owners already
+      edit `genres` (`update_artist`). No backfill job needed: past events already
+      tagged their artists.
+- [x] 3. Wikidata genres on the graph (2026-10-13, owner OK'd the write):
+      `agent/scripts/genre_tree.py build` matches every Genre slug to Wikidata and
+      scores pairs into `genre_tree.json` (committed, reviewable); `write` puts
+      `wikidata`, `label_en/es/it/ca` and `NEAR {score}` on the existing Genre nodes
+      (64 genres, 160 edges). dj → techno 0.84, jazz → blues 0.68, punk → rock 0.67.
+- [x] 4. Retrieval (2026-10-13): a template or "near me" search with a genre that
+      finds fewer than 5 runs once more with the genre's NEAR slugs added
+      (`Constraints.near_genres`, executor only), keeps it only if it finds more,
+      and tells the composer which genres were added. Live: "techno in Bergamo"
+      (0 techno) now answers with the 3 DJ nights. "rock in Torino" stays 0: no
+      close genre there either. Ceiling: the NEAR lookup is by exact slug, so
+      "punk" (the graph holds "punk-rock") does not widen.
+- [x] 5. Census: see above.
+- [ ] 6. Event formats (owner, 2026-10-13): workshop, party, festival, tribute,
+      musical brunch describe the event, not its genre. Extraction reads them from
+      the event name or the first lines of the description into their own field;
+      the owner checks them in the traces. Then they stop being genre tags.
+  - [x] Fixed list `normalize.EVENT_FORMATS` (owner picked a list over free words):
+        concert, dj-set, festival, party, workshop, tribute, jam-session, open-mic,
+        brunch, theatre, other. After a sweep extracts a page, one more small
+        call (`extraction.add_formats`) labels each event's `format` and
+        `format_words` (the page's own words) from its name and description; the
+        writer stores both. workshop, party, tribute, festival, brunch are no
+        longer genres (`NON_GENRES`).
+        Measured 2026-10-13 on Ink Club (evals/inkclub_dates/live_page.py):
+        asked inside the extraction prompt, the model kept 10 of 12 music nights
+        in four runs (11-12 without), so the format is its own call; with it,
+        12 of 12, no wrong dates. On the page, formats read right except one
+        genre filed as "other" ("acidtechno").
+  - [x] Card line 3 (owner): "tribute - rock · place · date". concert and other
+        are not printed. "tribute bands" asked as a genre filters on the format.
+  - [x] Follow-up eval for new wording (owner): `census` lists the format words
+        filed as "other"; a wording that keeps coming back joins the list.
+  - [ ] Owner checks formats in the traces of the next sweeps.
+  - [ ] Promoter chat (pusher) extraction does not ask for a format yet: add it
+        the same way, with its own measurement.
+  - [x] Old genre tags moved to `e.format` (owner ran it, 2026-10-13): 11 events
+        (tribute 9, workshop 1, party 1), 15 HAS_GENRE edges removed from events
+        and artists. The empty Genre nodes stay; nothing links to them.
+
+## Decisions (step 3)
+- Closeness = half tree, half name embedding. Tree: 1.0 parent/child, 0.7 a shared
+  parent with ≤25 children or a hand pair, 0.3 a shared bucket ("popular music").
+  Names are embedded as "<name> (music genre)": bare names put techno nearer jazz
+  than house. Keep scores ≥ 0.5, the top 5 per genre plus same-genre spellings.
+- Wikidata's tree is flat at the top (rock, jazz, hip-hop all hang off "popular
+  music") and files punk rock under "punk music" only, so 6 pairs are hand-added
+  (`CLOSE_PAIRS`). Hand fixes for wrong matches live in `OVERRIDES`.
+- NEAR links the graph's own Genre nodes, compound slugs included; no new nodes.
+  A slug a sweep adds later has no labels or NEAR until `build` + `write` re-run.
+- Not genres, so no Wikidata id and no NEAR: workshop, party, tribute, comedy,
+  percusion, various, punjabi (no Wikidata match).

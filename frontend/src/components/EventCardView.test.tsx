@@ -1,11 +1,15 @@
 import type { EventCard } from "@shared/protocol";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
-import { EventCardView } from "./EventCardView";
+import { EventCardView, shareLink, shareMessage } from "./EventCardView";
 import { claimTarget } from "@/auth/claimTarget";
 import { translations } from "@/i18n/translations";
 import { renderWith } from "@/test/renderWith";
+
+// No <Toaster/> is mounted here, so the toast is asserted as a call.
+vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 const en = translations.en;
 
@@ -72,6 +76,43 @@ describe("the time a card prints", () => {
     expect(container.textContent).toContain("BobSin");
   });
 
+  it("leads the third line with up to two genres, then place and date", () => {
+    renderCard({ ...BERGAMO, genres: ["blues", "indie-rock", "jazz"] });
+    expect(
+      screen.getByText(/^blues, indie rock · train station square, Bergamo · /),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/jazz/)).toBeNull();
+  });
+
+  it("puts the kind of night before the genre, and never prints a concert", () => {
+    renderCard({ ...BERGAMO, format: "tribute", genres: ["rock"] });
+    expect(screen.getByText(/^tribute - rock · /)).toBeInTheDocument();
+    renderCard({ ...BERGAMO, name: "Gig", format: "concert", genres: ["rock"] });
+    expect(screen.getByText(/^rock · train station square/)).toBeInTheDocument();
+  });
+
+  it("lists only the artists the event name does not already say", () => {
+    renderCard({ ...BERGAMO, artists: ["BobSin", "Ana Beck Quartet"] });
+    expect(screen.getByText("Ana Beck Quartet")).toBeInTheDocument();
+    renderCard({ ...BERGAMO, name: "Night Out", artists: ["bobsin"] });
+    expect(screen.getByText("bobsin")).toBeInTheDocument();
+  });
+
+  it("names its icon-only controls for screen readers", () => {
+    renderCard(
+      { ...BERGAMO, lat: 45.7, lng: 9.67, ticket_url: "https://t.example" },
+      undefined,
+      { saved: false, onToggleSave: () => undefined },
+    );
+    const names = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"));
+    expect(names).toEqual(
+      expect.arrayContaining([en.cards.map, en.cards.save, en.cards.share]),
+    );
+    // Share sits right before the tickets.
+    const share = screen.getByRole("button", { name: en.cards.share });
+    expect(share.nextElementSibling).toBe(screen.getByRole("link", { name: en.cards.tickets }));
+  });
+
   it("hides the hour when the listing never stated one", () => {
     renderCard({
       ...BERGAMO,
@@ -79,7 +120,7 @@ describe("the time a card prints", () => {
       start_time_known: false,
     });
     expect(screen.queryByText(/AM|PM/)).toBeNull();
-    expect(screen.getByText(/Aug 22/)).toBeTruthy();
+    expect(screen.getByText(/Aug 22, time unknown/)).toBeTruthy();
   });
 });
 
@@ -196,5 +237,172 @@ describe("the verified mark", () => {
     // whatever its source says.
     renderCard({ ...BERGAMO, source: "admin_search", claimed: true });
     expect(screen.getByLabelText(en.cards.verifiedAria)).toBeInTheDocument();
+  });
+});
+
+describe("sharing a card", () => {
+  const LINK = "https://laiive.com/?event=e1";
+
+  /** The panel is closed until the icon is tapped. */
+  async function openShare(card: EventCard) {
+    const user = userEvent.setup();
+    renderCard(card);
+    await user.click(screen.getByRole("button", { name: en.cards.share }));
+    return user;
+  }
+
+  /** What the browser says about the pointer, which jsdom cannot. */
+  function stubPointer(coarse: boolean) {
+    Object.defineProperty(window, "matchMedia", {
+      value: (query: string) => ({ matches: coarse && query === "(pointer: coarse)" }),
+      configurable: true,
+    });
+    return () => {
+      delete (window as { matchMedia?: unknown }).matchMedia;
+    };
+  }
+
+  it("points the share at laiive, opening on this card", () => {
+    expect(shareLink(BERGAMO)).toBe(LINK);
+    // A uid is a uuid today, and still data on its way into a URL.
+    expect(shareLink({ ...BERGAMO, uid: "a b&c" })).toBe("https://laiive.com/?event=a%20b%26c");
+  });
+
+  it("carries the night and one link, so WhatsApp previews laiive", () => {
+    const ticketed = { ...BERGAMO, ticket_url: "https://dice.fm/event/bobsin" };
+    const message = shareMessage(ticketed, "Ink Club, Bergamo", "Sat 22 Aug, 22:00");
+    expect(message).toBe(`BobSin — Ink Club, Bergamo · Sat 22 Aug, 22:00\n${LINK}`);
+    // WhatsApp previews the first URL in a message and only that one, so the
+    // ticket link stays on the card rather than competing for the preview.
+    expect(message.match(/https?:\/\/\S+/g)).toEqual([LINK]);
+    // A card with no place and no date still says something and still links.
+    expect(shareMessage(BERGAMO, "", null)).toBe(`BobSin\n${LINK}`);
+  });
+
+  it("makes WhatsApp a real link that carries the whole message", async () => {
+    await openShare(BERGAMO);
+    const href = screen.getByRole("link", { name: "WhatsApp" }).getAttribute("href") ?? "";
+    // Not wa.me: that redirect turns emoji into U+FFFD.
+    expect(href.startsWith("https://api.whatsapp.com/send?text=")).toBe(true);
+    const lines = decodeURIComponent(href.slice(href.indexOf("text=") + 5)).split("\n");
+    expect(lines).toEqual([
+      expect.stringMatching(/^BobSin — train station square, Bergamo · Sat, Aug 22, 10:00\sPM$/),
+      LINK,
+    ]);
+  });
+
+  it("gives Facebook the link and nothing else, since it drops text", async () => {
+    await openShare(BERGAMO);
+    expect(screen.getByRole("link", { name: "Facebook" }).getAttribute("href")).toBe(
+      `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(LINK)}`,
+    );
+  });
+
+  it("sends Facebook through the sheet on a phone, where its share link fails", async () => {
+    // sharer.php has errored on iPhones with the Facebook app since late 2025.
+    // The sheet gets a bare url: a link is all Facebook's target accepts.
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "share", { value: share, configurable: true });
+    const restorePointer = stubPointer(true);
+    try {
+      const user = await openShare(BERGAMO);
+      expect(screen.queryByRole("link", { name: "Facebook" })).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Facebook" }));
+      expect(share).toHaveBeenCalledWith({ url: LINK });
+    } finally {
+      delete (navigator as { share?: unknown }).share;
+      restorePointer();
+    }
+  });
+
+  it("keeps Facebook a link on a desktop that has a share sheet", async () => {
+    // Desktop Chrome and Edge have navigator.share and a sheet that lists
+    // almost nothing, so the sheet existing is not the test — the pointer is.
+    Object.defineProperty(navigator, "share", { value: vi.fn(), configurable: true });
+    const restorePointer = stubPointer(false);
+    try {
+      await openShare(BERGAMO);
+      expect(screen.getByRole("link", { name: "Facebook" })).toBeInTheDocument();
+    } finally {
+      delete (navigator as { share?: unknown }).share;
+      restorePointer();
+    }
+  });
+
+  it("offers no sheet where the browser has none, even on a phone", async () => {
+    // Android in-app browsers: a finger and no navigator.share. The sheet
+    // button is absent, and Facebook must stay a link rather than become a
+    // button that calls something undefined.
+    const restorePointer = stubPointer(true);
+    try {
+      await openShare(BERGAMO);
+      expect(screen.queryByRole("button", { name: en.cards.shareMore })).not.toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Facebook" })).toBeInTheDocument();
+    } finally {
+      restorePointer();
+    }
+  });
+
+  it("says what the Instagram icon really does, and does it", async () => {
+    // Instagram has no share link. The tap copies the message and the anchor
+    // opens Instagram; the label must not promise more than that.
+    await openShare(BERGAMO);
+    const writeText = vi.spyOn(navigator.clipboard, "writeText");
+    const instagram = screen.getByRole("link", { name: en.cards.shareInstagram });
+    expect(instagram.getAttribute("href")).toBe("https://www.instagram.com/");
+
+    // Synchronous on purpose: the copy starts inside the tap, and the tap
+    // still reaches the anchor. A link into an app only opens on a direct tap.
+    expect(fireEvent.click(instagram)).toBe(true);
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining(`\n${LINK}`));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(en.cards.sharePaste));
+  });
+
+  it("copies the link on the copy row, and only the link", async () => {
+    const user = await openShare(BERGAMO);
+    const writeText = vi.spyOn(navigator.clipboard, "writeText");
+    // The row shows what it copies, without the scheme.
+    expect(screen.getByText("laiive.com/?event=e1")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: en.cards.shareCopy }));
+    expect(writeText).toHaveBeenCalledWith(LINK);
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(en.cards.shareCopied));
+  });
+
+  it("says so when the clipboard is refused", async () => {
+    // In-app browsers and insecure contexts refuse it; the link stays on screen.
+    const user = await openShare(BERGAMO);
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
+    await user.click(screen.getByRole("button", { name: en.cards.shareCopy }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(en.cards.shareCopyFailed));
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("hands the sheet one string and no url, and stays quiet when it is closed", async () => {
+    // Closing the sheet rejects with AbortError. The spy only records: a
+    // vi.fn() that returned the promise would attach its own handler to it
+    // and hide a missing catch, and an unhandled rejection is what fails this.
+    const shared = vi.fn();
+    Object.defineProperty(navigator, "share", {
+      value: (data: ShareData) => {
+        shared(data);
+        return Promise.reject(new DOMException("closed", "AbortError"));
+      },
+      configurable: true,
+    });
+    try {
+      const user = await openShare(BERGAMO);
+      await user.click(screen.getByRole("button", { name: en.cards.shareMore }));
+
+      // iOS hands `text` and `url` to each app separately and several keep
+      // only one, so the link travels inside the text.
+      expect(shared).toHaveBeenCalledTimes(1);
+      const data = shared.mock.calls[0]?.[0] as ShareData;
+      expect(Object.keys(data)).toEqual(["text"]);
+      expect(data.text).toContain(LINK);
+      expect(toast.error).not.toHaveBeenCalled();
+    } finally {
+      delete (navigator as { share?: unknown }).share;
+    }
   });
 });

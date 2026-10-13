@@ -127,6 +127,9 @@ class Constraints(BaseModel):
     free_text: Optional[str] = None
     price_max: Optional[float] = None
     needs_custom_cypher: bool = False
+    # Set by the executor only, when the asked genre came back thin: genres
+    # the graph scores close to it (NEAR) that the search also accepts.
+    near_genres: list[str] = []
 
     @field_validator("near_me", "needs_custom_cypher", mode="before")
     @classmethod

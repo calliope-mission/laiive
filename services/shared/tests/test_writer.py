@@ -5,8 +5,9 @@ from laiive_shared.neo4j_writer import (
     parse_start_at,
     resolve_timezone,
     write_event,
+    write_genre_tree,
 )
-from laiive_shared.testing import FakeSession
+from laiive_shared.testing import FakeResult, FakeSession
 
 
 class DictStore:
@@ -200,9 +201,10 @@ def test_created_event_carries_identity_and_provenance():
     assert result.status == "created"
     assert result.warnings == []
 
+    # An untitled event is named after its artists only (owner, 2026-10-10).
     write_params = session.queries[1][1]
-    assert write_params["name"] == "Ana Beck Quartet live at Quasimodo"
-    assert write_params["name_norm"] == "ana beck quartet live at quasimodo"
+    assert write_params["name"] == "Ana Beck Quartet"
+    assert write_params["name_norm"] == "ana beck quartet"
     assert write_params["country_code"] == "DE"
     assert write_params["venue_lat"] == 52.5058
     assert write_params["genre"] == "jazz"
@@ -547,6 +549,41 @@ class TestStartTimeKnown:
         create = next(p for q, p in session.queries if "CREATE (e:Event" in q)
         assert create["start_time_known"] is False
 
+    def test_an_event_never_tags_someone_elses_artist(self):
+        """A claimed artist's genres are its owner's (owner, 2026-10-10). The
+        fake cannot run Cypher, so this pins the guard in the write itself."""
+        session = FakeSession()
+        draft = EventDraft(
+            name="Tagged",
+            artists=["Klangfeld"],
+            start_at="2026-08-29T21:00:00",
+            venue="Berghain",
+            address="Am Wriezener Bahnhof",
+            city="Berlin",
+            genre="techno",
+        )
+        write_event(session, draft, source="admin_search")
+        write = next(q for q, _ in session.queries if "CREATE (e:Event" in q)
+        assert "a.owner_id IS NULL OR a.owner_id = $owner_id" in write
+
+    def test_a_swept_midnight_is_a_date_only_page(self):
+        """The extraction model writes T00:00 for a date-only page; a promoter
+        who types 00:00 means it."""
+        for source, known in (("admin_search", False), ("pro_submission", True)):
+            session = FakeSession()
+            draft = EventDraft(
+                name="Midnight",
+                artists=["Klangfeld"],
+                start_at="2026-08-29T00:00:00",
+                venue="Berghain",
+                address="Am Wriezener Bahnhof",
+                city="Berlin",
+                price_min=0,
+            )
+            write_event(session, draft, source=source, owner_id="user-1")
+            create = next(p for q, p in session.queries if "CREATE (e:Event" in q)
+            assert create["start_time_known"] is known, source
+
 
 def test_resolve_timezone_reads_the_zone_off_the_coordinate():
     """The country code is not a substitute: Spain spans two zones, and the
@@ -883,3 +920,59 @@ def test_an_artist_that_already_existed_is_not_reported_as_created():
 
     assert result.status == "created"
     assert result.artist_uids_created == []
+
+
+def test_the_genre_tree_replaces_near_edges_and_creates_no_genre():
+    class Session:
+        queries: list = []
+
+        def run(self, query, **params):
+            self.queries.append((query, params))
+            return FakeResult(single={"n": 1})
+
+    session = Session()
+    genres = {
+        "dj": {
+            "wikidata": ["Q851213"],
+            "labels": {"en": "electronic dance music", "es": "", "it": "", "ca": ""},
+            "near": [["techno", 0.836]],
+        }
+    }
+    assert write_genre_tree(session, genres) == {"genres": 1, "near": 1}
+
+    cyphers = [q for q, _ in session.queries]
+    assert "DELETE r" in cyphers[1] and "MERGE (a)-[r:NEAR]->(b)" in cyphers[2]
+    assert not any("MERGE (g:Genre" in q or "MERGE (b:Genre" in q for q in cyphers)
+    assert session.queries[2][1]["rows"][0]["near"] == [
+        {"slug": "techno", "score": 0.836}
+    ]
+
+
+FORMATTED = EventDraft(
+    name="Tributo a Vasco",
+    artists=["Klangfeld"],
+    start_at="2026-08-29T21:00:00",
+    venue="Berghain",
+    address="Am Wriezener Bahnhof",
+    city="Berlin",
+)
+
+
+def _create_params(session):
+    return next(p for q, p in session.queries if "CREATE (e:Event" in q)
+
+
+def test_a_format_outside_the_list_is_kept_as_other_with_its_words():
+    session = FakeSession()
+    draft = FORMATTED.model_copy(
+        update={"format": "Tributo", "format_words": "Tributo a"}
+    )
+    write_event(session, draft, source="admin_search")
+    params = _create_params(session)
+    assert (params["format"], params["format_words"]) == ("other", "Tributo a")
+
+
+def test_no_format_is_stored_as_nothing():
+    session = FakeSession()
+    write_event(session, FORMATTED.model_copy(), source="admin_search")
+    assert _create_params(session)["format"] is None

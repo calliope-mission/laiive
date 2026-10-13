@@ -84,7 +84,13 @@ class Composer:
                 "artists": card.artists,
                 "venue": card.venue,
                 "city": card.city,
-                "start_at": card.start_at,
+                # A listing with only a date is stored at midnight; the reply
+                # must not turn that into "starts at 00:00" (owner, 2026-10-10).
+                "start_at": card.start_at
+                if card.start_time_known is not False or not card.start_at
+                else f"{card.start_at[:10]} (time unknown)",
+                "genres": card.genres,
+                "format": card.format,
                 "genre_hint": card.description[:80] if card.description else None,
             }
             for card in cards[: settings.max_results_limit]

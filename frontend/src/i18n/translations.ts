@@ -26,6 +26,8 @@ export interface Translations {
     rateLimited: string;
     rateLimitedAnon: string; // markdown, links to /auth
     sessionExpired: string; // markdown, links to /auth
+    /** The line above a card that arrived by a shared link (laiive.com/?event=<uid>). */
+    shared: string;
     genericError: string;
     /** The events database is down (Aura paused): an outage, said as one. */
     graphUnavailable: string;
@@ -249,8 +251,21 @@ export interface Translations {
     verifiedAria: string;
     verifiedTitle: string;
     fieldTime: string;
+    /** After the date when the listing gave no start time. */
+    timeUnknown: string;
+    /** Event formats by slug (laiive_shared.normalize.EVENT_FORMATS). "concert"
+     * and "other" are not shown, so they have no entry. */
+    formats: Record<string, string>;
     fieldPrice: string;
     fieldLocation: string;
+    share: string;
+    /** Instagram has no share link, so the label says what the tap really does. */
+    shareInstagram: string;
+    shareMore: string;
+    shareCopy: string;
+    shareCopied: string;
+    sharePaste: string;
+    shareCopyFailed: string;
   };
   /** The saved list. Named apart from menu.saved, which is the way in. */
   savedPage: {
@@ -302,6 +317,7 @@ export const translations: Record<Language, Translations> = {
       rateLimited: "You are sending requests a little fast — give it a minute.",
       rateLimitedAnon: "That's the free quota for now. [Sign in →](/auth) for a higher limit.",
       sessionExpired: "Your session expired. [Sign in again →](/auth)",
+      shared: "Someone sent you this night.",
       genericError: "Something went wrong.",
       graphUnavailable: "I can't reach the events list right now. Try again in a few minutes.",
       stop: "Stop",
@@ -526,8 +542,17 @@ export const translations: Record<Language, Translations> = {
         "We found this listing with our own web search. The promoter has not confirmed it, so anything the page did not state is left blank rather than guessed.",
       webMissing: "Not stated on the page",
       fieldTime: "start time",
+      timeUnknown: "time unknown",
+      formats: { "dj-set": "DJ set", festival: "festival", party: "party", workshop: "workshop", tribute: "tribute", "jam-session": "jam session", "open-mic": "open mic", brunch: "brunch", theatre: "theatre" },
       fieldPrice: "price",
       fieldLocation: "exact address",
+      share: "share",
+      shareInstagram: "copy and open Instagram",
+      shareMore: "more ways to share",
+      shareCopy: "copy",
+      shareCopied: "link copied",
+      sharePaste: "Copied — paste it in your chat or post.",
+      shareCopyFailed: "could not copy it — select the link and copy it by hand",
     },
     savedPage: {
       title: "saved",
@@ -574,6 +599,7 @@ export const translations: Record<Language, Translations> = {
       rateLimited: "Estás enviando mensajes muy rápido — dale un minuto.",
       rateLimitedAnon: "Ese es el límite gratuito por ahora. [Inicia sesión →](/auth) para un límite mayor.",
       sessionExpired: "Tu sesión ha caducado. [Vuelve a iniciar sesión →](/auth)",
+      shared: "Te han enviado este evento.",
       genericError: "Algo ha ido mal.",
       graphUnavailable: "Ahora mismo no puedo consultar los eventos. Prueba de nuevo en unos minutos.",
       stop: "Detener",
@@ -800,8 +826,17 @@ export const translations: Record<Language, Translations> = {
         "Encontramos este anuncio con nuestra propia búsqueda web. El promotor no lo ha confirmado, así que lo que la página no decía se deja en blanco en vez de inventarlo.",
       webMissing: "La página no lo indicaba",
       fieldTime: "hora de inicio",
+      timeUnknown: "hora por confirmar",
+      formats: { "dj-set": "DJ set", festival: "festival", party: "fiesta", workshop: "taller", tribute: "tributo", "jam-session": "jam session", "open-mic": "micro abierto", brunch: "brunch", theatre: "teatro" },
       fieldPrice: "precio",
       fieldLocation: "dirección exacta",
+      share: "compartir",
+      shareInstagram: "copiar y abrir Instagram",
+      shareMore: "más formas de compartir",
+      shareCopy: "copiar",
+      shareCopied: "enlace copiado",
+      sharePaste: "Copiado: pégalo en tu chat o publicación.",
+      shareCopyFailed: "no se pudo copiar: selecciona el enlace y cópialo a mano",
     },
     savedPage: {
       title: "guardados",
@@ -848,6 +883,7 @@ export const translations: Record<Language, Translations> = {
       rateLimited: "Stai inviando richieste un po' troppo in fretta — aspetta un minuto.",
       rateLimitedAnon: "Questo è il limite gratuito per ora. [Accedi →](/auth) per un limite più alto.",
       sessionExpired: "La tua sessione è scaduta. [Accedi di nuovo →](/auth)",
+      shared: "Ti hanno mandato questa serata.",
       genericError: "Qualcosa è andato storto.",
       graphUnavailable: "Al momento non riesco a consultare gli eventi. Riprova tra qualche minuto.",
       stop: "Interrompi",
@@ -1074,8 +1110,17 @@ export const translations: Record<Language, Translations> = {
         "Abbiamo trovato questo annuncio con la nostra ricerca sul web. Il promoter non lo ha confermato, quindi ciò che la pagina non diceva resta vuoto invece di essere inventato.",
       webMissing: "Non indicato sulla pagina",
       fieldTime: "orario di inizio",
+      timeUnknown: "orario da confermare",
+      formats: { "dj-set": "DJ set", festival: "festival", party: "festa", workshop: "workshop", tribute: "tributo", "jam-session": "jam session", "open-mic": "open mic", brunch: "brunch", theatre: "teatro" },
       fieldPrice: "prezzo",
       fieldLocation: "indirizzo esatto",
+      share: "condividi",
+      shareInstagram: "copia e apri Instagram",
+      shareMore: "altri modi per condividere",
+      shareCopy: "copia",
+      shareCopied: "link copiato",
+      sharePaste: "Copiato: incollalo nella chat o nel post.",
+      shareCopyFailed: "non si è potuto copiare: seleziona il link e copialo a mano",
     },
     savedPage: {
       title: "salvati",
@@ -1122,6 +1167,7 @@ export const translations: Record<Language, Translations> = {
       rateLimited: "Estàs enviant missatges molt ràpid — espera un minut.",
       rateLimitedAnon: "Aquest és el límit gratuït per ara. [Inicia sessió →](/auth) per a un límit més alt.",
       sessionExpired: "La teva sessió ha caducat. [Torna a iniciar sessió →](/auth)",
+      shared: "T'han enviat aquest esdeveniment.",
       genericError: "Alguna cosa ha anat malament.",
       graphUnavailable: "Ara mateix no puc consultar els esdeveniments. Torna-ho a provar d'aquí a uns minuts.",
       stop: "Atura",
@@ -1348,8 +1394,17 @@ export const translations: Record<Language, Translations> = {
         "Hem trobat aquest anunci amb la nostra cerca web. El promotor no l'ha confirmat, així que allò que la pàgina no deia es deixa en blanc en lloc d'inventar-ho.",
       webMissing: "La pàgina no ho indicava",
       fieldTime: "hora d'inici",
+      timeUnknown: "hora per confirmar",
+      formats: { "dj-set": "DJ set", festival: "festival", party: "festa", workshop: "taller", tribute: "tribut", "jam-session": "jam session", "open-mic": "micro obert", brunch: "brunch", theatre: "teatre" },
       fieldPrice: "preu",
       fieldLocation: "adreça exacta",
+      share: "comparteix",
+      shareInstagram: "copia i obre Instagram",
+      shareMore: "més maneres de compartir",
+      shareCopy: "copia",
+      shareCopied: "enllaç copiat",
+      sharePaste: "Copiat: enganxa-ho al xat o a la publicació.",
+      shareCopyFailed: "no s’ha pogut copiar: selecciona l’enllaç i copia’l a mà",
     },
     savedPage: {
       title: "desats",

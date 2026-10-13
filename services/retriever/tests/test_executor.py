@@ -4,6 +4,7 @@ from unittest.mock import Mock
 
 from agent.classifier import Constraints
 from agent.executor import (
+    STANDARD_RETURN,
     Executor,
     build_bbox_query,
     build_uid_query,
@@ -473,10 +474,18 @@ class TestGenreSpellings:
         _, params = build_template_query(Constraints(genre="electronica"))
         assert "electronic" in params["genres"]
 
+    def test_a_format_asked_as_a_genre_filters_on_the_format(self):
+        cypher, params = build_template_query(Constraints(genre="Tribute"))
+        assert params["format"] == "tribute" and "e.format = $format" in cypher
+        assert "$genres" not in cypher
+        _, params = build_template_query(Constraints(genre="concert"))
+        assert "format" not in params  # most concerts never say so
+
     def test_a_non_genre_filters_nothing(self):
         """'various' is a tag nobody can query for — it must not become one."""
         cypher, params = build_template_query(Constraints(genre="various"))
-        assert "HAS_GENRE" not in cypher
+        # HAS_GENRE is still in the RETURN, which shows the card's genres.
+        assert "$genres" not in cypher
         assert "genres" not in params
 
 
@@ -498,6 +507,23 @@ class TestGenreBoundaries:
         cypher, _ = self.build("rap")
         assert "g.slug ENDS WITH '-' + asked" in cypher
         assert "g.slug CONTAINS asked" not in cypher  # never the bare form
+
+
+class TestGenresOnTheCard:
+    def test_the_events_own_genres_win(self):
+        row = {**STANDARD_ROW, "event_genres": ["jazz"], "artist_genres": ["rock"]}
+        assert rows_to_cards([row])[0].genres == ["jazz"]
+
+    def test_an_untagged_event_borrows_its_artists(self):
+        row = {**STANDARD_ROW, "event_genres": [], "artist_genres": ["rock", "blues"]}
+        assert rows_to_cards([row])[0].genres == ["blues", "rock"]
+
+    def test_no_genre_anywhere_is_an_empty_list(self):
+        assert rows_to_cards([STANDARD_ROW])[0].genres == []
+
+    def test_every_search_path_returns_them(self):
+        cypher = STANDARD_RETURN.format(extra_with="", extra_return="")
+        assert "AS event_genres" in cypher and "AS artist_genres" in cypher
 
 
 class TestStartTimeOnTheCard:
@@ -610,3 +636,35 @@ class TestAroundAPlace:
         assert len(self.run(ex).cards) == 5
         params = neo4j.execute_read.call_args[0][1]
         assert (params["lat"], params["lng"]) == (45.6983, 9.6773)
+
+
+class TestCloseGenres:
+    """A thin genre answer also takes the genres the graph scores close."""
+
+    HERE = {"latitude": 45.07, "longitude": 7.69}
+
+    def run(self, reads, **kwargs):
+        neo4j = Mock()
+        neo4j.execute_read.side_effect = reads
+        plan = ExecutionPlan(
+            PlanKind.NEARBY, Constraints(near_me=True, radius_km=10, **kwargs)
+        )
+        return Executor(neo4j, Mock(), Mock()).execute(plan, self.HERE), neo4j
+
+    def test_a_thin_genre_adds_its_close_genres_and_says_so(self):
+        near = [{"slug": "punk-rock", "score": 0.67}]
+        outcome, neo4j = self.run([[STANDARD_ROW], near, FIVE_ROWS], genre="rock")
+        assert len(outcome.cards) == 5
+        assert neo4j.execute_read.call_args[0][1]["genres"] == ["rock", "punk-rock"]
+        assert "close genres were added (punk rock)" in outcome.note
+
+    def test_widening_that_adds_nothing_keeps_the_narrow_answer(self):
+        near = [{"slug": "punk-rock", "score": 0.67}]
+        outcome, _ = self.run([[STANDARD_ROW], near, [STANDARD_ROW]], genre="rock")
+        assert len(outcome.cards) == 1 and outcome.note is None
+
+    def test_enough_events_or_no_genre_never_looks_for_close_genres(self):
+        _, neo4j = self.run([FIVE_ROWS], genre="rock")
+        assert neo4j.execute_read.call_count == 1
+        _, neo4j = self.run([[STANDARD_ROW]])
+        assert neo4j.execute_read.call_count == 1
