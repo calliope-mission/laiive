@@ -261,6 +261,36 @@ SEED_SOURCES: dict[str, dict] = {
         # Le Molotov and Le Dodu; "21 Oct" under month headings.
         "agenda": ["https://lemolotov.com/agenda/"],
     },
+    # depth "browser": read in headless Chromium (agent/browser.py), not by
+    # Tavily, which got nothing usable from any of these (2026-10-13).
+    "shotgun.live": {
+        "cities": ["Marseille"],
+        "depth": "browser",
+        # 43,000 characters of consent banner and menus come first; the
+        # programme is the block between these two headings.
+        "between": ["Upcoming events", "Past events"],
+        "agenda": [
+            f"https://shotgun.live/en/venues/{venue}"
+            for venue in (
+                "baby-club",
+                "danceteria",
+                "le-chapiteau-marseille",
+                "unite-22",
+                "trolleybus",
+            )
+        ],
+    },
+    "lacaravelle-marseille.com": {
+        "cities": ["Marseille"],
+        "depth": "browser",
+        # The jazz bar on the Vieux-Port: two nights a week, the season ahead.
+        "agenda": ["https://www.lacaravelle-marseille.com/calendrier-des-concerts/"],
+    },
+    "opera-odeon.marseille.fr": {
+        "cities": ["Marseille"],
+        "depth": "browser",
+        "agenda": ["https://opera-odeon.marseille.fr/programmation"],
+    },
     "espace-julien.com": {
         "cities": ["Marseille"],
         "depth": "advanced",
@@ -272,8 +302,18 @@ SEED_SOURCES: dict[str, dict] = {
 
 def programme_of(domain: str, text: str) -> str:
     """The part of a vouched page that is its programme: all of it, unless the
-    source says its programme is at the end (`tail_chars`)."""
-    tail = SEED_SOURCES.get(domain, {}).get("tail_chars")
+    source says its programme is at the end (`tail_chars`) or between two
+    headings (`between`). A heading that is missing cuts nothing."""
+    seed = SEED_SOURCES.get(domain, {})
+    if between := seed.get("between"):
+        # Case-blind: a browser's visible text carries the page's CSS casing,
+        # and Shotgun prints "UPCOMING EVENTS".
+        start, end = (h.casefold() for h in between)
+        if (at := text.casefold().find(start)) >= 0:
+            text = text[at + len(start) :]
+        if (at := text.casefold().find(end)) >= 0:
+            text = text[:at]
+    tail = seed.get("tail_chars")
     return text[-tail:] if tail else text
 
 

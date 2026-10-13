@@ -8,6 +8,7 @@ module-level client gets added to this list or tests hit the real API):
   agent.reports._http      — Supabase PostgREST
   agent.stats._prefect     — Prefect Cloud (scheduler panel)
   agent.learning._http     — Supabase PostgREST (source + query ranking)
+  agent.browser.render     — headless Chromium (never launched in tests)
 
 The Tavily fake dispatches on the endpoint: /search and /extract have different
 response shapes and different billing, so a test that conflates them measures
@@ -133,6 +134,14 @@ def mock_tavily():
     http.post.side_effect = post
     with patch("agent.tavily._http", http):
         yield http
+
+
+@pytest.fixture(autouse=True)
+def mock_browser():
+    """No Chromium from tests: reads nothing unless a test says what it reads."""
+    render = MagicMock(return_value=[])
+    with patch("agent.browser.render", render):
+        yield render
 
 
 @pytest.fixture(autouse=True)

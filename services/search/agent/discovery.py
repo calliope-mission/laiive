@@ -16,7 +16,7 @@ from laiive_shared.normalize import norm, source_domain
 from loguru import logger
 from pydantic import BaseModel
 
-from agent import extraction, graph, learning, preparse, tavily
+from agent import browser, extraction, graph, learning, preparse, tavily
 from config import settings
 
 # One phrasing reaches one kind of site, and the language of the phrasing picks
@@ -284,6 +284,8 @@ def sweep_city(city: str, max_pages: int | None = None) -> SweepResult:
         # fetched costs nothing and must not be counted.
         tavily_calls += tavily.extract_credits(len(fetched), depth)
         agenda.extend(fetched)
+    # Pages only a real browser reads (agent/browser.py). No credit spent.
+    agenda.extend(browser.render(learning.agenda_urls(city, "browser")))
     vouched = {hit.url for hit in agenda}
 
     per_template: list[list[tavily.SearchHit]] = []

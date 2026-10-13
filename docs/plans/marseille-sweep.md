@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: browser rendering inside the search service (step 9), separate PR
+next: owner merges #161; browser work continues in search-browser-render.md
 ---
 # Marseille sweep
 
@@ -89,8 +89,12 @@ venues with live music. Plan the search, then extract the events.
       the description; Jazzy Bazz 22 Oct cancelled with "REPORTÉ au 18 février 2027"; the
       18 Feb copy says "NOUVELLE DATE". Cancelled ones drop out of search
       (`status = 'scheduled'`) but stay on saved cards. Embeddings refill nightly.
-- [ ] 9. Owner (2026-10-13): browser rendering becomes part of the search service. Separate
-      PR. Owner chose: inside the search service (Playwright + Chromium in its image).
+- [x] 13. Owner (2026-10-13): Tavily sweep again (dry run, 16 credits): 170 candidates, 86
+      exists, 21 similar, 63 new; after filters 12 worth writing (Club 27 jazz club, 8
+      nights, new source; Nina Uzan at La Mesón; a Molotov metal night; two Shotgun nights
+      with venue set by hand). Owner OK: 12 created.
+- [x] 9. Owner (2026-10-13): browser rendering inside the search service. Moved to its own
+      plan, `search-browser-render.md` (branch `feat/search-browser-render`).
 
 ## Decisions
 - Owner (2026-10-13): French sweep, but as a single search to feed next week (19-25 Oct).
