@@ -76,14 +76,34 @@ describe("the time a card prints", () => {
     expect(container.textContent).toContain("BobSin");
   });
 
-  it("shows up to two genres after the artists", () => {
-    const { container } = renderCard({
-      ...BERGAMO,
-      artists: ["Ana Beck Quartet"],
-      genres: ["blues", "indie-rock", "jazz"],
-    });
-    expect(container.textContent).toContain("Ana Beck Quartet · blues, indie rock");
-    expect(container.textContent).not.toContain("jazz");
+  it("leads the third line with up to two genres, then place and date", () => {
+    renderCard({ ...BERGAMO, genres: ["blues", "indie-rock", "jazz"] });
+    expect(
+      screen.getByText(/^blues, indie rock · train station square, Bergamo · /),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/jazz/)).toBeNull();
+  });
+
+  it("lists only the artists the event name does not already say", () => {
+    renderCard({ ...BERGAMO, artists: ["BobSin", "Ana Beck Quartet"] });
+    expect(screen.getByText("Ana Beck Quartet")).toBeInTheDocument();
+    renderCard({ ...BERGAMO, name: "Night Out", artists: ["bobsin"] });
+    expect(screen.getByText("bobsin")).toBeInTheDocument();
+  });
+
+  it("names its icon-only controls for screen readers", () => {
+    renderCard(
+      { ...BERGAMO, lat: 45.7, lng: 9.67, ticket_url: "https://t.example" },
+      undefined,
+      { saved: false, onToggleSave: () => undefined },
+    );
+    const names = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"));
+    expect(names).toEqual(
+      expect.arrayContaining([en.cards.map, en.cards.save, en.cards.share]),
+    );
+    // Share sits right before the tickets.
+    const share = screen.getByRole("button", { name: en.cards.share });
+    expect(share.nextElementSibling).toBe(screen.getByRole("link", { name: en.cards.tickets }));
   });
 
   it("hides the hour when the listing never stated one", () => {

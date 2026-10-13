@@ -94,6 +94,15 @@ const PILL =
   "relative inline-flex items-center rounded-full px-3 py-[9px] text-sm font-medium leading-none " +
   "transition-colors after:absolute after:inset-x-0 after:-top-[5px] after:h-11 after:content-['']";
 
+/**
+ * An icon-only control in the pill row (owner, 2026-10-13: map, save and share
+ * are icons, not words): a 35px circle beside the 35px pills, carried out to
+ * the same 44px target by the same overlay they use. The label is aria-label.
+ */
+const CIRCLE =
+  "relative inline-flex h-[35px] w-[35px] flex-none items-center justify-center rounded-full " +
+  "text-white transition-colors after:absolute after:-inset-[5px] after:content-['']";
+
 /** A share target. Icon-only, so the circle is itself the 44px touch target. */
 const ROUND =
   "inline-flex h-11 w-11 flex-none items-center justify-center rounded-full bg-field-border " +
@@ -138,14 +147,19 @@ export function EventCardView({
     card.start_time_known !== false,
     card.timezone,
   );
-  // Who plays and what kind of music: "Ana Beck Quartet · jazz, blues".
-  // Slugs read as words until the genre tree brings translated labels.
-  const byline = [
-    card.artists.join(", "),
-    (card.genres ?? []).slice(0, 2).map((g) => g.replace(/-/g, " ")).join(", "),
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  // Line 2, who plays: only the artists the name does not already say. An
+  // event with no name of its own is named after its artists, and "Ana Beck"
+  // under "Ana Beck" says nothing twice (owner, 2026-10-13).
+  const title = card.name.toLowerCase();
+  const byline = card.artists
+    .filter((a) => a && !title.includes(a.toLowerCase()))
+    .join(", ");
+  // Line 3 opens with what kind of night it is: "jazz, blues". Slugs read as
+  // words until the cards carry the genre tree's translated labels.
+  const genres = (card.genres ?? [])
+    .slice(0, 2)
+    .map((g) => g.replace(/-/g, " "))
+    .join(", ");
   const price = formatPrice(card, t.cards.free);
   const isFree = price === t.cards.free;
   const hasCoordinates =
@@ -177,7 +191,7 @@ export function EventCardView({
     ? encodeURIComponent(place || card.name)
     : `${card.lat},${card.lng}`;
 
-  const meta = [place, when && card.start_time_known === false ? `${when}, ${t.cards.timeUnknown}` : when,typeof card.distance_km === "number" ? `${card.distance_km.toFixed(1)} km` : null]
+  const meta = [genres, place, when && card.start_time_known === false ? `${when}, ${t.cards.timeUnknown}` : when,typeof card.distance_km === "number" ? `${card.distance_km.toFixed(1)} km` : null]
     .filter(Boolean)
     .join(" · ");
 
@@ -342,14 +356,12 @@ export function EventCardView({
           <button
             type="button"
             onClick={() => setShowMap(!showMap)}
-            className={cn(
-              PILL,
-              "gap-1.5",
-              showMap ? "bg-muted text-white" : "bg-field-border text-white hover:bg-muted",
-            )}
+            aria-expanded={showMap}
+            aria-label={showMap ? t.cards.hideMap : t.cards.map}
+            title={showMap ? t.cards.hideMap : t.cards.map}
+            className={cn(CIRCLE, showMap ? "bg-muted" : "bg-field-border hover:bg-muted")}
           >
-            <Icon name="map" className="h-[15px] w-[15px]" />
-            {showMap ? t.cards.hideMap : t.cards.map}
+            <Icon name="map" className="h-[17px] w-[17px]" />
           </button>
         )}
         {onToggleSave && (
@@ -357,43 +369,27 @@ export function EventCardView({
             type="button"
             onClick={() => onToggleSave(card.uid, !saved)}
             aria-pressed={saved}
+            aria-label={saved ? t.cards.saved : t.cards.save}
+            title={saved ? t.cards.saved : t.cards.save}
             className={cn(
-              PILL,
-              "gap-1.5 bg-field-border hover:bg-muted",
-              // The sprite bookmark carries fill="none" on the symbol
-              // itself, which no rule in this document can reach, so the
-              // state is colour — and the label, so it is never colour alone.
+              CIRCLE,
+              "bg-field-border hover:bg-muted",
+              // The sprite bookmark carries fill="none" on the symbol itself,
+              // which no rule in this document can reach, so the state is
+              // colour, and aria-pressed and the label say it in words.
               saved ? "text-primary" : "text-white",
             )}
           >
-            <Icon name="saved" className="h-[15px] w-[15px]" />
-            {saved ? t.cards.saved : t.cards.save}
+            <Icon name="saved" className="h-[17px] w-[17px]" />
           </button>
-        )}
-        {card.ticket_url && (
-          <a
-            href={card.ticket_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(PILL, "gap-1.5 bg-secondary text-secondary-foreground hover:bg-secondary/90")}
-          >
-            <Icon name="tickets" className="h-[15px] w-[15px]" />
-            {t.cards.tickets}
-          </a>
         )}
         <button
           type="button"
           onClick={() => setShowShare(!showShare)}
           aria-expanded={showShare}
           aria-label={t.cards.share}
-          className={cn(
-            // Icon-only, so a 35px circle beside the 35px pills, carried out
-            // to the same 44px target by the same overlay they use.
-            "relative ml-auto inline-flex h-[35px] w-[35px] flex-none items-center justify-center",
-            "rounded-full text-white transition-colors",
-            "after:absolute after:-inset-[5px] after:content-['']",
-            showShare ? "bg-muted" : "bg-field-border hover:bg-muted",
-          )}
+          title={t.cards.share}
+          className={cn(CIRCLE, showShare ? "bg-muted" : "bg-field-border hover:bg-muted")}
         >
           {/* Three joined nodes, the owner's pick over the sprite's `share`
               (a box and an arrow) — which stays what it is for the Maps link
@@ -414,6 +410,17 @@ export function EventCardView({
             <circle cx="18" cy="18.5" r="3" stroke="none" />
           </svg>
         </button>
+        {card.ticket_url && (
+          <a
+            href={card.ticket_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(PILL, "gap-1.5 bg-secondary text-secondary-foreground hover:bg-secondary/90")}
+          >
+            <Icon name="tickets" className="h-[15px] w-[15px]" />
+            {t.cards.tickets}
+          </a>
+        )}
       </footer>
 
       {/* Below the footer, not above it like the map: the icon that was
