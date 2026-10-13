@@ -8,6 +8,7 @@ refinement `merge_previous` keeps whatever this turn left out, so refinements
 """
 
 import json
+import re
 from datetime import datetime, timedelta, timezone as utc_timezone
 from typing import Literal, Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -348,7 +349,19 @@ def merge_previous(c: Classification, previous: list[Constraints]) -> Classifica
     return c
 
 
-def enforce(c: Classification, has_history: bool, has_location: bool) -> Classification:
+# "towns near Bergamo" and "other towns near Bergamo?" are the same ask, yet
+# the model gave the second no radius three runs in three (weekly evals,
+# 2026-10-13), and without one the search stays inside Bergamo.
+AROUND_WORDS = re.compile(
+    r"\b(near|around|close to|towns|vicino|dintorni|paesi|cerca de|alrededor|"
+    r"pueblos|a prop|prop de|voltants|pobles)\b",
+    re.IGNORECASE,
+)
+
+
+def enforce(
+    c: Classification, has_history: bool, has_location: bool, message: str = ""
+) -> Classification:
     """Rules that must always hold, so they are code and not prompt wording.
 
     A first message cannot refine or change anything. A named place is never "near
@@ -374,6 +387,8 @@ def enforce(c: Classification, has_history: bool, has_location: bool) -> Classif
     for q in c.sub_queries:
         if q.city or q.venue:
             q.near_me = False
+        if q.city and q.radius_km is None and AROUND_WORDS.search(message):
+            q.radius_km = 30.0
         if (
             c.query_type == "event_search"
             and not has_location
@@ -468,6 +483,7 @@ class Classifier:
                     ),
                     has_history=bool(history),
                     has_location=has_location,
+                    message=user_message,
                 )
             except ValidationError as e:
                 logger.warning(
