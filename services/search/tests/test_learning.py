@@ -395,9 +395,13 @@ class TestVouchedAgendas:
 
 
 def _prompts(mock_openai) -> list[str]:
+    """The extraction calls: the one format call per page labels, never reads."""
     return [
-        call.kwargs["messages"][0]["content"]
+        content
         for call in mock_openai.chat.completions.create.call_args_list
+        if not (content := call.kwargs["messages"][0]["content"]).startswith(
+            "For each live music event below"
+        )
     ]
 
 
@@ -499,10 +503,7 @@ class TestVouchedPagesAreReadInWholeEntries:
             vouched=True,
             date_first=True,
         )
-        assert (
-            mock_openai.chat.completions.create.call_count
-            == extraction.AGENDA_MAX_CHUNKS
-        )
+        assert len(_prompts(mock_openai)) == extraction.AGENDA_MAX_CHUNKS
 
     def test_a_page_with_its_programme_at_the_end_is_read_from_the_end(
         self, mock_learning_http, mock_tavily, mock_openai, monkeypatch
@@ -701,3 +702,27 @@ class TestSeedsAreLocal:
     ):
         include, _ = learning.domain_filters("Bergamo")
         assert include[:3] == ["drusobg.com", "dastebergamo.com", "ecodibergamo.it"]
+
+
+def test_formats_label_the_drafts_and_a_failed_call_changes_nothing(monkeypatch):
+    from unittest.mock import Mock
+
+    from laiive_shared import EventDraft
+
+    drafts = [EventDraft(name="Tributo a Vasco"), EventDraft(name="UBOA")]
+    reply = Mock()
+    reply.choices = [Mock()]
+    reply.choices[
+        0
+    ].message.content = (
+        '{"formats": [{"i": 0, "format": "tribute", "words": "Tributo a"}, {"i": 9}]}'
+    )
+    client = Mock()
+    client.chat.completions.create.return_value = reply
+    monkeypatch.setattr(extraction, "_client", client)
+    extraction.add_formats(drafts)
+    assert (drafts[0].format, drafts[0].format_words) == ("tribute", "Tributo a")
+    assert drafts[1].format is None
+
+    client.chat.completions.create.side_effect = RuntimeError("down")
+    assert extraction.add_formats([EventDraft(name="x")])[0].format is None

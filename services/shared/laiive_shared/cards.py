@@ -58,6 +58,9 @@ class EventCard(BaseModel):
     # Genre slugs ("indie-rock"): the event's own, else its artists'. Empty
     # when neither has one.
     genres: list[str] = []
+    # What kind of night: one of normalize.EVENT_FORMATS, or None when the
+    # listing did not say.
+    format: str | None = None
 
 
 class VenueHit(BaseModel):
@@ -112,6 +115,11 @@ class EventDraft(BaseModel):
     price_currency: str | None = None
     description: str | None = None
     genre: str | None = None
+    # One of normalize.EVENT_FORMATS, and the words in the name or description
+    # that said so ("Tributo a", "musical brunch"), kept so a census can show
+    # which wordings the list does not cover yet.
+    format: str | None = None
+    format_words: str | None = None
     ticket_url: str | None = None
 
 

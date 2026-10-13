@@ -28,6 +28,7 @@ from .geocode import AddressResolver, NominatimGeocoder
 from .normalize import (
     canonical_city_name,
     clean_city_name,
+    event_format,
     genre_slug,
     norm,
     source_domain,
@@ -463,6 +464,9 @@ def write_event(
                 e.price_currency = $price_currency,
                 e.description = CASE WHEN $description <> ''
                     THEN $description ELSE e.description END,
+                e.format = coalesce($format, e.format),
+                e.format_words = CASE WHEN $format IS NULL
+                    THEN e.format_words ELSE $format_words END,
                 e.ticket_url = CASE WHEN $ticket_url <> ''
                     THEN $ticket_url ELSE e.ticket_url END,
                 e.source_url = CASE WHEN $source_url <> ''
@@ -480,6 +484,7 @@ def write_event(
                 start_time_known: $start_time_known, timezone: $timezone,
                 price_min: $price_min, price_max: $price_max,
                 price_currency: $price_currency, ticket_url: $ticket_url,
+                format: $format, format_words: $format_words,
                 status: 'scheduled', source: $source, owner_id: $owner_id,
                 source_url: $source_url, source_domain: $source_domain,
                 created_at: datetime(), updated_at: datetime()
@@ -562,6 +567,10 @@ def write_event(
             else draft.price_min,
             price_currency=draft.price_currency or "EUR",
             ticket_url=draft.ticket_url or "",
+            # NULL, never "": most pages state no format, and an absent
+            # property is what "not stated" looks like everywhere else here.
+            format=event_format(draft.format) or None,
+            format_words=(draft.format_words or "").strip() or None,
             genre=genre,
             genre_name=(draft.genre or "").strip().title(),
             artists=artist_rows,

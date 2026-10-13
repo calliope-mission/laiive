@@ -49,8 +49,44 @@ NON_GENRES = frozenset(
         "live",
         "music",
         "concert",
+        # Event formats, not styles (owner, 2026-10-13): they live in
+        # Event.format, so "tribute - rock" is a format and a genre.
+        "workshop",
+        "party",
+        "tribute",
+        "festival",
+        "brunch",
     }
 )
+
+# What kind of night it is, as a fixed list so it can be searched and
+# translated (owner, 2026-10-13). Extraction reads it off the event name or
+# the first lines of the description and keeps the words it read
+# (Event.format_words); words that land in "other" are the census's prompt to
+# grow this list.
+EVENT_FORMATS = (
+    "concert",
+    "dj-set",
+    "festival",
+    "party",
+    "workshop",
+    "tribute",
+    "jam-session",
+    "open-mic",
+    "brunch",
+    "theatre",
+    "other",
+)
+
+
+def event_format(value: str | None) -> str:
+    """One of EVENT_FORMATS, "other" for a word outside it, "" for nothing."""
+    s = re.sub(r"[^a-z0-9]+", "", norm(value or ""))
+    if not s:
+        return ""
+    # Matched without hyphens: a page writes "jamsession" and "DJset", and the
+    # model copies the page (Ink Club, 2026-10-13).
+    return next((f for f in EVENT_FORMATS if f.replace("-", "") == s), "other")
 
 
 def genre_slug(genre: str) -> str:

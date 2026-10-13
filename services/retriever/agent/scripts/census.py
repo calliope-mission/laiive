@@ -35,6 +35,15 @@ QUERIES = {
     "upcoming events by genre": """
         MATCH (e:Event)-[:HAS_GENRE]->(g:Genre) WHERE e.start_at >= datetime()
         RETURN g.slug AS key, count(e) AS n ORDER BY n DESC LIMIT 10""",
+    "events by format": """
+        MATCH (e:Event) RETURN coalesce(e.format, '(not stated)') AS key, count(*) AS n
+        ORDER BY n DESC""",
+    # The follow-up on the fixed list (owner, 2026-10-13): a wording that
+    # keeps landing in "other" is a format EVENT_FORMATS should name.
+    "format words filed as other": """
+        MATCH (e:Event {format: 'other'})
+        RETURN toLower(coalesce(e.format_words, '(none)')) AS key, count(*) AS n
+        ORDER BY n DESC LIMIT 20""",
 }
 
 

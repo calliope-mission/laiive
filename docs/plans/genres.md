@@ -66,6 +66,27 @@ similarity between genres lets the chat offer genres close to what was asked.
       musical brunch describe the event, not its genre. Extraction reads them from
       the event name or the first lines of the description into their own field;
       the owner checks them in the traces. Then they stop being genre tags.
+  - [x] Fixed list `normalize.EVENT_FORMATS` (owner picked a list over free words):
+        concert, dj-set, festival, party, workshop, tribute, jam-session, open-mic,
+        brunch, theatre, other. After a sweep extracts a page, one more small
+        call (`extraction.add_formats`) labels each event's `format` and
+        `format_words` (the page's own words) from its name and description; the
+        writer stores both. workshop, party, tribute, festival, brunch are no
+        longer genres (`NON_GENRES`).
+        Measured 2026-10-13 on Ink Club (evals/inkclub_dates/live_page.py):
+        asked inside the extraction prompt, the model kept 10 of 12 music nights
+        in four runs (11-12 without), so the format is its own call; with it,
+        12 of 12, no wrong dates. On the page, formats read right except one
+        genre filed as "other" ("acidtechno").
+  - [x] Card line 3 (owner): "tribute - rock · place · date". concert and other
+        are not printed. "tribute bands" asked as a genre filters on the format.
+  - [x] Follow-up eval for new wording (owner): `census` lists the format words
+        filed as "other"; a wording that keeps coming back joins the list.
+  - [ ] Owner checks formats in the traces of the next sweeps.
+  - [ ] Promoter chat (pusher) extraction does not ask for a format yet: add it
+        the same way, with its own measurement.
+  - [ ] Move the old genre tags (tribute 9 events, workshop 1, party 1) to
+        `e.format` and drop those HAS_GENRE edges. Aura write: owner's OK.
 
 ## Decisions (step 3)
 - Closeness = half tree, half name embedding. Tree: 1.0 parent/child, 0.7 a shared
