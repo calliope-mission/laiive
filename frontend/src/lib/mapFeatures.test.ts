@@ -1,0 +1,47 @@
+import type { EventCard } from "@shared/protocol";
+import { describe, expect, it } from "vitest";
+import { FAMILY_COLOR } from "./genreFamily";
+import { boundsOf, familiesOf, placeable, toFeatures } from "./mapFeatures";
+
+const card = (
+  uid: string,
+  lat: number | null | undefined,
+  lng: number | null | undefined,
+  extra: Partial<EventCard> = {},
+): EventCard => ({ uid, name: uid, artists: [], source: "seed", lat, lng, ...extra });
+
+const bergamo = card("a", 45.7, 9.67, { genres: ["indie-rock"] });
+const noLat = card("b", null, 9.6);
+const noLng = card("c", 45.6, undefined);
+
+describe("mapFeatures", () => {
+  it("places only events with both coordinates, longitude first", () => {
+    expect(placeable([bergamo, noLat, noLng])).toEqual([bergamo]);
+    expect(toFeatures([bergamo, noLat, noLng]).features).toEqual([
+      {
+        type: "Feature",
+        id: 0,
+        geometry: { type: "Point", coordinates: [9.67, 45.7] },
+        properties: { uid: "a", family: "rock", color: FAMILY_COLOR.rock, approximate: false },
+      },
+    ]);
+  });
+
+  it("a city-centre point is approximate, and no genre is other", () => {
+    const { features } = toFeatures([card("d", 45.7, 9.67, { geocode_precision: "city_centroid" })]);
+    expect(features[0]?.properties).toMatchObject({ approximate: true, family: "other" });
+  });
+
+  it("bounds enclose the placeable events, and are null without any", () => {
+    expect(boundsOf([bergamo, card("e", 45.9, 9.1), noLat])).toEqual([
+      [9.1, 45.7],
+      [9.67, 45.9],
+    ]);
+    expect(boundsOf([noLat, noLng])).toBeNull();
+  });
+
+  it("lists the families present, in legend order, once each", () => {
+    const pop = card("f", 45.7, 9.67, { genres: ["pop"] });
+    expect(familiesOf([pop, bergamo, pop, noLat])).toEqual(["rock", "pop"]);
+  });
+});

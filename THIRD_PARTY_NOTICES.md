@@ -12,6 +12,7 @@ their own licences. None of them is copyleft in a way that binds laiive's own co
 | @tanstack/react-query | MIT |
 | sonner, clsx, tailwind-merge | MIT |
 | dompurify | Apache-2.0 (dual MPL-2.0 / Apache-2.0; used under Apache-2.0) |
+| maplibre-gl (map mode; bundles supercluster, earcut, gl-matrix, pbf and the @mapbox helpers) | BSD-3-Clause; helpers ISC, MIT, BSD-2 |
 
 The full licence text of each is in its package under `node_modules/`.
 
@@ -27,6 +28,8 @@ used unmodified. text-unidecode (dev-only, not in any image) is used under the A
 - **Map data and geocoding** © [OpenStreetMap](https://www.openstreetmap.org/copyright)
   contributors, under the Open Database License (ODbL). Timezone data (timezonefinder) derives
   from OpenStreetMap too.
+- **Map tiles (map mode):** [OpenFreeMap](https://openfreemap.org), © OpenMapTiles, data ©
+  OpenStreetMap contributors (ODbL). The licence line stays visible on the map.
 - **Fonts:** Bebas Neue, DM Sans and IBM Plex Mono, SIL Open Font License 1.1, served by Google
   Fonts.
 - **Share icons** (WhatsApp, Instagram, Facebook marks on the event card): Simple Icons

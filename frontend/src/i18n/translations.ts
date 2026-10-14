@@ -1,3 +1,5 @@
+import type { GenreFamily } from "@/lib/genreFamily";
+
 export type Language = 'en' | 'es' | 'it' | 'ca' | 'fr';
 
 /** Every field of an EventDraft the form renders, in form order. */
@@ -16,6 +18,15 @@ export type DraftFieldKey =
   | 'description';
 
 export interface Translations {
+  map: {
+    /** The accessible name of the map itself. */
+    region: string;
+    legend: string;
+    /** No WebGL (an old in-app browser): an answer, not an apology. */
+    unsupported: string;
+    /** The colour families on the map (lib/genreFamily.ts). */
+    families: Record<GenreFamily, string>;
+  };
   chat: {
     placeholder: string;
     statusReading: string;
@@ -304,6 +315,12 @@ export interface Translations {
 
 export const translations: Record<Language, Translations> = {
   en: {
+    map: {
+      region: "Map of the events",
+      legend: "Genres",
+      unsupported: "This browser can't draw the map. The list still works.",
+      families: { rock: "rock", electronic: "electronic", urban: "urban", latin: "latin & world", jazz: "jazz & blues", pop: "pop & songwriter", other: "other" },
+    },
     chat: {
       placeholder: "search your event here…",
       statusReading: "reading your question…",
@@ -589,6 +606,12 @@ export const translations: Record<Language, Translations> = {
     },
   },
   es: {
+    map: {
+      region: "Mapa de los eventos",
+      legend: "Géneros",
+      unsupported: "Este navegador no puede dibujar el mapa. La lista sigue funcionando.",
+      families: { rock: "rock", electronic: "electrónica", urban: "urbano", latin: "latino y mundo", jazz: "jazz y blues", pop: "pop y cantautor", other: "otros" },
+    },
     chat: {
       placeholder: "busca tu evento aquí…",
       statusReading: "leyendo tu pregunta…",
@@ -874,6 +897,12 @@ export const translations: Record<Language, Translations> = {
     },
   },
   it: {
+    map: {
+      region: "Mappa degli eventi",
+      legend: "Generi",
+      unsupported: "Questo browser non può disegnare la mappa. La lista funziona lo stesso.",
+      families: { rock: "rock", electronic: "elettronica", urban: "urban", latin: "latino e world", jazz: "jazz e blues", pop: "pop e cantautori", other: "altro" },
+    },
     chat: {
       placeholder: "cerca il tuo evento qui…",
       statusReading: "leggo la tua domanda…",
@@ -1159,6 +1188,12 @@ export const translations: Record<Language, Translations> = {
     },
   },
   ca: {
+    map: {
+      region: "Mapa dels esdeveniments",
+      legend: "Gèneres",
+      unsupported: "Aquest navegador no pot dibuixar el mapa. La llista continua funcionant.",
+      families: { rock: "rock", electronic: "electrònica", urban: "urbà", latin: "llatí i món", jazz: "jazz i blues", pop: "pop i cantautor", other: "altres" },
+    },
     chat: {
       placeholder: "cerca el teu esdeveniment aquí…",
       statusReading: "llegint la teva pregunta…",
@@ -1444,6 +1479,12 @@ export const translations: Record<Language, Translations> = {
     },
   },
   fr: {
+    map: {
+      region: "Carte des événements",
+      legend: "Genres",
+      unsupported: "Ce navigateur ne peut pas afficher la carte. La liste fonctionne toujours.",
+      families: { rock: "rock", electronic: "électro", urban: "urbain", latin: "latino et monde", jazz: "jazz et blues", pop: "pop et chanson", other: "autres" },
+    },
     chat: {
       placeholder: "cherche ton événement ici…",
       statusReading: "je lis ta question…",
