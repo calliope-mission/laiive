@@ -7,10 +7,11 @@ Data stays managed as-is (Neo4j Aura + Supabase). Budget guardrail:
 $30–50/mo all-in — the four shared-cpu-1x machines below land ~$8–12/mo.
 
 **Search is not on Fly.** The search service runs only in a local Docker
-(`docker compose up -d --build search`), never on Fly — owner's decision,
-2026-10-13 (CLAUDE.md). The deployed gateway has no `SEARCH_URL`, so its
-`/api/admin/search` proxy answers 502; admin search runs through the local
-compose stack's gateway.
+(`make search-up`), never on Fly — owner's decision, 2026-10-13 (CLAUDE.md).
+The deployed gateway has no `SEARCH_URL`, so its `/api/admin/search` proxy
+answers 502; admin search and the Prefect flows go through the local gateway
+that `make search-up` starts next to it. A bare `docker compose up search`
+reads `docker-compose.override.yml` and starts an idle dev shell instead.
 
 ## 0. Prerequisites (one-time)
 
@@ -131,7 +132,7 @@ points at. While `main` is behind, that is a visible rollback: the composer
 pass and the edit button vanish from `laiive.com`.
 
 1. Deploy every service whose source moved, from `develop`, and rebuild the
-   **local** search container too (`docker compose up -d --build search`) — it
+   **local** search container too (`make search-up`) — it
    imports `laiive_shared.neo4j_writer` directly, so a shared-writer change
    reaches it even when nothing under `services/search` did:
 
@@ -270,9 +271,9 @@ ships with the cutover, not before it.
    rather than infer it: `curl -s -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN"
    https://api.supabase.com/v1/projects/<ref>/config/auth | jq '{site_url, uri_allow_list}'`
    with a personal access token from the Supabase account page.
-3. Prefect: `serve.py` keeps running on the dev machine, now against the
-   public gateway — set `GATEWAY_URL=https://laiive-gateway.fly.dev` in
-   the root `.env`. (Containerizing serve.py stays optional, see the scheduler plan in `docs/plans/`.)
+3. Prefect: `serve.py` keeps running on the dev machine against the local
+   gateway, because search is local only — `GATEWAY_URL=http://127.0.0.1:8000`
+   in the root `.env`, with `make search-up` running. (Containerizing serve.py stays optional, see the scheduler plan in `docs/plans/`.)
 
 ## 5b. Auth branding (the Google consent screen)
 
