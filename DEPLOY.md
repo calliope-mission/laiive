@@ -4,19 +4,25 @@ Owner-run runbook for the first deploy (Phase 6, R2 second option: Fly).
 Everything repo-side is already in place: `deploy/fly/*.toml`, `make
 fly-deploy-*`, `frontend/public/_redirects`, the 202+poll sweep shape.
 Data stays managed as-is (Neo4j Aura + Supabase). Budget guardrail:
-$30–50/mo all-in — the five shared-cpu-1x machines below land ~$10–15/mo.
+$30–50/mo all-in — the four shared-cpu-1x machines below land ~$8–12/mo.
+
+**Search is not on Fly.** The search service runs only in a local Docker
+(`docker compose up -d --build search`), never on Fly — owner's decision,
+2026-10-13 (CLAUDE.md). The deployed gateway has no `SEARCH_URL`, so its
+`/api/admin/search` proxy answers 502; admin search runs through the local
+compose stack's gateway.
 
 ## 0. Prerequisites (one-time)
 
 1. **Push the migration** `20260818000010_search_reports_lifecycle.sql`
-   (new report statuses; the deployed search service inserts
+   (new report statuses; the search service inserts
    `status='running'`, which the old check constraint rejects):
 
    ```
    supabase db push --db-url "postgresql://postgres.pjlcfdyheyubsemwlzzv:<pw>@aws-0-eu-central-1.pooler.supabase.com:5432/postgres"
    ```
 
-2. `flyctl auth signup` / `login`; pick one org for all five apps
+2. `flyctl auth signup` / `login`; pick one org for all four apps
    (6PN private networking is org-scoped — the `.internal` names in the
    tomls only resolve inside the same org).
 
@@ -26,7 +32,6 @@ $30–50/mo all-in — the five shared-cpu-1x machines below land ~$10–15/mo.
 flyctl apps create laiive-gateway
 flyctl apps create laiive-retriever
 flyctl apps create laiive-pusher
-flyctl apps create laiive-search
 flyctl apps create laiive-redis
 flyctl volumes create redis_data --app laiive-redis --region fra --size 1
 ```
@@ -47,7 +52,6 @@ hand with `flyctl secrets set -a <app> KEY=value ...` if you prefer:
 | laiive-gateway | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `INTERNAL_API_KEY`, `CORS_ALLOW_ORIGINS` (the Pages domain, see §5) |
 | laiive-retriever | `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD`, `NEO4J_DATABASE`, `OPENAI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (eval_records writes there; both default to `""`, so it stays silent without them), `INTERNAL_API_KEY`, `PHOENIX_ENABLED` + `PHOENIX_COLLECTOR_ENDPOINT`/`PHOENIX_API_KEY` |
 | laiive-pusher | `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD`, `NEO4J_DATABASE`, `OPENAI_API_KEY`, `INTERNAL_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (push_records writes there; both default to `""`, so it stays silent without them), `PHOENIX_ENABLED` + `PHOENIX_COLLECTOR_ENDPOINT`/`PHOENIX_API_KEY` |
-| laiive-search | `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD`, `NEO4J_DATABASE`, `OPENAI_API_KEY`, `TAVILY_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `INTERNAL_API_KEY` |
 | laiive-redis | none (6PN-only; set `--requirepass` in `redis.toml`'s process + a `REDIS_URL` password everywhere if the org is ever shared) |
 
 ### The write kill switch
@@ -67,7 +71,8 @@ flyctl secrets unset -a laiive-gateway WRITES_DISABLED       # a second rollout
 Both are rollouts, not instant flips. The writer has no delete path, which is
 why the switch exists at all: stopping is the only reversible move there is.
 
-`INTERNAL_API_KEY` must be the **same value** on all four service apps —
+`INTERNAL_API_KEY` must be the **same value** on all three service apps (and in the root `.env` the
+local search container reads) —
 it is the gateway↔service trust boundary now that no NetworkPolicy exists.
 The containers have no root `.env` (configs read real env first, the file
 is a local-dev fallback), so a missing key fails loudly at boot — that is
@@ -79,7 +84,6 @@ the signal a secret was forgotten.
 make fly-deploy-redis
 make fly-deploy-retriever
 make fly-deploy-pusher
-make fly-deploy-search
 make fly-deploy-gateway
 ```
 
@@ -126,13 +130,13 @@ hypothetical — the SPA has been shipping on every merge to `develop`.
 points at. While `main` is behind, that is a visible rollback: the composer
 pass and the edit button vanish from `laiive.com`.
 
-1. Deploy every service whose source moved, from `develop`, **search
-   included** — it imports `laiive_shared.neo4j_writer` directly, so a
-   shared-writer change reaches it even when nothing under `services/search`
-   did:
+1. Deploy every service whose source moved, from `develop`, and rebuild the
+   **local** search container too (`docker compose up -d --build search`) — it
+   imports `laiive_shared.neo4j_writer` directly, so a shared-writer change
+   reaches it even when nothing under `services/search` did:
 
    ```
-   make fly-deploy-gateway && make fly-deploy-pusher      && make fly-deploy-retriever && make fly-deploy-search
+   make fly-deploy-gateway && make fly-deploy-pusher      && make fly-deploy-retriever
    ```
 
 2. Release PR `develop` -> `main` titled `release: vX.Y.Z`, CI green, merge it
@@ -312,8 +316,8 @@ Sources and access dates: `docs/references.md`.
   `[http_service]`) — `flyctl ips list -a laiive-retriever` is empty.
 - Browser chat on the Pages URL: anonymous "jazz in Barcelona" streams
   status → cards → prose (SSE through the Fly proxy).
-- Admin sweep 202+poll: `POST /api/admin/search/sweep {"city":"Berlin","max_pages":2}`
-  with an admin JWT → 202 + `report_id` in seconds; poll
+- Admin sweep 202+poll, against the **local** gateway (search is not on Fly):
+  `POST /api/admin/search/sweep {"city":"Berlin","max_pages":2}` with an admin JWT → 202 + `report_id` in seconds; poll
   `GET /api/admin/search/reports/{id}` until `dry_run`.
 - Phase 6 acceptance trace: take an `X-Request-Id` from a browser chat,
   find it in Supabase `conversation_logs` and in the Phoenix trace.
@@ -324,8 +328,5 @@ Sources and access dates: `docs/references.md`.
   1 req/s geocode gate) can exceed the Fly proxy's ~60 s idle timeout.
   Approve in small batches; give approve the same 202+poll shape when it
   bites.
-- **search kill_timeout is 300 s** (Fly's cap, under the image's 410 s
-  window): a redeploy mid-sweep can kill the background sweep. The report
-  stays `running`/`failed` and is never approvable; rerun the sweep.
 - Scheduled flows still fire only while the dev machine is awake
   (`serve.py`); missed crons show Late in Prefect Cloud.

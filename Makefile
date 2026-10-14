@@ -126,7 +126,8 @@ fly-secrets:
 # it look for services/services/retriever/Dockerfile and, before that, fail with
 # "the config for your app is missing an app name" -- so the deploy runs from
 # services/ and both paths are relative to it.
-# One rule for the four service apps: gateway, retriever, pusher, search.
+# One rule for the three service apps: gateway, retriever, pusher. Search is
+# never deployed to Fly: it runs only in a local Docker (CLAUDE.md).
 fly-deploy-%:
 	cd services && flyctl deploy . --config ../deploy/fly/$*.toml --dockerfile $*/Dockerfile
 
