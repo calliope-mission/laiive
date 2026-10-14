@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { translations, type Language, type Translations } from "./translations";
 
-const LANGUAGES: readonly Language[] = ["en", "es", "it", "ca"];
+const LANGUAGES: readonly Language[] = ["en", "es", "it", "ca", "fr"];
 const STORAGE_KEY = "laiive-language";
 
 interface LanguageState {

@@ -9,6 +9,10 @@
     ],
     "bergamo_rock": [
       {"uid": "e-4", "name": "Notte Rock", "artists": ["I Lupi"], "venue": "Druso", "city": "Bergamo", "start_at": "2026-10-09T22:00:00", "price_min": 10.0, "price_currency": "EUR"}
+    ],
+    "marseille_jazz": [
+      {"uid": "e-5", "name": "Trio du Port", "artists": ["Trio du Port"], "venue": "La Caravelle", "city": "Marseille", "start_at": "2026-10-16T20:30:00", "price_min": 4.0, "price_currency": "EUR"},
+      {"uid": "e-6", "name": "Jam Blues", "artists": [], "venue": "Club 27", "city": "Marseille", "start_at": "2026-10-22T20:30:00", "price_min": 0.0, "price_currency": "EUR"}
     ]
   },
   "test_cases": [
@@ -76,6 +80,14 @@
       "cards": "bergamo_rock",
       "classification": {"query_type": "event_search", "moment": "first_query", "language": "it"},
       "expect": {"max_sentences": 3, "language": "it", "no_leakage": true}
+    },
+    {
+      "id": "french-question-french-answer",
+      "message": "il y a du jazz à Marseille cette semaine ?",
+      "source": "French added as a UI language, 2026-10-13 (plans/french-language.md)",
+      "cards": "marseille_jazz",
+      "classification": {"query_type": "event_search", "moment": "first_query", "language": "fr"},
+      "expect": {"max_sentences": 3, "language": "fr", "no_leakage": true}
     },
     {
       "id": "a-note-is-a-limit-not-a-disclaimer",
