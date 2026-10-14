@@ -109,10 +109,12 @@ the monitor.
       families present). Tests on the pure parts; the map itself is not rendered in
       jsdom (no WebGL). Notices for MapLibre and the tiles. Strings under `map` in five
       languages.
-- [ ] 2. PR `feat/map-mode`: the header toggle, the map layout and the sheet in
-      `Chat.tsx`, the strings in five languages (`mapMode`, `listMode`, `withoutPlace`,
-      `close`, the seven family names, `youAreHere`), the brand-rules chrome line. Tests:
-      the toggle swaps cards for the (mocked) map and remembers itself.
+- [x] 2. PR `feat/map-mode` (2026-10-14, on top of #177): the header toggle, the map
+      layout and the sheet in `Chat.tsx`, the view remembered beside the location in
+      `api/chat.ts`, the strings in five languages (`mapView`, `close`, `withoutPlace`),
+      the brand-rules chrome and colour lines. Tests: the toggle swaps cards for the
+      (mocked) map and back and remembers itself; a tap opens the card in the sheet and
+      the close takes it away; the unplaced count and the legend.
 - [ ] 3. Owner on real phones: colours apart on a 5.5" screen, tap targets, the sheet
       height, tile load on mobile data, WhatsApp and Instagram in-app browsers (WebGL).
 - [ ] 4. Follow-ups found in 3, then `status: done` and move to `done/`.
@@ -131,3 +133,14 @@ the monitor.
   colour comes with each point (`color` property) rather than a match expression in the
   layer, so the table lives in one place. No highlight on the tapped dot: the card opening
   is the feedback; add if the phone test asks for it.
+- MapLibre 6 looks for its worker file next to its own module URL, which a bundle breaks
+  (no tiles, "Worker failed to load" in dev and in the build). Vite bundles the worker on
+  its own (`?worker&url`, a 509 KB asset, map mode only) and `setWorkerUrl` points at it.
+- Step 2: one header label, "map view", and `aria-pressed` says which; the card's own
+  "map" label stays separate. The sheet is at most 40dvh and scrolls past that. The map
+  draws the latest search (a turn with a context, or a shared card); a thank-you leaves
+  the points where they are. The tapped night(s) replace the answer in the sheet behind
+  a close. Checked in a real browser, dev and production build, against a fake gateway
+  with made-up Bergamo nights: style, tiles and fonts load, the legend and the unplaced
+  line read right, and a tap on a one-venue cluster lists its three nights. The look
+  itself is the owner's phone test: image reads are blocked for the agent on this box.

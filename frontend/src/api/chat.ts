@@ -158,3 +158,25 @@ export function storedLocation(): UserLocation | null {
     return null;
   }
 }
+
+/** The chat's two shapes of the same answer: cards, or a map with the answer under it. */
+export type View = "list" | "map";
+const VIEW_KEY = "laiive-view";
+
+/** The view the reader last chose, kept like the location: a map person stays on the map. */
+export function storedView(): View {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "map" ? "map" : "list";
+  } catch {
+    return "list";
+  }
+}
+
+export function rememberView(view: View): View {
+  try {
+    localStorage.setItem(VIEW_KEY, view);
+  } catch {
+    // Private mode or blocked storage: the choice still holds for this visit.
+  }
+  return view;
+}
