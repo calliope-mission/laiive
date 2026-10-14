@@ -14,6 +14,9 @@ export interface ChatMessage {
   /** What this answer searched for, sent back with the next question so a
    * follow-up keeps what it does not change (assistant turns only). */
   context?: Record<string, unknown>[];
+  /** The uids this answer showed, sent back so "other ones?" leaves them out
+   * (assistant turns only). */
+  shown?: string[];
   /** The gateway's x-request-id for the turn that produced this answer —
    * the join key for feedback (assistant turns only, set once done). */
   requestId?: string;
@@ -28,7 +31,7 @@ export interface UserLocation {
 export interface StreamHandlers {
   onStatus?: (state: string) => void;
   onEvents?: (events: EventCard[], capped: boolean) => void;
-  onContext?: (searches: Record<string, unknown>[]) => void;
+  onContext?: (searches: Record<string, unknown>[], shown: string[]) => void;
   onDelta?: (text: string) => void;
   onError?: (message: string, code: string) => void;
 }
@@ -71,6 +74,8 @@ export async function streamChat(
       // The latest search, so "and next month?" keeps the town. A thank-you in
       // between has no search of its own and does not reset it.
       previous: [...messages].reverse().find((m) => m.role === "assistant" && m.context)?.context ?? null,
+      // What that answer showed, so "other ones?" can leave them out.
+      shown: [...messages].reverse().find((m) => m.role === "assistant" && m.context)?.shown ?? null,
     }),
   });
 
@@ -107,7 +112,7 @@ function dispatch(frame: ProtocolFrame, handlers: StreamHandlers): void {
       handlers.onEvents?.(frame.data.events, frame.data.capped ?? false);
       break;
     case "search.context":
-      handlers.onContext?.(frame.data.searches);
+      handlers.onContext?.(frame.data.searches, frame.data.shown ?? []);
       break;
     case "message.delta":
       handlers.onDelta?.(frame.data.text);

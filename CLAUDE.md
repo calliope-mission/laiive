@@ -66,11 +66,16 @@
 - Sweeps write their "new" candidates to the graph as soon as they finish (2026-10-08); the dedup
   marks and the writer's probe guard against duplicates. `SEARCH_SWEEP_AUTO_WRITE=false` puts them
   back to dry-run with human approve. Ownership decides who may edit, never who may create.
-- Chat-only, no crawlable pages yet. UI in en/es/it/ca; every string through `translations.ts`.
+- The search service never goes to Fly: it always runs in a local Docker (2026-10-13). Its
+  image carries headless Chromium for browser-only sources; give the container about 1 GB.
+- Chat-only, no crawlable pages yet. UI in en/es/it/ca/fr; every string through `translations.ts`.
 - Cloudflare Pages: `develop.laiive.pages.dev` is a preview alias; production is not built from `develop` (checked 2026-09-29).
 - Tag `legacy-main-2026-08-19` is wrong (six commits short of the old main); owner to delete it.
 - The pmctl project tracker is retired (2026-10-04). `docs/pm-log.jsonl` is history only.
 - Archive branches, never build on them: `legacy/pre-refactor`, `experiment/k3s`.
+- The names in an ask (city, venue, artist) are checked against the graph in code
+  (`retriever/agent/resolver.py`, difflib + Nominatim), never by an extra model call
+  (2026-10-14). Code owns every radius and date; the model only names things.
 - Earlier decisions (D1-D19): `docs/plans/done/foundation-refactor.md`.
 
 ## How to write final responses

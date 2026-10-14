@@ -2,7 +2,13 @@
 
 from laiive_shared import EventCard
 
-from agent.pipeline import known_context, many_results_note, verified_first
+from agent.classifier import Constraints
+from agent.pipeline import (
+    known_context,
+    many_results_note,
+    search_context,
+    verified_first,
+)
 
 
 def card(uid: str, source: str) -> EventCard:
@@ -42,10 +48,22 @@ def test_a_long_list_is_counted_and_a_very_long_one_suggests_narrowing():
     assert many_results_note(14, capped=False).startswith("14 events matched")
     assert "narrowing" not in many_results_note(14, capped=False)
     note = many_results_note(50, capped=True)
-    assert note.startswith("50+ events matched") and "genre, distance or price" in note
+    assert note.startswith("50+ events matched") and "genre or a start time" in note
+    assert "shorter distance" not in note  # no centre to measure from
+    assert "shorter distance" in many_results_note(50, capped=True, ring=True)
 
 
 def test_the_composer_always_knows_place_day_and_hour():
     shared = known_context({"latitude": 45.7, "longitude": 9.7}, "Europe/Rome")
     assert "location is shared" in shared and ":" in shared
     assert "not shared" in known_context(None, None)
+
+
+def test_the_context_carries_the_ring_and_offers_the_next_one_while_close():
+    close = search_context([Constraints(near_me=True, found_within_km=3.0)]).searches[0]
+    assert close == {"near_me": True, "found_within_km": 3.0, "wider_km": 5.0}
+    far = search_context([Constraints(near_me=True, found_within_km=15.0)]).searches[0]
+    assert far == {"near_me": True, "found_within_km": 15.0}
+    # A direction is resolved before the search and never goes back out.
+    plain = search_context([Constraints(city="Bergamo", distance="wider")]).searches[0]
+    assert plain == {"city": "Bergamo"}

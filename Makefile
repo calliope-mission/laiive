@@ -24,6 +24,13 @@ phoenix:
 	docker compose up -d phoenix
 	@echo "Phoenix UI: http://localhost:6006"
 
+# The real search service (it never goes to Fly) plus a local gateway in front
+# of it, which is what serve.py's flows call (GATEWAY_URL=http://127.0.0.1:8000).
+# `-f` skips docker-compose.override.yml, whose search is an idle dev shell.
+# The gateway's admin search routes need no retriever or pusher, hence --no-deps.
+search-up:
+	docker compose -f docker-compose.yml up -d --build --no-deps --wait redis search gateway
+
 # --------------- local service starters (gateway :8000 is the only public surface) ---------------
 # `uv run uvicorn` fails on some machines ("Failed to canonicalize script path");
 # sync first, then run uvicorn as a module without re-syncing.
@@ -88,6 +95,15 @@ test-graph:
 
 test-all: test-shared test-retriever test-pusher test-search test-gateway
 
+# The weekly batch, run by hand (owner, 2026-10-13: no schedule, no key in
+# GitHub). The model tier of the eval cases - classifier, cypher, composer -
+# against the frozen graph, with the root .env's OPENAI_API_KEY. About 100
+# small calls, under 3 minutes. The `-` keeps going on a red run so the
+# container still comes down; read the summary at the end.
+evals: test-graph-up
+	-cd services/retriever && uv run --no-sync python -m pytest -v -m integration --timeout=180 tests/test_eval_cases.py tests/test_classifier_cases.py tests/test_composer_cases.py
+	$(MAKE) test-graph-down
+
 # --------------- release (see README.md, Releasing) ----------------------------------------------------
 # Run on main, after the release PR from develop has merged: cz reads the
 # Conventional Commits since the last tag, picks the version, writes the
@@ -117,7 +133,8 @@ fly-secrets:
 # it look for services/services/retriever/Dockerfile and, before that, fail with
 # "the config for your app is missing an app name" -- so the deploy runs from
 # services/ and both paths are relative to it.
-# One rule for the four service apps: gateway, retriever, pusher, search.
+# One rule for the three service apps: gateway, retriever, pusher. Search is
+# never deployed to Fly: it runs only in a local Docker (CLAUDE.md).
 fly-deploy-%:
 	cd services && flyctl deploy . --config ../deploy/fly/$*.toml --dockerfile $*/Dockerfile
 

@@ -8,7 +8,7 @@ stale fixture to restamp.
 Integration-only: every case is one live classification. That is what makes it
 worth having — `test_classifier.py` already pins the wiring with a mock, which
 proves nothing about whether "free concerts in Bilbao" reaches `price_max: 0`.
-The weekly workflow (.github/workflows/evals-weekly.yml) is what runs it.
+`make evals` runs it, by hand, once a week (owner, 2026-10-13).
 
 Neo4j is not needed: `Classifier` takes an OpenAI client and a prompt, and
 nothing here touches the graph.
@@ -73,7 +73,7 @@ def test_the_corpus_matches_the_live_prompt_version():
 
 def test_every_case_asserts_something():
     """A case with an empty `expect` passes by doing nothing."""
-    assert len(CASES) == 36
+    assert len(CASES) == 53
     ids = [case["id"] for case in CASES]
     assert len(set(ids)) == len(ids), "duplicate case id"
     for case in CASES:
@@ -81,12 +81,13 @@ def test_every_case_asserts_something():
 
 
 def test_the_known_gaps_are_counted_and_explained():
-    """None open: prompt v3 closed the first six, and v6 (the previous search,
-    carried by the chat) closed the two from the 2026-10-10 feedback. Pinned so
-    that xfailing a case is a decision somebody makes here rather than a quiet
-    way to go green."""
+    """One open: the genre on the terse "jazz near me" comes back empty in some
+    runs (model variance, 2026-10-14; prompt v10 adds the example). Prompt v3
+    closed the first six, and v6 (the previous search, carried by the chat)
+    closed the two from the 2026-10-10 feedback. Pinned so that xfailing a case
+    is a decision somebody makes here rather than a quiet way to go green."""
     gaps = [case["id"] for case in CASES if case.get("known_gap")]
-    assert gaps == [], gaps
+    assert gaps == ["near-me-has-no-radius-of-its-own"], gaps
     for case in CASES:
         if "known_gap" in case:
             assert len(case["known_gap"]) > 40, case["id"]

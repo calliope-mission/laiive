@@ -86,6 +86,57 @@ def test_a_translated_page_is_read_in_the_local_language(mock_tavily, monkeypatc
     }
 
 
+def test_marseille_is_searched_in_french_and_teaches_the_store_nothing(
+    mock_tavily, monkeypatch
+):
+    from agent import learning
+
+    recorded = []
+    monkeypatch.setattr(learning, "record_queries", recorded.append)
+    discovery.sweep_city("Marseille")
+    bodies = [c.kwargs["json"] for c in mock_tavily.post.call_args_list]
+    searches = [b for b in bodies if "query" in b]
+    assert len(searches) == len(discovery.FRENCH_TEMPLATES)
+    assert all(b["country"] == "france" for b in searches)
+    assert all("Marseille" in b["query"] for b in searches)
+    assert recorded == []
+
+
+def test_browser_sources_are_rendered_not_extracted(mock_tavily, mock_browser):
+    """Shotgun & co. go to the browser, cost no credit, and are read as vouched."""
+    from agent import learning, tavily
+
+    shotgun = learning.SEED_SOURCES["shotgun.live"]["agenda"][0]
+    mock_browser.return_value = [
+        tavily.SearchHit(
+            url=shotgun,
+            raw_content="Cookies Menu Upcoming events\nTest Night\nFri, Oct 16 2027\n"
+            "Fri, Oct 23 2027\nPast events\nOld Night",
+        )
+    ]
+    result = discovery.sweep_city("Marseille")
+
+    (asked,), _ = mock_browser.call_args
+    assert shotgun in asked
+    extracted = [
+        u
+        for c in mock_tavily.post.call_args_list
+        if "urls" in c.kwargs["json"]
+        for u in c.kwargs["json"]["urls"]
+    ]
+    assert not set(asked) & set(extracted)
+    assert shotgun in {c.source_url for c in result.candidates}
+
+
+def test_programme_between_headings_cuts_the_page():
+    from agent import learning
+
+    page = "consent banner Upcoming events\nA night\nPast events\nlast year"
+    assert learning.programme_of("shotgun.live", page) == "\nA night\n"
+    # A heading the page does not carry cuts nothing on that side.
+    assert learning.programme_of("shotgun.live", "A night") == "A night"
+
+
 def test_local_page_leaves_the_sweep_language_and_plain_paths_alone():
     assert (
         discovery.local_page("https://x.net/en/eventi?p=2")

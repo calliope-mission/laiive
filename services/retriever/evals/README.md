@@ -52,8 +52,9 @@ harness to invoke: the twelve cases are loaded by pytest, from
 
 - `datasets/retrieval/` — the frozen graph, and the cases read off it.
   `graph.json` is eighteen events over Madrid, Barcelona and Bergamo, seeded into a
-  throwaway Neo4j by `tests/graph_fixture.py`; `test_cases.json` holds ten recall cases for
-  the template and nearby legs; `vector_cases.json` holds four for the vector leg;
+  throwaway Neo4j by `tests/graph_fixture.py`; `test_cases.json` holds twelve recall cases for
+  the template and nearby legs (two pin the ring a distance search answers from, one
+  the start-hour filter); `vector_cases.json` holds four for the vector leg;
   `embeddings.json` holds the frozen vectors that make the vector leg free to run.
 
   **Why a container and not a mock.** Everything above `self.neo4j.execute_read(...)` is
@@ -110,9 +111,13 @@ uv run --no-sync python -m pytest -q -m "not integration" tests/test_eval_cases.
 uv run --no-sync python -m pytest -q -m integration tests/test_eval_cases.py tests/test_classifier_cases.py
 ```
 
-The default run is what CI holds. The integration tier needs an OpenAI key but **not**
-Neo4j — the Cypher cases assert on what the model generates, against a static schema
-string, so a paused Aura cannot break them.
+The default run is what CI holds. The integration tier needs an OpenAI key and the frozen
+graph, never Aura. It runs by hand, once a week, from the repo root (owner, 2026-10-13: no
+scheduled workflow, no key in GitHub):
+
+```bash
+make evals   # starts the frozen graph, runs the three model suites, stops it
+```
 
 ## What the tiers assert
 

@@ -43,6 +43,15 @@ class FakeExecutor:
             cypher="MATCH (e:Event) RETURN e",
         )
 
+    def alternatives(self, constraints, kind, location):
+        # One card is a thin answer, so the pipeline asks; nothing to suggest.
+        return []
+
+
+class FakeResolver:
+    def resolve(self, classification):
+        return []
+
 
 class FakeComposer:
     def compose_stream(self, *args, **kwargs):
@@ -80,6 +89,7 @@ def pipe(monkeypatch):
     p.composer = FakeComposer()
     p.safety = FakeSafety()
     p.executor = FakeExecutor()
+    p.resolver = FakeResolver()
     monkeypatch.setattr(pipeline_module.settings, "enable_moderation", True)
     return p
 
@@ -116,8 +126,10 @@ def test_every_stage_is_a_child_of_the_one_turn_span(spans, pipe):
     assert {s.name for s in stages} == {
         "moderate",
         "classify",
+        "resolve",
         "route",
         "execute",
+        "probe",  # one card is thin, so the ways out are counted
         "compose",
     }
     for span in stages:

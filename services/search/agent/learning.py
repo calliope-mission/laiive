@@ -195,13 +195,125 @@ SEED_SOURCES: dict[str, dict] = {
         "depth": "advanced",
         "agenda": ["https://www.inkclub.bergamo.it/calendario"],
     },
+    # Marseille, a one-off feed for 19-25 October 2026 (plans/marseille-sweep.md).
+    # Read through WebFetch on 2026-10-13, which summarises: the date formats
+    # quoted here were seen, the rest is to be checked against the dry run.
+    # Advanced, as for Eppen: at basic, Fest and La Friche came back without
+    # their dates and were dated today or tomorrow; JDS and the Dome listing
+    # were dropped as dateless (dry run, 2026-10-13). Le Molotov kept them.
+    # Not here: ra.co (403), shotgun.live (429), lemakeda.com and Le Chapiteau
+    # (JavaScript, no dates in the text). Fest and JDS carry Makeda's nights.
+    "songkick.com": {
+        "cities": ["Marseille"],
+        "depth": "advanced",
+        # "Monday 19 October 2026" as a day heading over its gigs.
+        # ponytail: month in the URL, so it reads October only.
+        "agenda": [
+            "https://www.songkick.com/metro-areas/156979-france-marseille/october-2026",
+            "https://www.songkick.com/metro-areas/156979-france-marseille/genre/electronic",
+        ],
+    },
+    "dome-marseille.com": {
+        "cities": ["Marseille"],
+        "depth": "advanced",
+        # Not Le Dôme's own site: an aggregator of 280 concerts, "19/10/2026"
+        # before each title.
+        "date_first": True,
+        "agenda": ["https://www.dome-marseille.com/marseille/concerts.html"],
+    },
+    "jds.fr": {
+        "cities": ["Marseille"],
+        "depth": "advanced",
+        # "Le 22/10/2026" before each title. One page per day reaches what the
+        # music category's first twenty (big halls only) leave out; it also
+        # carries Aix and non-music, which the extractor sorts.
+        "date_first": True,
+        "agenda": [
+            f"https://www.jds.fr/marseille/agenda/agenda-du-jour/{day}-{n}-octobre-2026-{n}-10-2026_JPJ"
+            for day, n in (
+                ("lundi", 19),
+                ("mardi", 20),
+                ("mercredi", 21),
+                ("jeudi", 22),
+                ("vendredi", 23),
+                ("samedi", 24),
+                ("dimanche", 25),
+            )
+        ]
+        + ["https://www.jds.fr/marseille/agenda/electro-335_B"],
+    },
+    "fest.fr": {
+        "cities": ["Marseille"],
+        "depth": "advanced",
+        # Club and DJ nights, "Samedi 17 octobre 2026 à 23h00" after the title.
+        "agenda": [
+            "https://www.fest.fr/agenda/bouches-du-rhone/marseille/clubbing-et-soirees-dj"
+        ],
+    },
+    "lafriche.org": {
+        "cities": ["Marseille"],
+        "depth": "advanced",
+        # Cabaret Aléatoire and Petit Cab live here; day and month, year unsure.
+        "agenda": ["https://www.lafriche.org/agenda/"],
+    },
+    "lemolotov.com": {
+        "cities": ["Marseille"],
+        # Le Molotov and Le Dodu; "21 Oct" under month headings.
+        "agenda": ["https://lemolotov.com/agenda/"],
+    },
+    # depth "browser": read in headless Chromium (agent/browser.py), not by
+    # Tavily, which got nothing usable from any of these (2026-10-13).
+    "shotgun.live": {
+        "cities": ["Marseille"],
+        "depth": "browser",
+        # 43,000 characters of consent banner and menus come first; the
+        # programme is the block between these two headings.
+        "between": ["Upcoming events", "Past events"],
+        "agenda": [
+            f"https://shotgun.live/en/venues/{venue}"
+            for venue in (
+                "baby-club",
+                "danceteria",
+                "le-chapiteau-marseille",
+                "unite-22",
+                "trolleybus",
+            )
+        ],
+    },
+    "lacaravelle-marseille.com": {
+        "cities": ["Marseille"],
+        "depth": "browser",
+        # The jazz bar on the Vieux-Port: two nights a week, the season ahead.
+        "agenda": ["https://www.lacaravelle-marseille.com/calendrier-des-concerts/"],
+    },
+    "opera-odeon.marseille.fr": {
+        "cities": ["Marseille"],
+        "depth": "browser",
+        "agenda": ["https://opera-odeon.marseille.fr/programmation"],
+    },
+    "espace-julien.com": {
+        "cities": ["Marseille"],
+        "depth": "advanced",
+        # Espace Julien and Le Makeda; "Jeu. 15/ octobre", no year.
+        "agenda": ["https://espace-julien.com/agenda"],
+    },
 }
 
 
 def programme_of(domain: str, text: str) -> str:
     """The part of a vouched page that is its programme: all of it, unless the
-    source says its programme is at the end (`tail_chars`)."""
-    tail = SEED_SOURCES.get(domain, {}).get("tail_chars")
+    source says its programme is at the end (`tail_chars`) or between two
+    headings (`between`). A heading that is missing cuts nothing."""
+    seed = SEED_SOURCES.get(domain, {})
+    if between := seed.get("between"):
+        # Case-blind: a browser's visible text carries the page's CSS casing,
+        # and Shotgun prints "UPCOMING EVENTS".
+        start, end = (h.casefold() for h in between)
+        if (at := text.casefold().find(start)) >= 0:
+            text = text[at + len(start) :]
+        if (at := text.casefold().find(end)) >= 0:
+            text = text[:at]
+    tail = seed.get("tail_chars")
     return text[-tail:] if tail else text
 
 

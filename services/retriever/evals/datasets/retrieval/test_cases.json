@@ -68,7 +68,26 @@
       "location": {"latitude": 40.4168, "longitude": -3.7038},
       "expect": ["mad-late-1", "mad-jazz-1", "mad-rock-1", "mad-jazz-2", "mad-classical-1", "mad-free-1", "mad-jazz-3", "mad-rock-2"],
       "forbidden": ["bcn-jazz-1", "bgm-rock-1"],
-      "why": "the first rung of the radius ladder is 5 km, which covers every Madrid venue and no other city"
+      "within_km": 2,
+      "why": "the 1 km ring holds three events (Café Central and the Teatro Real), under five; the 2 km ring reaches Caracol and Clamores, every Madrid venue and no other city"
+    },
+    {
+      "id": "madrid-after-ten",
+      "leg": "template",
+      "constraints": {"city": "Madrid", "start_after": "22:00"},
+      "expect": ["mad-jazz-3", "mad-free-1", "mad-late-1"],
+      "forbidden": ["mad-jazz-1", "mad-jazz-2", "mad-rock-1"],
+      "why": "a start hour is a wall-clock filter at the venue: 22:00 and 23:00 pass, 21:30 does not, and the 00:30 set is the same night, since a night out ends at 06:00"
+    },
+    {
+      "id": "rings-grow-from-razzmatazz",
+      "leg": "nearby",
+      "constraints": {},
+      "location": {"latitude": 41.3977, "longitude": 2.1918},
+      "expect": ["bcn-techno-2", "bcn-indie-1", "bcn-jazz-1", "bcn-techno-1", "bcn-acoustic-1"],
+      "forbidden": ["mad-jazz-1", "bgm-rock-1"],
+      "within_km": 5,
+      "why": "Razzmatazz alone holds two events, so the 1, 2 and 3 km rings are too small; the 5 km ring reaches Apolo, 3.2 km away, and the search stops there"
     },
     {
       "id": "a-tight-radius-around-apolo",

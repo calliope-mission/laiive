@@ -80,6 +80,8 @@ class TestPipelineErrors:
         pipeline.safety = Mock(spec=SafetyGuardTool)
         pipeline.safety.detect_injection.return_value = False
         pipeline.safety.moderate.return_value = False
+        pipeline.resolver = Mock()
+        pipeline.resolver.resolve.return_value = []
         return pipeline
 
     def test_failed_subquery_still_composes(self):
@@ -91,6 +93,7 @@ class TestPipelineErrors:
             sub_queries=[Constraints(city="Berlin")],
         )
         pipeline.executor = Mock()
+        pipeline.executor.alternatives.return_value = []
         pipeline.executor.execute.return_value = Outcome(error="db down")
         pipeline.composer = Mock()
         pipeline.composer.compose_stream.return_value = iter(["still ", "here"])
@@ -109,6 +112,7 @@ class TestPipelineErrors:
             sub_queries=[Constraints(city="Barcelona")],
         )
         pipeline.executor = Mock()
+        pipeline.executor.alternatives.return_value = []
         pipeline.executor.execute.return_value = Outcome(error="dns", unavailable=True)
         pipeline.composer = Mock()
 
@@ -138,6 +142,7 @@ class TestPipelineErrors:
             "gigs near me", location={"latitude": 45.7, "longitude": 9.7}
         )
         pipeline.executor = Mock()
+        pipeline.executor.alternatives.return_value = []
         pipeline.executor.execute.return_value = Outcome()
         pipeline.composer.compose_stream.return_value = iter(["Here."])
         assert not any(
@@ -153,6 +158,7 @@ class TestPipelineErrors:
             sub_queries=[Constraints(city="Bergamo", genre="jazz", query_text="jazz")],
         )
         pipeline.executor = Mock()
+        pipeline.executor.alternatives.return_value = []
         pipeline.executor.execute.return_value = Outcome()
         pipeline.composer = Mock()
         pipeline.composer.compose_stream.return_value = iter(["None."])
@@ -174,6 +180,7 @@ class TestPipelineErrors:
         pipeline = self._pipeline()
         pipeline.safety.detect_injection.return_value = True
         pipeline.executor = Mock()
+        pipeline.executor.alternatives.return_value = []
         pipeline.composer = Mock()
         pipeline.composer.compose_stream.return_value = iter(["gently declined"])
 

@@ -7,6 +7,7 @@ from agent.executor import (
     STANDARD_RETURN,
     Executor,
     build_bbox_query,
+    build_count_query,
     build_uid_query,
     build_nearby_query,
     build_template_query,
@@ -33,8 +34,11 @@ STANDARD_ROW = {
     "city": "Berlin",
     "lat": 52.5111,
     "lng": 13.4433,
+    # Every nearby read carries one; the ring cut reads it.
+    "distance_m": 1200.0,
     "artists": ["Klangfeld", "DJ Petra"],
 }
+FIVE_ROWS = [{**STANDARD_ROW, "uid": f"e{i}"} for i in range(5)]
 
 
 class TestTemplateQuery:
@@ -83,6 +87,21 @@ class TestTemplateQuery:
         cypher, _ = build_template_query(Constraints(city="Berlin"))
         assert "e.start_at >= datetime()" in cypher
         assert "localdatetime" not in cypher
+
+    def test_a_start_hour_is_a_wall_clock_filter_that_takes_the_small_hours(self):
+        cypher, params = build_template_query(
+            Constraints(city="Madrid", start_after="22:00")
+        )
+        assert "localtime(e.start_at) >= localtime($start_after)" in cypher
+        assert "OR localtime(e.start_at) < localtime($night_end)" in cypher
+        assert params["start_after"] == "22:00" and params["night_end"] == "06:00"
+        # A listing with no time cannot say when it starts.
+        assert "coalesce(e.start_time_known, true)" in cypher
+
+    def test_a_daytime_start_hour_does_not_wrap_into_the_night(self):
+        cypher, params = build_template_query(Constraints(start_after="11:00"))
+        assert "localtime(e.start_at) >= localtime($start_after)" in cypher
+        assert "night_end" not in cypher and "night_end" not in params
 
     def test_artist_venue_type_and_price(self):
         cypher, params = build_template_query(
@@ -164,6 +183,18 @@ class TestExecutorDispatch:
         assert outcome.cards[0].name == "Klangfeld Nacht"
         assert outcome.cypher is not None  # cypher always reported
 
+    def test_a_start_hour_tells_the_reply_what_was_left_out(self):
+        neo4j = Mock()
+        neo4j.execute_read.return_value = FIVE_ROWS
+        executor = Executor(neo4j, embed_fn=Mock(), query_builder=Mock())
+        outcome = executor.execute(
+            ExecutionPlan(
+                PlanKind.TEMPLATE, Constraints(city="Berlin", start_after="22:00")
+            )
+        )
+        assert "at or after 22:00" in outcome.note
+        assert "no time were left out" in outcome.note
+
     def test_vector_plan_embeds_free_text(self):
         neo4j = Mock()
         neo4j.execute_read.return_value = []
@@ -176,33 +207,54 @@ class TestExecutorDispatch:
         params = neo4j.execute_read.call_args[0][1]
         assert params["embedding"] == [0.1] * 1536
 
-    def test_nearby_expands_radius_until_enough(self):
+    HERE = {"latitude": 52.52, "longitude": 13.405}
+
+    def nearby(self, rows, **constraints):
+        neo4j = Mock()
+        neo4j.execute_read.return_value = rows
+        executor = Executor(neo4j, embed_fn=Mock(), query_builder=Mock())
+        plan = ExecutionPlan(PlanKind.NEARBY, Constraints(near_me=True, **constraints))
+        return executor.execute(plan, location=self.HERE), neo4j
+
+    def test_nearby_cuts_the_smallest_ring_with_enough_events(self):
+        """One read out to the cap; the rings are cut on the distance each row
+        carries. Five rows inside 3 km: the 3 km ring answers, and the reply
+        is told to offer the next one."""
         from config import settings
 
-        neo4j = Mock()
-        neo4j.execute_read.side_effect = [
-            [],
-            [],
-            [STANDARD_ROW] * settings.location_min_events,
-        ]
-        executor = Executor(neo4j, embed_fn=Mock(), query_builder=Mock())
-        outcome = executor.execute(
-            ExecutionPlan(PlanKind.NEARBY, Constraints(near_me=True)),
-            location={"latitude": 52.52, "longitude": 13.405},
-        )
-        assert neo4j.execute_read.call_count == 3  # progressive radius steps
-        assert len(outcome.cards) == settings.location_min_events
-
-    def test_explicit_radius_no_expansion(self):
-        neo4j = Mock()
-        neo4j.execute_read.return_value = []
-        executor = Executor(neo4j, embed_fn=Mock(), query_builder=Mock())
-        executor.execute(
-            ExecutionPlan(PlanKind.NEARBY, Constraints(near_me=True, radius_km=3.0)),
-            location={"latitude": 52.52, "longitude": 13.405},
+        metres = [500, 1500, 1800, 2500, 2900, 4000, 20000]
+        outcome, neo4j = self.nearby(
+            [
+                {**STANDARD_ROW, "uid": f"e{i}", "distance_m": float(d)}
+                for i, d in enumerate(metres)
+            ]
         )
         assert neo4j.execute_read.call_count == 1
+        assert neo4j.execute_read.call_args[0][1]["radius_m"] == (
+            settings.location_max_radius_km * 1000
+        )
+        assert outcome.within_km == 3.0
+        assert [c.distance_km for c in outcome.cards] == [0.5, 1.5, 1.8, 2.5, 2.9]
+        assert "within 3 km" in outcome.note and "up to 5 km" in outcome.note
+
+    def test_nothing_near_is_answered_from_the_cap_with_no_offer(self):
+        outcome, _ = self.nearby([])
+        assert outcome.cards == [] and outcome.within_km == 50.0
+        assert "nothing within 50 km" in outcome.note
+        assert "look further" not in outcome.note
+
+    def test_a_ring_past_ten_km_offers_nothing_further(self):
+        outcome, _ = self.nearby(
+            [{**STANDARD_ROW, "uid": f"e{i}", "distance_m": 12000.0} for i in range(5)]
+        )
+        assert outcome.within_km == 15.0
+        assert "look further" not in outcome.note
+
+    def test_an_explicit_radius_is_one_ring(self):
+        outcome, neo4j = self.nearby([], radius_km=3.0)
+        assert neo4j.execute_read.call_count == 1
         assert neo4j.execute_read.call_args[0][1]["radius_m"] == 3000.0
+        assert outcome.within_km == 3.0
 
 
 class TestGeocodePrecisionRanking:
@@ -255,9 +307,6 @@ class TestGeocodePrecisionRanking:
             assert "v.geocode_precision AS geocode_precision" in cypher
             assert "coalesce(v.geocode_precision" not in cypher
             assert "CASE WHEN v.geocode_precision" not in cypher
-
-
-FIVE_ROWS = [{**STANDARD_ROW, "uid": f"e{i}"} for i in range(5)]
 
 
 class TestNamedPlaceFallback:
@@ -607,12 +656,29 @@ class TestAroundAPlace:
         assert "city_norm" not in params  # the circle replaces the city
         assert "30 km of 'Bergamo'" in outcome.note
 
-    def test_a_thin_city_widens_step_by_step_until_five(self):
-        ex, neo4j = self.executor([[STANDARD_ROW], [], [STANDARD_ROW], FIVE_ROWS])
+    def test_a_thin_city_widens_in_one_read_and_names_the_ring(self):
+        """The city holds one event; one read out to the cap, and the smallest
+        ring with five is cut: 10 km here, so nothing further is offered."""
+        metres = [800.0, 4000.0, 6000.0, 7000.0, 9000.0, 30000.0]
+        circle = [
+            {**STANDARD_ROW, "uid": f"e{i}", "distance_m": d}
+            for i, d in enumerate(metres)
+        ]
+        ex, neo4j = self.executor([[STANDARD_ROW], [], circle])
         outcome = self.run(ex)
-        assert len(outcome.cards) == 5
-        radii = [c[0][1]["radius_m"] for c in neo4j.execute_read.call_args_list[2:]]
-        assert radii == [5000, 10000]
+        assert len(outcome.cards) == 5 and outcome.within_km == 10.0
+        assert neo4j.execute_read.call_args[0][1]["radius_m"] == 50000
+        assert "within 10 km of 'Bergamo'" in outcome.note
+        assert "look further" not in outcome.note
+
+    def test_a_close_ring_around_a_place_offers_the_next(self):
+        circle = [
+            {**STANDARD_ROW, "uid": f"e{i}", "distance_m": 900.0} for i in range(5)
+        ]
+        ex, _ = self.executor([[STANDARD_ROW], [], circle])
+        outcome = self.run(ex)
+        assert outcome.within_km == 1.0
+        assert "up to 2 km" in outcome.note
 
     def test_the_radius_is_capped_at_fifty_km(self):
         ex, neo4j = self.executor([[], [], FIVE_ROWS])
@@ -638,6 +704,87 @@ class TestAroundAPlace:
         assert (params["lat"], params["lng"]) == (45.6983, 9.6773)
 
 
+class TestAlternatives:
+    """A thin answer counts its ways out, one read per constraint dropped."""
+
+    HERE = {"latitude": 45.07, "longitude": 7.69}
+
+    def test_each_constraint_is_dropped_in_turn_and_counted(self):
+        neo4j = Mock()
+        neo4j.execute_read.side_effect = [[{"n": 0}], [{"n": 4}], [{"n": 7}]]
+        ex = Executor(neo4j, Mock(), Mock())
+        c = Constraints(
+            city="Torino",
+            genre="rock",
+            date_from="2026-10-14T00:00:00",
+            date_to="2026-10-19T06:00:00",
+            start_after="22:00",
+        )
+        assert ex.alternatives(c, PlanKind.TEMPLATE, None) == [
+            "0 after 2026-10-19",
+            "4 any genre",
+            "7 any start time",
+        ]
+        later_cypher, later = neo4j.execute_read.call_args_list[0][0]
+        assert "count(DISTINCT e)" in later_cypher and "LIMIT" not in later_cypher
+        assert later["date_from"] == "2026-10-19T06:00:00" and "date_to" not in later
+        any_genre = neo4j.execute_read.call_args_list[1][0][1]
+        assert (
+            "genres" not in any_genre and any_genre["date_to"] == "2026-10-19T06:00:00"
+        )
+
+    def test_a_pinned_ring_is_widened_to_the_cap_only_near_me(self):
+        neo4j = Mock()
+        neo4j.execute_read.return_value = [{"n": 9}]
+        ex = Executor(neo4j, Mock(), Mock())
+        pinned = Constraints(near_me=True, radius_km=3.0)
+        assert ex.alternatives(pinned, PlanKind.NEARBY, self.HERE) == ["9 within 50 km"]
+        assert neo4j.execute_read.call_args[0][1]["radius_m"] == 50000
+        # Left alone, the rings reached the cap before the answer came back thin.
+        assert (
+            ex.alternatives(Constraints(near_me=True), PlanKind.NEARBY, self.HERE) == []
+        )
+        assert ex.alternatives(pinned, PlanKind.NEARBY, None) == []
+
+    def test_an_unknown_venue_or_artist_counts_the_place_without_it(self):
+        neo4j = Mock()
+        neo4j.execute_read.return_value = [{"n": 12}]
+        ex = Executor(neo4j, Mock(), Mock())
+        c = Constraints(city="Bergamo", venue="The Cavern", artist="Nobody")
+        assert ex.alternatives(c, PlanKind.TEMPLATE, None) == [
+            "12 any venue",
+            "12 any artist",
+        ]
+        without_venue = neo4j.execute_read.call_args_list[0][0][1]
+        assert (
+            "venue_norm" not in without_venue
+            and without_venue["artist_norm"] == "nobody"
+        )
+
+    def test_a_failed_count_is_skipped_not_fatal(self):
+        neo4j = Mock()
+        neo4j.execute_read.side_effect = Exception("boom")
+        ex = Executor(neo4j, Mock(), Mock())
+        assert ex.alternatives(Constraints(genre="rock"), PlanKind.TEMPLATE, None) == []
+
+    def test_the_count_query_shares_the_circle_predicates(self):
+        cypher, params = build_count_query(
+            Constraints(genre="rock"), (45.07, 7.69, 5.0)
+        )
+        assert "point.distance" in cypher and "<> 'suspect'" in cypher
+        assert params["radius_m"] == 5000 and "limit" not in params
+        assert cypher.strip().endswith("RETURN count(DISTINCT e) AS n")
+
+    def test_shown_uids_are_left_out_of_every_leg(self):
+        for cypher, params in (
+            build_template_query(Constraints(city="X", exclude_uids=["e1"])),
+            build_nearby_query(Constraints(exclude_uids=["e1"]), 1.0, 2.0, 5.0),
+            build_vector_query(Constraints(exclude_uids=["e1"])),
+        ):
+            assert "NOT e.uid IN $exclude_uids" in cypher
+            assert params["exclude_uids"] == ["e1"]
+
+
 class TestCloseGenres:
     """A thin genre answer also takes the genres the graph scores close."""
 
@@ -661,7 +808,9 @@ class TestCloseGenres:
     def test_widening_that_adds_nothing_keeps_the_narrow_answer(self):
         near = [{"slug": "punk-rock", "score": 0.67}]
         outcome, _ = self.run([[STANDARD_ROW], near, [STANDARD_ROW]], genre="rock")
-        assert len(outcome.cards) == 1 and outcome.note is None
+        assert len(outcome.cards) == 1
+        # The nearby note still names the ring; no genre was added to it.
+        assert "close genres" not in outcome.note
 
     def test_enough_events_or_no_genre_never_looks_for_close_genres(self):
         _, neo4j = self.run([FIVE_ROWS], genre="rock")

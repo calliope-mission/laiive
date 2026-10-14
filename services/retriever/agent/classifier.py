@@ -8,6 +8,7 @@ refinement `merge_previous` keeps whatever this turn left out, so refinements
 """
 
 import json
+import re
 from datetime import datetime, timedelta, timezone as utc_timezone
 from typing import Literal, Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -20,7 +21,7 @@ from config import settings
 
 from .utils.llm_utils import get_openai_client
 
-CLASSIFIER_PROMPT_VERSION = "v7"
+CLASSIFIER_PROMPT_VERSION = "v10"
 
 CLASSIFIER_SYSTEM_PROMPT = """You are the query classifier of a live music events assistant backed by a graph database.
 
@@ -49,8 +50,11 @@ Constraints object (every field optional, omit or null when not constrained):
   "venue_type": "club" | "bar" | "concert_hall" | "arena" | "festival_site" | "open_air" | "other",
   "time_words": string,        // FIRST copy the user's time words verbatim, e.g. "next friday night"
   "when": string,              // THEN name them (see the rule below); never compute a date
+  "start_after": "HH:MM",      // the earliest start the user wants, 24 h: "after 10pm" → "22:00", "a partir de las 22" → "22:00", "dopo le 23" → "23:00", "après 22h" → "22:00"
   "near_me": boolean,          // the user means their own position
-  "radius_km": number,         // "near/around/vicino a/cerca de X": the distance given, else 30
+  "radius_km": number,         // a distance the user typed ("within 5 km"); "near X" (a place) with none typed: 30; "near me": omit
+  "distance": "wider" | "closer",  // a follow-up asking to look further out or closer in, with NO number
+  "others": boolean,           // "other ones?", "otros", "altri", "d'autres", "not these": events other than the ones just shown
   "free_text": string,         // fuzzy/vibe ask for semantic search, e.g. "intimate candle-lit jazz"
   "price_max": number,
   "needs_custom_cypher": boolean  // aggregations or asks the fields above cannot express
@@ -77,12 +81,23 @@ Rules:
   in `time_words` to its name, word for word; write "YYYY-MM-DD" only when the
   user typed a calendar date ("on the 24th", "24 ottobre"). Code does all the
   calendar maths. No time word → no `when`. Never invent one.
+- `start_after` is a clock time on a 24 h clock, never a date: "after 10pm"
+  → "22:00", "dopo le 23" → "23:00". It sits beside whatever `when` the
+  message has. A follow-up keeps it unless the user drops it ("any time").
 - near_me is true only when the user means their OWN position ("near me",
   "nearby", "around here"). "near X", "around X", "towns near X", "X and its
   province" name a place: city X, near_me false, radius_km the distance they
   gave, else 30. "gigs near Bergamo" → city "Bergamo", radius_km 30;
   "concerti vicino a Lecco" → city "Lecco", radius_km 30. A place named in this
   turn replaces an earlier near_me and keeps the rest (genre, dates).
+- A follow-up that only asks for more or less distance ("look further", "más
+  lejos", "più lontano", "plus loin"; "anything closer?", "más cerca") is a
+  refinement with `distance` set and NO radius_km: code picks the next ring.
+  A bare "yes" to the assistant's offer to look further is the same ask. A
+  distance given in km ("up to 5 km", "hasta 5 km") is radius_km, as above.
+  `found_within_km` in the previous search is the ring it answered from.
+- "Other ones?" / "any others?" / "not these" after a list is a refinement
+  of the same search with `others` true: nothing else changes.
 - Cities carry their LOCAL name, never the exonym the user happened to use:
   "Barcellona"/"Barcelone" → "Barcelona", "Londres" → "London", "Múnich" →
   "München". The graph matches city names exactly, so an exonym finds nothing.
@@ -92,7 +107,8 @@ Rules:
   user gave one ("Kreuzberg, Berlin"), because the same neighbourhood name
   exists in several countries. Never leave a place in `free_text`.
 - A music genre named anywhere in the ask ALWAYS becomes `genre`, as a slug,
-  however terse the phrasing: "jazz in Madrid" is genre "jazz" + city "Madrid".
+  however terse the phrasing: "jazz in Madrid" is genre "jazz" + city "Madrid";
+  "jazz near me" is genre "jazz" + near_me true.
   Never drop it, and never leave it in `free_text` alone — `free_text` is for
   vibes that are not a genre ("intimate candle-lit", "something loud").
 - "free" / "gratis" / "gratuito" means price_max 0. Never drop it.
@@ -122,19 +138,62 @@ class Constraints(BaseModel):
     when: Optional[str] = None
     date_from: Optional[str] = None
     date_to: Optional[str] = None
+    # The earliest start the user wants, "HH:MM" on the venue's clock.
+    start_after: Optional[str] = None
     near_me: bool = False
     radius_km: Optional[float] = None
+    # "further" / "closer" with no number; resolve_distance turns it into a
+    # radius, the ring next to the one the previous search answered from.
+    distance: Optional[Literal["wider", "closer"]] = None
+    # Set by the pipeline after the search and sent back by the chat: the ring
+    # that answered, in km. State, not a constraint: never carried over.
+    found_within_km: Optional[float] = None
+    # "Other ones?": the same search, minus what the last answer showed.
+    others: bool = False
     free_text: Optional[str] = None
     price_max: Optional[float] = None
     needs_custom_cypher: bool = False
     # Set by the executor only, when the asked genre came back thin: genres
     # the graph scores close to it (NEAR) that the search also accepts.
     near_genres: list[str] = []
+    # Set by the pipeline only, from the chat's `shown`: uids an "other ones?"
+    # search leaves out.
+    exclude_uids: list[str] = []
 
-    @field_validator("near_me", "needs_custom_cypher", mode="before")
+    @field_validator("near_me", "needs_custom_cypher", "others", mode="before")
     @classmethod
     def _null_bool_is_false(cls, v):
         return False if v is None else v
+
+    @field_validator("start_after", mode="before")
+    @classmethod
+    def _clock(cls, v):
+        """HH:MM from what the model wrote: "22", "22h", "10pm", "9:30 pm".
+        Anything else is no hour, not a retry."""
+        if not v:
+            return None
+        m = re.fullmatch(r"\s*(\d{1,2})(?::(\d{2}))?\s*(h|am|pm)?\s*", str(v).lower())
+        if not m:
+            return None
+        hour, minute, suffix = int(m.group(1)), int(m.group(2) or 0), m.group(3)
+        if suffix == "pm" and hour < 12:
+            hour += 12
+        if suffix == "am" and hour == 12:
+            hour = 0
+        if hour > 23 or minute > 59:
+            return None
+        return f"{hour:02d}:{minute:02d}"
+
+    @field_validator("distance", mode="before")
+    @classmethod
+    def _distance_words(cls, v):
+        # Lenient: a word outside the two is no distance ask, not a retry.
+        word = str(v or "").lower()
+        if word in ("wider", "further", "farther", "more"):
+            return "wider"
+        if word in ("closer", "nearer", "less"):
+            return "closer"
+        return None
 
     def is_empty(self) -> bool:
         return not any(
@@ -147,6 +206,7 @@ class Constraints(BaseModel):
                 self.venue_type,
                 self.date_from,
                 self.date_to,
+                self.start_after,
                 self.near_me,
                 self.free_text,
                 self.price_max is not None,
@@ -185,6 +245,7 @@ CARRIED_GROUPS = [
     ("city", "country_code", "venue", "near_me"),
     ("radius_km",),
     ("date_from", "date_to"),
+    ("start_after",),
     ("genre",),
     ("artist",),
     ("venue_type",),
@@ -199,10 +260,11 @@ def previous_searches(raw: list[dict] | None) -> list[Constraints]:
     """The previous turn's searches as the chat sent them back.
 
     Hostile input: the chat is ours, but the request is anyone's. Only the
-    carried fields survive, as validated Constraints with short strings; never
-    `needs_custom_cypher` or `query_text`, which steer the LLM-written query.
+    carried fields and the ring survive, as validated Constraints with short
+    strings; never `needs_custom_cypher` or `query_text`, which steer the
+    LLM-written query.
     """
-    keep = {name for group in CARRIED_GROUPS for name in group}
+    keep = {name for group in CARRIED_GROUPS for name in group} | {"found_within_km"}
     out = []
     for item in (raw or [])[:5]:
         if not isinstance(item, dict):
@@ -348,7 +410,112 @@ def merge_previous(c: Classification, previous: list[Constraints]) -> Classifica
     return c
 
 
-def enforce(c: Classification, has_history: bool, has_location: bool) -> Classification:
+# A number with a unit: the one shape of message that may carry a radius.
+DISTANCE_GIVEN = re.compile(
+    r"\d+([.,]\d+)?\s*(km|kil[oó]m|chilom|m[eè]t|miles?\b|mi\b)", re.IGNORECASE
+)
+# A bare yes, in the five UI languages, to the reply's offer of the next ring.
+YES_WORDS = re.compile(
+    r"(yes( please)?|yeah|yep|sure|ok(ay)?|s[ií](,? por favor)?|vale|claro|"
+    r"oui( s'il te pla[iî]t)?|d'accord|volontiers|certo|va bene|d'acord|i tant)[\s!.]*",
+    re.IGNORECASE,
+)
+
+
+def wider_ring(ring: float) -> float | None:
+    """The ring after this one, while the reply should still offer it.
+
+    Past the offer line (10 km) the answer already reaches across a city, and
+    offering more would nag; None then, and at the cap.
+    """
+    if ring >= settings.location_offer_wider_below_km:
+        return None
+    return next((s for s in settings.location_radius_steps if s > ring), None)
+
+
+def numbered_radius(c: Classification, message: str) -> Classification:
+    """A radius the user did not type is dropped.
+
+    Live, 2026-10-14: "jazz near me" came back with radius_km 30, the prompt's
+    default for "near X", which pinned the search to one 30 km ring and
+    blocked both the ring growth and "look further". Code owns the radii:
+    `enforce` puts the 30 back for a place with an around word, and
+    `resolve_distance` sets one for "further" / "closer".
+    """
+    if DISTANCE_GIVEN.search(message):
+        return c
+    for q in c.sub_queries:
+        q.radius_km = None
+    return c
+
+
+# The model skipped `distance` for "più lontano", "plus loin" and "anything
+# closer?" (3 of 7 live cases, 2026-10-14), as it once skipped the radius for
+# "other towns near Bergamo": the words are read in code as well.
+WIDER_WORDS = re.compile(
+    r"\b(further|farther|wider|more distance|m[aá]s lejos|pi[uù] lontano|"
+    r"m[eé]s lluny|plus loin)\b",
+    re.IGNORECASE,
+)
+CLOSER_WORDS = re.compile(
+    r"\b(closer|nearer|m[aá]s cerca|pi[uù] vicino|m[eé]s a prop|plus pr[eè]s)\b",
+    re.IGNORECASE,
+)
+
+
+def resolve_distance(
+    c: Classification, previous: list[Constraints], message: str = ""
+) -> Classification:
+    """ "Further" and "closer" become a radius: the ring next to the one the
+    previous search answered from (or its explicit radius). The model names
+    the direction and code does the arithmetic, as with the dates. Nothing to
+    go from: no radius, and the rings run again from the first."""
+    steps = settings.location_radius_steps
+    for i, q in enumerate(c.sub_queries):
+        # The ring is the pipeline's to set, after this turn's own search.
+        q.found_within_km = None
+        before = previous[min(i, len(previous) - 1)] if previous else None
+        base = (before.found_within_km or before.radius_km) if before else None
+        # A radius carried from the previous turn is exactly what "further"
+        # moves, so the words count whenever no number was typed. A bare yes
+        # counts when the last reply offered the next ring (the model read
+        # "yes please" as a search one run in two, 2026-10-14).
+        if not q.distance and not DISTANCE_GIVEN.search(message):
+            if WIDER_WORDS.search(message):
+                q.distance = "wider"
+            elif CLOSER_WORDS.search(message):
+                q.distance = "closer"
+            elif YES_WORDS.fullmatch(message.strip()) and base and wider_ring(base):
+                q.distance = "wider"
+        if not q.distance:
+            continue
+        if base:
+            if q.distance == "wider":
+                q.radius_km = next((s for s in steps if s > base), steps[-1])
+            else:
+                q.radius_km = next((s for s in reversed(steps) if s < base), steps[0])
+        q.distance = None
+    return c
+
+
+# "towns near Bergamo" and "other towns near Bergamo?" are the same ask, yet
+# the model gave the second no radius three runs in three (weekly evals,
+# 2026-10-13), and without one the search stays inside Bergamo.
+OTHERS_WORDS = re.compile(
+    r"\b(others?|another|different|not these|otr[oa]s?|altr[iea]|altro|diversi|"
+    r"d'autres|autres?|altres)\b",
+    re.IGNORECASE,
+)
+AROUND_WORDS = re.compile(
+    r"\b(near|around|close to|towns|vicino|dintorni|paesi|cerca de|alrededor|"
+    r"pueblos|a prop|prop de|voltants|pobles)\b",
+    re.IGNORECASE,
+)
+
+
+def enforce(
+    c: Classification, has_history: bool, has_location: bool, message: str = ""
+) -> Classification:
     """Rules that must always hold, so they are code and not prompt wording.
 
     A first message cannot refine or change anything. A named place is never "near
@@ -362,6 +529,11 @@ def enforce(c: Classification, has_history: bool, has_location: bool) -> Classif
     """
     if c.moment in ("refinement", "new_topic") and not has_history:
         c.moment = "first_query"
+    if has_history and OTHERS_WORDS.search(message):
+        # "Other concerts?" returned the same list (feedback, 2026-10-09);
+        # read in code like the around words, so the field cannot be skipped.
+        for q in c.sub_queries:
+            q.others = True
     if (
         c.query_type == "event_search"
         and c.moment == "ambiguous"
@@ -374,6 +546,8 @@ def enforce(c: Classification, has_history: bool, has_location: bool) -> Classif
     for q in c.sub_queries:
         if q.city or q.venue:
             q.near_me = False
+        if q.city and q.radius_km is None and AROUND_WORDS.search(message):
+            q.radius_km = 30.0
         if (
             c.query_type == "event_search"
             and not has_location
@@ -461,13 +635,18 @@ class Classifier:
             )
             raw = response.choices[0].message.content
             try:
+                # The model names things; each step here is code deciding
+                # what the names mean, in this order: dates, a typed radius,
+                # the carried search, a direction, the rules that always hold.
+                c = resolve_dates(Classification.model_validate_json(raw), now)
+                c = numbered_radius(c, user_message)
+                c = merge_previous(c, previous or [])
+                c = resolve_distance(c, previous or [], user_message)
                 return enforce(
-                    merge_previous(
-                        resolve_dates(Classification.model_validate_json(raw), now),
-                        previous or [],
-                    ),
+                    c,
                     has_history=bool(history),
                     has_location=has_location,
+                    message=user_message,
                 )
             except ValidationError as e:
                 logger.warning(
