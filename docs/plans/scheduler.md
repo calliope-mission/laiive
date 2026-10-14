@@ -1,7 +1,7 @@
 ---
 status: todo
 step: supply
-next: owner decides on auto-write for Marseille, then starts serve.py with make search-up running
+next: owner starts serve.py with make search-up running, then reviews each Wednesday's reports
 ---
 # Scheduler
 
@@ -20,11 +20,12 @@ next: owner decides on auto-write for Marseille, then starts serve.py with make 
       Owner, 2026-10-14: yes. `marseille-weekly`, Wednesday 10:00, one city in French
       (branch `feat/marseille-schedule`). The extractor's date check now reads the French
       months and weekdays it missed (the Marseille plan's condition for a French schedule).
-- [ ] Owner: a scheduled sweep auto-writes its "new" candidates to Aura (`SEARCH_SWEEP_AUTO_WRITE`,
+- [x] Owner: a scheduled sweep auto-writes its "new" candidates to Aura (`SEARCH_SWEEP_AUTO_WRITE`,
       global). The hand-run Marseille sweeps were curated first: the 2026-10-13 Tavily dry run
       had 63 "new" of which 12 were worth writing (Paris pages, comedy, other cities). Decide
       before the first Wednesday: accept that, or a per-deployment dry run (an `auto_write`
       field on the sweep request, Marseille off, approve by hand from the report).
+      Owner, 2026-10-14: accept it; review the weekly report after each run.
 
 ## Steps
 - [ ] Run `serve.py` with `make search-up` running: search is local only (2026-10-13), so
@@ -36,6 +37,8 @@ next: owner decides on auto-write for Marseille, then starts serve.py with make 
 - [ ] Optional: containerize `serve.py`, or move `prefect.yaml` to a managed pool.
 
 ## Decisions
+- Marseille auto-writes like the Italian provinces (owner, 2026-10-14): the weekly report is
+  the review surface, a wrong row is removed after the fact rather than approved before.
 - The Fly gateway stays the public gateway (owner, 2026-10-14). The compose gateway that
   `make search-up` starts next to the search container is only the admin door for the
   flows; the flows keep calling a gateway, never the search service directly.
