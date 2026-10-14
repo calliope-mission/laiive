@@ -62,7 +62,7 @@ jobs:
   # four times. No OpenAI key here — the fixture's vectors are frozen in the
   # dataset, so the whole tier is free and deterministic. The half of the
   # cypher corpus that also needs a live generation is `integration` as well,
-  # so it is deselected here and runs in evals-weekly.yml.
+  # so it is deselected here and runs by hand: `make evals`.
   graph:
     runs-on: ubuntu-latest
     env:

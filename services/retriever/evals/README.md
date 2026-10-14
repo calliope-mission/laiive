@@ -110,9 +110,13 @@ uv run --no-sync python -m pytest -q -m "not integration" tests/test_eval_cases.
 uv run --no-sync python -m pytest -q -m integration tests/test_eval_cases.py tests/test_classifier_cases.py
 ```
 
-The default run is what CI holds. The integration tier needs an OpenAI key but **not**
-Neo4j — the Cypher cases assert on what the model generates, against a static schema
-string, so a paused Aura cannot break them.
+The default run is what CI holds. The integration tier needs an OpenAI key and the frozen
+graph, never Aura. It runs by hand, once a week, from the repo root (owner, 2026-10-13: no
+scheduled workflow, no key in GitHub):
+
+```bash
+make evals   # starts the frozen graph, runs the three model suites, stops it
+```
 
 ## What the tiers assert
 

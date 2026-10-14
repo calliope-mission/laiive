@@ -8,7 +8,7 @@ stale fixture to restamp.
 Integration-only: every case is one live classification. That is what makes it
 worth having — `test_classifier.py` already pins the wiring with a mock, which
 proves nothing about whether "free concerts in Bilbao" reaches `price_max: 0`.
-The weekly workflow (.github/workflows/evals-weekly.yml) is what runs it.
+`make evals` runs it, by hand, once a week (owner, 2026-10-13).
 
 Neo4j is not needed: `Classifier` takes an OpenAI client and a prompt, and
 nothing here touches the graph.

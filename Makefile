@@ -88,6 +88,15 @@ test-graph:
 
 test-all: test-shared test-retriever test-pusher test-search test-gateway
 
+# The weekly batch, run by hand (owner, 2026-10-13: no schedule, no key in
+# GitHub). The model tier of the eval cases - classifier, cypher, composer -
+# against the frozen graph, with the root .env's OPENAI_API_KEY. About 100
+# small calls, under 3 minutes. The `-` keeps going on a red run so the
+# container still comes down; read the summary at the end.
+evals: test-graph-up
+	-cd services/retriever && uv run --no-sync python -m pytest -v -m integration --timeout=180 tests/test_eval_cases.py tests/test_classifier_cases.py tests/test_composer_cases.py
+	$(MAKE) test-graph-down
+
 # --------------- release (see README.md, Releasing) ----------------------------------------------------
 # Run on main, after the release PR from develop has merged: cz reads the
 # Conventional Commits since the last tag, picks the version, writes the

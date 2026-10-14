@@ -14,8 +14,11 @@ can tell whether a change helped.
   `run_turn` is a sync generator, so parenting is passed explicitly (`stage`/`start_child`).
 - Response capture in `eval_records` (retriever) and `push_records` (pusher). The gateway
   logs requests only, on purpose.
-- Suites: classifier (20 cases, weekly), cypher (execute-and-compare, weekly), retrieval
-  (14 cases on a throwaway Neo4j, every push), answer quality (10 cases, weekly), safety (7).
+- Suites: classifier (36 cases), cypher (execute-and-compare), retrieval (14 cases on a
+  throwaway Neo4j, every push), answer quality (12 cases), safety (7). The model tier runs
+  by hand, weekly: `make evals` (owner, 2026-10-13: no scheduled workflow and no OpenAI key
+  in GitHub; the workflow was removed). First batch 2026-10-13: 57 of 59, one real bug
+  ("other towns near X" lost its radius, fixed in #159), one flaky composer case.
   Routing suite dropped: `tests/test_router.py` covers it.
 
 ## Steps
