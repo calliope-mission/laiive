@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: supply
-next: owner merges #161; browser work continues in search-browser-render.md
+next: none; browser work continues in search-browser-render.md
 ---
 # Marseille sweep
 
@@ -38,7 +38,7 @@ venues with live music. Plan the search, then extract the events.
       still dateless. Curated by hand to 108 (41 in 19-25 Oct): dropped Paris pages
       (pointephemere.org, concerts.paris), a New York Shotgun page, a Lyon post, comedy,
       Songkick "Tickets" titles, and cross-source twins. Writer rejects the ~10 without venue.
-- [ ] 5. Second search (owner, 2026-10-13), write only after it:
+- [x] 5. Second search (owner, 2026-10-13), write only after it:
   - [x] a. Venue census: 116 places (scratchpad `venues.csv`). Tarpin Bien venue pages carry
         no events. 26 programme pages fetched (advanced): 21 came back, 71 upcoming drafts.
         New: Le Makeda's whole programme via scenesdusud.fr/salle/le-makeda-marseille (gives
@@ -68,7 +68,7 @@ venues with live music. Plan the search, then extract the events.
       (annulé), NEJ' 4 Nov (annulé), Camille Yembe 14 Nov (annulé), Jazzy Bazz 22 Oct
       (reporté to 18 Feb 2027).
 - [x] 8b. Owner: OK to write the 151 infoconcert events; and how to remove the 4 above.
-- [ ] 10. Owner (2026-10-13): every agenda, small ones too, and the underground scene.
+- [x] 10. Owner (2026-10-13): every agenda, small ones too, and the underground scene.
   - Underground sources found (scratchpad `underground.csv`): Leda Atomica (via
     concertandco.com), Agenda LGBT soirées, Mille Bâbords, Concerts-Metal, Quai M and
     Le Talus open mics. Le Vortex (the live underground agenda) is Facebook only; Radar

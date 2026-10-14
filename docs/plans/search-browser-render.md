@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: owner merges #161, then this PR; rebuild the local search container and sweep Marseille
+next: owner rebuilds the local search container and sweeps Marseille
 ---
 # Browser rendering inside the search service
 
