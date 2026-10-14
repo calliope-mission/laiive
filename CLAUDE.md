@@ -66,6 +66,8 @@
 - Sweeps write their "new" candidates to the graph as soon as they finish (2026-10-08); the dedup
   marks and the writer's probe guard against duplicates. `SEARCH_SWEEP_AUTO_WRITE=false` puts them
   back to dry-run with human approve. Ownership decides who may edit, never who may create.
+- The search service never goes to Fly: it always runs in a local Docker (2026-10-13). Its
+  image carries headless Chromium for browser-only sources; give the container about 1 GB.
 - Chat-only, no crawlable pages yet. UI in en/es/it/ca; every string through `translations.ts`.
 - Cloudflare Pages: `develop.laiive.pages.dev` is a preview alias; production is not built from `develop` (checked 2026-09-29).
 - Tag `legacy-main-2026-08-19` is wrong (six commits short of the old main); owner to delete it.
