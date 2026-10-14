@@ -865,6 +865,12 @@ class Executor:
             variants.append(
                 ("any genre", c.model_copy(update={"genre": None, "near_genres": []}))
             )
+        # A venue or artist the resolver could not match is the likeliest
+        # reason for an empty answer, and the way out is the place itself.
+        if c.venue:
+            variants.append(("any venue", c.model_copy(update={"venue": None})))
+        if c.artist:
+            variants.append(("any artist", c.model_copy(update={"artist": None})))
         if c.start_after:
             variants.append(
                 ("any start time", c.model_copy(update={"start_after": None}))

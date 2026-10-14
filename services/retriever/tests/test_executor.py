@@ -746,6 +746,21 @@ class TestAlternatives:
         )
         assert ex.alternatives(pinned, PlanKind.NEARBY, None) == []
 
+    def test_an_unknown_venue_or_artist_counts_the_place_without_it(self):
+        neo4j = Mock()
+        neo4j.execute_read.return_value = [{"n": 12}]
+        ex = Executor(neo4j, Mock(), Mock())
+        c = Constraints(city="Bergamo", venue="The Cavern", artist="Nobody")
+        assert ex.alternatives(c, PlanKind.TEMPLATE, None) == [
+            "12 any venue",
+            "12 any artist",
+        ]
+        without_venue = neo4j.execute_read.call_args_list[0][0][1]
+        assert (
+            "venue_norm" not in without_venue
+            and without_venue["artist_norm"] == "nobody"
+        )
+
     def test_a_failed_count_is_skipped_not_fatal(self):
         neo4j = Mock()
         neo4j.execute_read.side_effect = Exception("boom")

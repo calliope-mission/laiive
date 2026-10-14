@@ -17,6 +17,8 @@ def _pipeline(classification, outcome, alternatives=()) -> Pipeline:
     pipeline.safety = Mock(spec=SafetyGuardTool)
     pipeline.safety.detect_injection.return_value = False
     pipeline.safety.moderate.return_value = False
+    pipeline.resolver = Mock()
+    pipeline.resolver.resolve.return_value = []
     pipeline.classifier = Mock()
     pipeline.classifier.classify.return_value = classification
     pipeline.executor = Mock()

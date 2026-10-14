@@ -21,7 +21,7 @@ from config import settings
 
 from .utils.llm_utils import get_openai_client
 
-CLASSIFIER_PROMPT_VERSION = "v9"
+CLASSIFIER_PROMPT_VERSION = "v10"
 
 CLASSIFIER_SYSTEM_PROMPT = """You are the query classifier of a live music events assistant backed by a graph database.
 
@@ -107,7 +107,8 @@ Rules:
   user gave one ("Kreuzberg, Berlin"), because the same neighbourhood name
   exists in several countries. Never leave a place in `free_text`.
 - A music genre named anywhere in the ask ALWAYS becomes `genre`, as a slug,
-  however terse the phrasing: "jazz in Madrid" is genre "jazz" + city "Madrid".
+  however terse the phrasing: "jazz in Madrid" is genre "jazz" + city "Madrid";
+  "jazz near me" is genre "jazz" + near_me true.
   Never drop it, and never leave it in `free_text` alone — `free_text` is for
   vibes that are not a genre ("intimate candle-lit", "something loud").
 - "free" / "gratis" / "gratuito" means price_max 0. Never drop it.
