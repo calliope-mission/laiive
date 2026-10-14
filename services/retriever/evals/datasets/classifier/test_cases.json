@@ -383,10 +383,61 @@
       }
     },
     {
+      "id": "after-ten-pm-is-a-start-hour",
+      "message": "jazz in Madrid after 10pm",
+      "source": "owner, 2026-10-14 (plans/conversation-improvements.md step 2)",
+      "expect": {
+        "query_type": "event_search",
+        "language": "en",
+        "constraints": {"city": "Madrid", "genre": "jazz", "start_after": "22:00"}
+      }
+    },
+    {
+      "id": "a-partir-de-las-22",
+      "message": "conciertos en Barcelona a partir de las 22",
+      "expect": {
+        "query_type": "event_search",
+        "language": "es",
+        "constraints": {"city": "Barcelona", "start_after": "22:00"}
+      }
+    },
+    {
+      "id": "dopo-le-23",
+      "message": "concerti a Bergamo dopo le 23",
+      "expect": {
+        "query_type": "event_search",
+        "language": "it",
+        "constraints": {"city": "Bergamo", "start_after": "23:00"}
+      }
+    },
+    {
+      "id": "apres-22h",
+      "message": "des concerts à Marseille après 22h",
+      "expect": {
+        "query_type": "event_search",
+        "language": "fr",
+        "constraints": {"city": "Marseille", "start_after": "22:00"}
+      }
+    },
+    {
+      "id": "the-start-hour-carries-over",
+      "message": "and jazz?",
+      "history": [
+        {"role": "user", "content": "concerts in Bergamo after 10pm"},
+        {"role": "assistant", "content": "Four late shows in Bergamo, all starting after ten."}
+      ],
+      "previous": [{"city": "Bergamo", "start_after": "22:00"}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "constraints": {"city": "Bergamo", "genre": "jazz", "start_after": "22:00"}
+      }
+    },
+    {
       "id": "near-me-has-no-radius-of-its-own",
       "message": "jazz near me",
       "source": "live check, 2026-10-14 (plans/conversation-improvements.md step 1)",
-      "label_note": "The model gave this the 30 km default meant for a named place; code drops a radius the user did not type, so the rings can grow from 1 km.",
+      "label_note": "The model gave this the 30 km default meant for a named place; code drops a radius the user did not type, so the rings can grow from 1 km. The genre came back empty one run in two (2026-10-14): a finding about terse asks, kept in the label.",
       "has_location": true,
       "expect": {
         "query_type": "event_search",

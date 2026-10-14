@@ -118,4 +118,4 @@ def test_the_cancelled_and_past_events_are_unreachable(executor, frozen_graph):
 def test_the_corpus_covers_both_legs():
     legs = {case["leg"] for case in CASES}
     assert legs == {"template", "nearby"}, legs
-    assert len(CASES) == 11
+    assert len(CASES) == 12

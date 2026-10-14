@@ -72,6 +72,14 @@
       "why": "the 1 km ring holds three events (Café Central and the Teatro Real), under five; the 2 km ring reaches Caracol and Clamores, every Madrid venue and no other city"
     },
     {
+      "id": "madrid-after-ten",
+      "leg": "template",
+      "constraints": {"city": "Madrid", "start_after": "22:00"},
+      "expect": ["mad-jazz-3", "mad-free-1", "mad-late-1"],
+      "forbidden": ["mad-jazz-1", "mad-jazz-2", "mad-rock-1"],
+      "why": "a start hour is a wall-clock filter at the venue: 22:00 and 23:00 pass, 21:30 does not, and the 00:30 set is the same night, since a night out ends at 06:00"
+    },
+    {
       "id": "rings-grow-from-razzmatazz",
       "leg": "nearby",
       "constraints": {},

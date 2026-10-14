@@ -37,6 +37,7 @@ STANDARD_ROW = {
     "distance_m": 1200.0,
     "artists": ["Klangfeld", "DJ Petra"],
 }
+FIVE_ROWS = [{**STANDARD_ROW, "uid": f"e{i}"} for i in range(5)]
 
 
 class TestTemplateQuery:
@@ -85,6 +86,21 @@ class TestTemplateQuery:
         cypher, _ = build_template_query(Constraints(city="Berlin"))
         assert "e.start_at >= datetime()" in cypher
         assert "localdatetime" not in cypher
+
+    def test_a_start_hour_is_a_wall_clock_filter_that_takes_the_small_hours(self):
+        cypher, params = build_template_query(
+            Constraints(city="Madrid", start_after="22:00")
+        )
+        assert "localtime(e.start_at) >= localtime($start_after)" in cypher
+        assert "OR localtime(e.start_at) < localtime($night_end)" in cypher
+        assert params["start_after"] == "22:00" and params["night_end"] == "06:00"
+        # A listing with no time cannot say when it starts.
+        assert "coalesce(e.start_time_known, true)" in cypher
+
+    def test_a_daytime_start_hour_does_not_wrap_into_the_night(self):
+        cypher, params = build_template_query(Constraints(start_after="11:00"))
+        assert "localtime(e.start_at) >= localtime($start_after)" in cypher
+        assert "night_end" not in cypher and "night_end" not in params
 
     def test_artist_venue_type_and_price(self):
         cypher, params = build_template_query(
@@ -165,6 +181,18 @@ class TestExecutorDispatch:
         assert outcome.error is None
         assert outcome.cards[0].name == "Klangfeld Nacht"
         assert outcome.cypher is not None  # cypher always reported
+
+    def test_a_start_hour_tells_the_reply_what_was_left_out(self):
+        neo4j = Mock()
+        neo4j.execute_read.return_value = FIVE_ROWS
+        executor = Executor(neo4j, embed_fn=Mock(), query_builder=Mock())
+        outcome = executor.execute(
+            ExecutionPlan(
+                PlanKind.TEMPLATE, Constraints(city="Berlin", start_after="22:00")
+            )
+        )
+        assert "at or after 22:00" in outcome.note
+        assert "no time were left out" in outcome.note
 
     def test_vector_plan_embeds_free_text(self):
         neo4j = Mock()
@@ -278,9 +306,6 @@ class TestGeocodePrecisionRanking:
             assert "v.geocode_precision AS geocode_precision" in cypher
             assert "coalesce(v.geocode_precision" not in cypher
             assert "CASE WHEN v.geocode_precision" not in cypher
-
-
-FIVE_ROWS = [{**STANDARD_ROW, "uid": f"e{i}"} for i in range(5)]
 
 
 class TestNamedPlaceFallback:
