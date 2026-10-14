@@ -35,7 +35,7 @@ from .classifier import (
 )
 from .composer import COMPOSER_PROMPT_VERSION, Composer
 from .executor import Executor
-from .router import route
+from .router import PlanKind, route
 from .tools.query_builder import QUERY_BUILDER_PROMPT_VERSION, QueryBuilderTool
 from .tools.safety_guard import SafetyGuardTool
 from .utils.llm_utils import get_openai_client
@@ -95,6 +95,26 @@ def known_context(location: dict | None, timezone: str | None) -> str:
     return f"the user's clock: {now:%A %Y-%m-%d %H:%M}; their location is {place}"
 
 
+def shown_uids(raw: list | None) -> list[str]:
+    """The last answer's uids as the chat sent them back: strings only, capped
+    at one answer's worth. Client input, like `previous`."""
+    return [
+        u[:64]
+        for u in (raw or [])[: settings.fetch_results_limit]
+        if isinstance(u, str)
+    ]
+
+
+def alternatives_note(count: int, found: list[str]) -> str:
+    """What a thin answer could widen into, counted, so the reply suggests a
+    way that has events and never one that has none (owner, 2026-10-10)."""
+    matched = "nothing matched" if count == 0 else f"only {count} matched"
+    return (
+        f"{matched}; the graph was counted another way: {', '.join(found)}; "
+        "suggest only a way that has events, with its count, and never one with none"
+    )
+
+
 def many_results_note(count: int, capped: bool, ring: bool = False) -> str | None:
     """Tell the composer it reads only the first page of a longer list.
 
@@ -115,13 +135,16 @@ def many_results_note(count: int, capped: bool, ring: bool = False) -> str | Non
     return note
 
 
-def search_context(sub_queries: list[Constraints]) -> SearchContext:
+def search_context(
+    sub_queries: list[Constraints], shown: list[str] | None = None
+) -> SearchContext:
     """What was searched, for the chat to send back with the next message.
 
     `found_within_km` is the ring a distance search answered from, which is
     what "further" and "closer" count from next turn. `wider_km` is the ring
     the chat may offer as a chip, present only while the reply offers it too
     (executor.offer_wider), so the chip and the sentence always agree.
+    `shown` is what this answer showed, for "other ones?".
     """
     searches = []
     for q in sub_queries:
@@ -129,13 +152,20 @@ def search_context(sub_queries: list[Constraints]) -> SearchContext:
             mode="json",
             exclude_none=True,
             exclude_defaults=True,
-            exclude={"query_text", "needs_custom_cypher", "when", "distance"},
+            exclude={
+                "query_text",
+                "needs_custom_cypher",
+                "when",
+                "distance",
+                "others",
+                "exclude_uids",
+            },
         )
         if q.found_within_km is not None:
             if (wider := wider_ring(q.found_within_km)) is not None:
                 item["wider_km"] = wider
         searches.append(item)
-    return SearchContext(searches=searches)
+    return SearchContext(searches=searches, shown=shown or [])
 
 
 class Pipeline:
@@ -176,13 +206,15 @@ class Pipeline:
         timezone: str | None = None,
         request_id: str = "",
         previous: list[dict] | None = None,
+        shown: list[str] | None = None,
     ) -> Iterator[MessageDelta | EventsResult | SearchContext | Status | Error]:
         """Stream one turn. Pass a TurnResult to collect side data as it runs.
 
         `timezone` is the asker's IANA zone; it decides what "today" means.
         `request_id` is the gateway's, and is what joins this turn's trace to
         its `eval_records` row and to the gateway's own log line.
-        `previous` is the last answer's search.context, sent back by the chat.
+        `previous` is the last answer's search.context, sent back by the chat,
+        and `shown` the uids that answer showed.
         """
         result = result if result is not None else TurnResult()
 
@@ -207,7 +239,7 @@ class Pipeline:
         )
         try:
             yield from self._traced_turn(
-                turn, user_message, history, location, result, timezone, previous
+                turn, user_message, history, location, result, timezone, previous, shown
             )
         except Exception as e:
             turn.record_exception(e)
@@ -235,6 +267,7 @@ class Pipeline:
         result: TurnResult,
         timezone: str | None,
         previous: list[dict] | None = None,
+        shown: list[str] | None = None,
     ) -> Iterator[MessageDelta | EventsResult | SearchContext | Status | Error]:
         """The turn itself. Every stage names `turn` as its parent explicitly —
         see the span-shape note in `laiive_shared.tracing`."""
@@ -271,6 +304,18 @@ class Pipeline:
                             ensure_ascii=False,
                         ),
                     }
+                )
+            uids = shown_uids(shown)
+            if uids and any(q.others for q in result.classification.sub_queries):
+                # "Other ones?" leaves out what the last answer showed; the
+                # reply says these are different ones (feedback thread
+                # conversation-issues: the same list came back).
+                for q in result.classification.sub_queries:
+                    if q.others:
+                        q.exclude_uids = uids
+                result.notes.append(
+                    f"the user asked for events other than the {len(uids)} already "
+                    f"shown; these are different ones, or none are left"
                 )
             if not location and any(
                 q.near_me for q in result.classification.sub_queries
@@ -331,6 +376,19 @@ class Pipeline:
                     return
                 # Cards go out the moment results exist, before any prose.
                 verified_first(result.cards)
+                if len(result.cards) < settings.location_min_events and all(
+                    plan.kind in (PlanKind.TEMPLATE, PlanKind.NEARBY) for plan in plans
+                ):
+                    # A thin answer counts its ways out, so the suggestion is
+                    # one the graph can keep (retrieval-accuracy's ladder, first
+                    # rung). The first sub-query's: a split ask is rare.
+                    with stage(tracer, turn, "probe") as span:
+                        found = self.executor.alternatives(
+                            plans[0].constraints, plans[0].kind, location
+                        )
+                        span.set_attribute("laiive.alternatives", found)
+                    if found:
+                        result.notes.append(alternatives_note(len(result.cards), found))
                 ring = any(
                     q.found_within_km is not None
                     for q in result.classification.sub_queries
@@ -342,8 +400,12 @@ class Pipeline:
             if result.classification.sub_queries:
                 # Sent back with the next message, so a follow-up keeps what it
                 # does not change (classifier.merge_previous). After the search,
-                # because it also says how far a distance search reached.
-                yield search_context(result.classification.sub_queries)
+                # because it also says how far a distance search reached and
+                # what it showed.
+                yield search_context(
+                    result.classification.sub_queries,
+                    shown=[card.uid for card in result.cards if card.uid],
+                )
 
         result.notes.append(known_context(location, timezone))
         yield Status(state="composing")

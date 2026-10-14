@@ -151,6 +151,9 @@ class ChatRequestSSE(BaseModel):
     # The last answer's search.context, sent back by the chat. Client input:
     # the classifier keeps only known fields, with capped strings.
     previous: Optional[List[dict]] = None
+    # The uids the last answer showed, for "other ones?". Client input too:
+    # the pipeline keeps strings only, capped (pipeline.shown_uids).
+    shown: Optional[List[str]] = None
 
 
 def _history_dicts(messages: Optional[List[Message]]) -> list[dict] | None:
@@ -389,6 +392,7 @@ async def chat_stream(request: ChatRequestSSE, raw: Request):
             location,
             request.timezone,
             request.previous,
+            request.shown,
         ),
         media_type="text/event-stream",
         headers={
@@ -407,6 +411,7 @@ def _generate(
     location: dict | None,
     timezone: str | None = None,
     previous: list[dict] | None = None,
+    shown: list[str] | None = None,
 ):
     """Named-event frames from the shared protocol.
 
@@ -427,6 +432,7 @@ def _generate(
             timezone=timezone,
             request_id=request_id,
             previous=previous,
+            shown=shown,
         ):
             yield sse_frame(payload)
     except Exception as e:

@@ -80,6 +80,9 @@ class SearchContext(BaseModel):
     # The classifier's constraints, one per sub-query. Loosely typed here: the
     # retriever owns their shape and re-validates them when they come back.
     searches: list[dict[str, Any]]
+    # The uids this answer showed. The chat sends them back as `shown`, so
+    # "other ones?" can leave them out (2026-10-14).
+    shown: list[str] = []
 
 
 class Status(BaseModel):

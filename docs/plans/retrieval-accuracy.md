@@ -18,6 +18,10 @@ No change ships without a recall or precision number from the evals step.
       cache by question shape.
 - [ ] Empty-result ladder: drop the weakest constraint, widen dates, widen radius; report each
       rung through `Outcome.note`.
+      First rung done 2026-10-14 in `conversation-improvements.md` step 3: a thin answer
+      counts each constraint dropped on its own (`Executor.alternatives`) and the reply
+      suggests the one with events, with its count. Still open: running the best rung as
+      the answer itself, and combining rungs.
       Owner, 2026-10-10: when nothing matches, the reply says so plainly and suggests a
       concrete way to widen, from what the ladder found ("no rock in Torino this week;
       3 next week"). The replay's "rock in Torino" and "DJ in Bergamo" turns had no
