@@ -1,11 +1,19 @@
 ---
 status: todo
 step: supply
-next: start services/search/flows/serve.py against the local gateway
+next: owner's saved tasks below, then start serve.py against the local gateway
 ---
 # Scheduler
 
 `services/search/flows/serve.py` is not running, so no sweep schedule fires.
+
+## Owner, saved for later (2026-10-14)
+- [ ] Root `.env`: `GATEWAY_URL=http://127.0.0.1:8000` (it still points at Fly, so every
+      Prefect run fails until this changes).
+- [ ] Retry `make fly-deploy-gateway` (it failed on a DNS lookup of `api.depot.dev`, which
+      resolves now), then `flyctl apps destroy laiive-search`.
+- [ ] Merge #166 (Marseille plan closed) and #167 (`make search-up`).
+- [ ] Decide whether `serve.py` sweeps Marseille too; today it schedules Bergamo and Torino.
 
 ## Steps
 - [ ] Run `serve.py` with `GATEWAY_URL=http://127.0.0.1:8000` in the root `.env` and
