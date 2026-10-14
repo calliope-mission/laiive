@@ -547,6 +547,16 @@ class TestVouchedPagesAreReadInWholeEntries:
             "Venerdì 18.09.2026 | h 21.30",  # Daste
             "2026-07-02 (giovedì 2 luglio 2026) club",  # the pre-parsed calendar
             "Sept 19 at the arena",
+            # French, for the Marseille schedule: the forms the Italian and
+            # English prefixes miss (marseille-sweep.md knew them).
+            "Jeudi 22 octobre 2026 à 20h30",  # infoconcert
+            "sam. 15 mai",
+            "dim 7 juin",
+            "Vendredi 3 juillet",
+            "14 août 2026",
+            "mer 2 déc",
+            "jeu 5 févr.",
+            "ven 24 avril",
         ):
             assert extraction._dated(dated), dated
         # An hour is not a date, and nor is a year on its own.
@@ -555,6 +565,8 @@ class TestVouchedPagesAreReadInWholeEntries:
             "h 22:00",
             "Sonus Loci 2026",
             "ingresso 10 euro",
+            "à 20h30",
+            "entrée 10 euros",
         ):
             assert not extraction._dated(undated), undated
 

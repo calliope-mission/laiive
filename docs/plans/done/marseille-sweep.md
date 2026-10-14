@@ -99,6 +99,7 @@ venues with live music. Plan the search, then extract the events.
 ## Decisions
 - Owner (2026-10-13): French sweep, but as a single search to feed next week (19-25 Oct).
   Not a roadmap item and not added to the weekly schedule in `serve.py`.
+  Superseded 2026-10-14: owner added Marseille to the weekly schedule (`scheduler.md`).
 - French phrasings bypass the learning store (no record, no promote, no trial): the store has
   no language column, so a promoted French phrasing would run in Bergamo. Domains are still
   recorded. The first-slot "trusted domains" focus is off for Marseille: those are Italian.
@@ -108,6 +109,7 @@ venues with live music. Plan the search, then extract the events.
   and comedy rows.
 - The extractor's date check (`extraction._DATE`) misses French forms: weekdays jeu/sam/dim
   and months févr/mai/juin/juil/août/déc. Not fixed (one-off); fix before a French schedule.
+  Fixed 2026-10-14 with the schedule (avr too).
 - Chrome rendering and the agenda/venue fetches are scratchpad scripts, not service code.
 - Known gaps: Fest gives only a district ("Marseille 5e") as venue on club nights it alone
   carries; out-of-town JDS rows (Aix, Velaux, La Ciotat...) are kept and geocode to their towns.
