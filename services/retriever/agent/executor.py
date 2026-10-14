@@ -20,7 +20,7 @@ from neo4j.exceptions import ServiceUnavailable, SessionExpired
 
 from config import settings
 
-from .classifier import Constraints
+from .classifier import Constraints, wider_ring
 from .router import ExecutionPlan, PlanKind
 
 STANDARD_RETURN = """
@@ -181,6 +181,30 @@ def build_nearby_query(
         "LIMIT $limit"
     )
     return cypher, params
+
+
+def ring_cut(
+    rows: list[dict], steps: list[float], min_events: int, cap: float
+) -> tuple[list[dict], float]:
+    """The smallest ring that holds min_events rows, and the rows inside it.
+
+    One read out to the cap, nearest first, and the rings are cut here on the
+    distance each row carries: one Aura round trip where there was one per
+    ring. Nothing inside the cap is still an answer, from the cap.
+    """
+    for ring in steps:
+        inside = [r for r in rows if r["distance_m"] <= ring * 1000]
+        if len(inside) >= min_events:
+            return inside, ring
+    return rows, cap
+
+
+def offer_wider(ring: float) -> str:
+    """The note clause that makes the reply offer the next ring."""
+    wider = wider_ring(ring)
+    if wider is None:
+        return ""
+    return f"; offer, in one clause, to look further (up to {wider:g} km)"
 
 
 # Nominatim answers a place with whatever object carries the name, and for a
@@ -511,6 +535,9 @@ class Outcome:
     # The graph could not be reached at all (Aura paused, DNS gone). Not the
     # same as an error the composer can talk around, like a missing location.
     unavailable: bool = False
+    # The ring a distance search answered from, in km: the reply names it and
+    # the chat offers the next one. None when the search had no centre.
+    within_km: float | None = None
 
 
 class Executor:
@@ -707,42 +734,51 @@ class Executor:
                 return None
             lat, lng = place.lat, place.lng
         circle = c.model_copy(update={"city": None, "country_code": None})
-        cap = settings.location_max_radius_km
-        steps = (
-            [min(c.radius_km, cap)] if c.radius_km else settings.location_radius_steps
-        )
-        cypher, rows, radius_km = "", [], 0.0
-        for radius_km in steps:
-            cypher, params = build_nearby_query(circle, lat, lng, radius_km)
-            rows = self.neo4j.execute_read(cypher, params)
-            if len(rows) >= settings.location_min_events:
-                break
-        if not rows:
+        found = self._rings(circle, lat, lng)
+        if not found.cards:
             return None
-        return Outcome(
-            rows_to_cards(rows),
-            cypher,
-            note=(
-                f"searched within {radius_km:g} km of {c.city!r}, nearest first, so "
-                f"some events are in nearby towns: say so, and say which town"
-            ),
+        found.note = (
+            f"searched within {found.within_km:g} km of {c.city!r}, nearest first, "
+            f"so some events are in nearby towns: say so, and say which town"
+            + offer_wider(found.within_km)
         )
+        return found
 
     def _execute_nearby(self, c: Constraints, location: dict | None) -> Outcome:
         if not location:
             return Outcome(error="nearby search requested without a location")
-        lat, lng = location["latitude"], location["longitude"]
+        found = self._rings(c, location["latitude"], location["longitude"])
+        # The reply names the ring (owner, 2026-10-14): "within 3 km" is the
+        # difference between a street and a city, and each card only prints
+        # its own distance.
+        inside = "these are within" if found.cards else "nothing within"
+        found.note = (
+            f"searched around the user's position: {inside} {found.within_km:g} km, "
+            f"nearest first; say the distance" + offer_wider(found.within_km)
+        )
+        return found
+
+    def _rings(self, c: Constraints, lat: float, lng: float) -> Outcome:
+        """Nearest first, inside the smallest ring that holds enough events.
+
+        An explicit radius is one ring and never grows. Otherwise one read goes
+        out to the cap and `ring_cut` picks the ring, 1, 2, 3, 5, 10 km..., so
+        a dense centre answers from the street and a quiet town from the region.
+        """
+        cap = settings.location_max_radius_km
         if c.radius_km:
-            radius_steps = [min(c.radius_km, settings.location_max_radius_km)]
-        else:
-            radius_steps = settings.location_radius_steps
-        cypher, rows = "", []
-        for radius_km in radius_steps:
-            cypher, params = build_nearby_query(c, lat, lng, radius_km)
+            ring = min(c.radius_km, cap)
+            cypher, params = build_nearby_query(c, lat, lng, ring)
             rows = self.neo4j.execute_read(cypher, params)
-            if len(rows) >= settings.location_min_events:
-                break
-        return Outcome(rows_to_cards(rows), cypher)
+        else:
+            cypher, params = build_nearby_query(c, lat, lng, cap)
+            rows, ring = ring_cut(
+                self.neo4j.execute_read(cypher, params),
+                settings.location_radius_steps,
+                settings.location_min_events,
+                cap,
+            )
+        return Outcome(rows_to_cards(rows), cypher, within_km=ring)
 
     def _execute_llm_cypher(
         self, c: Constraints, timezone: str | None = None

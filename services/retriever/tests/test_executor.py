@@ -33,6 +33,8 @@ STANDARD_ROW = {
     "city": "Berlin",
     "lat": 52.5111,
     "lng": 13.4433,
+    # Every nearby read carries one; the ring cut reads it.
+    "distance_m": 1200.0,
     "artists": ["Klangfeld", "DJ Petra"],
 }
 
@@ -176,33 +178,54 @@ class TestExecutorDispatch:
         params = neo4j.execute_read.call_args[0][1]
         assert params["embedding"] == [0.1] * 1536
 
-    def test_nearby_expands_radius_until_enough(self):
+    HERE = {"latitude": 52.52, "longitude": 13.405}
+
+    def nearby(self, rows, **constraints):
+        neo4j = Mock()
+        neo4j.execute_read.return_value = rows
+        executor = Executor(neo4j, embed_fn=Mock(), query_builder=Mock())
+        plan = ExecutionPlan(PlanKind.NEARBY, Constraints(near_me=True, **constraints))
+        return executor.execute(plan, location=self.HERE), neo4j
+
+    def test_nearby_cuts_the_smallest_ring_with_enough_events(self):
+        """One read out to the cap; the rings are cut on the distance each row
+        carries. Five rows inside 3 km: the 3 km ring answers, and the reply
+        is told to offer the next one."""
         from config import settings
 
-        neo4j = Mock()
-        neo4j.execute_read.side_effect = [
-            [],
-            [],
-            [STANDARD_ROW] * settings.location_min_events,
-        ]
-        executor = Executor(neo4j, embed_fn=Mock(), query_builder=Mock())
-        outcome = executor.execute(
-            ExecutionPlan(PlanKind.NEARBY, Constraints(near_me=True)),
-            location={"latitude": 52.52, "longitude": 13.405},
-        )
-        assert neo4j.execute_read.call_count == 3  # progressive radius steps
-        assert len(outcome.cards) == settings.location_min_events
-
-    def test_explicit_radius_no_expansion(self):
-        neo4j = Mock()
-        neo4j.execute_read.return_value = []
-        executor = Executor(neo4j, embed_fn=Mock(), query_builder=Mock())
-        executor.execute(
-            ExecutionPlan(PlanKind.NEARBY, Constraints(near_me=True, radius_km=3.0)),
-            location={"latitude": 52.52, "longitude": 13.405},
+        metres = [500, 1500, 1800, 2500, 2900, 4000, 20000]
+        outcome, neo4j = self.nearby(
+            [
+                {**STANDARD_ROW, "uid": f"e{i}", "distance_m": float(d)}
+                for i, d in enumerate(metres)
+            ]
         )
         assert neo4j.execute_read.call_count == 1
+        assert neo4j.execute_read.call_args[0][1]["radius_m"] == (
+            settings.location_max_radius_km * 1000
+        )
+        assert outcome.within_km == 3.0
+        assert [c.distance_km for c in outcome.cards] == [0.5, 1.5, 1.8, 2.5, 2.9]
+        assert "within 3 km" in outcome.note and "up to 5 km" in outcome.note
+
+    def test_nothing_near_is_answered_from_the_cap_with_no_offer(self):
+        outcome, _ = self.nearby([])
+        assert outcome.cards == [] and outcome.within_km == 50.0
+        assert "nothing within 50 km" in outcome.note
+        assert "look further" not in outcome.note
+
+    def test_a_ring_past_ten_km_offers_nothing_further(self):
+        outcome, _ = self.nearby(
+            [{**STANDARD_ROW, "uid": f"e{i}", "distance_m": 12000.0} for i in range(5)]
+        )
+        assert outcome.within_km == 15.0
+        assert "look further" not in outcome.note
+
+    def test_an_explicit_radius_is_one_ring(self):
+        outcome, neo4j = self.nearby([], radius_km=3.0)
+        assert neo4j.execute_read.call_count == 1
         assert neo4j.execute_read.call_args[0][1]["radius_m"] == 3000.0
+        assert outcome.within_km == 3.0
 
 
 class TestGeocodePrecisionRanking:
@@ -607,12 +630,29 @@ class TestAroundAPlace:
         assert "city_norm" not in params  # the circle replaces the city
         assert "30 km of 'Bergamo'" in outcome.note
 
-    def test_a_thin_city_widens_step_by_step_until_five(self):
-        ex, neo4j = self.executor([[STANDARD_ROW], [], [STANDARD_ROW], FIVE_ROWS])
+    def test_a_thin_city_widens_in_one_read_and_names_the_ring(self):
+        """The city holds one event; one read out to the cap, and the smallest
+        ring with five is cut: 10 km here, so nothing further is offered."""
+        metres = [800.0, 4000.0, 6000.0, 7000.0, 9000.0, 30000.0]
+        circle = [
+            {**STANDARD_ROW, "uid": f"e{i}", "distance_m": d}
+            for i, d in enumerate(metres)
+        ]
+        ex, neo4j = self.executor([[STANDARD_ROW], [], circle])
         outcome = self.run(ex)
-        assert len(outcome.cards) == 5
-        radii = [c[0][1]["radius_m"] for c in neo4j.execute_read.call_args_list[2:]]
-        assert radii == [5000, 10000]
+        assert len(outcome.cards) == 5 and outcome.within_km == 10.0
+        assert neo4j.execute_read.call_args[0][1]["radius_m"] == 50000
+        assert "within 10 km of 'Bergamo'" in outcome.note
+        assert "look further" not in outcome.note
+
+    def test_a_close_ring_around_a_place_offers_the_next(self):
+        circle = [
+            {**STANDARD_ROW, "uid": f"e{i}", "distance_m": 900.0} for i in range(5)
+        ]
+        ex, _ = self.executor([[STANDARD_ROW], [], circle])
+        outcome = self.run(ex)
+        assert outcome.within_km == 1.0
+        assert "up to 2 km" in outcome.note
 
     def test_the_radius_is_capped_at_fifty_km(self):
         ex, neo4j = self.executor([[], [], FIVE_ROWS])
@@ -661,7 +701,9 @@ class TestCloseGenres:
     def test_widening_that_adds_nothing_keeps_the_narrow_answer(self):
         near = [{"slug": "punk-rock", "score": 0.67}]
         outcome, _ = self.run([[STANDARD_ROW], near, [STANDARD_ROW]], genre="rock")
-        assert len(outcome.cards) == 1 and outcome.note is None
+        assert len(outcome.cards) == 1
+        # The nearby note still names the ring; no genre was added to it.
+        assert "close genres" not in outcome.note
 
     def test_enough_events_or_no_genre_never_looks_for_close_genres(self):
         _, neo4j = self.run([FIVE_ROWS], genre="rock")

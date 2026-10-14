@@ -368,6 +368,12 @@ export default function Chat() {
                   {!message.needsLocation && !location && index === offerAt && (
                     <ShareLocation label={t.chat.offerLocation} onShared={remember} />
                   )}
+                  {index === messages.length - 1 && widerKm(message.context) !== null && (
+                    <LookFurther
+                      km={widerKm(message.context) as number}
+                      onAsk={(sentence) => void send(sentence)}
+                    />
+                  )}
                   {message.requestId && <TurnFeedback requestId={message.requestId} />}
                 </div>
               ),
@@ -441,6 +447,37 @@ export function ResultCards({
         </button>
       )}
     </div>
+  );
+}
+
+/** The next ring the reply offered, read off the answer's search context. */
+export function widerKm(context?: Record<string, unknown>[]): number | null {
+  const km = context?.[0]?.wider_km;
+  return typeof km === "number" ? km : null;
+}
+
+/**
+ * Under an answer that reached only a few km (the retriever sends `wider_km`
+ * while it still offers the next ring): one tap asks for it, as the sentence
+ * the chip shows, so the classifier reads a plain radius (owner, 2026-10-14).
+ */
+export function LookFurther({
+  km,
+  onAsk,
+}: {
+  km: number;
+  onAsk: (sentence: string) => void;
+}) {
+  const { t } = useTranslation();
+  const sentence = t.chat.lookFurther(km);
+  return (
+    <button
+      type="button"
+      onClick={() => onAsk(sentence)}
+      className="self-start rounded-full border border-secondary/50 px-4 py-1.5 text-sm text-foreground hover:bg-muted"
+    >
+      {sentence}
+    </button>
   );
 }
 

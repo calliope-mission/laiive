@@ -28,8 +28,10 @@ from .classifier import (
     CLASSIFIER_PROMPT_VERSION,
     Classification,
     Classifier,
+    Constraints,
     now_in,
     previous_searches,
+    wider_ring,
 )
 from .composer import COMPOSER_PROMPT_VERSION, Composer
 from .executor import Executor
@@ -107,6 +109,29 @@ def many_results_note(count: int, capped: bool) -> str | None:
     if count > 2 * page:
         note += "; in one short sentence, suggest narrowing by genre, distance or price"
     return note
+
+
+def search_context(sub_queries: list[Constraints]) -> SearchContext:
+    """What was searched, for the chat to send back with the next message.
+
+    `found_within_km` is the ring a distance search answered from, which is
+    what "further" and "closer" count from next turn. `wider_km` is the ring
+    the chat may offer as a chip, present only while the reply offers it too
+    (executor.offer_wider), so the chip and the sentence always agree.
+    """
+    searches = []
+    for q in sub_queries:
+        item = q.model_dump(
+            mode="json",
+            exclude_none=True,
+            exclude_defaults=True,
+            exclude={"query_text", "needs_custom_cypher", "when", "distance"},
+        )
+        if q.found_within_km is not None:
+            if (wider := wider_ring(q.found_within_km)) is not None:
+                item["wider_km"] = wider
+        searches.append(item)
+    return SearchContext(searches=searches)
 
 
 class Pipeline:
@@ -243,20 +268,6 @@ class Pipeline:
                         ),
                     }
                 )
-            if result.classification.sub_queries:
-                # Sent back with the next message, so a follow-up keeps what it
-                # does not change (classifier.merge_previous).
-                yield SearchContext(
-                    searches=[
-                        q.model_dump(
-                            mode="json",
-                            exclude_none=True,
-                            exclude_defaults=True,
-                            exclude={"query_text", "needs_custom_cypher", "when"},
-                        )
-                        for q in result.classification.sub_queries
-                    ]
-                )
             if not location and any(
                 q.near_me for q in result.classification.sub_queries
             ):
@@ -278,6 +289,8 @@ class Pipeline:
                         tracer, turn, "execute", {"laiive.plan_kind": str(plan.kind)}
                     ) as span:
                         outcome = self.executor.execute(plan, location, timezone)
+                        # The ring that answered, for the chat and the next turn.
+                        plan.constraints.found_within_km = outcome.within_km
                         span.set_attributes(
                             {
                                 "laiive.row_count": len(outcome.cards),
@@ -304,6 +317,9 @@ class Pipeline:
                 # the composer it read as "a quiet spell, try another city"
                 # while Aura was paused. The client words it in the UI language.
                 if unreachable == len(plans) and not result.cards:
+                    # The context still goes out, so a retry keeps the search;
+                    # the error stays the last frame.
+                    yield search_context(result.classification.sub_queries)
                     yield Error(
                         code="graph_unavailable",
                         message="The events database cannot be reached.",
@@ -314,6 +330,11 @@ class Pipeline:
                 if (note := many_results_note(len(result.cards), capped)) is not None:
                     result.notes.append(note)
                 yield EventsResult(events=result.cards, capped=capped)
+            if result.classification.sub_queries:
+                # Sent back with the next message, so a follow-up keeps what it
+                # does not change (classifier.merge_previous). After the search,
+                # because it also says how far a distance search reached.
+                yield search_context(result.classification.sub_queries)
 
         result.notes.append(known_context(location, timezone))
         yield Status(state="composing")

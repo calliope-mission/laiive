@@ -46,6 +46,8 @@ export interface Translations {
     offerLocation: string;
     /** The browser said no: blocked in settings, or the ask timed out. */
     locationDenied: string;
+    /** Chip under an answer that reached only a few km: sent as the next message. */
+    lookFurther: (km: number) => string;
   };
   auth: {
     signInTitle: string;
@@ -332,6 +334,7 @@ export const translations: Record<Language, Translations> = {
       shareLocation: "Share my location",
       offerLocation: "Share my location for events near you",
       locationDenied: "Your browser did not share the location. Type your city or town instead.",
+      lookFurther: (km) => `Look up to ${km} km`,
     },
     auth: {
       signInTitle: "sign in",
@@ -614,6 +617,7 @@ export const translations: Record<Language, Translations> = {
       shareLocation: "Compartir mi ubicación",
       offerLocation: "Compartir mi ubicación para ver eventos cerca",
       locationDenied: "Tu navegador no compartió la ubicación. Escribe tu ciudad o pueblo.",
+      lookFurther: (km) => `Buscar hasta ${km} km`,
     },
     auth: {
       signInTitle: "inicia sesión",
@@ -898,6 +902,7 @@ export const translations: Record<Language, Translations> = {
       shareLocation: "Condividi la mia posizione",
       offerLocation: "Condividi la posizione per eventi vicino a te",
       locationDenied: "Il browser non ha condiviso la posizione. Scrivi la tua città o il tuo paese.",
+      lookFurther: (km) => `Cerca fino a ${km} km`,
     },
     auth: {
       signInTitle: "accedi",
@@ -1182,6 +1187,7 @@ export const translations: Record<Language, Translations> = {
       shareLocation: "Comparteix la meva ubicació",
       offerLocation: "Comparteix la ubicació per veure esdeveniments a prop",
       locationDenied: "El navegador no ha compartit la ubicació. Escriu la teva ciutat o poble.",
+      lookFurther: (km) => `Busca fins a ${km} km`,
     },
     auth: {
       signInTitle: "inicia sessió",
@@ -1467,6 +1473,7 @@ export const translations: Record<Language, Translations> = {
       shareLocation: "Partager ma position",
       offerLocation: "Partage ta position pour voir les événements près de toi",
       locationDenied: "Le navigateur n'a pas partagé ta position. Écris ta ville ou ton village.",
+      lookFurther: (km) => `Chercher jusqu'à ${km} km`,
     },
     auth: {
       signInTitle: "connexion",

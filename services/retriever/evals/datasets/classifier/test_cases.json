@@ -1,6 +1,6 @@
 {
   "notes": "Golden set for agent/classifier.py. Labels are what a reader of the message would expect, not a transcript of what the model currently answers - a case the model fails is a finding, not a broken test. Every case runs with timezone Europe/Madrid, so 'today' and 'tomorrow' are that clock's. Values: a string asserts equality (case-insensitive), null asserts the field is empty, 'any' asserts it is filled, 'today'/'tomorrow' assert that date. A case with 'now' runs on that fixed Madrid clock, so its dates are exact.",
-  "prompt_version": "v7",
+  "prompt_version": "v8",
   "test_cases": [
     {
       "id": "tonight-in-madrid",
@@ -380,6 +380,129 @@
       "expect": {
         "query_type": "event_search",
         "constraints": {"genre": "techno", "date_from": "2027-01-01T00:00:00", "date_to": "2027-02-01T06:00:00"}
+      }
+    },
+    {
+      "id": "near-me-has-no-radius-of-its-own",
+      "message": "jazz near me",
+      "source": "live check, 2026-10-14 (plans/conversation-improvements.md step 1)",
+      "label_note": "The model gave this the 30 km default meant for a named place; code drops a radius the user did not type, so the rings can grow from 1 km.",
+      "has_location": true,
+      "expect": {
+        "query_type": "event_search",
+        "constraints": {"genre": "jazz", "near_me": true, "radius_km": null}
+      }
+    },
+    {
+      "id": "further-away-after-a-ring",
+      "message": "can you look further away?",
+      "source": "owner, 2026-10-14 (plans/conversation-improvements.md step 1)",
+      "label_note": "No number given: the model names the direction and code picks the ring after found_within_km.",
+      "has_location": true,
+      "history": [
+        {"role": "user", "content": "jazz near me tonight"},
+        {"role": "assistant", "content": "Two jazz nights within 3 km of you. Want me to look up to 5 km?"}
+      ],
+      "previous": [{"near_me": true, "genre": "jazz", "found_within_km": 3}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "language": "en",
+        "constraints": {"radius_km": 5, "near_me": true, "genre": "jazz"}
+      }
+    },
+    {
+      "id": "mas-lejos-after-a-ring",
+      "message": "¿y más lejos?",
+      "has_location": true,
+      "history": [
+        {"role": "user", "content": "jazz cerca de mí esta noche"},
+        {"role": "assistant", "content": "Dos noches de jazz a menos de 3 km. ¿Busco hasta 5 km?"}
+      ],
+      "previous": [{"near_me": true, "genre": "jazz", "found_within_km": 3}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "language": "es",
+        "constraints": {"radius_km": 5, "near_me": true}
+      }
+    },
+    {
+      "id": "piu-lontano-after-a-ring",
+      "message": "puoi cercare più lontano?",
+      "has_location": true,
+      "history": [
+        {"role": "user", "content": "rock vicino a me stasera"},
+        {"role": "assistant", "content": "Un concerto rock entro 2 km. Cerco fino a 3 km?"}
+      ],
+      "previous": [{"near_me": true, "genre": "rock", "found_within_km": 2}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "language": "it",
+        "constraints": {"radius_km": 3, "near_me": true}
+      }
+    },
+    {
+      "id": "plus-loin-after-a-ring",
+      "message": "tu peux chercher plus loin ?",
+      "has_location": true,
+      "history": [
+        {"role": "user", "content": "du jazz près de moi ce soir"},
+        {"role": "assistant", "content": "Deux soirées jazz à moins de 5 km. Je cherche jusqu'à 10 km ?"}
+      ],
+      "previous": [{"near_me": true, "genre": "jazz", "found_within_km": 5}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "language": "fr",
+        "constraints": {"radius_km": 10, "near_me": true}
+      }
+    },
+    {
+      "id": "closer-after-a-ring",
+      "message": "anything closer?",
+      "has_location": true,
+      "history": [
+        {"role": "user", "content": "concerts near me this weekend"},
+        {"role": "assistant", "content": "Six concerts within 5 km of you this weekend."}
+      ],
+      "previous": [{"near_me": true, "found_within_km": 5}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "constraints": {"radius_km": 3, "near_me": true}
+      }
+    },
+    {
+      "id": "yes-to-the-offer-to-look-further",
+      "message": "yes please",
+      "has_location": true,
+      "history": [
+        {"role": "user", "content": "jazz near me tonight"},
+        {"role": "assistant", "content": "Two jazz nights within 3 km of you. Want me to look up to 5 km?"}
+      ],
+      "previous": [{"near_me": true, "genre": "jazz", "found_within_km": 3}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "constraints": {"radius_km": 5, "near_me": true}
+      }
+    },
+    {
+      "id": "the-chip-names-the-next-ring",
+      "message": "Buscar hasta 5 km",
+      "label_note": "The chat's chip sends this sentence, in the UI language, when the reply offered the next ring.",
+      "has_location": true,
+      "history": [
+        {"role": "user", "content": "jazz cerca de mí esta noche"},
+        {"role": "assistant", "content": "Dos noches de jazz a menos de 3 km. ¿Busco hasta 5 km?"}
+      ],
+      "previous": [{"near_me": true, "genre": "jazz", "found_within_km": 3}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "constraints": {"radius_km": 5, "near_me": true, "genre": "jazz"}
       }
     }
   ]
