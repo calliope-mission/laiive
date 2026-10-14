@@ -1,7 +1,7 @@
 ---
 status: active
 step: launch
-next: step 2, the chat's map mode (PR feat/map-mode on top of #177)
+next: owner merges #177 then #178, then step 3 on real phones
 ---
 # Map mode
 
@@ -109,7 +109,7 @@ the monitor.
       families present). Tests on the pure parts; the map itself is not rendered in
       jsdom (no WebGL). Notices for MapLibre and the tiles. Strings under `map` in five
       languages.
-- [x] 2. PR `feat/map-mode` (2026-10-14, on top of #177): the header toggle, the map
+- [x] 2. PR #178 `feat/map-mode` (2026-10-14, on top of #177): the header toggle, the map
       layout and the sheet in `Chat.tsx`, the view remembered beside the location in
       `api/chat.ts`, the strings in five languages (`mapView`, `close`, `withoutPlace`),
       the brand-rules chrome and colour lines. Tests: the toggle swaps cards for the
