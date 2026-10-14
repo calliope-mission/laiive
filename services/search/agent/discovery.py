@@ -121,6 +121,45 @@ def italian_month_year(when: datetime) -> str:
     return f"{_ITALIAN_MONTHS[when.month - 1]} {when.year}"
 
 
+# A city outside Italy is swept with its own phrasings, per the note above
+# QUERY_TEMPLATES. These run as written, every one of them: the learning store
+# ranks phrasings with no language attached, so a French one promoted there
+# would start running in Bergamo. Nothing is recorded for them either.
+# ponytail: Marseille only, a one-off feed (docs/plans/marseille-sweep.md).
+# Give search_queries a language column before a second foreign city.
+FRENCH_TEMPLATES = [
+    "{city} agenda concerts musique live {month_year}",
+    "{city} soirées club techno house DJ programmation {month_year}",
+    "{city} salle de concert bar concert programmation live",
+    "concerts {city} {month_year} billetterie programmation",
+    "que faire à {city} ce week-end concerts soirées {month_year}",
+    "{city} jazz club concerts {month_year}",
+    "{city} scène indé rock rap concerts {month_year}",
+    "{city} collectif soirée fête électronique {month_year}",
+]
+
+_FRENCH_MONTHS = (
+    "janvier",
+    "février",
+    "mars",
+    "avril",
+    "mai",
+    "juin",
+    "juillet",
+    "août",
+    "septembre",
+    "octobre",
+    "novembre",
+    "décembre",
+)
+
+# City -> (country for Tavily, language of its listings, templates, months).
+# A city not here is Italian, as every sweep before this one.
+FOREIGN_CITIES = {
+    "Marseille": ("france", "fr", FRENCH_TEMPLATES, _FRENCH_MONTHS),
+}
+
+
 _LANGUAGE_SEGMENT = re.compile(r"^/(?:en|it|es|ca|fr|de)(?=/|$)", re.IGNORECASE)
 
 
@@ -144,7 +183,7 @@ def page_identity(url: str) -> str:
 SWEEP_LANGUAGE = "it"
 
 
-def local_page(url: str) -> str | None:
+def local_page(url: str, language: str = SWEEP_LANGUAGE) -> str | None:
     """The same page in the sweep's language, when `url` is a translation.
 
     One sweep can find only visitbergamo.net/en/eventi. Read in English, its
@@ -155,7 +194,7 @@ def local_page(url: str) -> str | None:
     """
     parts = urlsplit(url)
     segment = _LANGUAGE_SEGMENT.match(parts.path)
-    if segment is None or segment.group(0)[1:].lower() == SWEEP_LANGUAGE:
+    if segment is None or segment.group(0)[1:].lower() == language:
         return None
     return urlunsplit(parts._replace(path=parts.path[segment.end() :] or "/"))
 
@@ -214,9 +253,15 @@ def plan_queries() -> list[str]:
 def sweep_city(city: str, max_pages: int | None = None) -> SweepResult:
     """Dry-run discovery for one city. Never writes to the graph."""
     max_pages = max_pages or settings.sweep_max_pages
-    month_year = italian_month_year(datetime.now())
-
-    templates = plan_queries()
+    foreign = FOREIGN_CITIES.get(city)
+    if foreign:
+        country, language, templates, months = foreign
+        now = datetime.now()
+        month_year = f"{months[now.month - 1]} {now.year}"
+    else:
+        country, language = SWEEP_COUNTRY, SWEEP_LANGUAGE
+        month_year = italian_month_year(datetime.now())
+        templates = plan_queries()
     include, exclude = learning.domain_filters(city)
 
     # One credit per call regardless of how many rows come back, so this counts
@@ -253,12 +298,15 @@ def sweep_city(city: str, max_pages: int | None = None) -> SweepResult:
         # run open, because a search restricted to the sites it already knows
         # can only ever confirm them — the list would close around whatever it
         # found first and never see a venue that opened last month.
-        focus = include if (position == 0 and len(include) >= 3) else None
+        # The store's trusted domains are Italian, so a foreign city never
+        # narrows: its first slot would only search Italian sites.
+        narrow = position == 0 and len(include) >= 3 and not foreign
+        focus = include if narrow else None
         kept = []
         for hit in tavily.search(
             query,
             settings.sweep_results_per_query,
-            country=SWEEP_COUNTRY,
+            country=country,
             include_domains=focus,
             # Applied to every slot: dropping a known-empty domain costs
             # nothing and never narrows the field to the already-known.
@@ -293,7 +341,9 @@ def sweep_city(city: str, max_pages: int | None = None) -> SweepResult:
     # A translated page is swapped for the site's own (local_page), fetched
     # after the cut so only pages that will be read are paid for. One that
     # cannot be fetched is read as found rather than lost.
-    swaps = {hit.url: local for hit in pages if (local := local_page(hit.url))}
+    swaps = {
+        hit.url: local for hit in pages if (local := local_page(hit.url, language))
+    }
     if swaps:
         fetched = tavily.extract(sorted(set(swaps.values())))
         tavily_calls += tavily.extract_credits(len(fetched))
@@ -444,8 +494,9 @@ def sweep_city(city: str, max_pages: int | None = None) -> SweepResult:
 
     try:
         learning.record_sources(by_domain)
-        learning.record_queries(by_query)
-        learning.promote_queries()
+        if not foreign:  # see FOREIGN_CITIES
+            learning.record_queries(by_query)
+            learning.promote_queries()
     except Exception as e:
         # The store is an optimisation for the next sweep, never a reason to
         # lose this one's candidates.
