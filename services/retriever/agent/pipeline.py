@@ -35,6 +35,7 @@ from .classifier import (
 )
 from .composer import COMPOSER_PROMPT_VERSION, Composer
 from .executor import Executor
+from .resolver import Resolver
 from .router import PlanKind, route
 from .tools.query_builder import QUERY_BUILDER_PROMPT_VERSION, QueryBuilderTool
 from .tools.safety_guard import SafetyGuardTool
@@ -190,6 +191,8 @@ class Pipeline:
                 else None,
             ),
         )
+        # The names in the ask, checked against the graph before routing.
+        self.resolver = Resolver(neo4j_client, geocoder=self.executor.geocoder)
 
     def _embed(self, text: str) -> list[float]:
         response = self.client.embeddings.create(
@@ -305,6 +308,11 @@ class Pipeline:
                         ),
                     }
                 )
+            if result.classification.sub_queries:
+                with stage(tracer, turn, "resolve") as span:
+                    read = self.resolver.resolve(result.classification)
+                    span.set_attribute("laiive.resolved", read)
+                result.notes.extend(read)
             uids = shown_uids(shown)
             if uids and any(q.others for q in result.classification.sub_queries):
                 # "Other ones?" leaves out what the last answer showed; the

@@ -73,6 +73,9 @@
 - Tag `legacy-main-2026-08-19` is wrong (six commits short of the old main); owner to delete it.
 - The pmctl project tracker is retired (2026-10-04). `docs/pm-log.jsonl` is history only.
 - Archive branches, never build on them: `legacy/pre-refactor`, `experiment/k3s`.
+- The names in an ask (city, venue, artist) are checked against the graph in code
+  (`retriever/agent/resolver.py`, difflib + Nominatim), never by an extra model call
+  (2026-10-14). Code owns every radius and date; the model only names things.
 - Earlier decisions (D1-D19): `docs/plans/done/foundation-refactor.md`.
 
 ## How to write final responses

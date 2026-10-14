@@ -80,6 +80,8 @@ class TestPipelineErrors:
         pipeline.safety = Mock(spec=SafetyGuardTool)
         pipeline.safety.detect_injection.return_value = False
         pipeline.safety.moderate.return_value = False
+        pipeline.resolver = Mock()
+        pipeline.resolver.resolve.return_value = []
         return pipeline
 
     def test_failed_subquery_still_composes(self):
