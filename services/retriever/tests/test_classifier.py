@@ -12,7 +12,9 @@ from agent.classifier import (
     enforce,
     merge_previous,
     now_in,
+    numbered_radius,
     previous_searches,
+    resolve_distance,
     resolve_when,
 )
 
@@ -332,3 +334,117 @@ class TestFollowUp:
         assert len(got) == 1
         assert len(got[0].city) == 80
         assert got[0].query_text is None and not got[0].needs_custom_cypher
+
+
+class TestDistance:
+    """ "Further" and "closer" name a direction; the ring comes from code."""
+
+    def _turn(self, distance, **fields) -> Classification:
+        return Classification(
+            query_type="event_search",
+            moment="refinement",
+            sub_queries=[Constraints(distance=distance, **fields)],
+        )
+
+    def _radius(self, distance, previous) -> float | None:
+        return resolve_distance(self._turn(distance), previous).sub_queries[0].radius_km
+
+    def test_wider_is_the_ring_after_the_one_that_answered(self):
+        before = [Constraints(near_me=True, found_within_km=3.0)]
+        q = resolve_distance(self._turn("wider"), before).sub_queries[0]
+        assert q.radius_km == 5.0 and q.distance is None
+
+    def test_closer_is_the_ring_before(self):
+        assert (
+            self._radius("closer", [Constraints(near_me=True, found_within_km=5.0)])
+            == 3.0
+        )
+
+    def test_an_explicit_radius_between_rings_moves_to_the_next(self):
+        before = [Constraints(city="Bergamo", radius_km=7.0)]
+        assert self._radius("wider", before) == 10.0
+        assert self._radius("closer", before) == 5.0
+
+    def test_the_ends_stay_put(self):
+        assert (
+            self._radius("wider", [Constraints(near_me=True, found_within_km=50.0)])
+            == 50.0
+        )
+        assert (
+            self._radius("closer", [Constraints(near_me=True, found_within_km=1.0)])
+            == 1.0
+        )
+
+    def test_nothing_to_go_from_lets_the_rings_run_again(self):
+        q = resolve_distance(self._turn("wider"), []).sub_queries[0]
+        assert q.radius_km is None and q.distance is None
+
+    def test_the_words_are_read_when_the_model_skips_the_field(self):
+        before = [Constraints(near_me=True, found_within_km=2.0)]
+        for message, radius in [
+            ("puoi cercare più lontano?", 3.0),
+            ("tu peux chercher plus loin ?", 3.0),
+            ("anything closer?", 1.0),
+            ("jazz instead", None),
+        ]:
+            c = resolve_distance(self._turn(None), before, message)
+            assert c.sub_queries[0].radius_km == radius, message
+
+    def test_a_carried_radius_moves_too(self):
+        before = [Constraints(near_me=True, radius_km=5.0, found_within_km=5.0)]
+        c = resolve_distance(
+            self._turn(None, near_me=True, radius_km=5.0), before, "further?"
+        )
+        assert c.sub_queries[0].radius_km == 10.0
+
+    def test_a_number_in_the_message_is_the_radius_and_the_words_yield(self):
+        before = [Constraints(near_me=True, found_within_km=2.0)]
+        c = resolve_distance(
+            self._turn(None, radius_km=7.0), before, "further, up to 7 km"
+        )
+        assert c.sub_queries[0].radius_km == 7.0
+
+    def test_a_radius_the_user_did_not_type_is_dropped(self):
+        """Live, 2026-10-14: "jazz near me" came back with the 30 km default."""
+        for message, radius in [
+            ("jazz near me", None),
+            ("jazz within 5 km", 30.0),
+            ("a 5 kilómetros de aquí", 30.0),
+            ("entro 2,5 chilometri", 30.0),
+            ("à 500 mètres", 30.0),
+            ("in 30 minutes", None),
+        ]:
+            c = numbered_radius(self._turn(None, near_me=True, radius_km=30.0), message)
+            assert c.sub_queries[0].radius_km == radius, message
+
+    def test_a_bare_yes_takes_the_offered_ring(self):
+        before = [Constraints(near_me=True, found_within_km=3.0)]
+        for message in ("yes", "Yes please!", "sí, por favor", "oui", "va bene"):
+            c = resolve_distance(self._turn(None), before, message)
+            assert c.sub_queries[0].radius_km == 5.0, message
+        # Past the offer line nothing was offered, so a yes means nothing here.
+        far = [Constraints(near_me=True, found_within_km=15.0)]
+        assert (
+            resolve_distance(self._turn(None), far, "yes").sub_queries[0].radius_km
+            is None
+        )
+        # And "yes, jazz" is not a bare yes.
+        c = resolve_distance(self._turn(None, genre="jazz"), before, "yes, jazz")
+        assert c.sub_queries[0].radius_km is None
+
+    def test_the_models_words_are_read_leniently(self):
+        assert Constraints(distance="further").distance == "wider"
+        assert Constraints(distance="nearer").distance == "closer"
+        assert Constraints(distance="sideways").distance is None
+
+    def test_the_ring_is_state_the_chat_sends_back_and_never_a_constraint(self):
+        got = previous_searches([{"near_me": True, "found_within_km": 3}])
+        assert got[0].found_within_km == 3.0
+        carried = merge_previous(
+            Classification(query_type="event_search", moment="refinement"), got
+        ).sub_queries[0]
+        assert carried.near_me and carried.found_within_km is None
+        # A model that copies it into this turn's search is overruled: the
+        # pipeline sets it after the search.
+        copied = resolve_distance(self._turn(None, found_within_km=3.0), got)
+        assert copied.sub_queries[0].found_within_km is None

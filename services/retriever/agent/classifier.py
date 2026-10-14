@@ -21,7 +21,7 @@ from config import settings
 
 from .utils.llm_utils import get_openai_client
 
-CLASSIFIER_PROMPT_VERSION = "v7"
+CLASSIFIER_PROMPT_VERSION = "v8"
 
 CLASSIFIER_SYSTEM_PROMPT = """You are the query classifier of a live music events assistant backed by a graph database.
 
@@ -51,7 +51,8 @@ Constraints object (every field optional, omit or null when not constrained):
   "time_words": string,        // FIRST copy the user's time words verbatim, e.g. "next friday night"
   "when": string,              // THEN name them (see the rule below); never compute a date
   "near_me": boolean,          // the user means their own position
-  "radius_km": number,         // "near/around/vicino a/cerca de X": the distance given, else 30
+  "radius_km": number,         // a distance the user typed ("within 5 km"); "near X" (a place) with none typed: 30; "near me": omit
+  "distance": "wider" | "closer",  // a follow-up asking to look further out or closer in, with NO number
   "free_text": string,         // fuzzy/vibe ask for semantic search, e.g. "intimate candle-lit jazz"
   "price_max": number,
   "needs_custom_cypher": boolean  // aggregations or asks the fields above cannot express
@@ -84,6 +85,12 @@ Rules:
   gave, else 30. "gigs near Bergamo" → city "Bergamo", radius_km 30;
   "concerti vicino a Lecco" → city "Lecco", radius_km 30. A place named in this
   turn replaces an earlier near_me and keeps the rest (genre, dates).
+- A follow-up that only asks for more or less distance ("look further", "más
+  lejos", "più lontano", "plus loin"; "anything closer?", "más cerca") is a
+  refinement with `distance` set and NO radius_km: code picks the next ring.
+  A bare "yes" to the assistant's offer to look further is the same ask. A
+  distance given in km ("up to 5 km", "hasta 5 km") is radius_km, as above.
+  `found_within_km` in the previous search is the ring it answered from.
 - Cities carry their LOCAL name, never the exonym the user happened to use:
   "Barcellona"/"Barcelone" → "Barcelona", "Londres" → "London", "Múnich" →
   "München". The graph matches city names exactly, so an exonym finds nothing.
@@ -125,6 +132,12 @@ class Constraints(BaseModel):
     date_to: Optional[str] = None
     near_me: bool = False
     radius_km: Optional[float] = None
+    # "further" / "closer" with no number; resolve_distance turns it into a
+    # radius, the ring next to the one the previous search answered from.
+    distance: Optional[Literal["wider", "closer"]] = None
+    # Set by the pipeline after the search and sent back by the chat: the ring
+    # that answered, in km. State, not a constraint: never carried over.
+    found_within_km: Optional[float] = None
     free_text: Optional[str] = None
     price_max: Optional[float] = None
     needs_custom_cypher: bool = False
@@ -136,6 +149,17 @@ class Constraints(BaseModel):
     @classmethod
     def _null_bool_is_false(cls, v):
         return False if v is None else v
+
+    @field_validator("distance", mode="before")
+    @classmethod
+    def _distance_words(cls, v):
+        # Lenient: a word outside the two is no distance ask, not a retry.
+        word = str(v or "").lower()
+        if word in ("wider", "further", "farther", "more"):
+            return "wider"
+        if word in ("closer", "nearer", "less"):
+            return "closer"
+        return None
 
     def is_empty(self) -> bool:
         return not any(
@@ -200,10 +224,11 @@ def previous_searches(raw: list[dict] | None) -> list[Constraints]:
     """The previous turn's searches as the chat sent them back.
 
     Hostile input: the chat is ours, but the request is anyone's. Only the
-    carried fields survive, as validated Constraints with short strings; never
-    `needs_custom_cypher` or `query_text`, which steer the LLM-written query.
+    carried fields and the ring survive, as validated Constraints with short
+    strings; never `needs_custom_cypher` or `query_text`, which steer the
+    LLM-written query.
     """
-    keep = {name for group in CARRIED_GROUPS for name in group}
+    keep = {name for group in CARRIED_GROUPS for name in group} | {"found_within_km"}
     out = []
     for item in (raw or [])[:5]:
         if not isinstance(item, dict):
@@ -349,6 +374,94 @@ def merge_previous(c: Classification, previous: list[Constraints]) -> Classifica
     return c
 
 
+# A number with a unit: the one shape of message that may carry a radius.
+DISTANCE_GIVEN = re.compile(
+    r"\d+([.,]\d+)?\s*(km|kil[oó]m|chilom|m[eè]t|miles?\b|mi\b)", re.IGNORECASE
+)
+# A bare yes, in the five UI languages, to the reply's offer of the next ring.
+YES_WORDS = re.compile(
+    r"(yes( please)?|yeah|yep|sure|ok(ay)?|s[ií](,? por favor)?|vale|claro|"
+    r"oui( s'il te pla[iî]t)?|d'accord|volontiers|certo|va bene|d'acord|i tant)[\s!.]*",
+    re.IGNORECASE,
+)
+
+
+def wider_ring(ring: float) -> float | None:
+    """The ring after this one, while the reply should still offer it.
+
+    Past the offer line (10 km) the answer already reaches across a city, and
+    offering more would nag; None then, and at the cap.
+    """
+    if ring >= settings.location_offer_wider_below_km:
+        return None
+    return next((s for s in settings.location_radius_steps if s > ring), None)
+
+
+def numbered_radius(c: Classification, message: str) -> Classification:
+    """A radius the user did not type is dropped.
+
+    Live, 2026-10-14: "jazz near me" came back with radius_km 30, the prompt's
+    default for "near X", which pinned the search to one 30 km ring and
+    blocked both the ring growth and "look further". Code owns the radii:
+    `enforce` puts the 30 back for a place with an around word, and
+    `resolve_distance` sets one for "further" / "closer".
+    """
+    if DISTANCE_GIVEN.search(message):
+        return c
+    for q in c.sub_queries:
+        q.radius_km = None
+    return c
+
+
+# The model skipped `distance` for "più lontano", "plus loin" and "anything
+# closer?" (3 of 7 live cases, 2026-10-14), as it once skipped the radius for
+# "other towns near Bergamo": the words are read in code as well.
+WIDER_WORDS = re.compile(
+    r"\b(further|farther|wider|more distance|m[aá]s lejos|pi[uù] lontano|"
+    r"m[eé]s lluny|plus loin)\b",
+    re.IGNORECASE,
+)
+CLOSER_WORDS = re.compile(
+    r"\b(closer|nearer|m[aá]s cerca|pi[uù] vicino|m[eé]s a prop|plus pr[eè]s)\b",
+    re.IGNORECASE,
+)
+
+
+def resolve_distance(
+    c: Classification, previous: list[Constraints], message: str = ""
+) -> Classification:
+    """ "Further" and "closer" become a radius: the ring next to the one the
+    previous search answered from (or its explicit radius). The model names
+    the direction and code does the arithmetic, as with the dates. Nothing to
+    go from: no radius, and the rings run again from the first."""
+    steps = settings.location_radius_steps
+    for i, q in enumerate(c.sub_queries):
+        # The ring is the pipeline's to set, after this turn's own search.
+        q.found_within_km = None
+        before = previous[min(i, len(previous) - 1)] if previous else None
+        base = (before.found_within_km or before.radius_km) if before else None
+        # A radius carried from the previous turn is exactly what "further"
+        # moves, so the words count whenever no number was typed. A bare yes
+        # counts when the last reply offered the next ring (the model read
+        # "yes please" as a search one run in two, 2026-10-14).
+        if not q.distance and not DISTANCE_GIVEN.search(message):
+            if WIDER_WORDS.search(message):
+                q.distance = "wider"
+            elif CLOSER_WORDS.search(message):
+                q.distance = "closer"
+            elif YES_WORDS.fullmatch(message.strip()) and base and wider_ring(base):
+                q.distance = "wider"
+        if not q.distance:
+            continue
+        if base:
+            if q.distance == "wider":
+                q.radius_km = next((s for s in steps if s > base), steps[-1])
+            else:
+                q.radius_km = next((s for s in reversed(steps) if s < base), steps[0])
+        q.distance = None
+    return c
+
+
 # "towns near Bergamo" and "other towns near Bergamo?" are the same ask, yet
 # the model gave the second no radius three runs in three (weekly evals,
 # 2026-10-13), and without one the search stays inside Bergamo.
@@ -476,11 +589,15 @@ class Classifier:
             )
             raw = response.choices[0].message.content
             try:
+                # The model names things; each step here is code deciding
+                # what the names mean, in this order: dates, a typed radius,
+                # the carried search, a direction, the rules that always hold.
+                c = resolve_dates(Classification.model_validate_json(raw), now)
+                c = numbered_radius(c, user_message)
+                c = merge_previous(c, previous or [])
+                c = resolve_distance(c, previous or [], user_message)
                 return enforce(
-                    merge_previous(
-                        resolve_dates(Classification.model_validate_json(raw), now),
-                        previous or [],
-                    ),
+                    c,
                     has_history=bool(history),
                     has_location=has_location,
                     message=user_message,

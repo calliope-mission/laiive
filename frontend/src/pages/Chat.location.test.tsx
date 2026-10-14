@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ShareLocation } from "./Chat";
+import { LookFurther, ShareLocation, widerKm } from "./Chat";
 import { rememberLocation, storedLocation } from "@/api/chat";
 import { translations } from "@/i18n/translations";
 import { renderWith } from "@/test/renderWith";
@@ -49,6 +49,22 @@ describe("ShareLocation", () => {
     fireEvent.click(screen.getByRole("button", { name: en.chat.shareLocation }));
     expect(onShared).not.toHaveBeenCalled();
     expect(screen.getByText(en.chat.locationDenied)).toBeInTheDocument();
+  });
+});
+
+describe("LookFurther", () => {
+  it("asks for the next ring with the sentence it shows", () => {
+    const onAsk = vi.fn();
+    renderWith(<LookFurther km={5} onAsk={onAsk} />);
+    fireEvent.click(screen.getByRole("button", { name: en.chat.lookFurther(5) }));
+    expect(onAsk).toHaveBeenCalledWith(en.chat.lookFurther(5));
+  });
+
+  it("reads the offered ring off the search context, and nothing else", () => {
+    expect(widerKm([{ near_me: true, found_within_km: 3, wider_km: 5 }])).toBe(5);
+    expect(widerKm([{ near_me: true, found_within_km: 15 }])).toBeNull();
+    expect(widerKm([{ wider_km: "5" }])).toBeNull();
+    expect(widerKm(undefined)).toBeNull();
   });
 });
 

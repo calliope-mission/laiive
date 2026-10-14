@@ -1,0 +1,115 @@
+---
+status: active
+step: retrieval
+next: owner merges the rings PR; step 2 (many results, start hour) on its own branch
+---
+# Conversation improvements: rings, many results, follow-ups, reading the ask
+
+Owner, 2026-10-14: four behaviours. (1) "near me" asks for the location when there is
+none, then searches rings of 1, 2, 3, 5, 10 km... and the reply names the distance and
+offers to widen while under 10 km. (2) Over 20 events, suggest narrowing by genre,
+distance or start time. (3) Better follow-ups and suggestions. (4) A first step that
+reads the ask: misspellings, place names, neighbourhoods, venues, artists, hours.
+
+## Today
+- No location + "near me": the turn asks for a place and the chat shows a share button
+  (`done/location-and-distance.md`). Rings are 5, 10, 15, 20, 30, 50 km until 5 events
+  (`config.location_radius_steps`, `executor._execute_nearby`), one query per ring.
+  The reply is never told which ring answered, so it cannot say "within 3 km".
+- Over 20 results: `pipeline.many_results_note` suggests genre, distance or price; the
+  chat prints the same hint (`t.chat.manyResults`). No start-hour filter exists.
+- Follow-ups: `classifier.merge_previous` carries the last search; an empty answer
+  suggests one widening blindly ("another day, nearby city, another genre").
+  "Other ones?" returns the same list (feedback thread conversation-issues).
+- Names: `norm()` makes matching accent- and case-blind; venues and artists match by
+  CONTAINS; a venue written as one word finds nothing (thread name-spelling). Exonyms
+  are a prompt rule. A place that is not a City is geocoded into a box.
+- Live graph (2026-10-14): 46 cities, 245 venues (Marseille 75, Bergamo 40, Torino 34),
+  707 artists; 121 upcoming events have no known start time.
+
+## Design
+- The rings are a code list; the model never computes a distance. One query at the
+  50 km cap, nearest first, then the smallest ring that holds 5 events is cut in code:
+  one Aura round trip instead of up to nine.
+- The ring reached travels three ways: a note for the composer, the cards (distance is
+  already printed), and `search.context` as `found_within_km`, which is information,
+  never a carried constraint.
+- "Wider" / "closer" is a classifier flag; code turns it into the next or previous ring.
+- Reading the ask is code after the classifier, not a model call before it: the
+  classifier already says which word is the city, the venue, the artist and the time;
+  the resolver checks each against the graph (`difflib` from the stdlib, Nominatim for
+  exonyms). No extra call per turn, deterministic, testable on the frozen graph.
+
+## Steps
+- [x] 1. Rings near me (2026-10-14, branch `feat/distance-rings`). Done as designed, plus
+      two rules the live check forced: a radius the user did not type is dropped
+      (`numbered_radius`: "jazz near me" came back with the 30 km default meant for
+      "near X", which pinned one ring and blocked "further"), and the words "further",
+      "closer" and a bare yes to the offer are read in code too (`WIDER_WORDS`,
+      `CLOSER_WORDS`, `YES_WORDS`: the model skipped the field in 3 of 7 live cases, and
+      read "yes please" one run in two). Live, read only: Marseille "jazz near me" answers
+      from 1 km (40 events) and offers 2 km; "can you look further?" moves to 2 km and
+      offers 3; Bergamo "concerts near me this week" 1 km, 8 events. Classifier cases 36
+      to 44 (prompt v8), one answer-quality case, two frozen-graph ring cases (Madrid centre
+      stops at 2 km, Razzmatazz at 5 km). 286 retriever tests, 13 graph cases, frontend
+      typecheck and tests green.
+      Design as approved: `location_radius_steps = [1, 2, 3, 5, 10, 15, 20, 30, 50]`.
+      `_execute_nearby` and `_execute_around_place` run one query at the cap and cut
+      the ring in code; an explicit `radius_km` stays one ring, no growth. Note to the
+      composer: "within 3 km of you, nearest first; say so; under 10 km, offer in one
+      clause to look further". `found_within_km` in `search.context`. Classifier field
+      `distance: "wider" | "closer"` ("further", "más lejos", "più lontano", "plus
+      loin"; "closer", "más cerca"...), resolved in `enforce()` to `radius_km` from the
+      previous `found_within_km`. Chat: a chip "Search up to 10 km" under the cards
+      while the ring is under 10 km, sending that sentence as the next message (the
+      example-chip pattern); the text already suggests it, so the chip is a convenience.
+      Cases: classifier (wider/closer, four languages), answer quality (the ring note),
+      retrieval on the frozen graph (ring cut; the two nearby cases re-labelled).
+- [ ] 2. Many results. `many_results_note` over 20 suggests genre, a start time and,
+      when a ring was searched, a shorter distance; price leaves the hint (it stays a
+      filter). New constraint `start_after: "HH:MM"` ("after 10pm", "a partir de las
+      22", "dopo le 23", "après 22h"), carried on refinement; clause in
+      `_constraint_clauses`: a time at or after 18:00 also accepts starts before 06:00
+      (the night continues); events with an unknown start time are excluded and the
+      note says so. Chat `manyResults` in en/es/it/ca/fr. Cases: classifier (start_after
+      in four languages, carried), executor unit test for the clause, one frozen-graph case.
+- [ ] 3. Follow-ups and suggestions. (a) Grounded suggestions: an empty or thin answer
+      (under 5) probes once with one constraint dropped at a time (the date window, the
+      genre, the ring to the cap), counts only; the composer gets "nothing this week;
+      3 next week; 12 any genre" and suggests the one that has events. This is the
+      empty-result ladder of `retrieval-accuracy.md`, ticked there when done.
+      (b) "Other ones?" / "otros" / "altri" / "d'autres": classifier flag `others`;
+      `search.context` gains `shown` (the uids sent last turn; protocol, Python and
+      TS mirror); the next search adds `NOT e.uid IN $shown`. (c) The composer's
+      refinement line names what changed and confirms a corrected name in passing
+      (step 4). Cases: answer quality (empty with probe counts; others), classifier.
+- [ ] 4. Reading the ask: `agent/resolver.py`, between classifier and router.
+      City: exact `name_norm`; else the closest of the City names (`difflib`, cutoff
+      0.8: "bergmao" scores Bergamo 0.86, "marsella" Marseille 0.82); else Nominatim's
+      local name (`canonical_city_name`, cached): "Marsella" is Marseille. Still unknown:
+      a named place, the box fallback as today. Venue, within the city: exact, then
+      space-blind contains ("choruslife"), then `difflib` 0.8 ("razmatazz"). Artist:
+      the same over all names (one query; milliseconds in difflib). Hours: the
+      classifier writes `start_after` (step 2); the resolver only checks the shape.
+      A correction is a note ("read 'razmatazz' as Razzmatazz") and goes back in
+      `search.context` with the graph's spelling; no match at all is a note too ("no
+      venue called X in Bergamo"), so the reply says that instead of "nothing found".
+      Cases: resolver unit tests; frozen graph ("razmatazz", "sala apollo", "cafe
+      central"); classifier (hours in four languages).
+- [ ] 5. Owner: `make evals` once per step; a live check of each behaviour in Marseille
+      and Bergamo (read only).
+
+## Decisions
+- Code owns every radius (step 1): the model passes a number the user typed, `enforce`
+  puts 30 km on a place with an around word, `resolve_distance` picks the ring for a
+  direction. The offer line is 10 km (`location_offer_wider_below_km`); past it the
+  reply offers nothing further and the chat shows no chip.
+- `search.context` goes out after the search, not after the classifier, because it
+  carries the ring. On an outage it still goes out, before the error frame.
+- Price leaves the many-results hint (owner's list: genre, closer, start time).
+- `found_within_km` and `shown` are state, not constraints: never carried by
+  `merge_previous`, only read by `enforce()` and the executor.
+- A start-hour filter excludes events whose time is unknown; the reply says so.
+- Ceiling of the resolver: a name the classifier did not pull into a field (a venue
+  left in `free_text`) is not checked. A per-process cache of the name lists waits
+  until the traces show the queries cost something.

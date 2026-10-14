@@ -52,8 +52,8 @@ harness to invoke: the twelve cases are loaded by pytest, from
 
 - `datasets/retrieval/` — the frozen graph, and the cases read off it.
   `graph.json` is eighteen events over Madrid, Barcelona and Bergamo, seeded into a
-  throwaway Neo4j by `tests/graph_fixture.py`; `test_cases.json` holds ten recall cases for
-  the template and nearby legs; `vector_cases.json` holds four for the vector leg;
+  throwaway Neo4j by `tests/graph_fixture.py`; `test_cases.json` holds eleven recall cases for
+  the template and nearby legs (two of them pin the ring a distance search answers from); `vector_cases.json` holds four for the vector leg;
   `embeddings.json` holds the frozen vectors that make the vector leg free to run.
 
   **Why a container and not a mock.** Everything above `self.neo4j.execute_read(...)` is

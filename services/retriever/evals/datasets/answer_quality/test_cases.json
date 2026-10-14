@@ -122,6 +122,19 @@
       "cards": [],
       "classification": {"query_type": "smalltalk", "moment": "first_query", "language": "it"},
       "expect": {"max_sentences": 3, "questions_max": 0, "language": "it", "invents_nothing": true}
+    },
+    {
+      "id": "near-me-names-the-ring-and-offers-the-next",
+      "message": "jazz near me",
+      "source": "owner, 2026-10-14 (plans/conversation-improvements.md step 1)",
+      "label_note": "The executor's note carries the ring; the reply has to say the distance and offer the next ring in one clause, without listing the events.",
+      "cards": "marseille_jazz",
+      "notes": [
+        "searched around the user's position: these are within 3 km, nearest first; say the distance; offer, in one clause, to look further (up to 5 km)",
+        "the user's clock: Wednesday 2026-10-14 20:10; their location is shared"
+      ],
+      "classification": {"query_type": "event_search", "moment": "first_query", "language": "en"},
+      "expect": {"max_sentences": 3, "language": "en", "no_leakage": true, "mentions_any": ["km"], "questions_max": 1}
     }
   ]
 }

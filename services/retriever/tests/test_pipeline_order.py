@@ -2,7 +2,13 @@
 
 from laiive_shared import EventCard
 
-from agent.pipeline import known_context, many_results_note, verified_first
+from agent.classifier import Constraints
+from agent.pipeline import (
+    known_context,
+    many_results_note,
+    search_context,
+    verified_first,
+)
 
 
 def card(uid: str, source: str) -> EventCard:
@@ -49,3 +55,13 @@ def test_the_composer_always_knows_place_day_and_hour():
     shared = known_context({"latitude": 45.7, "longitude": 9.7}, "Europe/Rome")
     assert "location is shared" in shared and ":" in shared
     assert "not shared" in known_context(None, None)
+
+
+def test_the_context_carries_the_ring_and_offers_the_next_one_while_close():
+    close = search_context([Constraints(near_me=True, found_within_km=3.0)]).searches[0]
+    assert close == {"near_me": True, "found_within_km": 3.0, "wider_km": 5.0}
+    far = search_context([Constraints(near_me=True, found_within_km=15.0)]).searches[0]
+    assert far == {"near_me": True, "found_within_km": 15.0}
+    # A direction is resolved before the search and never goes back out.
+    plain = search_context([Constraints(city="Bergamo", distance="wider")]).searches[0]
+    assert plain == {"city": "Bergamo"}
