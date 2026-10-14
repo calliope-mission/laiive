@@ -1,7 +1,7 @@
 ---
 status: todo
 step: supply
-next: decide whether serve.py sweeps Marseille, then start it with make search-up running
+next: owner decides on auto-write for Marseille, then starts serve.py with make search-up running
 ---
 # Scheduler
 
@@ -16,7 +16,15 @@ next: decide whether serve.py sweeps Marseille, then start it with make search-u
       release v25 carries no `SEARCH_URL`; `laiive-search` is gone from Fly.
 - [x] Merge #166 (Marseille plan closed) and #167 (`make search-up`). Both in `develop`
       (2026-10-14, released as v0.10.0).
-- [ ] Decide whether `serve.py` sweeps Marseille too; today it schedules Bergamo and Torino.
+- [x] Decide whether `serve.py` sweeps Marseille too; today it schedules Bergamo and Torino.
+      Owner, 2026-10-14: yes. `marseille-weekly`, Wednesday 10:00, one city in French
+      (branch `feat/marseille-schedule`). The extractor's date check now reads the French
+      months and weekdays it missed (the Marseille plan's condition for a French schedule).
+- [ ] Owner: a scheduled sweep auto-writes its "new" candidates to Aura (`SEARCH_SWEEP_AUTO_WRITE`,
+      global). The hand-run Marseille sweeps were curated first: the 2026-10-13 Tavily dry run
+      had 63 "new" of which 12 were worth writing (Paris pages, comedy, other cities). Decide
+      before the first Wednesday: accept that, or a per-deployment dry run (an `auto_write`
+      field on the sweep request, Marseille off, approve by hand from the report).
 
 ## Steps
 - [ ] Run `serve.py` with `make search-up` running: search is local only (2026-10-13), so

@@ -3,7 +3,7 @@
 `prefect.yaml`'s `git_clone` pull step needs a managed work pool, which has no
 private networking — so it needed a public gateway URL and a `github-laiive-pat`
 Secret block neither of which exist yet (Phase 6 rethink, handoff.md). `serve()`
-needs none of that: it registers both deployments' schedules with Prefect Cloud
+needs none of that: it registers the deployments' schedules with Prefect Cloud
 and then blocks, executing runs in this process against whatever `GATEWAY_URL`
 resolves to (default `http://127.0.0.1:8000`, i.e. the local stack). No work
 pool, no worker, no image, no PAT — the trade-off is that schedules only fire
@@ -16,11 +16,17 @@ Same dual-import guard as city_sweep.py / backfill.py: Prefect (and a bare
 
 try:
     from flows.backfill import backfill
-    from flows.city_sweep import BERGAMO_PROVINCE, TORINO_PROVINCE, city_sweep
+    from flows.city_sweep import (
+        BERGAMO_PROVINCE,
+        MARSEILLE,
+        TORINO_PROVINCE,
+        city_sweep,
+    )
 except ImportError:
     from backfill import backfill  # type: ignore[no-redef]
     from city_sweep import (  # type: ignore[no-redef]
         BERGAMO_PROVINCE,
+        MARSEILLE,
         TORINO_PROVINCE,
         city_sweep,
     )
@@ -35,10 +41,10 @@ if __name__ == "__main__":
         # run is over an hour in which any failure is reported against a single
         # run. Split, each province gets its own history and its own retry.
         #
-        # Both fire Wednesday — Bergamo 04:00, Torino 07:00 — three hours
-        # apart, so they only collide on Tavily/OpenAI if a run overruns. The
-        # weekly backfill (Mon 04:30) is the other Tavily spender, one search
-        # per venue it cannot geocode; it has Monday to itself.
+        # All three fire Wednesday — Bergamo 04:00, Torino 07:00, Marseille
+        # 10:00 — three hours apart, so they only collide on Tavily/OpenAI if
+        # a run overruns. The weekly backfill (Mon 04:30) is the other Tavily
+        # spender, one search per venue it cannot geocode; it has Monday to itself.
         city_sweep.to_deployment(
             name="bergamo-province-weekly",
             parameters={"cities": BERGAMO_PROVINCE},
@@ -48,6 +54,13 @@ if __name__ == "__main__":
             name="torino-province-weekly",
             parameters={"cities": TORINO_PROVINCE},
             schedule=Cron("0 7 * * 3", timezone="Europe/Madrid"),
+        ),
+        # One city in French (owner, 2026-10-14): a single sweep of minutes,
+        # eight phrasings, after the hand-run sweeps of 2026-10-13.
+        city_sweep.to_deployment(
+            name="marseille-weekly",
+            parameters={"cities": MARSEILLE},
+            schedule=Cron("0 10 * * 3", timezone="Europe/Madrid"),
         ),
         backfill.to_deployment(
             name="backfill-weekly",
