@@ -1,7 +1,7 @@
 ---
 status: active
 step: launch
-next: owner pushes the migration and merges; one make evals run
+next: owner pushes the migration and merges
 ---
 # French as a fifth language
 
@@ -28,7 +28,7 @@ biggest city in the graph (411 upcoming events).
 - [x] 4. Frontend typecheck clean (it refuses a missing key), 235 tests pass; retriever
       268 pass. The new eval case was not run: it calls the model, and evals run by hand
       (`make evals`).
-- [ ] 5. Owner: push the migration, merge, run `make evals` once.
+- [ ] 5. Owner: push the migration, merge. (`make evals` run 2026-10-14: 60 passed, French case included.)
 
 ## Decisions
 - `supabase/tests/ownership_claims.test.sql` keeps en/es/it/ca: it replays the table as it
