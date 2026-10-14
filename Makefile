@@ -24,6 +24,13 @@ phoenix:
 	docker compose up -d phoenix
 	@echo "Phoenix UI: http://localhost:6006"
 
+# The real search service (it never goes to Fly) plus a local gateway in front
+# of it, which is what serve.py's flows call (GATEWAY_URL=http://127.0.0.1:8000).
+# `-f` skips docker-compose.override.yml, whose search is an idle dev shell.
+# The gateway's admin search routes need no retriever or pusher, hence --no-deps.
+search-up:
+	docker compose -f docker-compose.yml up -d --build --no-deps --wait redis search gateway
+
 # --------------- local service starters (gateway :8000 is the only public surface) ---------------
 # `uv run uvicorn` fails on some machines ("Failed to canonicalize script path");
 # sync first, then run uvicorn as a module without re-syncing.
