@@ -12,7 +12,8 @@ next: owner's saved tasks below, then start serve.py against the local gateway
       Prefect run fails until this changes).
 - [ ] Retry `make fly-deploy-gateway` (it failed on a DNS lookup of `api.depot.dev`, which
       resolves now), then `flyctl apps destroy laiive-search`.
-- [ ] Merge #166 (Marseille plan closed) and #167 (`make search-up`).
+- [x] Merge #166 (Marseille plan closed) and #167 (`make search-up`). Both in `develop`
+      (2026-10-14, released as v0.10.0).
 - [ ] Decide whether `serve.py` sweeps Marseille too; today it schedules Bergamo and Torino.
 
 ## Steps
