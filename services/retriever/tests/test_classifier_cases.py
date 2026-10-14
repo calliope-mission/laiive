@@ -81,12 +81,13 @@ def test_every_case_asserts_something():
 
 
 def test_the_known_gaps_are_counted_and_explained():
-    """None open: prompt v3 closed the first six, and v6 (the previous search,
-    carried by the chat) closed the two from the 2026-10-10 feedback. Pinned so
-    that xfailing a case is a decision somebody makes here rather than a quiet
-    way to go green."""
+    """One open: the genre on the terse "jazz near me" comes back empty in some
+    runs (model variance, 2026-10-14; prompt v10 adds the example). Prompt v3
+    closed the first six, and v6 (the previous search, carried by the chat)
+    closed the two from the 2026-10-10 feedback. Pinned so that xfailing a case
+    is a decision somebody makes here rather than a quiet way to go green."""
     gaps = [case["id"] for case in CASES if case.get("known_gap")]
-    assert gaps == [], gaps
+    assert gaps == ["near-me-has-no-radius-of-its-own"], gaps
     for case in CASES:
         if "known_gap" in case:
             assert len(case["known_gap"]) > 40, case["id"]

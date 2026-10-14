@@ -1,6 +1,6 @@
 {
   "notes": "Golden set for agent/classifier.py. Labels are what a reader of the message would expect, not a transcript of what the model currently answers - a case the model fails is a finding, not a broken test. Every case runs with timezone Europe/Madrid, so 'today' and 'tomorrow' are that clock's. Values: a string asserts equality (case-insensitive), null asserts the field is empty, 'any' asserts it is filled, 'today'/'tomorrow' assert that date. A case with 'now' runs on that fixed Madrid clock, so its dates are exact.",
-  "prompt_version": "v9",
+  "prompt_version": "v10",
   "test_cases": [
     {
       "id": "tonight-in-madrid",
@@ -497,7 +497,8 @@
       "id": "near-me-has-no-radius-of-its-own",
       "message": "jazz near me",
       "source": "live check, 2026-10-14 (plans/conversation-improvements.md step 1)",
-      "label_note": "The model gave this the 30 km default meant for a named place; code drops a radius the user did not type, so the rings can grow from 1 km. The genre came back empty one run in two (2026-10-14): a finding about terse asks, kept in the label.",
+      "label_note": "The model gave this the 30 km default meant for a named place; code drops a radius the user did not type, so the rings can grow from 1 km.",
+      "known_gap": "The genre comes back empty on this terse ask in some runs: 2 of 3 full eval runs on 2026-10-14, while 10 of 10 runs of this case alone kept it. Model variance, not code: the raw JSON carried genre jazz every time it was watched. Prompt v10 adds the example; xfailed so a red weekly run means a regression, and an XPASS is the prompt holding.",
       "has_location": true,
       "expect": {
         "query_type": "event_search",
