@@ -1,7 +1,8 @@
 import type { EventCard } from "@shared/protocol";
 import type { FeatureCollection, Point } from "geojson";
-import { Map as MapLibre, type GeoJSONSource } from "maplibre-gl";
+import { Map as MapLibre, setWorkerUrl, type GeoJSONSource } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useEffect, useRef, useState } from "react";
 import type { UserLocation } from "@/api/chat";
 import { useTranslation } from "@/i18n/useTranslation";
@@ -23,6 +24,11 @@ const FALLBACK = { center: [5, 45] as [number, number], zoom: 4 };
 const MAX_ZOOM = 17;
 /** Half of a 44px touch target: a tap looks this far around the finger. */
 const TAP = 22;
+
+// MapLibre looks for its worker file next to its own module URL. Bundled into
+// this chunk, that is nowhere ("Worker failed to load" in dev and in the build),
+// so Vite bundles the worker on its own and hands over where it put it.
+setWorkerUrl(workerUrl);
 
 const reducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
