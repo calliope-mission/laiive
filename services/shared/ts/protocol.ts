@@ -173,6 +173,8 @@ export interface WalkState {
 // did not change. The retriever owns the fields and re-validates them.
 export interface SearchContext {
   searches: Record<string, unknown>[];
+  /** The uids this answer showed; sent back as `shown` so "other ones?" can leave them out. */
+  shown?: string[];
 }
 
 // event: status

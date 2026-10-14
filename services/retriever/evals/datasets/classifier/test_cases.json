@@ -1,6 +1,6 @@
 {
   "notes": "Golden set for agent/classifier.py. Labels are what a reader of the message would expect, not a transcript of what the model currently answers - a case the model fails is a finding, not a broken test. Every case runs with timezone Europe/Madrid, so 'today' and 'tomorrow' are that clock's. Values: a string asserts equality (case-insensitive), null asserts the field is empty, 'any' asserts it is filled, 'today'/'tomorrow' assert that date. A case with 'now' runs on that fixed Madrid clock, so its dates are exact.",
-  "prompt_version": "v8",
+  "prompt_version": "v9",
   "test_cases": [
     {
       "id": "tonight-in-madrid",
@@ -431,6 +431,66 @@
         "query_type": "event_search",
         "moment": "refinement",
         "constraints": {"city": "Bergamo", "genre": "jazz", "start_after": "22:00"}
+      }
+    },
+    {
+      "id": "other-ones-after-a-list",
+      "message": "other ones?",
+      "source": "owner, 2026-10-14 (plans/conversation-improvements.md step 3); feedback thread conversation-issues",
+      "history": [
+        {"role": "user", "content": "jazz in Bergamo this weekend"},
+        {"role": "assistant", "content": "Three jazz nights in Bergamo this weekend."}
+      ],
+      "previous": [{"city": "Bergamo", "genre": "jazz"}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "constraints": {"city": "Bergamo", "genre": "jazz", "others": true}
+      }
+    },
+    {
+      "id": "otros-after-a-list",
+      "message": "¿hay otros?",
+      "history": [
+        {"role": "user", "content": "jazz en Bergamo este finde"},
+        {"role": "assistant", "content": "Tres noches de jazz en Bergamo este fin de semana."}
+      ],
+      "previous": [{"city": "Bergamo", "genre": "jazz"}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "language": "es",
+        "constraints": {"city": "Bergamo", "others": true}
+      }
+    },
+    {
+      "id": "altri-after-a-list",
+      "message": "ce ne sono altri?",
+      "history": [
+        {"role": "user", "content": "rock a Torino questa settimana"},
+        {"role": "assistant", "content": "Due concerti rock a Torino questa settimana."}
+      ],
+      "previous": [{"city": "Torino", "genre": "rock"}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "language": "it",
+        "constraints": {"city": "Torino", "others": true}
+      }
+    },
+    {
+      "id": "d-autres-after-a-list",
+      "message": "il y en a d'autres ?",
+      "history": [
+        {"role": "user", "content": "du jazz à Marseille ce week-end"},
+        {"role": "assistant", "content": "Trois soirées jazz à Marseille ce week-end."}
+      ],
+      "previous": [{"city": "Marseille", "genre": "jazz"}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "language": "fr",
+        "constraints": {"city": "Marseille", "others": true}
       }
     },
     {

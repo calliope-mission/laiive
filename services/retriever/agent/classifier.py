@@ -21,7 +21,7 @@ from config import settings
 
 from .utils.llm_utils import get_openai_client
 
-CLASSIFIER_PROMPT_VERSION = "v8"
+CLASSIFIER_PROMPT_VERSION = "v9"
 
 CLASSIFIER_SYSTEM_PROMPT = """You are the query classifier of a live music events assistant backed by a graph database.
 
@@ -54,6 +54,7 @@ Constraints object (every field optional, omit or null when not constrained):
   "near_me": boolean,          // the user means their own position
   "radius_km": number,         // a distance the user typed ("within 5 km"); "near X" (a place) with none typed: 30; "near me": omit
   "distance": "wider" | "closer",  // a follow-up asking to look further out or closer in, with NO number
+  "others": boolean,           // "other ones?", "otros", "altri", "d'autres", "not these": events other than the ones just shown
   "free_text": string,         // fuzzy/vibe ask for semantic search, e.g. "intimate candle-lit jazz"
   "price_max": number,
   "needs_custom_cypher": boolean  // aggregations or asks the fields above cannot express
@@ -95,6 +96,8 @@ Rules:
   A bare "yes" to the assistant's offer to look further is the same ask. A
   distance given in km ("up to 5 km", "hasta 5 km") is radius_km, as above.
   `found_within_km` in the previous search is the ring it answered from.
+- "Other ones?" / "any others?" / "not these" after a list is a refinement
+  of the same search with `others` true: nothing else changes.
 - Cities carry their LOCAL name, never the exonym the user happened to use:
   "Barcellona"/"Barcelone" → "Barcelona", "Londres" → "London", "Múnich" →
   "München". The graph matches city names exactly, so an exonym finds nothing.
@@ -144,14 +147,19 @@ class Constraints(BaseModel):
     # Set by the pipeline after the search and sent back by the chat: the ring
     # that answered, in km. State, not a constraint: never carried over.
     found_within_km: Optional[float] = None
+    # "Other ones?": the same search, minus what the last answer showed.
+    others: bool = False
     free_text: Optional[str] = None
     price_max: Optional[float] = None
     needs_custom_cypher: bool = False
     # Set by the executor only, when the asked genre came back thin: genres
     # the graph scores close to it (NEAR) that the search also accepts.
     near_genres: list[str] = []
+    # Set by the pipeline only, from the chat's `shown`: uids an "other ones?"
+    # search leaves out.
+    exclude_uids: list[str] = []
 
-    @field_validator("near_me", "needs_custom_cypher", mode="before")
+    @field_validator("near_me", "needs_custom_cypher", "others", mode="before")
     @classmethod
     def _null_bool_is_false(cls, v):
         return False if v is None else v
@@ -492,6 +500,11 @@ def resolve_distance(
 # "towns near Bergamo" and "other towns near Bergamo?" are the same ask, yet
 # the model gave the second no radius three runs in three (weekly evals,
 # 2026-10-13), and without one the search stays inside Bergamo.
+OTHERS_WORDS = re.compile(
+    r"\b(others?|another|different|not these|otr[oa]s?|altr[iea]|altro|diversi|"
+    r"d'autres|autres?|altres)\b",
+    re.IGNORECASE,
+)
 AROUND_WORDS = re.compile(
     r"\b(near|around|close to|towns|vicino|dintorni|paesi|cerca de|alrededor|"
     r"pueblos|a prop|prop de|voltants|pobles)\b",
@@ -515,6 +528,11 @@ def enforce(
     """
     if c.moment in ("refinement", "new_topic") and not has_history:
         c.moment = "first_query"
+    if has_history and OTHERS_WORDS.search(message):
+        # "Other concerts?" returned the same list (feedback, 2026-10-09);
+        # read in code like the around words, so the field cannot be skipped.
+        for q in c.sub_queries:
+            q.others = True
     if (
         c.query_type == "event_search"
         and c.moment == "ambiguous"

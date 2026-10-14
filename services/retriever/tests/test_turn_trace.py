@@ -43,6 +43,10 @@ class FakeExecutor:
             cypher="MATCH (e:Event) RETURN e",
         )
 
+    def alternatives(self, constraints, kind, location):
+        # One card is a thin answer, so the pipeline asks; nothing to suggest.
+        return []
+
 
 class FakeComposer:
     def compose_stream(self, *args, **kwargs):
@@ -118,6 +122,7 @@ def test_every_stage_is_a_child_of_the_one_turn_span(spans, pipe):
         "classify",
         "route",
         "execute",
+        "probe",  # one card is thin, so the ways out are counted
         "compose",
     }
     for span in stages:

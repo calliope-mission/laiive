@@ -142,6 +142,10 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
     if c.price_max is not None:
         where.append("e.price_min <= $price_max")
         params["price_max"] = c.price_max
+    if c.exclude_uids:
+        # "Other ones?": what the last answer showed stays out.
+        where.append("NOT e.uid IN $exclude_uids")
+        params["exclude_uids"] = c.exclude_uids
     return where, params
 
 
@@ -160,9 +164,10 @@ def build_template_query(c: Constraints) -> tuple[str, dict]:
     return cypher, params
 
 
-def build_nearby_query(
+def _nearby_where(
     c: Constraints, lat: float, lng: float, radius_km: float
-) -> tuple[str, dict]:
+) -> tuple[list[str], dict]:
+    """The WHERE of a circle: the constraints, a trusted pin, the distance."""
     where, params = _constraint_clauses(c)
     where.insert(0, "e.status = 'scheduled'")
     where.insert(0, "v.location IS NOT NULL")
@@ -173,10 +178,36 @@ def build_nearby_query(
     where.append(
         "point.distance(v.location, point({latitude: $lat, longitude: $lng})) <= $radius_m"
     )
+    params.update(lat=lat, lng=lng, radius_m=radius_km * 1000)
+    return where, params
+
+
+def build_count_query(
+    c: Constraints, centre: tuple[float, float, float] | None = None
+) -> tuple[str, dict]:
+    """How many events match: the probe behind a thin answer's suggestion.
+
+    `centre` is (lat, lng, radius_km) for a circle; None counts the template
+    shape. No LIMIT and no rows, just the number.
+    """
+    if centre:
+        where, params = _nearby_where(c, *centre)
+    else:
+        where, params = _constraint_clauses(c)
+        where.insert(0, "e.status = 'scheduled'")
+    cypher = (
+        "MATCH (e:Event)-[:HOSTED_AT]->(v:Venue)-[:LOCATED_IN]->(c:City)\n"
+        "WHERE " + "\n  AND ".join(where) + "\n"
+        "RETURN count(DISTINCT e) AS n"
+    )
+    return cypher, params
+
+
+def build_nearby_query(
+    c: Constraints, lat: float, lng: float, radius_km: float
+) -> tuple[str, dict]:
+    where, params = _nearby_where(c, lat, lng, radius_km)
     params.update(
-        lat=lat,
-        lng=lng,
-        radius_m=radius_km * 1000,
         centroid_penalty_m=settings.location_centroid_penalty_km * 1000,
         limit=settings.fetch_results_limit,
     )
@@ -804,6 +835,57 @@ class Executor:
                 cap,
             )
         return Outcome(rows_to_cards(rows), cypher, within_km=ring)
+
+    def alternatives(
+        self, c: Constraints, kind: PlanKind, location: dict | None
+    ) -> list[str]:
+        """What a thin answer could widen into, counted: "3 after 2026-10-19".
+
+        One count per constraint the ask carried, dropped one at a time, so the
+        reply suggests only what the graph can deliver (owner, 2026-10-10: "no
+        rock in Torino this week; 3 next week", never a blind suggestion). A
+        ring is only widened when the user pinned one: left alone, the rings
+        already reach the cap before an answer comes back thin.
+        """
+        cap = settings.location_max_radius_km
+        centre = None
+        if kind == PlanKind.NEARBY:
+            if not location:
+                return []
+            centre = (location["latitude"], location["longitude"])
+        variants: list[tuple[str, Constraints]] = []
+        if c.date_to:
+            variants.append(
+                (
+                    f"after {c.date_to[:10]}",
+                    c.model_copy(update={"date_from": c.date_to, "date_to": None}),
+                )
+            )
+        if c.genre:
+            variants.append(
+                ("any genre", c.model_copy(update={"genre": None, "near_genres": []}))
+            )
+        if c.start_after:
+            variants.append(
+                ("any start time", c.model_copy(update={"start_after": None}))
+            )
+        if c.price_max is not None:
+            variants.append(("any price", c.model_copy(update={"price_max": None})))
+        if centre and c.radius_km and c.radius_km < cap:
+            variants.append(
+                (f"within {cap:g} km", c.model_copy(update={"radius_km": cap}))
+            )
+        found = []
+        for label, variant in variants:
+            circle = (*centre, min(variant.radius_km or cap, cap)) if centre else None
+            cypher, params = build_count_query(variant, circle)
+            try:
+                rows = self.neo4j.execute_read(cypher, params)
+            except Exception as e:  # noqa: BLE001 - a suggestion never fails the turn
+                logger.warning(f"Alternative count failed: {e}")
+                continue
+            found.append(f"{rows[0]['n'] if rows else 0} {label}")
+        return found
 
     def _execute_llm_cypher(
         self, c: Constraints, timezone: str | None = None

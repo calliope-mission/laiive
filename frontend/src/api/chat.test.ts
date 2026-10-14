@@ -9,11 +9,16 @@ const frame = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.s
 describe("streamChat and the search context", () => {
   it("sends the latest search back and hands the new one over", async () => {
     vi.mocked(apiFetch).mockResolvedValue(
-      new Response(frame("search.context", { searches: [{ city: "Torino" }] })),
+      new Response(frame("search.context", { searches: [{ city: "Torino" }], shown: ["e9"] })),
     );
     const messages: ChatMessage[] = [
       { role: "user", content: "jazz in Bergamo" },
-      { role: "assistant", content: "Two gigs.", context: [{ city: "Bergamo", genre: "jazz" }] },
+      {
+        role: "assistant",
+        content: "Two gigs.",
+        context: [{ city: "Bergamo", genre: "jazz" }],
+        shown: ["e1", "e2"],
+      },
       { role: "user", content: "thanks!" },
       { role: "assistant", content: "You're welcome." },
       { role: "user", content: "and next month?" },
@@ -24,7 +29,8 @@ describe("streamChat and the search context", () => {
 
     const body = JSON.parse(vi.mocked(apiFetch).mock.calls[0]?.[1]?.body as string);
     expect(body.previous).toEqual([{ city: "Bergamo", genre: "jazz" }]);
+    expect(body.shown).toEqual(["e1", "e2"]);
     expect(body.messages[1]).toEqual({ role: "assistant", content: "Two gigs." });
-    expect(onContext).toHaveBeenCalledWith([{ city: "Torino" }]);
+    expect(onContext).toHaveBeenCalledWith([{ city: "Torino" }], ["e9"]);
   });
 });

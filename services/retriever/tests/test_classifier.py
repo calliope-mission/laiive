@@ -336,6 +336,31 @@ class TestFollowUp:
         assert got[0].query_text is None and not got[0].needs_custom_cypher
 
 
+class TestOthers:
+    """ "Other ones?" is the same search minus what was shown; the words are
+    read in code because the model skipped around words before."""
+
+    def test_the_words_set_it_when_there_is_a_list_to_leave_out(self):
+        for message, has_history, want in [
+            ("other ones?", True, True),
+            ("¿hay otros?", True, True),
+            ("ce ne sono altri?", True, True),
+            ("il y en a d'autres ?", True, True),
+            ("other ones?", False, False),  # a first message has no list
+            ("jazz in Bergamo", True, False),
+        ]:
+            c = Classification(
+                query_type="event_search",
+                moment="refinement",
+                sub_queries=[Constraints(city="Bergamo")],
+            )
+            c = enforce(c, has_history=has_history, has_location=False, message=message)
+            assert c.sub_queries[0].others is want, message
+
+    def test_null_is_false(self):
+        assert Constraints(others=None).others is False
+
+
 class TestStartAfter:
     """A clock time on the venue's wall, in whatever shape the model wrote it."""
 

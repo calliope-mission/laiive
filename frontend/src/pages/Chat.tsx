@@ -129,6 +129,7 @@ export default function Chat() {
     let capped = false;
     let needsLocation = false;
     let context: Record<string, unknown>[] | undefined;
+    let shown: string[] | undefined;
     let started = false;
 
     const upsert = () => {
@@ -139,6 +140,7 @@ export default function Chat() {
         capped,
         needsLocation,
         context,
+        shown,
       };
       setMessages((prev) => {
         if (!started) return prev;
@@ -158,8 +160,9 @@ export default function Chat() {
             if (state === "needs_location") needsLocation = true;
             else setStatus(statusLabel[state] ?? state);
           },
-          onContext: (searches) => {
+          onContext: (searches, uids) => {
             context = searches;
+            shown = uids;
           },
           onEvents: (events, more) => {
             cards = events;
@@ -167,7 +170,7 @@ export default function Chat() {
             started = true;
             setMessages((prev) => [
               ...prev,
-              { role: "assistant", content: "", events, capped, needsLocation, context },
+              { role: "assistant", content: "", events, capped, needsLocation, context, shown },
             ]);
             setStatus(null);
           },
@@ -177,7 +180,7 @@ export default function Chat() {
               started = true;
               setMessages((prev) => [
                 ...prev,
-                { role: "assistant", content: answer, events: [], needsLocation, context },
+                { role: "assistant", content: answer, events: [], needsLocation, context, shown },
               ]);
               setStatus(null);
               return;

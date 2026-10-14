@@ -7,6 +7,7 @@ from agent.executor import (
     STANDARD_RETURN,
     Executor,
     build_bbox_query,
+    build_count_query,
     build_uid_query,
     build_nearby_query,
     build_template_query,
@@ -701,6 +702,72 @@ class TestAroundAPlace:
         assert len(self.run(ex).cards) == 5
         params = neo4j.execute_read.call_args[0][1]
         assert (params["lat"], params["lng"]) == (45.6983, 9.6773)
+
+
+class TestAlternatives:
+    """A thin answer counts its ways out, one read per constraint dropped."""
+
+    HERE = {"latitude": 45.07, "longitude": 7.69}
+
+    def test_each_constraint_is_dropped_in_turn_and_counted(self):
+        neo4j = Mock()
+        neo4j.execute_read.side_effect = [[{"n": 0}], [{"n": 4}], [{"n": 7}]]
+        ex = Executor(neo4j, Mock(), Mock())
+        c = Constraints(
+            city="Torino",
+            genre="rock",
+            date_from="2026-10-14T00:00:00",
+            date_to="2026-10-19T06:00:00",
+            start_after="22:00",
+        )
+        assert ex.alternatives(c, PlanKind.TEMPLATE, None) == [
+            "0 after 2026-10-19",
+            "4 any genre",
+            "7 any start time",
+        ]
+        later_cypher, later = neo4j.execute_read.call_args_list[0][0]
+        assert "count(DISTINCT e)" in later_cypher and "LIMIT" not in later_cypher
+        assert later["date_from"] == "2026-10-19T06:00:00" and "date_to" not in later
+        any_genre = neo4j.execute_read.call_args_list[1][0][1]
+        assert (
+            "genres" not in any_genre and any_genre["date_to"] == "2026-10-19T06:00:00"
+        )
+
+    def test_a_pinned_ring_is_widened_to_the_cap_only_near_me(self):
+        neo4j = Mock()
+        neo4j.execute_read.return_value = [{"n": 9}]
+        ex = Executor(neo4j, Mock(), Mock())
+        pinned = Constraints(near_me=True, radius_km=3.0)
+        assert ex.alternatives(pinned, PlanKind.NEARBY, self.HERE) == ["9 within 50 km"]
+        assert neo4j.execute_read.call_args[0][1]["radius_m"] == 50000
+        # Left alone, the rings reached the cap before the answer came back thin.
+        assert (
+            ex.alternatives(Constraints(near_me=True), PlanKind.NEARBY, self.HERE) == []
+        )
+        assert ex.alternatives(pinned, PlanKind.NEARBY, None) == []
+
+    def test_a_failed_count_is_skipped_not_fatal(self):
+        neo4j = Mock()
+        neo4j.execute_read.side_effect = Exception("boom")
+        ex = Executor(neo4j, Mock(), Mock())
+        assert ex.alternatives(Constraints(genre="rock"), PlanKind.TEMPLATE, None) == []
+
+    def test_the_count_query_shares_the_circle_predicates(self):
+        cypher, params = build_count_query(
+            Constraints(genre="rock"), (45.07, 7.69, 5.0)
+        )
+        assert "point.distance" in cypher and "<> 'suspect'" in cypher
+        assert params["radius_m"] == 5000 and "limit" not in params
+        assert cypher.strip().endswith("RETURN count(DISTINCT e) AS n")
+
+    def test_shown_uids_are_left_out_of_every_leg(self):
+        for cypher, params in (
+            build_template_query(Constraints(city="X", exclude_uids=["e1"])),
+            build_nearby_query(Constraints(exclude_uids=["e1"]), 1.0, 2.0, 5.0),
+            build_vector_query(Constraints(exclude_uids=["e1"])),
+        ):
+            assert "NOT e.uid IN $exclude_uids" in cypher
+            assert params["exclude_uids"] == ["e1"]
 
 
 class TestCloseGenres:

@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: owner merges #168 then the start-hour PR; step 3 (follow-ups) on its own branch
+next: owner merges #168, #169, then the follow-ups PR; step 4 (reading the ask) on its own branch
 ---
 # Conversation improvements: rings, many results, follow-ups, reading the ask
 
@@ -84,7 +84,24 @@ reads the ask: misspellings, place names, neighbourhoods, venues, artists, hours
       (the night continues); events with an unknown start time are excluded and the
       note says so. Chat `manyResults` in en/es/it/ca/fr. Cases: classifier (start_after
       in four languages, carried), executor unit test for the clause, one frozen-graph case.
-- [ ] 3. Follow-ups and suggestions. (a) Grounded suggestions: an empty or thin answer
+- [x] 3. Follow-ups and suggestions (2026-10-14, branch `feat/follow-ups`, on top of step 2).
+      Done as designed. (a) `Executor.alternatives` counts one variant per constraint
+      the ask carried (after the window, any genre, any start time, any price, and the
+      cap for a pinned ring); the pipeline probes only an answer under 5 on the template
+      and nearby legs. Live: "rock in Torino this week" now answers "No rock gigs in
+      Torino this week. But how about exploring seven other events in town?" from "0
+      after 2026-10-19, 7 any genre". (b) `search.context.shown` (protocol, Python and
+      TS), echoed by the chat as `shown`; `others` on the classifier plus a code net on
+      the words; `NOT e.uid IN $exclude_uids` on every leg. Live: "other ones?" after six
+      Bergamo jazz nights returned seven different events (Dalmine, Sarnico), zero
+      overlap. (c) Composer v4: the refinement line names what changed, the empty line
+      uses the counted alternative. Classifier cases 49 to 53 (prompt v9), answer
+      quality 2 more (prompt v4); 8 of 8 live. 307 retriever tests, 14 graph cases, 231
+      shared, frontend typecheck and tests green.
+      Ceiling: `shown` is one answer's uids, so a third "other ones?" may bring back
+      the first answer's events; the show-more button covers paging. The probes count
+      the first sub-query only.
+      Design as approved: (a) Grounded suggestions: an empty or thin answer
       (under 5) probes once with one constraint dropped at a time (the date window, the
       genre, the ring to the cap), counts only; the composer gets "nothing this week;
       3 next week; 12 any genre" and suggests the one that has events. This is the
@@ -120,6 +137,9 @@ reads the ask: misspellings, place names, neighbourhoods, venues, artists, hours
 - Price leaves the many-results hint (owner's list: genre, closer, start time).
 - A start hour drops every listing with no known start time (121 upcoming on
   2026-10-14); the executor's note makes the reply say so.
+- A thin answer costs up to five extra count reads (one per constraint it carried).
+  Half of all searches came back empty in the 2026-10-09 census, so this is the price
+  of a grounded suggestion; a count is cheap next to the model calls around it.
 - `found_within_km` and `shown` are state, not constraints: never carried by
   `merge_previous`, only read by `enforce()` and the executor.
 - A start-hour filter excludes events whose time is unknown; the reply says so.
