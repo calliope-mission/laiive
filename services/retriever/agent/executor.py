@@ -20,8 +20,13 @@ from neo4j.exceptions import ServiceUnavailable, SessionExpired
 
 from config import settings
 
-from .classifier import Constraints, wider_ring
+from .classifier import NIGHT_END, Constraints, wider_ring
 from .router import ExecutionPlan, PlanKind
+
+# From this hour an asked start is an evening one, and the small hours before
+# NIGHT_END belong to the same night: "after 10pm" takes a 00:30 DJ set.
+# The same line "tonight" starts at (classifier._resolve).
+EVENING_HOUR = 18
 
 STANDARD_RETURN = """
 WITH DISTINCT e, v, c{extra_with}
@@ -123,6 +128,17 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
     if c.date_to:
         where.append("localdatetime(e.start_at) < localdatetime($date_to)")
         params["date_to"] = c.date_to
+    if c.start_after:
+        # A wall-clock hour at the venue, read like the date window. A listing
+        # stored with no time (midnight, start_time_known false) cannot say
+        # when it starts, so it is left out; Executor.execute tells the reply.
+        after = "localtime(e.start_at) >= localtime($start_after)"
+        if int(c.start_after[:2]) >= EVENING_HOUR:
+            after = f"({after} OR localtime(e.start_at) < localtime($night_end))"
+            params["night_end"] = f"{NIGHT_END:02d}:00"
+        where.append("coalesce(e.start_time_known, true)")
+        where.append(after)
+        params["start_after"] = c.start_after
     if c.price_max is not None:
         where.append("e.price_min <= $price_max")
         params["price_max"] = c.price_max
@@ -563,7 +579,16 @@ class Executor:
     ) -> Outcome:
         outcome = self._execute(plan, location, timezone)
         if plan.kind in (PlanKind.TEMPLATE, PlanKind.NEARBY):
-            return self._widen_genre(plan, outcome, location, timezone)
+            outcome = self._widen_genre(plan, outcome, location, timezone)
+        start_after = plan.constraints.start_after
+        if start_after and plan.kind != PlanKind.LLM_CYPHER and not outcome.error:
+            # The hour filter also drops every listing with no start time
+            # (121 upcoming on 2026-10-14), which the reply has to own.
+            note = (
+                f"only events with a known start time at or after {start_after} "
+                f"are shown; listings with no time were left out"
+            )
+            outcome.note = f"{outcome.note}; {note}" if outcome.note else note
         return outcome
 
     def _widen_genre(

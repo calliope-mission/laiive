@@ -50,6 +50,7 @@ Constraints object (every field optional, omit or null when not constrained):
   "venue_type": "club" | "bar" | "concert_hall" | "arena" | "festival_site" | "open_air" | "other",
   "time_words": string,        // FIRST copy the user's time words verbatim, e.g. "next friday night"
   "when": string,              // THEN name them (see the rule below); never compute a date
+  "start_after": "HH:MM",      // the earliest start the user wants, 24 h: "after 10pm" → "22:00", "a partir de las 22" → "22:00", "dopo le 23" → "23:00", "après 22h" → "22:00"
   "near_me": boolean,          // the user means their own position
   "radius_km": number,         // a distance the user typed ("within 5 km"); "near X" (a place) with none typed: 30; "near me": omit
   "distance": "wider" | "closer",  // a follow-up asking to look further out or closer in, with NO number
@@ -79,6 +80,9 @@ Rules:
   in `time_words` to its name, word for word; write "YYYY-MM-DD" only when the
   user typed a calendar date ("on the 24th", "24 ottobre"). Code does all the
   calendar maths. No time word → no `when`. Never invent one.
+- `start_after` is a clock time on a 24 h clock, never a date: "after 10pm"
+  → "22:00", "dopo le 23" → "23:00". It sits beside whatever `when` the
+  message has. A follow-up keeps it unless the user drops it ("any time").
 - near_me is true only when the user means their OWN position ("near me",
   "nearby", "around here"). "near X", "around X", "towns near X", "X and its
   province" name a place: city X, near_me false, radius_km the distance they
@@ -130,6 +134,8 @@ class Constraints(BaseModel):
     when: Optional[str] = None
     date_from: Optional[str] = None
     date_to: Optional[str] = None
+    # The earliest start the user wants, "HH:MM" on the venue's clock.
+    start_after: Optional[str] = None
     near_me: bool = False
     radius_km: Optional[float] = None
     # "further" / "closer" with no number; resolve_distance turns it into a
@@ -149,6 +155,25 @@ class Constraints(BaseModel):
     @classmethod
     def _null_bool_is_false(cls, v):
         return False if v is None else v
+
+    @field_validator("start_after", mode="before")
+    @classmethod
+    def _clock(cls, v):
+        """HH:MM from what the model wrote: "22", "22h", "10pm", "9:30 pm".
+        Anything else is no hour, not a retry."""
+        if not v:
+            return None
+        m = re.fullmatch(r"\s*(\d{1,2})(?::(\d{2}))?\s*(h|am|pm)?\s*", str(v).lower())
+        if not m:
+            return None
+        hour, minute, suffix = int(m.group(1)), int(m.group(2) or 0), m.group(3)
+        if suffix == "pm" and hour < 12:
+            hour += 12
+        if suffix == "am" and hour == 12:
+            hour = 0
+        if hour > 23 or minute > 59:
+            return None
+        return f"{hour:02d}:{minute:02d}"
 
     @field_validator("distance", mode="before")
     @classmethod
@@ -172,6 +197,7 @@ class Constraints(BaseModel):
                 self.venue_type,
                 self.date_from,
                 self.date_to,
+                self.start_after,
                 self.near_me,
                 self.free_text,
                 self.price_max is not None,
@@ -210,6 +236,7 @@ CARRIED_GROUPS = [
     ("city", "country_code", "venue", "near_me"),
     ("radius_km",),
     ("date_from", "date_to"),
+    ("start_after",),
     ("genre",),
     ("artist",),
     ("venue_type",),

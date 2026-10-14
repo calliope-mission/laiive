@@ -330,7 +330,7 @@ export const translations: Record<Language, Translations> = {
       feedbackThanks: "Thanks for the feedback",
       showMore: (next, total) => `Show ${next} more (of ${total})`,
       manyResults: (total) =>
-        `${total} events found. Narrow it down by genre, distance or price for a shorter list.`,
+        `${total} events found. Narrow it down by genre, start time or distance for a shorter list.`,
       shareLocation: "Share my location",
       offerLocation: "Share my location for events near you",
       locationDenied: "Your browser did not share the location. Type your city or town instead.",
@@ -613,7 +613,7 @@ export const translations: Record<Language, Translations> = {
       feedbackThanks: "Gracias por tu opinión",
       showMore: (next, total) => `Ver ${next} más (de ${total})`,
       manyResults: (total) =>
-        `${total} eventos encontrados. Afina por género, distancia o precio para una lista más corta.`,
+        `${total} eventos encontrados. Afina por género, hora de inicio o distancia para una lista más corta.`,
       shareLocation: "Compartir mi ubicación",
       offerLocation: "Compartir mi ubicación para ver eventos cerca",
       locationDenied: "Tu navegador no compartió la ubicación. Escribe tu ciudad o pueblo.",
@@ -898,7 +898,7 @@ export const translations: Record<Language, Translations> = {
       feedbackThanks: "Grazie per il feedback",
       showMore: (next, total) => `Mostra altri ${next} (su ${total})`,
       manyResults: (total) =>
-        `${total} eventi trovati. Restringi per genere, distanza o prezzo per una lista più corta.`,
+        `${total} eventi trovati. Restringi per genere, orario di inizio o distanza per una lista più corta.`,
       shareLocation: "Condividi la mia posizione",
       offerLocation: "Condividi la posizione per eventi vicino a te",
       locationDenied: "Il browser non ha condiviso la posizione. Scrivi la tua città o il tuo paese.",
@@ -1183,7 +1183,7 @@ export const translations: Record<Language, Translations> = {
       feedbackThanks: "Gràcies pel feedback",
       showMore: (next, total) => `Mostra ${next} més (de ${total})`,
       manyResults: (total) =>
-        `${total} esdeveniments trobats. Afina per gènere, distància o preu per a una llista més curta.`,
+        `${total} esdeveniments trobats. Afina per gènere, hora d'inici o distància per a una llista més curta.`,
       shareLocation: "Comparteix la meva ubicació",
       offerLocation: "Comparteix la ubicació per veure esdeveniments a prop",
       locationDenied: "El navegador no ha compartit la ubicació. Escriu la teva ciutat o poble.",
@@ -1469,7 +1469,7 @@ export const translations: Record<Language, Translations> = {
       feedbackThanks: "Merci pour ton retour",
       showMore: (next, total) => `Afficher ${next} de plus (sur ${total})`,
       manyResults: (total) =>
-        `${total} événements trouvés. Précise le genre, la distance ou le prix pour une liste plus courte.`,
+        `${total} événements trouvés. Précise le genre, l'heure de début ou la distance pour une liste plus courte.`,
       shareLocation: "Partager ma position",
       offerLocation: "Partage ta position pour voir les événements près de toi",
       locationDenied: "Le navigateur n'a pas partagé ta position. Écris ta ville ou ton village.",

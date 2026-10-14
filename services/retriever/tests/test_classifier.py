@@ -336,6 +336,35 @@ class TestFollowUp:
         assert got[0].query_text is None and not got[0].needs_custom_cypher
 
 
+class TestStartAfter:
+    """A clock time on the venue's wall, in whatever shape the model wrote it."""
+
+    def test_the_models_clock_words_become_hh_mm(self):
+        for raw, want in [
+            ("22:00", "22:00"),
+            ("22", "22:00"),
+            ("22h", "22:00"),
+            ("10pm", "22:00"),
+            ("10 pm", "22:00"),
+            ("9:30pm", "21:30"),
+            ("12am", "00:00"),
+            ("late", None),
+            ("25:00", None),
+            (None, None),
+        ]:
+            assert Constraints(start_after=raw).start_after == want, raw
+
+    def test_it_is_kept_on_a_refinement_and_counts_as_a_constraint(self):
+        before = [Constraints(city="Bergamo", start_after="22:00")]
+        turn = Classification(
+            query_type="event_search",
+            moment="refinement",
+            sub_queries=[Constraints(genre="jazz")],
+        )
+        assert merge_previous(turn, before).sub_queries[0].start_after == "22:00"
+        assert not Constraints(start_after="22:00").is_empty()
+
+
 class TestDistance:
     """ "Further" and "closer" name a direction; the ring comes from code."""
 

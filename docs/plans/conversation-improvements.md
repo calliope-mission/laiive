@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: owner merges the rings PR; step 2 (many results, start hour) on its own branch
+next: owner merges #168 then the start-hour PR; step 3 (follow-ups) on its own branch
 ---
 # Conversation improvements: rings, many results, follow-ups, reading the ask
 
@@ -65,7 +65,18 @@ reads the ask: misspellings, place names, neighbourhoods, venues, artists, hours
       example-chip pattern); the text already suggests it, so the chip is a convenience.
       Cases: classifier (wider/closer, four languages), answer quality (the ring note),
       retrieval on the frozen graph (ring cut; the two nearby cases re-labelled).
-- [ ] 2. Many results. `many_results_note` over 20 suggests genre, a start time and,
+- [x] 2. Many results (2026-10-14, branch `feat/start-hour-filter`, on top of step 1).
+      Done as designed. `Constraints.start_after` is read leniently ("22", "22h", "10pm",
+      "9:30 pm" all become HH:MM); the clause is `localtime(e.start_at)` against the
+      venue's wall clock, with the small hours before 06:00 for an evening ask. Live:
+      the start hour is read in en/es/it/fr and carried on a refinement (5 of 5); "jazz
+      in Madrid after 10pm" also gets `when: now` from the model, which is fair, so the
+      label does not pin the date. Frozen graph: Madrid after 22:00 returns the 22:00,
+      23:00 and 00:30 events and not 21:30. 291 retriever tests, 14 graph cases, frontend
+      typecheck and tests green. Ceiling: only an earliest start; "before 9pm" and
+      "around 9" are not read. Finding for the weekly run: "jazz near me" lost its genre
+      one live run in two (noted on the case).
+      Design as approved: `many_results_note` over 20 suggests genre, a start time and,
       when a ring was searched, a shorter distance; price leaves the hint (it stays a
       filter). New constraint `start_after: "HH:MM"` ("after 10pm", "a partir de las
       22", "dopo le 23", "après 22h"), carried on refinement; clause in
@@ -107,6 +118,8 @@ reads the ask: misspellings, place names, neighbourhoods, venues, artists, hours
 - `search.context` goes out after the search, not after the classifier, because it
   carries the ring. On an outage it still goes out, before the error frame.
 - Price leaves the many-results hint (owner's list: genre, closer, start time).
+- A start hour drops every listing with no known start time (121 upcoming on
+  2026-10-14); the executor's note makes the reply say so.
 - `found_within_km` and `shown` are state, not constraints: never carried by
   `merge_previous`, only read by `enforce()` and the executor.
 - A start-hour filter excludes events whose time is unknown; the reply says so.

@@ -95,11 +95,13 @@ def known_context(location: dict | None, timezone: str | None) -> str:
     return f"the user's clock: {now:%A %Y-%m-%d %H:%M}; their location is {place}"
 
 
-def many_results_note(count: int, capped: bool) -> str | None:
+def many_results_note(count: int, capped: bool, ring: bool = False) -> str | None:
     """Tell the composer it reads only the first page of a longer list.
 
     The chat shows ten cards and a "show more" button for the rest; past two
-    pages the list is too long to browse, so the reply suggests narrowing it.
+    pages the list is too long to browse, so the reply suggests narrowing it:
+    by genre or a start time (owner, 2026-10-14), and by a shorter distance
+    when the search had a centre to measure from.
     """
     page = settings.max_results_limit
     if count <= page:
@@ -107,7 +109,9 @@ def many_results_note(count: int, capped: bool) -> str | None:
     total = f"{count}+" if capped else str(count)
     note = f"{total} events matched; you see the first {page}, the chat shows the rest on demand"
     if count > 2 * page:
-        note += "; in one short sentence, suggest narrowing by genre, distance or price"
+        note += "; in one short sentence, suggest narrowing by genre or a start time"
+        if ring:
+            note += ", or a shorter distance"
     return note
 
 
@@ -327,7 +331,12 @@ class Pipeline:
                     return
                 # Cards go out the moment results exist, before any prose.
                 verified_first(result.cards)
-                if (note := many_results_note(len(result.cards), capped)) is not None:
+                ring = any(
+                    q.found_within_km is not None
+                    for q in result.classification.sub_queries
+                )
+                note = many_results_note(len(result.cards), capped, ring)
+                if note is not None:
                     result.notes.append(note)
                 yield EventsResult(events=result.cards, capped=capped)
             if result.classification.sub_queries:
