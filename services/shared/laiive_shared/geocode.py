@@ -48,11 +48,14 @@ VENUE_OUTLIER_KM = 12.5
 # above the city of Bergamo for the bare word, and the province's point is a
 # road above Nembro, ten kilometres from town: every centroid fallback and
 # every plausibility reference for Bergamo sat there (owner, 2026-10-15).
-SETTLEMENT_TYPES = frozenset({"city", "town", "village", "municipality", "hamlet"})
+SETTLEMENT_TYPES = frozenset({"city", "town", "village", "hamlet"})
 
 # The address fields that name the town an answer is in, in the order
-# Nominatim fills them for a street or a door.
-LOCALITY_FIELDS = ("city", "town", "village", "municipality", "hamlet")
+# Nominatim fills them for a street or a door. Not `municipality`: in France
+# it is the arrondissement (Istres' covers Vitrolles and Marignane) and in
+# Italy the "Comunità Montana", and a venue asked for in Istres was accepted
+# 21 km away on it (2026-10-15).
+LOCALITY_FIELDS = ("city", "town", "village", "hamlet")
 
 # (venue, city) -> street address, or None. Injected by the caller so this
 # module stays free of search/LLM clients; see services/search/agent/address_lookup.py.

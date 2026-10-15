@@ -96,6 +96,28 @@ def test_a_venue_answer_in_another_town_is_refused_even_inside_the_guard(
     )
 
 
+def test_the_arrondissement_is_not_the_town(geocoder, monkeypatch):
+    """Nominatim's `municipality` is the arrondissement in France: Istres'
+    covers Vitrolles, and a venue asked for in Istres landed there, 21 km out."""
+    vitrolles = {
+        "lat": "43.4148575",
+        "lon": "5.2139122",
+        "addresstype": "amenity",
+        "display_name": "Espace 233, Vitrolles, Istres, Bouches-du-Rhône, France",
+        "address": {
+            "town": "Vitrolles",
+            "municipality": "Istres",
+            "county": "Bouches-du-Rhône",
+            "country_code": "fr",
+        },
+    }
+    istres = GeocodeResult(
+        lat=43.5139051, lng=4.9884323, country_code="FR", display_name="Istres"
+    )
+    _answer(monkeypatch, [vitrolles])
+    assert geocoder.geocode_venue("Espace 233", None, "Istres", near=istres) is None
+
+
 def test_a_venue_answer_in_the_town_is_taken(geocoder, monkeypatch):
     _answer(monkeypatch, [BERGAMO_STREET])
     hit = geocoder.geocode_venue(
