@@ -347,7 +347,7 @@ export default function ProSubmit() {
             message.role === "user" ? (
               <p
                 key={index}
-                className="max-w-[85%] self-end whitespace-pre-wrap rounded-[22px] bg-muted px-5 py-3 text-lg leading-[1.5] text-white"
+                className="max-w-[85%] self-end whitespace-pre-wrap rounded-[22px] bg-muted px-5 py-3 text-lg leading-[1.5] text-text"
               >
                 {message.content}
               </p>

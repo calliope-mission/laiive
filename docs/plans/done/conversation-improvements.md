@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: retrieval
-next: owner merges #168, #169, #170, then the resolver PR, in that order; make evals once; deploy retriever and SPA together
+next: nothing; the weekly `make evals` watches the known gap (classifier case "near-me-has-no-radius-of-its-own")
 ---
 # Conversation improvements: rings, many results, follow-ups, reading the ask
 
@@ -136,10 +136,14 @@ reads the ask: misspellings, place names, neighbourhoods, venues, artists, hours
       venue called X in Bergamo"), so the reply says that instead of "nothing found".
       Cases: resolver unit tests; frozen graph ("razmatazz", "sala apollo", "cafe
       central"); classifier (hours in four languages).
-- [ ] 5. Owner: merge #168, #169, #170 and the resolver PR in that order (each is based on
+- [x] 5. Owner: merge #168, #169, #170 and the resolver PR in that order (each is based on
       the one before); deploy the retriever and the SPA together (the chip, "other
       ones?" and the chat hint need both sides). Each behaviour was checked live, read
       only, in Marseille and Bergamo; a check by hand in the chat is still worth it.
+      Done 2026-10-14: #168 to #171 merged into `develop` in order, release PR #172
+      merged, v0.10.0 tagged on `main`, retriever on Fly release v17 (health passing),
+      laiive.com and the develop preview both serve bundle `index-CaYewOy7.js`, which
+      carries the chip strings. `main` merged back into `develop` locally.
       `make evals` run 2026-10-14 on the full stack: 79 passed, 1 failed, and the one is
       the genre on the terse "jazz near me" (model variance: the raw JSON carries it
       every time it is watched, 10 of 10; it was missing in 2 of 3 full runs). Prompt v10

@@ -35,9 +35,9 @@ describe("ShareLocation", () => {
   it("words the once-per-session offer as an offer", () => {
     geolocation((ok) => ok({ coords: { latitude: 45.7, longitude: 9.67 } } as GeolocationPosition));
     const onShared = vi.fn();
-    renderWith(<ShareLocation label={en.chat.offerLocation} onShared={onShared} />);
+    renderWith(<ShareLocation onShared={onShared} />);
 
-    fireEvent.click(screen.getByRole("button", { name: en.chat.offerLocation }));
+    fireEvent.click(screen.getByRole("button", { name: en.chat.shareLocation }));
     expect(onShared).toHaveBeenCalledOnce();
   });
 

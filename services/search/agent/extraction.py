@@ -124,11 +124,15 @@ AGENDA_MAX_CHUNKS = 30
 # page whose dates were lost on the way here. It never supplies a date.
 _IT_MONTHS = "gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic"
 _EN_MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec"
-_WEEKDAYS = "lun|mar|mer|gio|ven|sab|dom"
+# Only the French months the Italian and English prefixes miss (Marseille,
+# scheduled 2026-10-14): "mars", "sept", "oct" and the rest already match.
+_FR_MONTHS = "fév|avr|mai|juin|juil|août|déc"
+_WEEKDAYS = "lun|mar|mer|gio|ven|sab|dom|jeu|sam|dim"
+_MONTHS = f"{_IT_MONTHS}|{_EN_MONTHS}|{_FR_MONTHS}"
 _DATE = re.compile(
     r"\b\d{4}-\d{2}-\d{2}\b"
     r"|\b(?:0?[1-9]|[12]\d|3[01])[./](?:0?[1-9]|1[0-2])(?![\d:])"
-    rf"|\b\d{{1,2}}°?\s+(?:(?:{_WEEKDAYS})[a-zì]*\s+)?(?:{_IT_MONTHS}|{_EN_MONTHS})[a-z]*\b"
+    rf"|\b\d{{1,2}}°?\s+(?:(?:{_WEEKDAYS})[a-zì]*\s+)?(?:{_MONTHS})[a-z]*\b"
     rf"|\b(?:{_EN_MONTHS})[a-z]*\s+\d{{1,2}}(?!\d)"
     rf"|\b(?:{_WEEKDAYS})[a-zì]*\.?\s+\d{{1,2}}(?!\d)",
     re.IGNORECASE,

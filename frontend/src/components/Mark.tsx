@@ -9,9 +9,9 @@ import { cn } from "@/lib/cn";
  * `live` cuts the same outline out of the live-accent world instead
  * (consumer screens only); the wordmark beside it never goes live.
  *
- * `size` is px, so the lockup follows no scale and has to be moved by hand
- * whenever the type moves. It sat at 27 through three rounds of lifting the
- * type around it; these numbers carry the settled 1.125x.
+ * `size` is the mark's px; the wordmark beside it is the one Bebas display
+ * size (--size-display, 28px) that the auth and card titles share (owner,
+ * 2026-10-15), in the one text white.
  */
 export function Mark({
   className,
@@ -44,12 +44,7 @@ export function Mark({
           style={{ width: size, height: size }}
         />
       )}
-      <span
-        className="font-bebas leading-none tracking-[0.04em] text-white"
-        style={{ fontSize: Math.round(size * 0.9) }}
-      >
-        laiive
-      </span>
+      <span className="font-bebas text-2xl leading-none tracking-[0.04em] text-text">laiive</span>
     </span>
   );
 }

@@ -1,3 +1,5 @@
+import type { GenreFamily } from "@/lib/genreFamily";
+
 export type Language = 'en' | 'es' | 'it' | 'ca' | 'fr';
 
 /** Every field of an EventDraft the form renders, in form order. */
@@ -16,6 +18,17 @@ export type DraftFieldKey =
   | 'description';
 
 export interface Translations {
+  map: {
+    /** The accessible name of the map itself. */
+    region: string;
+    /** The card's map of one place, for a screen reader. */
+    of: (place: string) => string;
+    legend: string;
+    /** No WebGL (an old in-app browser): an answer, not an apology. */
+    unsupported: string;
+    /** The colour families on the map (lib/genreFamily.ts). */
+    families: Record<GenreFamily, string>;
+  };
   chat: {
     placeholder: string;
     statusReading: string;
@@ -37,20 +50,28 @@ export interface Translations {
     feedbackDown: string;
     feedbackReasonPlaceholder: string;
     feedbackThanks: string;
-    /** "Show 10 more (of 50+)": the next page of cards under an answer. */
-    showMore: (next: number, total: string) => string;
+    /** "show 10 more": the next page of cards under an answer, an action chip. */
+    showMore: (next: number) => string;
     /** Under a list too long to browse: the count, and how to narrow it. */
     manyResults: (total: string) => string;
-    /** Under a reply that needed the asker's position and had none. */
+    /** "use my location": under a reply that needed the asker's position and
+     *  had none, and the once-per-session offer under the first answer. */
     shareLocation: string;
-    offerLocation: string;
     /** The browser said no: blocked in settings, or the ask timed out. */
     locationDenied: string;
     /** Chip under an answer that reached only a few km: sent as the next message. */
     lookFurther: (km: number) => string;
+    /** The header toggle, an icon and this word: the same answer as a map; aria-pressed says which. */
+    mapView: string;
+    /** The sheet's close: back from a tapped night to the answer. */
+    close: string;
+    /** Under the map: the answer's events that have no coordinates. */
+    withoutPlace: (count: number) => string;
   };
   auth: {
     signInTitle: string;
+    /** The consumer sign-in's title; the pro door keeps signInTitle. */
+    welcomeBack: string;
     signUpTitle: string;
     displayNamePlaceholder: string;
     emailPlaceholder: string;
@@ -238,10 +259,8 @@ export interface Translations {
     free: string;
     readMore: string;
     less: string;
-    map: string;
-    hideMap: string;
+    /** The way there, in the read-more text; the card has no map of its own. */
     openMaps: string;
-    approximate: string;
     tickets: string;
     save: string;
     saved: string;
@@ -304,6 +323,14 @@ export interface Translations {
 
 export const translations: Record<Language, Translations> = {
   en: {
+    map: {
+      region: "Map of the events",
+      of: (place: string) => `Map showing ${place}`,
+      legend: "Genres",
+      unsupported: "This browser can't draw the map. The list still works.",
+      // Short, so the legend's plate stays a plate (owner, 2026-10-15).
+      families: { rock: "rock", electronic: "electro", urban: "urban", latin: "latin", jazz: "jazz", pop: "pop", other: "other" },
+    },
     chat: {
       placeholder: "search your event here…",
       statusReading: "reading your question…",
@@ -328,16 +355,20 @@ export const translations: Record<Language, Translations> = {
       feedbackDown: "Not helpful",
       feedbackReasonPlaceholder: "What went wrong? (optional)",
       feedbackThanks: "Thanks for the feedback",
-      showMore: (next, total) => `Show ${next} more (of ${total})`,
+      showMore: (next) => `show ${next} more`,
       manyResults: (total) =>
         `${total} events found. Narrow it down by genre, start time or distance for a shorter list.`,
-      shareLocation: "Share my location",
-      offerLocation: "Share my location for events near you",
+      shareLocation: "use my location",
       locationDenied: "Your browser did not share the location. Type your city or town instead.",
       lookFurther: (km) => `Look up to ${km} km`,
+      mapView: "map mode",
+      close: "close",
+      withoutPlace: (count) =>
+        `${count} ${count === 1 ? "event" : "events"} without a place on the map`,
     },
     auth: {
       signInTitle: "sign in",
+      welcomeBack: "welcome back",
       signUpTitle: "create an account",
       displayNamePlaceholder: "display name (optional)",
       emailPlaceholder: "email",
@@ -527,10 +558,7 @@ export const translations: Record<Language, Translations> = {
       free: "free",
       readMore: "+ read more",
       less: "− less",
-      map: "map",
-      hideMap: "hide map",
-      openMaps: "open in Google Maps",
-      approximate: "Approximate — the exact address of this venue is not known yet.",
+      openMaps: "directions on Google Maps",
       tickets: "tickets",
       save: "save",
       saved: "saved",
@@ -545,7 +573,7 @@ export const translations: Record<Language, Translations> = {
         "We found this listing with our own web search. The promoter has not confirmed it, so anything the page did not state is left blank rather than guessed.",
       webMissing: "Not stated on the page",
       fieldTime: "start time",
-      timeUnknown: "time unknown",
+      timeUnknown: "time tbc",
       formats: { "dj-set": "DJ set", festival: "festival", party: "party", workshop: "workshop", tribute: "tribute", "jam-session": "jam session", "open-mic": "open mic", brunch: "brunch", theatre: "theatre" },
       fieldPrice: "price",
       fieldLocation: "exact address",
@@ -589,6 +617,13 @@ export const translations: Record<Language, Translations> = {
     },
   },
   es: {
+    map: {
+      region: "Mapa de los eventos",
+      of: (place: string) => `Mapa de ${place}`,
+      legend: "Géneros",
+      unsupported: "Este navegador no puede dibujar el mapa. La lista sigue funcionando.",
+      families: { rock: "rock", electronic: "electro", urban: "urbano", latin: "latino", jazz: "jazz", pop: "pop", other: "otros" },
+    },
     chat: {
       placeholder: "busca tu evento aquí…",
       statusReading: "leyendo tu pregunta…",
@@ -611,16 +646,20 @@ export const translations: Record<Language, Translations> = {
       feedbackDown: "No útil",
       feedbackReasonPlaceholder: "¿Qué ha fallado? (opcional)",
       feedbackThanks: "Gracias por tu opinión",
-      showMore: (next, total) => `Ver ${next} más (de ${total})`,
+      showMore: (next) => `ver ${next} más`,
       manyResults: (total) =>
         `${total} eventos encontrados. Afina por género, hora de inicio o distancia para una lista más corta.`,
-      shareLocation: "Compartir mi ubicación",
-      offerLocation: "Compartir mi ubicación para ver eventos cerca",
+      shareLocation: "usar mi ubicación",
       locationDenied: "Tu navegador no compartió la ubicación. Escribe tu ciudad o pueblo.",
       lookFurther: (km) => `Buscar hasta ${km} km`,
+      mapView: "modo mapa",
+      close: "cerrar",
+      withoutPlace: (count) =>
+        `${count} evento${count === 1 ? "" : "s"} sin lugar en el mapa`,
     },
     auth: {
       signInTitle: "inicia sesión",
+      welcomeBack: "hola de nuevo",
       signUpTitle: "crea una cuenta",
       displayNamePlaceholder: "nombre visible (opcional)",
       emailPlaceholder: "email",
@@ -812,10 +851,7 @@ export const translations: Record<Language, Translations> = {
       free: "gratis",
       readMore: "+ leer más",
       less: "− menos",
-      map: "mapa",
-      hideMap: "ocultar mapa",
-      openMaps: "abrir en Google Maps",
-      approximate: "Aproximado — todavía no se conoce la dirección exacta de este local.",
+      openMaps: "cómo llegar en Google Maps",
       tickets: "entradas",
       save: "guardar",
       saved: "guardado",
@@ -874,6 +910,13 @@ export const translations: Record<Language, Translations> = {
     },
   },
   it: {
+    map: {
+      region: "Mappa degli eventi",
+      of: (place: string) => `Mappa di ${place}`,
+      legend: "Generi",
+      unsupported: "Questo browser non può disegnare la mappa. La lista funziona lo stesso.",
+      families: { rock: "rock", electronic: "electro", urban: "urban", latin: "latino", jazz: "jazz", pop: "pop", other: "altro" },
+    },
     chat: {
       placeholder: "cerca il tuo evento qui…",
       statusReading: "leggo la tua domanda…",
@@ -896,16 +939,20 @@ export const translations: Record<Language, Translations> = {
       feedbackDown: "Non utile",
       feedbackReasonPlaceholder: "Cosa non andava? (facoltativo)",
       feedbackThanks: "Grazie per il feedback",
-      showMore: (next, total) => `Mostra altri ${next} (su ${total})`,
+      showMore: (next) => `mostra altri ${next}`,
       manyResults: (total) =>
         `${total} eventi trovati. Restringi per genere, orario di inizio o distanza per una lista più corta.`,
-      shareLocation: "Condividi la mia posizione",
-      offerLocation: "Condividi la posizione per eventi vicino a te",
+      shareLocation: "usa la mia posizione",
       locationDenied: "Il browser non ha condiviso la posizione. Scrivi la tua città o il tuo paese.",
       lookFurther: (km) => `Cerca fino a ${km} km`,
+      mapView: "modalità mappa",
+      close: "chiudi",
+      withoutPlace: (count) =>
+        `${count} event${count === 1 ? "o" : "i"} senza un luogo sulla mappa`,
     },
     auth: {
       signInTitle: "accedi",
+      welcomeBack: "ciao di nuovo",
       signUpTitle: "crea un account",
       displayNamePlaceholder: "nome visibile (opzionale)",
       emailPlaceholder: "email",
@@ -1097,10 +1144,7 @@ export const translations: Record<Language, Translations> = {
       free: "gratis",
       readMore: "+ leggi di più",
       less: "− meno",
-      map: "mappa",
-      hideMap: "nascondi mappa",
-      openMaps: "apri in Google Maps",
-      approximate: "Approssimativo — l'indirizzo esatto di questo locale non è ancora noto.",
+      openMaps: "indicazioni su Google Maps",
       tickets: "biglietti",
       save: "salva",
       saved: "salvato",
@@ -1159,6 +1203,13 @@ export const translations: Record<Language, Translations> = {
     },
   },
   ca: {
+    map: {
+      region: "Mapa dels esdeveniments",
+      of: (place: string) => `Mapa de ${place}`,
+      legend: "Gèneres",
+      unsupported: "Aquest navegador no pot dibuixar el mapa. La llista continua funcionant.",
+      families: { rock: "rock", electronic: "electro", urban: "urbà", latin: "llatí", jazz: "jazz", pop: "pop", other: "altres" },
+    },
     chat: {
       placeholder: "cerca el teu esdeveniment aquí…",
       statusReading: "llegint la teva pregunta…",
@@ -1181,16 +1232,20 @@ export const translations: Record<Language, Translations> = {
       feedbackDown: "Poc útil",
       feedbackReasonPlaceholder: "Què ha fallat? (opcional)",
       feedbackThanks: "Gràcies pel feedback",
-      showMore: (next, total) => `Mostra ${next} més (de ${total})`,
+      showMore: (next) => `mostra ${next} més`,
       manyResults: (total) =>
         `${total} esdeveniments trobats. Afina per gènere, hora d'inici o distància per a una llista més curta.`,
-      shareLocation: "Comparteix la meva ubicació",
-      offerLocation: "Comparteix la ubicació per veure esdeveniments a prop",
+      shareLocation: "fes servir la meva ubicació",
       locationDenied: "El navegador no ha compartit la ubicació. Escriu la teva ciutat o poble.",
       lookFurther: (km) => `Busca fins a ${km} km`,
+      mapView: "mode mapa",
+      close: "tanca",
+      withoutPlace: (count) =>
+        `${count} esdeveniment${count === 1 ? "" : "s"} sense lloc al mapa`,
     },
     auth: {
       signInTitle: "inicia sessió",
+      welcomeBack: "hola de nou",
       signUpTitle: "crea un compte",
       displayNamePlaceholder: "nom visible (opcional)",
       emailPlaceholder: "correu",
@@ -1382,10 +1437,7 @@ export const translations: Record<Language, Translations> = {
       free: "gratuït",
       readMore: "+ llegeix més",
       less: "− menys",
-      map: "mapa",
-      hideMap: "amaga el mapa",
-      openMaps: "obre a Google Maps",
-      approximate: "Aproximat — encara no es coneix l'adreça exacta d'aquesta sala.",
+      openMaps: "com arribar-hi a Google Maps",
       tickets: "entrades",
       save: "desa",
       saved: "desat",
@@ -1444,6 +1496,13 @@ export const translations: Record<Language, Translations> = {
     },
   },
   fr: {
+    map: {
+      region: "Carte des événements",
+      of: (place: string) => `Carte de ${place}`,
+      legend: "Genres",
+      unsupported: "Ce navigateur ne peut pas afficher la carte. La liste fonctionne toujours.",
+      families: { rock: "rock", electronic: "électro", urban: "urbain", latin: "latino", jazz: "jazz", pop: "pop", other: "autres" },
+    },
     chat: {
       placeholder: "cherche ton événement ici…",
       statusReading: "je lis ta question…",
@@ -1467,16 +1526,20 @@ export const translations: Record<Language, Translations> = {
       feedbackDown: "Pas utile",
       feedbackReasonPlaceholder: "Qu'est-ce qui n'a pas marché ? (facultatif)",
       feedbackThanks: "Merci pour ton retour",
-      showMore: (next, total) => `Afficher ${next} de plus (sur ${total})`,
+      showMore: (next) => `afficher ${next} de plus`,
       manyResults: (total) =>
         `${total} événements trouvés. Précise le genre, l'heure de début ou la distance pour une liste plus courte.`,
-      shareLocation: "Partager ma position",
-      offerLocation: "Partage ta position pour voir les événements près de toi",
+      shareLocation: "utiliser ma position",
       locationDenied: "Le navigateur n'a pas partagé ta position. Écris ta ville ou ton village.",
       lookFurther: (km) => `Chercher jusqu'à ${km} km`,
+      mapView: "mode carte",
+      close: "fermer",
+      withoutPlace: (count) =>
+        `${count} événement${count === 1 ? "" : "s"} sans lieu sur la carte`,
     },
     auth: {
       signInTitle: "connexion",
+      welcomeBack: "bon retour",
       signUpTitle: "créer un compte",
       displayNamePlaceholder: "nom affiché (facultatif)",
       emailPlaceholder: "e-mail",
@@ -1668,10 +1731,7 @@ export const translations: Record<Language, Translations> = {
       free: "gratuit",
       readMore: "+ lire la suite",
       less: "− moins",
-      map: "carte",
-      hideMap: "masquer la carte",
-      openMaps: "ouvrir dans Google Maps",
-      approximate: "Approximatif — l'adresse exacte de cette salle n'est pas encore connue.",
+      openMaps: "itinéraire sur Google Maps",
       tickets: "billets",
       save: "enregistrer",
       saved: "enregistré",

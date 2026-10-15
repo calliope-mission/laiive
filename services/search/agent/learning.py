@@ -19,7 +19,7 @@ keeps its rank forever. Plain PostgREST over httpx, same shape as reports.py.
 Tests patch `_http` (see tests/conftest.py).
 """
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import httpx
 from loguru import logger
@@ -131,6 +131,101 @@ BLOCK_MAX_YIELD = 0.05
 # "GIO 2", "VEN 3"..., running on into the next month with no new heading and
 # never a year. The model cannot date that (see Ink Club's entry), so the
 # dates are resolved in code before it reads the page: agent/preparse.py.
+#
+# An `agenda` may also be a function of the city, for a site whose URL carries
+# a date: it is called when the sweep runs, so the weekly sweep reads the week
+# ahead rather than the week the URL was written for. It takes the city because
+# one aggregator serves several (Songkick), and the dict is keyed by domain.
+FRENCH_WEEKDAYS = (
+    "lundi",
+    "mardi",
+    "mercredi",
+    "jeudi",
+    "vendredi",
+    "samedi",
+    "dimanche",
+)
+FRENCH_MONTHS = (
+    "janvier",
+    "février",
+    "mars",
+    "avril",
+    "mai",
+    "juin",
+    "juillet",
+    "août",
+    "septembre",
+    "octobre",
+    "novembre",
+    "décembre",
+)
+# Spelled out rather than calendar.month_name, which answers in the process
+# locale (see discovery's note on strftime).
+ENGLISH_MONTHS = (
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december",
+)
+# One page per day costs an advanced extraction each; seven days is the week
+# between two sweeps.
+JDS_DAYS = 7
+JDS_CITIES = {"Marseille": "marseille"}
+# Turin (30383-italy-turin) was tried on 2026-10-15: its November page read
+# at advanced, but the model named "E-man" on 23 of its 28 rows, because the
+# page lists titles and halls apart. Out until it is read some other way.
+SONGKICK_METROS = {
+    "Marseille": "156979-france-marseille",
+}
+
+
+def jds_days(city: str, today: date | None = None) -> list[str]:
+    """JDS's agenda for the week from today, one page per day, and its electro
+    listing. The URL spells the day three ways and the first of a month "1er"
+    (checked 2026-10-15: dimanche-1-novembre redirects to
+    dimanche-1er-novembre-2026-1-11-2026); a day too far ahead redirects to
+    today's page."""
+    slug = JDS_CITIES.get(city)
+    if not slug:
+        return []
+    today = today or date.today()
+    urls = []
+    for n in range(JDS_DAYS):
+        day = today + timedelta(days=n)
+        number = "1er" if day.day == 1 else str(day.day)
+        urls.append(
+            f"https://www.jds.fr/{slug}/agenda/agenda-du-jour/"
+            f"{FRENCH_WEEKDAYS[day.weekday()]}-{number}-{FRENCH_MONTHS[day.month - 1]}"
+            f"-{day.year}-{day.day}-{day.month:02d}-{day.year}_JPJ"
+        )
+    return urls + [f"https://www.jds.fr/{slug}/agenda/electro-335_B"]
+
+
+def songkick_months(city: str, today: date | None = None) -> list[str]:
+    """Songkick's listing for this month and the next, and its electronic page.
+    Two month pages cost what one did (two credits for up to five advanced
+    pages), and the second is what carries the far end of the fortnight once
+    the month turns."""
+    metro = SONGKICK_METROS.get(city)
+    if not metro:
+        return []
+    today = today or date.today()
+    base = f"https://www.songkick.com/metro-areas/{metro}"
+    following = today.replace(day=1) + timedelta(days=32)
+    return [
+        f"{base}/{ENGLISH_MONTHS[month.month - 1]}-{month.year}"
+        for month in (today, following)
+    ] + [f"{base}/genre/electronic"]
+
+
 SEED_SOURCES: dict[str, dict] = {
     "drusobg.com": {
         "cities": ["Bergamo"],
@@ -206,18 +301,18 @@ SEED_SOURCES: dict[str, dict] = {
     "songkick.com": {
         "cities": ["Marseille"],
         "depth": "advanced",
-        # "Monday 19 October 2026" as a day heading over its gigs.
-        # ponytail: month in the URL, so it reads October only.
-        "agenda": [
-            "https://www.songkick.com/metro-areas/156979-france-marseille/october-2026",
-            "https://www.songkick.com/metro-areas/156979-france-marseille/genre/electronic",
-        ],
+        # "Monday 19 October 2026" as a day heading over its gigs. The month
+        # is in the URL, so the pages are built when the sweep runs
+        # (songkick_months, which also says why Turin is not here).
+        "agenda": songkick_months,
     },
     "dome-marseille.com": {
         "cities": ["Marseille"],
-        "depth": "advanced",
         # Not Le Dôme's own site: an aggregator of 280 concerts, "19/10/2026"
-        # before each title.
+        # before each title and the hall after it. Tavily's text lost every
+        # date at either depth (2026-10-13 and 2026-10-15); a browser keeps
+        # them, for the first sixty or so entries the page draws.
+        "depth": "browser",
         "date_first": True,
         "agenda": ["https://www.dome-marseille.com/marseille/concerts.html"],
     },
@@ -226,21 +321,10 @@ SEED_SOURCES: dict[str, dict] = {
         "depth": "advanced",
         # "Le 22/10/2026" before each title. One page per day reaches what the
         # music category's first twenty (big halls only) leave out; it also
-        # carries Aix and non-music, which the extractor sorts.
+        # carries Aix and non-music, which the extractor sorts. The day is in
+        # the URL, so the pages are built when the sweep runs (jds_days).
         "date_first": True,
-        "agenda": [
-            f"https://www.jds.fr/marseille/agenda/agenda-du-jour/{day}-{n}-octobre-2026-{n}-10-2026_JPJ"
-            for day, n in (
-                ("lundi", 19),
-                ("mardi", 20),
-                ("mercredi", 21),
-                ("jeudi", 22),
-                ("vendredi", 23),
-                ("samedi", 24),
-                ("dimanche", 25),
-            )
-        ]
-        + ["https://www.jds.fr/marseille/agenda/electro-335_B"],
+        "agenda": jds_days,
     },
     "fest.fr": {
         "cities": ["Marseille"],
@@ -297,6 +381,108 @@ SEED_SOURCES: dict[str, dict] = {
         # Espace Julien and Le Makeda; "Jeu. 15/ octobre", no year.
         "agenda": ["https://espace-julien.com/agenda"],
     },
+    # Torino, which had no vouched source until 2026-10-15 (11 events in the
+    # next fortnight against Bergamo's 31). Found by a search for the city's
+    # agendas and live venues, then each page read through Tavily extract
+    # (plans/sweep-sources.md): these keep their dates at basic depth. Left
+    # out: torinotoday.it and zero.eu (the listing never reaches the text,
+    # not even in a browser), magazzinosulpo.com (a shop-style listing that
+    # shows last month first and whose next pages come back empty),
+    # cap10100.com (last summer's nights first, no year), folkclub.it (still
+    # the 2025/26 season), torinogiovani.it (no dates in the text), the
+    # city's own calendar at eventi.comune.torino.it (dated, but no venue in
+    # the listing, so the writer refused all twelve of its rows).
+    #
+    # `hint` is a note for the extraction prompt about how this site writes
+    # its listings, the "Notes on this site" paragraph (extraction.EXTRACTION_PROMPT).
+    "hiroshimamonamour.org": {
+        "cities": ["Torino"],
+        # The season to next spring, about 85 nights on one page, each as
+        # "Nerissima Serpe / Gio 15/10 2026 Ore 20:00 / ### Nerissima Serpe".
+        # One call reads about a dozen of them (2026-10-15); the rest come
+        # back through the city agendas.
+        "agenda": ["https://hiroshimamonamour.org/eventi/"],
+    },
+    "guidatorino.com": {
+        "cities": ["Torino"],
+        # One line per concert with the date at its end ("10 Ottobre 2026
+        # Orario: 21:00"): the big halls and the free series. Read without
+        # the note, every event was named after its headline ("Mr Rain a
+        # Torino nel 2026: data e biglietti del concerto al Teatro Colosseo").
+        "hint": (
+            "Every entry is a news headline, such as 'Mr Rain a Torino nel "
+            "2026: data e biglietti del concerto al Teatro Colosseo'. Name the "
+            "event after the artist or show it announces ('Mr Rain'), never "
+            "after the headline."
+        ),
+        "agenda": ["https://www.guidatorino.com/eventi/torino/concerti/"],
+    },
+    "blahblahtorino.com": {
+        "cities": ["Torino"],
+        # The live category under a month heading ("Ottobre 2026"), then
+        # "FANGS ON FUR + CATAPHILES 15 ottobre". Its second page would not fetch.
+        "agenda": ["https://www.blahblahtorino.com/eventi/categoria/live/elenco/"],
+    },
+    "spazio211.com": {
+        "cities": ["Torino"],
+        # "T!LT: THE LEMONHEADS / 24/10/26", each three times (image, title, link).
+        "agenda": ["https://www.spazio211.com/eventi/"],
+    },
+    "variantebunker.com": {
+        "cities": ["Torino"],
+        # Mostly courses and workshops, which the prompt leaves out; the
+        # parties read "Bunker 13 Ottobre,2026 martedì, 20:00 to 22:00".
+        "agenda": ["https://variantebunker.com/eventi-in-programma/"],
+    },
+    "cpgtorino.it": {
+        "cities": ["Torino"],
+        # "16/10 SEED – OTAKU NIGHT", no year; theatre mixed in.
+        "agenda": ["http://www.cpgtorino.it/calendario/"],
+    },
+    "ziggyclub.it": {
+        "cities": ["Torino"],
+        # "23 Ott / electrohead": the next two or three nights only.
+        "agenda": ["https://www.ziggyclub.it/ziggy-live/"],
+    },
+    "ogrtorino.it": {
+        "cities": ["Torino"],
+        # Basic answers with the menus alone; advanced reaches the few
+        # "OGR Jazz Night / Jazzonia 6et / 20 ott 26" entries.
+        "depth": "advanced",
+        "agenda": ["https://ogrtorino.it/events?category=music"],
+    },
+    "mentelocale.it": {
+        "cities": ["Torino"],
+        # The next fifteen days, every category (the concerti filter does not
+        # reach the text), "17/10/2026" after each title. Advanced: basic
+        # keeps two dates of twenty-two.
+        "depth": "advanced",
+        "agenda": ["https://www.mentelocale.it/torino/eventi/concerti/"],
+    },
+    "teatrodellaconcordia.it": {
+        "cities": ["Venaria Reale"],
+        # The whole season, 130 nights, concerts between prose and comedy:
+        # "sabato 17/10/2026 — Ore 21:00" then the title. Basic drops every
+        # date. The archive under the programme carries its years, so the
+        # past is skipped rather than invented. Without the note, half the
+        # rows had "Teatro Musica" or "Teatro Commedia" for a venue.
+        "hint": (
+            "Every event is at the Teatro della Concordia in Venaria Reale. "
+            "'Teatro Musica', 'Teatro Commedia', 'Teatro Comico' and 'Teatro' "
+            "are the season's category labels, not venues."
+        ),
+        "depth": "advanced",
+        "date_first": True,
+        "agenda": ["https://www.teatrodellaconcordia.it/programma-prossimi-eventi/"],
+    },
+    "offtopictorino.it": {
+        "cities": ["Torino"],
+        # Drawn by JavaScript: Tavily gets the menus. In a browser, "15 ottobre
+        # 2026 / · 21:00 / VAEVA – LIVE" between the two headings.
+        "depth": "browser",
+        "between": ["PROSSIMI EVENTI", "EVENTI PASSATI"],
+        "agenda": ["https://offtopictorino.it/eventi/"],
+    },
 }
 
 
@@ -322,6 +508,11 @@ def date_first(domain: str) -> bool:
     return bool(SEED_SOURCES.get(domain, {}).get("date_first"))
 
 
+def hint(domain: str) -> str:
+    """What the extraction prompt should know about this vouched source's layout."""
+    return SEED_SOURCES.get(domain, {}).get("hint", "")
+
+
 def weekday_calendar(domain: str) -> bool:
     """Whether this vouched source's dates must be resolved in code first."""
     return bool(SEED_SOURCES.get(domain, {}).get("weekday_calendar"))
@@ -332,7 +523,8 @@ def agenda_urls(city: str, depth: str = "basic") -> list[str]:
     urls = []
     for seed in SEED_SOURCES.values():
         if city in seed.get("cities", []) and seed.get("depth", "basic") == depth:
-            urls.extend(seed.get("agenda", []))
+            agenda = seed.get("agenda", [])
+            urls.extend(agenda(city) if callable(agenda) else agenda)
     return urls
 
 

@@ -49,7 +49,7 @@ describe("the time a card prints", () => {
     // "en" formats 12-hour: 22:00 in Rome reads as 10:00 PM on the 22nd.
     // \s rather than a literal space: ICU 72+ separates the time from the
     // meridiem with U+202F, a narrow no-break space, and JS \s matches it.
-    expect(screen.getByText(/Aug 22, 10:00\sPM/)).toBeTruthy();
+    expect(screen.getByText(/Sat 22 Aug · 22:00/)).toBeTruthy();
   });
 
   it("keeps a late gig on the day the venue calls it", () => {
@@ -61,14 +61,14 @@ describe("the time a card prints", () => {
       start_at: "2026-08-22T21:30:00Z",
       timezone: "Europe/Madrid",
     });
-    expect(screen.getByText(/Aug 22, 11:30\sPM/)).toBeTruthy();
+    expect(screen.getByText(/Sat 22 Aug · 23:30/)).toBeTruthy();
   });
 
   it("falls back to the reader's clock when the row carries no zone", () => {
     // Rows written before the writer resolved zones. A card with no date at
     // all would be worse than one on the wrong clock.
     const { container } = renderCard({ ...BERGAMO, timezone: null });
-    expect(container.textContent).toMatch(/Aug 2[123]/);
+    expect(container.textContent).toMatch(/2[123] Aug/);
   });
 
   it("does not throw on a zone Intl does not know", () => {
@@ -105,12 +105,70 @@ describe("the time a card prints", () => {
       { saved: false, onToggleSave: () => undefined },
     );
     const names = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"));
-    expect(names).toEqual(
-      expect.arrayContaining([en.cards.map, en.cards.save, en.cards.share]),
-    );
-    // Share sits right before the tickets.
+    expect(names).toEqual(expect.arrayContaining([en.cards.save, en.cards.share]));
+    // Tickets open the row, in the pink primary style; the rest is the filled
+    // secondary, 44px tall, the share a 44px circle (owner, 2026-10-15).
+    const tickets = screen.getByRole("link", { name: en.cards.tickets });
+    expect(tickets.previousElementSibling).toBeNull();
+    expect(tickets.className).toContain("bg-pink");
     const share = screen.getByRole("button", { name: en.cards.share });
-    expect(share.nextElementSibling).toBe(screen.getByRole("link", { name: en.cards.tickets }));
+    expect(share.className).toContain("h-11 w-11");
+    expect(share.className).toContain("bg-pill");
+    expect(screen.getByRole("button", { name: en.cards.readMore }).className).toContain("h-11");
+  });
+
+  it("shows a description cut on a boundary, and the whole of it on read more", async () => {
+    const description =
+      "A tribute to the Pink Floyd albums, played in full with lights and video. " +
+      "Doors open at nine, the band is on at ten, tickets at the door or in advance online. " +
+      "The bar stays open until two, and the last bus into town leaves at half past one.";
+    renderCard({ ...BERGAMO, description, artists: ["SHINE ON PROJECT"] });
+    // The shouted lineup reads in title case.
+    expect(screen.getByText("Shine On Project")).toBeInTheDocument();
+    // The first two sentences fit the cut; the third does not, and no word is split.
+    expect(
+      screen.getByText(
+        "A tribute to the Pink Floyd albums, played in full with lights and video. " +
+          "Doors open at nine, the band is on at ten, tickets at the door or in advance online.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(description)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: en.cards.readMore }));
+    expect(screen.getByText(description)).toBeInTheDocument();
+  });
+
+  it("wears the neutral edge until it is the card in hand", async () => {
+    // Coordinates give the card a read-more (the directions live there).
+    const { rerender } = renderCard({ ...BERGAMO, lat: 45.7, lng: 9.67 });
+    const card = () => screen.getByRole("article");
+    expect(card().className).toContain("border-[#2C2121]");
+    await userEvent.click(screen.getByRole("button", { name: en.cards.readMore }));
+    expect(card().className).toContain("border-pink");
+    rerender(
+      <EventCardView card={BERGAMO} language="en" claimTo="/auth?kind=pro" selected />,
+    );
+    expect(card().className).toContain("border-pink");
+  });
+
+  it("puts the way there in the read-more text, in the brand colour, with no map of its own", async () => {
+    const user = userEvent.setup();
+    renderCard({ ...BERGAMO, lat: 45.7, lng: 9.67 });
+    // The card's map went (owner, 2026-10-15); so did its button.
+    expect(screen.queryByRole("button", { name: /map/i })).toBeNull();
+    // No description, and still a read-more: the directions live there.
+    await user.click(screen.getByRole("button", { name: en.cards.readMore }));
+    const way = screen.getByRole("link", { name: en.cards.openMaps });
+    expect(way.getAttribute("href")).toContain("query=45.7,9.67");
+    expect(way.className).toContain("text-primary");
+  });
+
+  it("sends an approximate card's directions to the venue's name, not the city's centre", async () => {
+    const user = userEvent.setup();
+    renderCard({ ...BERGAMO, lat: 45.69, lng: 9.67, geocode_precision: "city_centroid" });
+    await user.click(screen.getByRole("button", { name: en.cards.readMore }));
+    expect(screen.getByRole("link", { name: en.cards.openMaps }).getAttribute("href")).toContain(
+      `query=${encodeURIComponent("train station square, Bergamo")}`,
+    );
   });
 
   it("hides the hour when the listing never stated one", () => {
@@ -120,7 +178,7 @@ describe("the time a card prints", () => {
       start_time_known: false,
     });
     expect(screen.queryByText(/AM|PM/)).toBeNull();
-    expect(screen.getByText(/Aug 22, time unknown/)).toBeTruthy();
+    expect(screen.getByText(/Sat 22 Aug · time tbc/)).toBeTruthy();
   });
 });
 
@@ -286,7 +344,7 @@ describe("sharing a card", () => {
     expect(href.startsWith("https://api.whatsapp.com/send?text=")).toBe(true);
     const lines = decodeURIComponent(href.slice(href.indexOf("text=") + 5)).split("\n");
     expect(lines).toEqual([
-      expect.stringMatching(/^BobSin — train station square, Bergamo · Sat, Aug 22, 10:00\sPM$/),
+      expect.stringMatching(/^BobSin — train station square, Bergamo · Sat 22 Aug · 22:00$/),
       LINK,
     ]);
   });

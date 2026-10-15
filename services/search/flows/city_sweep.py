@@ -55,12 +55,18 @@ TORINO_PROVINCE = [
     "Venaria Reale",
 ]
 
-# Bergamo and Torino are the whole discovery surface for now, deliberately:
-# they are the two the owner can walk into and check, and a source list that
-# learns from yield (flows feeding search_domains) is only worth trusting where
-# someone can tell a real local listing from a well-formed aggregator page.
-# Madrid, Barcelona, Berlin and Girona are no longer swept; their events stay.
-DEFAULT_CITIES = BERGAMO_PROVINCE + TORINO_PROVINCE
+# Marseille is one city, not a province: `FOREIGN_CITIES` in discovery.py gives
+# it the French phrasings and sources (2026-10-13), and its agendas already
+# carry the towns around it (Aix, La Ciotat...), which keep their own names.
+MARSEILLE = ["Marseille"]
+
+# Bergamo, Torino and Marseille are the whole discovery surface, deliberately:
+# the two provinces are the ones the owner can walk into and check, and a source
+# list that learns from yield (flows feeding search_domains) is only worth
+# trusting where someone can tell a real local listing from a well-formed
+# aggregator page. Marseille joined the calendar on 2026-10-14 after a hand-run
+# sweep. Madrid, Barcelona, Berlin and Girona are no longer swept; their events stay.
+DEFAULT_CITIES = BERGAMO_PROVINCE + TORINO_PROVINCE + MARSEILLE
 
 # /sweep answers 202 in well under a minute; the sweep itself (2-6 min live)
 # runs in the service's background and lands on the report we then poll.

@@ -15,6 +15,7 @@ response long before the sweep returns.
 """
 
 import uuid
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException
@@ -27,7 +28,22 @@ from pydantic import BaseModel, Field
 from agent import discovery, graph, learning, reports, stats
 from config import settings
 
-app = FastAPI(title="laiive search", version="0.1.0")
+
+@asynccontextmanager
+async def _lifespan(app: FastAPI):
+    # A sweep runs in this process, so none survives a restart; its report
+    # would read "running" forever, and nothing can dismiss that. One blocking
+    # call before the first request, never on a request path.
+    try:
+        stuck = reports.fail_running("the search service restarted during the run")
+        if stuck:
+            logger.warning(f"{stuck} report(s) were running at the last stop: failed")
+    except Exception as e:  # noqa: BLE001 - the report store is no reason to stay down
+        logger.warning(f"Could not check for reports left running: {e}")
+    yield
+
+
+app = FastAPI(title="laiive search", version="0.1.0", lifespan=_lifespan)
 
 # /livez and /readyz for the kubelet — the `/health` below stays for humans.
 register_health(
@@ -241,8 +257,16 @@ def _write_candidates(
     # what the writes did. The graph writes are committed, so a failure here must
     # not turn them into a 502 that hides what was written.
     warnings = []
+    patch: dict = {"write_results": results}
+    if results and all(r["status"] == "error" for r in results):
+        # Nothing reached the graph (2026-10-15: Aura answered every row with
+        # "Failed to obtain connection towards 'WRITE' server"). Left approved,
+        # the report could never be approved again with nothing written, so it
+        # goes back to the queue.
+        patch.update({"status": "dry_run", "approved_by": None, "approved_at": None})
+        warnings.append("No event was written; the report is back in the queue.")
     try:
-        reports.update_report(report_id, {"write_results": results})
+        reports.update_report(report_id, patch)
     except reports.ReportStoreError as e:
         logger.error(f"Report {report_id} written but results not recorded: {e}")
         warnings.append(f"Events written, but the report update failed: {e}")

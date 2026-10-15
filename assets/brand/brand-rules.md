@@ -20,9 +20,12 @@ can check work against. When this file and the PDF disagree, the PDF wins.
 
 - **Chat is the app.** No tab bar, no home screen, no titles row, no section
   headers, no onboarding copy, no explanatory text about the AI.
-- The entire chrome inventory: bare mark + `LAIIVE` top-left; saved then
-  account icon top-right (icons only, no labels); the composer, placeholder
-  `ask`.
+- The entire chrome inventory: bare mark + `LAIIVE` top-left; map mode, saved
+  then account icon top-right (saved and account are icons only, no labels);
+  the composer, placeholder `ask`. Map mode (2026-10-14) is a pressed toggle:
+  the chat's cards become a map of the same answer, with the answer under it;
+  fuchsia while pressed, the ink floor grey otherwise. It is the one header
+  control with a word beside its icon, "map mode" (owner, 2026-10-15).
 - **The composer, both surfaces** (order amended 2026-09-15): attach, field,
   mic, send — the two controls that act on what you just typed sit next to it,
   as they do in every other chat app. The field is a pill at one line and grows
@@ -54,8 +57,9 @@ can check work against. When this file and the PDF disagree, the PDF wins.
 
 | Colour | Means | Never |
 |---|---|---|
-| `#FF2AA0` fuchsia | brand, “free”, the consumer composer’s filled send, and the account chip | a background for body text; the mic |
-| `#FFB100` amber | price, tickets, the card rail, a live mic | answer text, if it is also on pills |
+| `#FF2AA0` fuchsia | brand, “free”, the consumer composer’s filled send, the account chip, the 1.5px edge at 80% on the event cards and on the suggestion chips under an answer, and a card’s directions link (owner, 2026-10-15; the cards wore a white hairline and the chips an amber line before, and the edge sat at 50% for a day) | a background for body text; the mic |
+| `#FFB100` amber | a live mic; “needs you” on the promoter form | answer text, if it is also on pills; the price (grey text since 2026-10-15) and the tickets (lime since 2026-10-15); a rail beside the cards (gone 2026-10-15) |
+| `#C6F23A` lime | a card’s tickets pill (owner, 2026-10-15) and “other” on the map, dark ink on both | text; the price (plain `#B5A6A6` text at 15px, no badge, owner 2026-10-15); anything else |
 | `#00CFEA` cyan | promoter side only: PRO badge, focus, “in review”, the composer’s filled send | anywhere in the consumer app; the mic |
 | `#E72828` red | errors, delete; the web-sourced card mark and the claim invitation under it (the one exception) | a highlight |
 | `#F4EDE2` cream | every answer laiive gives | card titles (those are `#FFFFFF`) |
@@ -65,8 +69,26 @@ can check work against. When this file and the PDF disagree, the PDF wins.
 - Body and UI text ≥ 4.5:1; icons and decorative shapes ≥ 3:1.
 - Composer placeholder floor is `#A79797`. Nothing dimmer anywhere.
 - No gradients, no glows, no yellow, no orange. Those tokens were deleted.
-  The live accents below are the one exception, for accents only; the app
-  ground stays flat `#0C0A0A`.
+  The live accents below and the map's points are the exceptions, for accents
+  only; the app ground stays flat `#0C0A0A`.
+- **The map's points mean a genre** (2026-10-14, `frontend/src/lib/genreFamily.ts`):
+  fuchsia rock, violet `#A24DFF` electronic, amber urban, green `#2FBF71` latin
+  and world, blue `#4C8DFF` jazz and blues, cream pop and songwriter, lime
+  `#C6F23A` other. Never grey: the points are neon (owner, 2026-10-15), each one
+  glowing in its colour, and a venue's nights are one bigger glow in the colour
+  of their biggest family, the count in dark ink on it; size says how many.
+  Every colour carries dark ink at 4.5:1. A legend sits beside the map. The
+  violet and the blue exist only on the map; the lime is also a card's tickets
+  pill. The cards have no map of their own (owner, 2026-10-15): the way
+  there is a fuchsia directions link in the read-more text. No dark edge on a
+  dot or a ring: the glow parts neighbours (owner, 2026-10-15). A tap on a ring
+  closes in three zoom levels, never a jump to where it splits. The reader is a
+  cream dot with three thin rings launching out of it a second apart and fading
+  slowly, a radar (CSS; one still halo under reduced motion): the shape says
+  "you", no colour has to. The streets are
+  thin light lines in two warm greys (`#8E8282`, and `#B5A6A6` for the major
+  roads; owner, 2026-10-15: thinner and whiter), their casings hidden, the
+  ground the app's black, and nothing on the map glows but the events.
 
 ### Accents are live (2026-10-07)
 
@@ -117,12 +139,12 @@ sized in `vw` and `rem` and is equally stuck; move both together.
 | token | px | role |
 |---|---|---|
 | `2xs` | 13.5 | mono badges and status pills |
-| `xs` | 15 | mono section labels and the role line (+0.11em caps) |
-| `sm` | 17 | secondary copy, card pills, price badge (700), status lines, account chip |
+| `xs` | 15 | mono section labels and the role line (+0.11em caps); a card's price, sans, `#B5A6A6` |
+| `sm` | 17 | secondary copy, card pills, the FREE chip (700), status lines, account chip |
 | `md` | 18 | buttons, chips, UI copy, toasts, card meta |
 | `base` | 18 | every input — below 16px iOS zooms the page on focus |
-| `lg` | 20 | your own messages in the chat, 1.45 leading |
-| `xl` | 22 | answers, 1.55 leading |
+| `lg` | 20 | your own messages in the chat (1.45 leading) and laiive's answers (1.55), one size since 2026-10-15 |
+| `xl` | 22 | the pro org's empty title; no longer the answers |
 | `2xl` | 26 | section heads; Bebas event titles (+0.03em) |
 | `3xl` | 29 | page titles, wordmark (the wordmark alone may go up to 54px) |
 | `4xl` | 33 | pro watermark |

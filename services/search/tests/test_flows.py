@@ -160,6 +160,7 @@ class TestProvinceCoverage:
         [
             (city_sweep.BERGAMO_PROVINCE, "Bergamo"),
             (city_sweep.TORINO_PROVINCE, "Torino"),
+            (city_sweep.MARSEILLE, "Marseille"),
         ],
     )
     def test_list_is_clean_and_led_by_its_capital(self, province, capital):
@@ -171,15 +172,27 @@ class TestProvinceCoverage:
     def test_provinces_do_not_overlap(self):
         bergamo = set(city_sweep.BERGAMO_PROVINCE)
         torino = set(city_sweep.TORINO_PROVINCE)
-        # A town in both lists would be swept twice a week for one calendar.
+        marseille = set(city_sweep.MARSEILLE)
+        # A town in two lists would be swept twice a week for one calendar.
         assert not bergamo & torino
+        assert not marseille & (bergamo | torino)
+
+    def test_marseille_is_swept_in_french(self):
+        """The French phrasings come from discovery.FOREIGN_CITIES; a town on
+        the Marseille list that is not in there would be swept in Italian."""
+        from agent.discovery import FOREIGN_CITIES
+
+        for town in city_sweep.MARSEILLE:
+            assert FOREIGN_CITIES[town][1] == "fr"
 
     def test_the_default_is_exactly_what_the_schedules_sweep(self):
         """DEFAULT_CITIES is what a bare city_sweep() run uses. It drifting
         away from the scheduled lists would mean an ad-hoc run quietly sweeping
         a different set from the one on the calendar."""
-        assert set(city_sweep.DEFAULT_CITIES) == set(city_sweep.BERGAMO_PROVINCE) | set(
-            city_sweep.TORINO_PROVINCE
+        assert set(city_sweep.DEFAULT_CITIES) == (
+            set(city_sweep.BERGAMO_PROVINCE)
+            | set(city_sweep.TORINO_PROVINCE)
+            | set(city_sweep.MARSEILLE)
         )
 
     def test_the_swept_cities_carry_no_province_suffix(self):

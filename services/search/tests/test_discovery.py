@@ -284,27 +284,27 @@ def test_a_sweep_spends_one_tavily_credit_per_query_template(mock_tavily):
     a month. Templates x towns x weeks is the whole budget, so a change that
     adds a phrasing should be a deliberate one, priced here rather than on the
     bill: five templates over twenty towns is ~430 credits a month."""
-    # Torino, because it has no vouched agenda: this is about the search
+    # Ivrea, because it has no vouched agenda: this is about the search
     # budget, and a city with seeds spends on extract as well.
-    discovery.sweep_city("Torino")
+    discovery.sweep_city("Ivrea")
     assert mock_tavily.post.call_count == len(discovery.QUERY_TEMPLATES) == 5
 
 
 def test_the_sweep_reports_what_it_spent(mock_tavily):
-    result = discovery.sweep_city("Torino")
+    result = discovery.sweep_city("Ivrea")
     assert result.stats["tavily_credits"] == len(discovery.QUERY_TEMPLATES)
 
 
 def test_max_pages_does_not_reduce_the_tavily_spend(mock_tavily):
     """It is applied after the calls, so it bounds the OpenAI extraction bill
     and nothing else. Easy to reach for as a cost control and wrong."""
-    discovery.sweep_city("Torino", max_pages=1)
+    discovery.sweep_city("Ivrea", max_pages=1)
     assert mock_tavily.post.call_count == len(discovery.QUERY_TEMPLATES)
 
 
 def test_the_search_is_biased_to_the_swept_country(mock_tavily):
     """Both provinces are Italian; the locale boost is free."""
-    discovery.sweep_city("Torino")
+    discovery.sweep_city("Ivrea")
     body = mock_tavily.post.call_args.kwargs["json"]
     assert body["country"] == "italy"
     # An empty domain filter must never be sent: an over-restricted query
@@ -340,7 +340,7 @@ def test_every_template_reaches_the_page_budget(mock_tavily, mock_openai):
         )
 
     mock_tavily.post.side_effect = three_hits_per_query
-    result = discovery.sweep_city("Torino", max_pages=3)
+    result = discovery.sweep_city("Ivrea", max_pages=3)
 
     assert result.stats["pages_searched"] == 3
     # Asserted on what was read, not on the candidates: the fake extractor
@@ -377,7 +377,7 @@ def test_the_queries_are_italian_all_the_way_through(mock_tavily):
     of the sites reached -- measured 3/9 Italian domains for an English query
     against 7/9 for an Italian one. An English month name inside them is the
     same mistake in miniature, and strftime("%B") answers in the C locale."""
-    discovery.sweep_city("Torino")
+    discovery.sweep_city("Ivrea")
     queries = [call.kwargs["json"]["query"] for call in mock_tavily.post.call_args_list]
     assert queries, "no query was issued"
     for query in queries:

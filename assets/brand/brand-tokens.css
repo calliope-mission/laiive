@@ -12,10 +12,11 @@
   --popover: 0 14% 12%;
   --popover-foreground: 37 45% 92%;
 
-  --primary: 325 100% 57%;        /* #FF2AA0  brand + "free". Nothing else. */
+  --primary: 325 100% 57%;        /* #FF2AA0  brand, "free", the card and chip edge at 80%, a card's directions link. Nothing else. */
   --primary-foreground: 0 9% 4%;  /* dark ink on fuchsia — never white below 18px */
-  --secondary: 42 100% 50%;       /* #FFB100  price, mic, tickets, card rail */
+  --secondary: 42 100% 50%;       /* #FFB100  a live mic */
   --secondary-foreground: 0 9% 4%;
+  --lime: 74 88% 59%;             /* #C6F23A  the tickets pill, "other" on the map; dark ink on it */
 
   /* Live accents (live-accents/live-accents.css). These three exist ONLY
      inside the live-accent world gradient — never as flat UI colours.
@@ -39,11 +40,11 @@
   --ring: 325 100% 57%;
   --radius: 1.25rem;              /* cards 20px · pills 999px · sheets 26px */
 
-  --hairline: 0 0% 100%;          /* used at 7% for the card edge */
+  --hairline: 0 0% 100%;          /* used at 7% for the auth and account panels' edge */
   --field: 0 11% 8%;              /* #171313  composer field */
   --field-border: 0 14% 15%;      /* #2E2222  composer field edge, neutral pills */
   --rule: 0 14% 11%;              /* #221A1A  header / composer separators */
-  /* answer-group rail: 2px solid hsl(var(--secondary) / .5), 11px indent */
+  /* card and chip edge: 1.5px hsl(var(--primary) / .8); a card's price is --muted-foreground text, no badge */
 
   /* ---- promoter (pro) · same warmth, pop removed ---- */
   --pro-bg: 12 14% 7%;            /* #14100F */

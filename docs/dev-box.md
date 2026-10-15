@@ -44,7 +44,11 @@ Windows. `bun` is NOT installed — npm/node. Port 8080 is EnterpriseDB's.
   killed three `run_backfill` runs at driver construction. Pre-warm with
   `socket.gethostbyname` and retry in process — the sweep is idempotent by uid.
 - The **Aura free instance auto-pauses**. Paused, its DNS record disappears; resuming, reads
-  route to a follower while writes fail with "No write service currently available".
+  route to a follower while writes fail with "No write service currently available". Seen
+  too (2026-10-15): the search container's driver answered every write with "Failed to obtain
+  connection towards 'WRITE' server" while reads worked and a fresh driver on the host could
+  write minutes later. Approve a report only after a sweep's own writes (or a `RETURN 1` in a
+  write session) have just succeeded from the same container.
 - **The `aura-neo4j` and `tavily` MCP servers are NOT available in this directory** — they are
   registered under the repo's old path (`MAIN/DS_ML_AI/DIALOGOO/laiive`), so query through the
   service, not the MCP. If they are re-added here: `aura-neo4j` points at `2099d44c`, and its
