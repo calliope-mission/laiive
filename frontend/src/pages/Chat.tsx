@@ -333,7 +333,7 @@ export default function Chat() {
         />
       )}
       {!message.needsLocation && !location && index === offerAt && (
-        <ShareLocation label={t.chat.offerLocation} onShared={remember} />
+        <ShareLocation onShared={remember} />
       )}
       {index === lastIndex && widerKm(message.context) !== null && (
         <LookFurther
@@ -347,7 +347,8 @@ export default function Chat() {
 
   /* Three real queries, sent verbatim. An empty chat gives no clue what it
      will understand, and a promoter's event is only found if somebody asks
-     in a shape that reaches it. */
+     in a shape that reaches it. Question chips: the pink outline, lowercase
+     (owner, 2026-10-15). */
   const examples = (
     <div className="flex max-w-md flex-wrap justify-center gap-2">
       {t.chat.examples.map((example) => (
@@ -355,10 +356,7 @@ export default function Chat() {
           key={example}
           type="button"
           onClick={() => void send(example)}
-          className={cn(
-            "min-h-11 rounded-full px-3.5 text-md leading-tight text-text transition-colors hover:bg-muted",
-            EDGE,
-          )}
+          className={cn(ASK, "min-h-11 px-3.5 text-md leading-tight")}
         >
           {example}
         </button>
@@ -532,13 +530,16 @@ const RESULTS_PAGE = 10;
  * narrowing the search instead (owner, 2026-10-09).
  */
 /**
- * A suggestion under an answer: show more, look further, share the location.
- * The same edge as the cards (owner, 2026-10-15; an amber line before).
+ * Two kinds of chip (owner, 2026-10-15). A question chip asks something and
+ * wears the pink outline: the example questions, "look further". An action
+ * chip does something and is a filled secondary pill, 44px tall: show more,
+ * use my location. Both lowercase.
  */
-const CHIP = cn(
-  "self-start rounded-full px-4 py-1.5 text-sm text-foreground transition-colors hover:bg-muted",
-  EDGE,
-);
+const ASK = cn("rounded-pill lowercase text-text transition-colors hover:bg-muted", EDGE);
+const ACT =
+  "inline-flex h-11 items-center gap-1.5 self-start rounded-pill bg-pill px-4 text-sm lowercase " +
+  "text-text transition-colors hover:bg-muted";
+const LOOK = cn(ASK, "self-start px-4 py-1.5 text-sm");
 
 export function ResultCards({
   events,
@@ -561,8 +562,8 @@ export function ResultCards({
         <p className="text-sm text-ink-dim">{t.chat.manyResults(total)}</p>
       )}
       {left > 0 && (
-        <button type="button" onClick={() => setShown((n) => n + RESULTS_PAGE)} className={CHIP}>
-          {t.chat.showMore(Math.min(left, RESULTS_PAGE), total)}
+        <button type="button" onClick={() => setShown((n) => n + RESULTS_PAGE)} className={ACT}>
+          {t.chat.showMore(Math.min(left, RESULTS_PAGE))}
         </button>
       )}
     </div>
@@ -590,7 +591,7 @@ export function LookFurther({
   const { t } = useTranslation();
   const sentence = t.chat.lookFurther(km);
   return (
-    <button type="button" onClick={() => onAsk(sentence)} className={CHIP}>
+    <button type="button" onClick={() => onAsk(sentence)} className={LOOK}>
       {sentence}
     </button>
   );
@@ -601,13 +602,7 @@ export function LookFurther({
  * asks the browser, and the same question goes again with the location. The
  * silent ask on page load is easy to miss or dismiss (owner, 2026-10-09).
  */
-export function ShareLocation({
-  onShared,
-  label,
-}: {
-  onShared: (here: UserLocation) => void;
-  label?: string;
-}) {
+export function ShareLocation({ onShared }: { onShared: (here: UserLocation) => void }) {
   const { t } = useTranslation();
   const [denied, setDenied] = useState(false);
   if (!navigator.geolocation) return null;
@@ -619,8 +614,22 @@ export function ShareLocation({
       { timeout: 8000 },
     );
   return (
-    <button type="button" onClick={ask} className={CHIP}>
-      {label ?? t.chat.shareLocation}
+    <button type="button" onClick={ask} className={ACT}>
+      {/* A pin, drawn here: the brand sprite has none. */}
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="h-4 w-4"
+        aria-hidden="true"
+      >
+        <path d="M12 21s-6-5.3-6-11a6 6 0 0 1 12 0c0 5.7-6 11-6 11Z" />
+        <circle cx="12" cy="10" r="2.3" />
+      </svg>
+      {t.chat.shareLocation}
     </button>
   );
 }

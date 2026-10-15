@@ -18,7 +18,7 @@ describe("ResultCards", () => {
     renderWith(<ResultCards events={cards(14)} capped={false} render={render} />);
     expect(screen.queryByText("Gig 10")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: en.chat.showMore(4, "14") }));
+    fireEvent.click(screen.getByRole("button", { name: en.chat.showMore(4) }));
     expect(screen.getByText("Gig 13")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(screen.queryByText(en.chat.manyResults("14"))).not.toBeInTheDocument();
@@ -27,7 +27,7 @@ describe("ResultCards", () => {
   it("counts a capped long list as 50+ and suggests narrowing it", () => {
     renderWith(<ResultCards events={cards(50)} capped render={render} />);
     expect(screen.getByText(en.chat.manyResults("50+"))).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: en.chat.showMore(10, "50+") })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: en.chat.showMore(10) })).toBeInTheDocument();
   });
 
   it("a short list has no button and no hint", () => {

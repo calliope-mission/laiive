@@ -50,13 +50,13 @@ export interface Translations {
     feedbackDown: string;
     feedbackReasonPlaceholder: string;
     feedbackThanks: string;
-    /** "Show 10 more (of 50+)": the next page of cards under an answer. */
-    showMore: (next: number, total: string) => string;
+    /** "show 10 more": the next page of cards under an answer, an action chip. */
+    showMore: (next: number) => string;
     /** Under a list too long to browse: the count, and how to narrow it. */
     manyResults: (total: string) => string;
-    /** Under a reply that needed the asker's position and had none. */
+    /** "use my location": under a reply that needed the asker's position and
+     *  had none, and the once-per-session offer under the first answer. */
     shareLocation: string;
-    offerLocation: string;
     /** The browser said no: blocked in settings, or the ask timed out. */
     locationDenied: string;
     /** Chip under an answer that reached only a few km: sent as the next message. */
@@ -355,11 +355,10 @@ export const translations: Record<Language, Translations> = {
       feedbackDown: "Not helpful",
       feedbackReasonPlaceholder: "What went wrong? (optional)",
       feedbackThanks: "Thanks for the feedback",
-      showMore: (next, total) => `Show ${next} more (of ${total})`,
+      showMore: (next) => `show ${next} more`,
       manyResults: (total) =>
         `${total} events found. Narrow it down by genre, start time or distance for a shorter list.`,
-      shareLocation: "Share my location",
-      offerLocation: "Share my location for events near you",
+      shareLocation: "use my location",
       locationDenied: "Your browser did not share the location. Type your city or town instead.",
       lookFurther: (km) => `Look up to ${km} km`,
       mapView: "map mode",
@@ -647,11 +646,10 @@ export const translations: Record<Language, Translations> = {
       feedbackDown: "No útil",
       feedbackReasonPlaceholder: "¿Qué ha fallado? (opcional)",
       feedbackThanks: "Gracias por tu opinión",
-      showMore: (next, total) => `Ver ${next} más (de ${total})`,
+      showMore: (next) => `ver ${next} más`,
       manyResults: (total) =>
         `${total} eventos encontrados. Afina por género, hora de inicio o distancia para una lista más corta.`,
-      shareLocation: "Compartir mi ubicación",
-      offerLocation: "Compartir mi ubicación para ver eventos cerca",
+      shareLocation: "usar mi ubicación",
       locationDenied: "Tu navegador no compartió la ubicación. Escribe tu ciudad o pueblo.",
       lookFurther: (km) => `Buscar hasta ${km} km`,
       mapView: "modo mapa",
@@ -941,11 +939,10 @@ export const translations: Record<Language, Translations> = {
       feedbackDown: "Non utile",
       feedbackReasonPlaceholder: "Cosa non andava? (facoltativo)",
       feedbackThanks: "Grazie per il feedback",
-      showMore: (next, total) => `Mostra altri ${next} (su ${total})`,
+      showMore: (next) => `mostra altri ${next}`,
       manyResults: (total) =>
         `${total} eventi trovati. Restringi per genere, orario di inizio o distanza per una lista più corta.`,
-      shareLocation: "Condividi la mia posizione",
-      offerLocation: "Condividi la posizione per eventi vicino a te",
+      shareLocation: "usa la mia posizione",
       locationDenied: "Il browser non ha condiviso la posizione. Scrivi la tua città o il tuo paese.",
       lookFurther: (km) => `Cerca fino a ${km} km`,
       mapView: "modalità mappa",
@@ -1235,11 +1232,10 @@ export const translations: Record<Language, Translations> = {
       feedbackDown: "Poc útil",
       feedbackReasonPlaceholder: "Què ha fallat? (opcional)",
       feedbackThanks: "Gràcies pel feedback",
-      showMore: (next, total) => `Mostra ${next} més (de ${total})`,
+      showMore: (next) => `mostra ${next} més`,
       manyResults: (total) =>
         `${total} esdeveniments trobats. Afina per gènere, hora d'inici o distància per a una llista més curta.`,
-      shareLocation: "Comparteix la meva ubicació",
-      offerLocation: "Comparteix la ubicació per veure esdeveniments a prop",
+      shareLocation: "fes servir la meva ubicació",
       locationDenied: "El navegador no ha compartit la ubicació. Escriu la teva ciutat o poble.",
       lookFurther: (km) => `Busca fins a ${km} km`,
       mapView: "mode mapa",
@@ -1530,11 +1526,10 @@ export const translations: Record<Language, Translations> = {
       feedbackDown: "Pas utile",
       feedbackReasonPlaceholder: "Qu'est-ce qui n'a pas marché ? (facultatif)",
       feedbackThanks: "Merci pour ton retour",
-      showMore: (next, total) => `Afficher ${next} de plus (sur ${total})`,
+      showMore: (next) => `afficher ${next} de plus`,
       manyResults: (total) =>
         `${total} événements trouvés. Précise le genre, l'heure de début ou la distance pour une liste plus courte.`,
-      shareLocation: "Partager ma position",
-      offerLocation: "Partage ta position pour voir les événements près de toi",
+      shareLocation: "utiliser ma position",
       locationDenied: "Le navigateur n'a pas partagé ta position. Écris ta ville ou ton village.",
       lookFurther: (km) => `Chercher jusqu'à ${km} km`,
       mapView: "mode carte",
