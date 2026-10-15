@@ -20,20 +20,39 @@ export default {
     // desk tool wants denser copy — but the consumer number then came down to
     // the 18 those surfaces were asking for, so the two met and there is
     // nothing left to multiply.
+    //
+    // Three steps now read the named size tokens in index.css (owner's style
+    // list, 2026-10-15): small 15, body 18, display 28. Those are px, which the
+    // phone's text-size setting does not scale; the rest of the ladder stays rem.
     fontSize: {
-      "2xs": "0.84375rem", // 13.5 mono badges, status pills
-      xs: "0.9375rem",     // 15   mono labels, section rules, the role line, a card's price
-      sm: "1.0625rem",     // 17   secondary copy, card pills, the FREE chip
-      md: "1.125rem",      // 18   buttons, chips, UI copy, toasts, card meta
-      base: "1.125rem",    // 18   every input — iOS zooms the page below 16
-      lg: "1.25rem",       // 20   your own messages and laiive's answers (one size, owner 2026-10-15)
-      xl: "1.375rem",      // 22   the pro org's empty title
-      "2xl": "1.625rem",   // 26   section heads, Bebas card titles
-      "3xl": "1.8125rem",  // 29   page titles, wordmarks
-      "4xl": "2.0625rem",  // 33   pro watermark
+      "2xs": "0.84375rem",          // 13.5 mono badges, status pills
+      xs: "var(--size-small)",      // 15   mono labels, section rules, the role line, a card's price
+      sm: "1.0625rem",              // 17   secondary copy, card pills, the FREE chip
+      md: "var(--size-body)",       // 18   buttons, chips, UI copy, toasts, card meta
+      base: "var(--size-body)",     // 18   every input — iOS zooms the page below 16
+      lg: "1.25rem",                // 20   your own messages
+      xl: "1.375rem",               // 22   laiive's answers, the pro org's empty title
+      "2xl": "var(--size-display)", // 28   the one Bebas display size: wordmark, auth and card titles
+      "3xl": "1.8125rem",           // 29   pro and admin page titles
+      "4xl": "2.0625rem",           // 33   pro watermark
+    },
+    // Two named corners (owner, 2026-10-15): the pill every control is, and the
+    // card. Everything else stays a literal off the reference screens.
+    borderRadius: {
+      none: "0",
+      full: "9999px",
+      pill: "var(--radius-pill)",
+      lg: "var(--radius-lg)",
     },
     extend: {
       colors: {
+        // The named hex tokens, same colours as the HSL pairs below them.
+        pink: "var(--pink)",
+        "pink-hi": "var(--pink-hi)",
+        text: "var(--text)",
+        "text-muted": "var(--text-muted)",
+        ground: "var(--ground)",
+        surface: "var(--surface)",
         border: "hsl(var(--border))",
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",

@@ -12,15 +12,15 @@
 :root {
   --live-base: #D4007F;   /* ground of the world */
   --live-1:    #FF4FB2;   /* travelling spot colour */
-  --live-2:    #8A2BE2;   /* counter-light, moves opposite the spot */
+  /* --live-2 (#8A2BE2, the violet counter-light) is gone (owner, 2026-10-15):
+     no purple in anything that fills a button or the mark. The reduced-motion
+     fill is --pink itself; --live-flat was the same colour under another name. */
   --live-core: rgba(255, 244, 250, .66);  /* white-hot centre of the spot (intensity .7) */
   --live-duration: 5s;
-  --live-flat: #FF2AA0;   /* reduced-motion / no-support fallback = --primary */
 
   --live-world:
     radial-gradient(47% 32% at var(--lx) var(--ly), var(--live-core) 0%, rgba(255,244,250,0) 45%),
     radial-gradient(47% 32% at var(--lx) var(--ly), color-mix(in srgb, var(--live-1) 70%, transparent) 0%, color-mix(in srgb, var(--live-1) 0%, transparent) 72%),
-    radial-gradient(74% 52% at calc(100% - var(--lx)) calc(100% - var(--ly)), color-mix(in srgb, var(--live-2) 70%, transparent) 0%, color-mix(in srgb, var(--live-2) 0%, transparent) 72%),
     linear-gradient(160deg, var(--live-base), color-mix(in oklch, var(--live-base) 78%, black));
 
   animation: live-tour var(--live-duration) ease-in-out infinite;
@@ -40,7 +40,7 @@
 
 /* Base hole: fills (buttons, chips, send, pills) */
 .live-accent {
-  background-color: var(--live-flat);
+  background-color: var(--pink);
   background-image: var(--live-world);
   background-size: 100vw 100vh;
   background-size: 100vw 100dvh;

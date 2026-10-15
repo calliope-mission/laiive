@@ -12,10 +12,31 @@
 
 @layer base {
   :root {
+    /* Native scrollbars and form chrome in the dark too (owner, 2026-10-15). */
+    color-scheme: dark;
+
+    /* ---- the named hex tokens (owner's style list, 2026-10-15) ----
+       The HSL triplets below are what Tailwind consumes (hsl(var(--x)));
+       these are the same colours by name, for the gradient, the map and
+       anything that reads a plain colour. Keep each pair equal. */
+    --pink: #FF24A4;                /* = --primary */
+    --pink-hi: #FF4FB2;             /* the bright end of the live gradient */
+    --text: #F4EDE1;                /* = --foreground, the one text white */
+    --text-muted: #A69696;          /* = --ink-dim, the one grey */
+    --ground: #0B0909;              /* = --background */
+    --surface: #1A1414;             /* = --chrome */
+    /* --card and --field stay HSL triplets below (#231A1A and #2F2523): Tailwind
+       reads them through hsl(), so they cannot carry a hex. */
+    --radius-pill: 9999px;
+    --radius-lg: 22px;
+    --size-small: 15px;
+    --size-body: 18px;
+    --size-display: 28px;
+
     /* ---- consumer app · dark-first, warm-black ---- */
-    --background: 0 9% 4%;          /* #0C0A0A  app ground, everywhere, no gradients */
-    --foreground: 37 45% 92%;       /* #F4EDE2  every answer laiive gives — never #fff */
-    --card: 0 14% 12%;              /* #241B1B  event cards, sheets */
+    --background: 0 9% 4%;          /* #0B0909  app ground, everywhere, no gradients */
+    --foreground: 37 45% 92%;       /* #F4EDE1  every answer laiive gives — never #fff */
+    --card: 0 14% 12%;              /* #231A1A  event cards, sheets */
     --card-foreground: 0 0% 100%;   /* #FFFFFF  card titles only */
     --popover: 0 14% 12%;
     --popover-foreground: 37 45% 92%;
@@ -41,7 +62,7 @@
        at or below the page ground, which read as holes rather than as chrome
        a thumb rests on; they now sit a clear step above it. */
     --chrome: 0 12% 9%;             /* #1A1414  header and composer bars */
-    --field: 0 14% 12%;             /* #241B1B  composer field */
+    --field: 12 14% 16%;            /* #2F2523  a filled field: one step above the card (owner, 2026-10-15) */
     --field-border: 0 14% 15%;      /* #2E2222  composer field edge, neutral pills */
     --control: 0 12% 9%;            /* #1A1414  round composer controls */
     --rule: 0 14% 11%;              /* #221A1A  header / composer separators */
