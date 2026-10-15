@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: launch
-next: owner runs the step-4 batch (jwt.py, then writes.py, then recheck_venue.py) and merges PR #186
+next: nothing; the four nights no page could place stay as they are
 ---
 # Placeless events
 
@@ -143,14 +143,14 @@ shows with no Google directions link and a note that none was found.
             Predore and PIME have their addresses, Magic Malik Orchestra is at Le Petit
             Duc and the Wuppertaler Kurrende at the Cathédrale Saint-Sauveur. The
             in-process retry on a DNS 5xx held.
-      - [ ] Cinema Teatro Nuovo's re-worded address (added to the batch after that
-            run): sent with the venue-pins plan's address pass.
-      - Census after the owner's runs: 31 placeless nights, down from 78. Of them 7 are
-        still at the town's name (the 3 to retry, 4 not found), 19 at a named venue the
-        geocoder missed (the sweep's address lookup may still find them), 5 at the
-        three unstamped venues above.
-- [ ] 5. Read the results back (`placeless.py` in the scratchpad is the read-only
-      census), then `status: done`, move to `done/`.
+      - [x] Cinema Teatro Nuovo's re-worded address (added to the batch after that
+            run): sent with the venue-pins plan's address pass; OSM has no door for it,
+            and the repaired sweep stamped its pin `city_centroid`.
+- [x] 5. Census at the end (2026-10-15, 23:16): 24 placeless nights, down from 78. Four
+      are at the town's name, the ones no page could place (Chilly Gonzales, the Fauré
+      Requiem, GMG trio, the four-hands recital); twenty are at a named venue the
+      geocoder could not pin, hidden from the map with a directions link to the venue's
+      name; none is unstamped. Every write of step 4 landed.
 
 ## Decisions
 - The retriever drops the coordinates rather than the frontend hiding them: every reader

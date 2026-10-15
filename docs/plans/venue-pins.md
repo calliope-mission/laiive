@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: owner OKs the backfill run that re-pins Bergamo and Padova and re-asks the five far venues
+next: the search container's rebuild with the narrowed town fields finishes, then done
 ---
 # Venue pins must be right
 
@@ -44,13 +44,26 @@ it may not have a wrong one.
       "Via G. Quarenghi 42" is what answers Laxolo.) In the same pass Cinema Teatro
       Nuovo's re-worded address could not be geocoded, so its stamp is cleared for the
       sweep, which now names a centroid pin for what it is.
-- [ ] 4. The owner's backfill run (2026-10-15, 22:58) changed nothing: the search
-      container still ran the image from before the sweep fix. Rebuilt
-      (`docker compose up -d --build --no-deps --wait search`), then `writes.py backfill
-      25`: Bergamo and Padova move, the four other far venues are re-asked (oratorio
-      Castro, Cec les Heures Claires, Piazzale degli Alpini, Sonnenraum), Cinema Teatro
-      Nuovo is stamped. Then the read-only `pins_audit.py` again.
-- [ ] 5. `status: done`, move to `done/`.
+- [x] 4. The owner's backfill run (2026-10-15, 22:58) changed nothing: the search
+      container still ran the image from before the sweep fix. Rebuilt (the first build
+      died on the Chromium fetch, the second went through), then `writes.py backfill 25`
+      (23:11): 2 cities re-pinned (Bergamo, Padova), 3 venues re-found, 1 flagged.
+      Piazzale degli Alpini is at the station square now; Sonnenraum is confirmed in
+      Berlin, 13 km from the centre, which Berlin allows; oratorio Castro is `suspect`
+      (the town is Castro, the event's city is wrong: the extraction's problem); Cinema
+      Teatro Nuovo is `city_centroid`. The audit shows no city off by more than a
+      kilometre and no far venue but the two above.
+- [x] 4b. Cec les Heures Claires (Istres) came back `venue` at a real-estate office in
+      Marignane, 21 km out: the town rule had accepted it on Nominatim's `municipality`,
+      which is the arrondissement of Istres. `municipality` is out of the town fields and
+      the settlement types (test added); the venue re-asked with `recheck_venue.py` is
+      `suspect` now (the web gives "CEC Les Heures Claires, 13800 Istres", which OSM has
+      no door for). The container is being rebuilt once more for the scheduled sweep.
+- [ ] 5. Follow-up, not this plan's: the City "Vitrolles" is the hamlet in the
+      Hautes-Alpes, not the town by Marseille, because a bare name with two settlements
+      takes the first; the city lookup wants the country (the sweep knows it) as
+      `countrycodes`. One night there, on the centroid, hidden.
+- [ ] 6. `status: done`, move to `done/`.
 
 ## Decisions
 - The town rule is strict: a venue in Grassobbio that a listing filed under Bergamo is
