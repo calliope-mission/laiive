@@ -57,9 +57,9 @@ can check work against. When this file and the PDF disagree, the PDF wins.
 
 | Colour | Means | Never |
 |---|---|---|
-| `#FF2AA0` fuchsia | brand, “free”, the consumer composer’s filled send, the account chip, the 1.5px edge at 80% on the event cards and on the suggestion chips under an answer, and a card’s directions link (owner, 2026-10-15; the cards wore a white hairline and the chips an amber line before, and the edge sat at 50% for a day) | a background for body text; the mic |
+| `#FF2AA0` fuchsia | brand, “free”, the consumer composer’s filled send, the account chip, the 1.5px edge at 80% on the event cards and on the suggestion chips under an answer, and a card’s directions and source links (owner, 2026-10-15; the cards wore a white hairline and the chips an amber line before, and the edge sat at 50% for a day) | a background for body text; the mic |
 | `#FFB100` amber | a live mic; “needs you” on the promoter form | answer text, if it is also on pills; the price (grey text since 2026-10-15) and the tickets (lime since 2026-10-15); a rail beside the cards (gone 2026-10-15) |
-| `#C6F23A` lime | a card’s tickets pill (owner, 2026-10-15) and “other” on the map, dark ink on both | text; the price (plain `#B5A6A6` text at 15px, no badge, owner 2026-10-15); anything else |
+| `#C6F23A` lime | “other” on the map, dark ink on it (a card’s tickets pill wore it for a day, 2026-10-15, until the pill went: the night’s page is a link in the read-more now) | text; the price (plain `#B5A6A6` text at 15px, no badge, owner 2026-10-15); anything else |
 | `#00CFEA` cyan | promoter side only: PRO badge, focus, “in review”, the composer’s filled send | anywhere in the consumer app; the mic |
 | `#E72828` red | errors, delete; the web-sourced card mark and the claim invitation under it (the one exception) | a highlight |
 | `#F4EDE2` cream | every answer laiive gives | card titles (those are `#FFFFFF`) |
@@ -78,9 +78,11 @@ can check work against. When this file and the PDF disagree, the PDF wins.
   glowing in its colour, and a venue's nights are one bigger glow in the colour
   of their biggest family, the count in dark ink on it; size says how many.
   Every colour carries dark ink at 4.5:1. A legend sits beside the map. The
-  violet and the blue exist only on the map; the lime is also a card's tickets
-  pill. The cards have no map of their own (owner, 2026-10-15): the way
-  there is a fuchsia directions link in the read-more text. No dark edge on a
+  violet, the blue and the lime exist only on the map. The cards have no map of
+  their own (owner, 2026-10-15): the way there is a fuchsia directions link in
+  the read-more text, the map icon before it, and under it the night's page on
+  the web (its ticket link, else the listing it was read off) with the share
+  icon; the tickets pill went with it (owner, 2026-10-15). No dark edge on a
   dot or a ring: the glow parts neighbours (owner, 2026-10-15). A tap on a ring
   closes in three zoom levels, never a jump to where it splits. The reader is a
   cream dot with three thin rings launching out of it a second apart and fading

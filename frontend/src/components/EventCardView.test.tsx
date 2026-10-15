@@ -106,11 +106,10 @@ describe("the time a card prints", () => {
     );
     const names = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"));
     expect(names).toEqual(expect.arrayContaining([en.cards.save, en.cards.share]));
-    // Tickets open the row, in the pink primary style; the rest is the filled
-    // secondary, 44px tall, the share a 44px circle (owner, 2026-10-15).
-    const tickets = screen.getByRole("link", { name: en.cards.tickets });
-    expect(tickets.previousElementSibling).toBeNull();
-    expect(tickets.className).toContain("bg-pink");
+    // No tickets pill (owner, 2026-10-15): the night's page is a link in the
+    // read-more. The row is the filled secondary, 44px tall, the share a 44px
+    // circle.
+    expect(screen.queryByRole("link", { name: en.cards.tickets })).toBeNull();
     const share = screen.getByRole("button", { name: en.cards.share });
     expect(share.className).toContain("h-11 w-11");
     expect(share.className).toContain("bg-pill");
@@ -160,6 +159,25 @@ describe("the time a card prints", () => {
     const way = screen.getByRole("link", { name: en.cards.openMaps });
     expect(way.getAttribute("href")).toContain("query=45.7,9.67");
     expect(way.className).toContain("text-primary");
+    // The map icon comes before the words (owner, 2026-10-15).
+    expect(way.firstElementChild?.querySelector("use")?.getAttribute("href")).toBe("#map");
+  });
+
+  it("links the night's page under the directions: the ticket link, else the listing", async () => {
+    const user = userEvent.setup();
+    const listing = "https://www.ecodibergamo.it/agenda/bobsin";
+    const both = { ...BERGAMO, ticket_url: "https://dice.fm/event/bobsin", source_url: listing };
+    const { rerender } = renderCard(both);
+    await user.click(screen.getByRole("button", { name: en.cards.readMore }));
+    const page = () => screen.getByRole("link", { name: en.cards.source });
+    expect(page().getAttribute("href")).toBe("https://dice.fm/event/bobsin");
+    expect(page().firstElementChild?.querySelector("use")?.getAttribute("href")).toBe("#share");
+    rerender(
+      <EventCardView card={{ ...both, ticket_url: null }} language="en" claimTo="/auth?kind=pro" />,
+    );
+    expect(page().getAttribute("href")).toBe(listing);
+    rerender(<EventCardView card={BERGAMO} language="en" claimTo="/auth?kind=pro" />);
+    expect(screen.queryByRole("link", { name: en.cards.source })).toBeNull();
   });
 
   it("sends an approximate card's directions to the venue's name, not the city's centre", async () => {
