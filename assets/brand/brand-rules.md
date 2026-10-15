@@ -20,9 +20,11 @@ can check work against. When this file and the PDF disagree, the PDF wins.
 
 - **Chat is the app.** No tab bar, no home screen, no titles row, no section
   headers, no onboarding copy, no explanatory text about the AI.
-- The entire chrome inventory: bare mark + `LAIIVE` top-left; saved then
+- The entire chrome inventory: bare mark + `LAIIVE` top-left; map, saved then
   account icon top-right (icons only, no labels); the composer, placeholder
-  `ask`.
+  `ask`. Map (2026-10-14) is a pressed toggle: the chat's cards become a map
+  of the same answer, with the answer under it; fuchsia while pressed, the
+  ink floor grey otherwise.
 - **The composer, both surfaces** (order amended 2026-09-15): attach, field,
   mic, send — the two controls that act on what you just typed sit next to it,
   as they do in every other chat app. The field is a pill at one line and grows
@@ -67,6 +69,12 @@ can check work against. When this file and the PDF disagree, the PDF wins.
 - No gradients, no glows, no yellow, no orange. Those tokens were deleted.
   The live accents below are the one exception, for accents only; the app
   ground stays flat `#0C0A0A`.
+- **The map's points mean a genre** (2026-10-14, `frontend/src/lib/genreFamily.ts`):
+  fuchsia rock, violet `#A24DFF` electronic, amber urban, green `#2FBF71` latin
+  and world, blue `#4C8DFF` jazz and blues, cream pop and songwriter, grey other.
+  Flat, at least 3:1 on the ground, with a legend beside the map. The violet and
+  the blue exist only on the map. The reader is a cream dot in a ring: the shape
+  says "you", no colour has to.
 
 ### Accents are live (2026-10-07)
 

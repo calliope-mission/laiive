@@ -1,28 +1,46 @@
 import type { EventCard } from "@shared/protocol";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { ApiError } from "@/api/client";
 import {
   rememberLocation,
+  rememberView,
   sendFeedback,
   storedLocation,
+  storedView,
   streamChat,
   type ChatMessage,
   type UserLocation,
+  type View,
 } from "@/api/chat";
 import { transcribe as transcribeRecording } from "@/api/ingest";
 import { fetchEventsByUid, useSavedUids, useToggleSaved } from "@/api/savedEvents";
 import { Composer } from "@/components/Composer";
 import { Button } from "@/components/ui/Button";
 import { EventCardView } from "@/components/EventCardView";
+import { Icon } from "@/components/Icon";
 import { LiveAccent } from "@/components/LiveAccent";
+import { MapLegend } from "@/components/MapLegend";
 import { Mark } from "@/components/Mark";
 import { Markdown } from "@/components/Markdown";
 import { UserMenu } from "@/components/UserMenu";
 import { useAuth } from "@/auth/AuthProvider";
 import { claimTarget } from "@/auth/claimTarget";
 import { useTranslation } from "@/i18n/useTranslation";
+import { cn } from "@/lib/cn";
+import { familiesOf, placeable } from "@/lib/mapFeatures";
+
+/**
+ * Loaded on the first tap of the map toggle: MapLibre is bigger than the rest
+ * of the app, and most visits never open it.
+ */
+const MapView = lazy(() =>
+  import("@/components/MapView").then((m) => ({ default: m.MapView })),
+);
+
+/** One array for "no events", so the map's effect does not fire on every render. */
+const NONE: EventCard[] = [];
 
 export default function Chat() {
   const { t, language } = useTranslation();
@@ -46,6 +64,10 @@ export default function Chat() {
   const [location, setLocation] = useState<UserLocation | null>(storedLocation);
   const remember = (here: UserLocation) => setLocation(rememberLocation(here));
   const abortRef = useRef<AbortController | null>(null);
+  const [view, setView] = useState<View>(storedView);
+  // What a tap on the map picked: one night, or a venue's several. Cleared by
+  // the close, by the next question and by leaving the map.
+  const [picked, setPicked] = useState<EventCard[] | null>(null);
 
   // One query for every card on the page rather than one per card, which
   // is why EventCardView takes the state as a prop instead of reading it.
@@ -95,6 +117,23 @@ export default function Chat() {
   // 2026-10-10). A reply that needs the location has its own button instead.
   const offerAt = messages.findIndex((m) => m.role === "assistant" && m.requestId);
 
+  // The map draws the latest search: a turn with a context searched, even for
+  // nothing, and a shared card arrives with no context. A thank-you has
+  // neither and leaves the points where they are.
+  const mapTurn = [...messages]
+    .reverse()
+    .find(
+      (m) => m.role === "assistant" && (m.context !== undefined || (m.events?.length ?? 0) > 0),
+    );
+  const mapEvents = mapTurn?.events ?? NONE;
+  const families = useMemo(() => familiesOf(mapEvents), [mapEvents]);
+  const unplaced = mapEvents.length - placeable(mapEvents).length;
+
+  const toggleView = () => {
+    setView(rememberView(view === "map" ? "list" : "map"));
+    setPicked(null);
+  };
+
   const stop = () => {
     abortRef.current?.abort();
     abortRef.current = null;
@@ -117,6 +156,7 @@ export default function Chat() {
     const history: ChatMessage[] = [...messages, { role: "user", content: text }];
     setMessages(history);
     setInput("");
+    setPicked(null);
     setIsStreaming(true);
 
     const controller = new AbortController();
@@ -243,14 +283,109 @@ export default function Chat() {
   };
 
   const isEmpty = messages.length === 0 && !status;
+  const lastIndex = messages.length - 1;
+  const last = messages[lastIndex];
+
+  const eventCard = (card: EventCard) => (
+    <EventCardView
+      key={card.uid}
+      card={card}
+      language={language}
+      saved={savedSet.has(card.uid)}
+      claimTo={claimTarget(Boolean(user), role)}
+      // No control at all when signed out, rather than a pill
+      // that breaks its promise once per card.
+      onToggleSave={user ? (uid, next) => toggleSaved.mutate({ uid, next }) : undefined}
+    />
+  );
+
+  /**
+   * An assistant turn: the answer first, the cards second (the list only; on
+   * the map they are the points), then what hangs under it. The map's sheet
+   * shows the last one.
+   */
+  const assistantTurn = (message: ChatMessage, index: number, withCards: boolean) => (
+    <div key={index} className="flex flex-col gap-2.5">
+      {message.content && (
+        <Markdown
+          text={message.content}
+          className="whitespace-pre-wrap text-xl leading-[1.55] text-foreground"
+        />
+      )}
+      {withCards && message.events && message.events.length > 0 && (
+        <ResultCards
+          events={message.events}
+          capped={Boolean(message.capped)}
+          render={eventCard}
+        />
+      )}
+      {message.needsLocation && message.requestId && !location && index === lastIndex && (
+        <ShareLocation
+          onShared={(here) => {
+            remember(here);
+            void send(messages[index - 1]?.content, here);
+          }}
+        />
+      )}
+      {!message.needsLocation && !location && index === offerAt && (
+        <ShareLocation label={t.chat.offerLocation} onShared={remember} />
+      )}
+      {index === lastIndex && widerKm(message.context) !== null && (
+        <LookFurther
+          km={widerKm(message.context) as number}
+          onAsk={(sentence) => void send(sentence)}
+        />
+      )}
+      {message.requestId && <TurnFeedback requestId={message.requestId} />}
+    </div>
+  );
+
+  /* Three real queries, sent verbatim. An empty chat gives no clue what it
+     will understand, and a promoter's event is only found if somebody asks
+     in a shape that reaches it. */
+  const examples = (
+    <div className="flex max-w-md flex-wrap justify-center gap-2">
+      {t.chat.examples.map((example) => (
+        <button
+          key={example}
+          type="button"
+          onClick={() => void send(example)}
+          className="min-h-11 rounded-full bg-field-border px-3.5 text-md leading-tight text-white transition-colors hover:bg-muted"
+        >
+          {example}
+        </button>
+      ))}
+    </div>
+  );
+
+  const statusLine = status && (
+    <p className="animate-pulse font-mono text-sm uppercase tracking-[0.11em] text-ink-dim">
+      {status}
+    </p>
+  );
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
-      {/* The whole chrome inventory: mark + wordmark, saved, account. */}
+      {/* The whole chrome inventory: mark + wordmark, map, saved, account. */}
       <header className="flex-shrink-0 border-b border-rule bg-chrome px-4 pb-2 pt-3 sm:px-5">
         <div className="mx-auto flex max-w-3xl items-center justify-between">
           <Mark size={30} live />
           <div className="flex items-center">
+            {/* The same answer as a map. A pressed toggle, not a route: the
+                conversation stays where it is. */}
+            <button
+              type="button"
+              onClick={toggleView}
+              aria-pressed={view === "map"}
+              aria-label={t.chat.mapView}
+              title={t.chat.mapView}
+              className={cn(
+                "flex h-11 w-11 items-center justify-center transition-colors",
+                view === "map" ? "text-primary" : "text-ink-dim hover:text-foreground",
+              )}
+            >
+              <Icon name="map" />
+            </button>
             {/* Visible signed out too: the route sends you to /auth and
                 back, and a header control that appears on sign-in makes
                 the bar jump. */}
@@ -267,7 +402,7 @@ export default function Chat() {
       </header>
 
       <div className="relative flex min-h-0 flex-1 flex-col">
-        {isEmpty && (
+        {isEmpty && view === "list" && (
           /* The grey wordmark behind the empty chat.
              Its geometry was measured off the last frame of the opening film
              (since removed), in a 1080x1080 viewBox with a `meet` fit: ink from x 192 to 876, baseline at
@@ -299,99 +434,80 @@ export default function Chat() {
           </svg>
         )}
 
-      <div className="relative z-0 min-h-0 flex-1 overflow-y-auto px-4 sm:px-5">
-        {isEmpty ? (
-          <div className="flex h-full flex-col items-center justify-center gap-8">
-            {/* Three real queries, sent verbatim. An empty chat gives no
-                clue what it will understand, and a promoter's event is
-                only found if somebody asks in a shape that reaches it. */}
-            <div className="flex max-w-md flex-wrap justify-center gap-2">
-              {t.chat.examples.map((example) => (
-                <button
-                  key={example}
-                  type="button"
-                  onClick={() => void send(example)}
-                  className="min-h-11 rounded-full bg-field-border px-3.5 text-md leading-tight text-white transition-colors hover:bg-muted"
-                >
-                  {example}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="mx-auto flex max-w-3xl flex-col gap-4 py-4">
-            {messages.map((message, index) =>
-              message.role === "user" ? (
-                <p
-                  key={index}
-                  className="max-w-[85%] self-end whitespace-pre-wrap rounded-[22px] bg-muted px-4 py-2.5 text-lg leading-[1.45] text-white"
-                >
-                  {message.content}
-                </p>
-              ) : (
-                <div key={index} className="flex flex-col gap-2.5">
-                  {/* Answer first, cards second — the reason follows the answer. */}
-                  {message.content && (
-                    <Markdown
-                      text={message.content}
-                      className="whitespace-pre-wrap text-xl leading-[1.55] text-foreground"
-                    />
-                  )}
-                  {message.events && message.events.length > 0 && (
-                    <ResultCards
-                      events={message.events}
-                      capped={Boolean(message.capped)}
-                      render={(card) => (
-                        <EventCardView
-                          key={card.uid}
-                          card={card}
-                          language={language}
-                          saved={savedSet.has(card.uid)}
-                          claimTo={claimTarget(Boolean(user), role)}
-                          // No control at all when signed out, rather than a pill
-                          // that breaks its promise once per card.
-                          onToggleSave={
-                            user ? (uid, next) => toggleSaved.mutate({ uid, next }) : undefined
-                          }
-                        />
-                      )}
-                    />
-                  )}
-                  {message.needsLocation &&
-                    message.requestId &&
-                    !location &&
-                    index === messages.length - 1 && (
-                      <ShareLocation
-                        onShared={(here) => {
-                          remember(here);
-                          void send(messages[index - 1]?.content, here);
-                        }}
-                      />
-                    )}
-                  {!message.needsLocation && !location && index === offerAt && (
-                    <ShareLocation label={t.chat.offerLocation} onShared={remember} />
-                  )}
-                  {index === messages.length - 1 && widerKm(message.context) !== null && (
-                    <LookFurther
-                      km={widerKm(message.context) as number}
-                      onAsk={(sentence) => void send(sentence)}
-                    />
-                  )}
-                  {message.requestId && <TurnFeedback requestId={message.requestId} />}
+        {view === "map" ? (
+          <>
+            <div className="relative min-h-0 flex-1">
+              <Suspense fallback={<div className="h-full w-full" />}>
+                <MapView
+                  events={mapEvents}
+                  position={location}
+                  onSelect={setPicked}
+                  className="h-full w-full"
+                />
+              </Suspense>
+              {families.length > 0 && (
+                <div className="pointer-events-none absolute left-4 right-4 top-3 sm:left-5 sm:right-5">
+                  <MapLegend families={families} />
                 </div>
-              ),
+              )}
+            </div>
+            {/* The sheet under the map: the answer, or the tapped night(s).
+                Never more than two fifths of the screen; past that it scrolls. */}
+            <div className="relative z-10 max-h-[40dvh] flex-shrink-0 overflow-y-auto border-t border-rule bg-background px-4 sm:px-5">
+              <div className="mx-auto flex max-w-3xl flex-col gap-2.5 py-3">
+                {picked ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setPicked(null)}
+                      aria-label={t.chat.close}
+                      title={t.chat.close}
+                      className="-ml-3 flex h-11 w-11 items-center justify-center self-start text-ink-dim transition-colors hover:text-foreground"
+                    >
+                      <Icon name="close" />
+                    </button>
+                    {picked.map(eventCard)}
+                  </>
+                ) : isEmpty ? (
+                  <div className="flex justify-center py-2">{examples}</div>
+                ) : (
+                  <>
+                    {last?.role === "assistant" && assistantTurn(last, lastIndex, false)}
+                    {unplaced > 0 && (
+                      <p className="text-sm text-ink-dim">{t.chat.withoutPlace(unplaced)}</p>
+                    )}
+                    {statusLine}
+                  </>
+                )}
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="relative z-0 min-h-0 flex-1 overflow-y-auto px-4 sm:px-5">
+            {isEmpty ? (
+              <div className="flex h-full flex-col items-center justify-center gap-8">
+                {examples}
+              </div>
+            ) : (
+              <div className="mx-auto flex max-w-3xl flex-col gap-4 py-4">
+                {messages.map((message, index) =>
+                  message.role === "user" ? (
+                    <p
+                      key={index}
+                      className="max-w-[85%] self-end whitespace-pre-wrap rounded-[22px] bg-muted px-4 py-2.5 text-lg leading-[1.45] text-white"
+                    >
+                      {message.content}
+                    </p>
+                  ) : (
+                    assistantTurn(message, index, true)
+                  ),
+                )}
+                {statusLine}
+                <div ref={bottomRef} />
+              </div>
             )}
-
-            {status && (
-              <p className="animate-pulse font-mono text-sm uppercase tracking-[0.11em] text-ink-dim">
-                {status}
-              </p>
-            )}
-            <div ref={bottomRef} />
           </div>
         )}
-      </div>
-
       </div>
 
       <div className="relative z-20 flex-shrink-0 border-t border-rule bg-chrome px-4 pb-[max(env(safe-area-inset-bottom),14px)] pt-3 sm:px-5">
