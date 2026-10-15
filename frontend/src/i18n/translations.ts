@@ -261,6 +261,8 @@ export interface Translations {
     less: string;
     /** The way there, in the read-more text; the card has no map of its own. */
     openMaps: string;
+    /** In its place when the listing named no venue, or only the town. */
+    noDirections: string;
     tickets: string;
     save: string;
     saved: string;
@@ -559,6 +561,7 @@ export const translations: Record<Language, Translations> = {
       readMore: "+ read more",
       less: "− less",
       openMaps: "directions on Google Maps",
+      noDirections: "no directions found",
       tickets: "tickets",
       save: "save",
       saved: "saved",
@@ -852,6 +855,7 @@ export const translations: Record<Language, Translations> = {
       readMore: "+ leer más",
       less: "− menos",
       openMaps: "cómo llegar en Google Maps",
+      noDirections: "no hemos encontrado cómo llegar",
       tickets: "entradas",
       save: "guardar",
       saved: "guardado",
@@ -1145,6 +1149,7 @@ export const translations: Record<Language, Translations> = {
       readMore: "+ leggi di più",
       less: "− meno",
       openMaps: "indicazioni su Google Maps",
+      noDirections: "indicazioni non trovate",
       tickets: "biglietti",
       save: "salva",
       saved: "salvato",
@@ -1438,6 +1443,7 @@ export const translations: Record<Language, Translations> = {
       readMore: "+ llegeix més",
       less: "− menys",
       openMaps: "com arribar-hi a Google Maps",
+      noDirections: "no hem trobat com arribar-hi",
       tickets: "entrades",
       save: "desa",
       saved: "desat",
@@ -1732,6 +1738,7 @@ export const translations: Record<Language, Translations> = {
       readMore: "+ lire la suite",
       less: "− moins",
       openMaps: "itinéraire sur Google Maps",
+      noDirections: "itinéraire introuvable",
       tickets: "billets",
       save: "enregistrer",
       saved: "enregistré",

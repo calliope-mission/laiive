@@ -23,14 +23,17 @@ describe("mapFeatures", () => {
         type: "Feature",
         id: 0,
         geometry: { type: "Point", coordinates: [9.67, 45.7] },
-        properties: { uid: "a", family: "rock", color: FAMILY_COLOR.rock, approximate: false },
+        properties: { uid: "a", family: "rock", color: FAMILY_COLOR.rock },
       },
     ]);
   });
 
-  it("a city-centre point is approximate, and no genre is other", () => {
-    const { features } = toFeatures([card("d", 45.7, 9.67, { geocode_precision: "city_centroid" })]);
-    expect(features[0]?.properties).toMatchObject({ approximate: true, family: "other" });
+  it("keeps a city-centre night off the map, and no genre is other", () => {
+    // Twenty nights on the centroid read as a venue (owner, 2026-10-15).
+    expect(placeable([card("d", 45.7, 9.67, { geocode_precision: "city_centroid" })])).toEqual([]);
+    expect(toFeatures([card("f", 45.7, 9.67)]).features[0]?.properties).toMatchObject({
+      family: "other",
+    });
   });
 
   it("bounds enclose the placeable events, and are null without any", () => {

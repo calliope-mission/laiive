@@ -171,6 +171,33 @@ describe("the time a card prints", () => {
     );
   });
 
+  it("sends a venue without a pin to its name", async () => {
+    const user = userEvent.setup();
+    renderCard(BERGAMO);
+    await user.click(screen.getByRole("button", { name: en.cards.readMore }));
+    expect(screen.getByRole("link", { name: en.cards.openMaps }).getAttribute("href")).toContain(
+      `query=${encodeURIComponent("train station square, Bergamo")}`,
+    );
+  });
+
+  it("has no directions when the listing named only the town, and says so", async () => {
+    // The pin is the town's own point; a link there would send the reader to
+    // the middle of Bergamo (owner, 2026-10-15).
+    const user = userEvent.setup();
+    renderCard({ ...BERGAMO, venue: "Bergamo", lat: 45.69, lng: 9.67 });
+    await user.click(screen.getByRole("button", { name: en.cards.readMore }));
+    expect(screen.queryByRole("link", { name: en.cards.openMaps })).toBeNull();
+    expect(screen.getByText(en.cards.noDirections)).toBeInTheDocument();
+  });
+
+  it("has no directions without a venue at all", async () => {
+    const user = userEvent.setup();
+    renderCard({ ...BERGAMO, venue: null });
+    await user.click(screen.getByRole("button", { name: en.cards.readMore }));
+    expect(screen.queryByRole("link", { name: en.cards.openMaps })).toBeNull();
+    expect(screen.getByText(en.cards.noDirections)).toBeInTheDocument();
+  });
+
   it("hides the hour when the listing never stated one", () => {
     renderCard({
       ...BERGAMO,

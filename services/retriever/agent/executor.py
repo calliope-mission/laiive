@@ -478,8 +478,16 @@ def rows_to_cards(rows: list[dict]) -> list[EventCard]:
         # not sent at all. Nearby already refuses to match on one, but the
         # template and vector legs have no location predicate, so this is where
         # the guarantee has to hold: the card keeps its event and loses its map.
+        # A city-centroid pin goes the same way, and so does a "venue" that is
+        # only the city's own name (owner, 2026-10-15): drawn, every such night
+        # stacks on one spot in the middle of town and reads as a venue with
+        # twenty gigs. The card keeps its precision, so it can still say the
+        # address was not stated.
         precision = row.get("geocode_precision")
-        suspect = precision == "suspect"
+        venue, city = row.get("venue"), row.get("city")
+        unplaced = precision in ("suspect", "city_centroid") or (
+            bool(venue) and bool(city) and norm(venue) == norm(city)
+        )
         cards.append(
             EventCard(
                 uid=row.get("uid") or "",
@@ -506,8 +514,8 @@ def rows_to_cards(rows: list[dict]) -> list[EventCard]:
                 price_currency=row.get("price_currency"),
                 description=row.get("description"),
                 ticket_url=row.get("ticket_url"),
-                lat=None if suspect else row.get("lat"),
-                lng=None if suspect else row.get("lng"),
+                lat=None if unplaced else row.get("lat"),
+                lng=None if unplaced else row.get("lng"),
                 geocode_precision=precision,
                 source=row.get("source") or "unknown",
                 source_url=row.get("source_url"),

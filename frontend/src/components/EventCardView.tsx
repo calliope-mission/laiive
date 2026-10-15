@@ -6,7 +6,7 @@ import { Icon } from "@/components/Icon";
 import { liveAccent } from "@/components/LiveAccent";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
-import { excerpt, formatDay, formatTime, placeOf, titleCase } from "@/lib/eventText";
+import { excerpt, formatDay, formatTime, hasPlace, placeOf, titleCase } from "@/lib/eventText";
 import { SocialIcon } from "./SocialIcon";
 
 /** "sáb 15 nov, 21:00" in the user's language, or null when the date is absent. */
@@ -173,13 +173,16 @@ export function EventCardView({
     .join(" - ");
   const price = formatPrice(card, t.cards.free);
   const isFree = price === t.cards.free;
-  const hasCoordinates =
-    typeof card.lat === "number" && typeof card.lng === "number";
-  // The pin would be the city's centre, not the venue's door: the directions
-  // link goes to the venue's name instead of to coordinates we know are only
-  // approximately right.
-  const approximate = card.geocode_precision === "city_centroid";
+  // Somewhere to go is a venue the listing named, not just the town (owner,
+  // 2026-10-15). The directions go to its door when the pin is the venue's
+  // own, else to its name: a centroid's pin is the middle of town. No place,
+  // no link; a note says so where the link would be.
   const place = placeOf(card.venue, card.city);
+  const somewhere = hasPlace(card.venue, card.city);
+  const exact =
+    typeof card.lat === "number" &&
+    typeof card.lng === "number" &&
+    card.geocode_precision !== "city_centroid";
   // Only a promoter submission is a claim by someone who can actually make it
   // true. Seed rows are ours: real, but nobody at the door vouched for them,
   // so they get neither mark rather than borrowing the promoter's. `claimed`
@@ -198,9 +201,7 @@ export function EventCardView({
     card.price_min === null || card.price_min === undefined ? t.cards.fieldPrice : null,
     card.geocode_precision === "city_centroid" && t.cards.fieldLocation,
   ].filter(Boolean) as string[];
-  const mapsQuery = approximate
-    ? encodeURIComponent(place || card.name)
-    : `${card.lat},${card.lng}`;
+  const mapsQuery = exact ? `${card.lat},${card.lng}` : encodeURIComponent(place);
 
   const meta = [
     genres,
@@ -210,9 +211,10 @@ export function EventCardView({
   ]
     .filter(Boolean)
     .join(" · ");
-  // The description, cut on a boundary until read more shows it whole.
+  // The description, cut on a boundary until read more shows it whole. Every
+  // card has a read-more: the way there, or the note that there is none,
+  // lives in it.
   const preview = card.description ? excerpt(card.description) : "";
-  const hasMore = (card.description && preview !== card.description.trim()) || hasCoordinates;
 
   // Built from `place` and `when`, not from `meta`: the distance in `meta` is
   // the reader's, and it means nothing to whoever receives the message.
@@ -354,7 +356,7 @@ export function EventCardView({
       {expanded && (
         <div className="pt-2 text-md leading-[1.5] text-text-muted">
           {card.description && <p className="whitespace-pre-wrap">{card.description}</p>}
-          {hasCoordinates && (
+          {somewhere ? (
             <a
               href={`https://www.google.com/maps/search/?api=1&query=${mapsQuery}`}
               target="_blank"
@@ -364,6 +366,8 @@ export function EventCardView({
               {t.cards.openMaps}
               <Icon name="share" className="h-3.5 w-3.5" />
             </a>
+          ) : (
+            <p className="pt-1">{t.cards.noDirections}</p>
           )}
         </div>
       )}
@@ -380,15 +384,13 @@ export function EventCardView({
             {t.cards.tickets}
           </a>
         )}
-        {hasMore && (
-          <button
-            type="button"
-            onClick={() => setExpanded(!expanded)}
-            className={cn(ACTION, SECONDARY)}
-          >
-            {expanded ? t.cards.less : t.cards.readMore}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => setExpanded(!expanded)}
+          className={cn(ACTION, SECONDARY)}
+        >
+          {expanded ? t.cards.less : t.cards.readMore}
+        </button>
         {onToggleSave && (
           <button
             type="button"
