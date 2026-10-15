@@ -128,10 +128,22 @@ shows with no Google directions link and a note that none was found.
             names cleared, ordered misplaced-first and otherwise arbitrarily, and the
             backlog is 20 eligible venues, so clearing a stamp does not get a venue to
             the front of the queue. Noted in `dev-box.md`'s recheck line.
-      - [ ] `jwt.py`, then `writes.py retry` (the five calls), then
-            `writes.py backfill 25`: the repair sweep through the Docker gateway on
-            :8000 with a bound above the whole backlog, polled to the end. It restamps
-            the three and retries the 19 centroid misses with the address lookup.
+      - [x] `jwt.py`, `writes.py retry`, `writes.py backfill 25` (owner, 2026-10-15,
+            22:23). The retry: 1 of 5 (Anne Sylvestre at La Mareschale); the other four
+            hit the DNS flap again on the pusher's first calls after a pause. The
+            backfill: "Like it" and Fondaco del Sale are stamped `city_centroid` and off
+            the map; three Marseille venues (Auditorium de la Cité de la Musique,
+            L'Estaminet, Le Cabaret Aléatoire) got real pins; the backlog is 11. Cinema
+            Teatro Nuovo could not be geocoded (the flap, most likely) and the sweep
+            left its stamp NULL, which the retriever trusts as a real door: a hole in
+            the repair sweep, closed in this PR (the "could not geocode" stamp names a
+            pin on the city's own point `city_centroid`; test in search's
+            `test_api.py`). The census is 27, from 78.
+      - [ ] `jwt.py`, then `writes.py addresses` (now three: Predore, PIME, and Cinema
+            Teatro Nuovo with its address re-worded so `update_venue` geocodes it
+            again), then `writes.py retry` (the two Aix relinks left: Le Petit Duc,
+            Cathédrale Saint-Sauveur). The batch now retries a DNS 5xx in process, so
+            one pass should survive the flap.
       - Census after the owner's runs: 31 placeless nights, down from 78. Of them 7 are
         still at the town's name (the 3 to retry, 4 not found), 19 at a named venue the
         geocoder missed (the sweep's address lookup may still find them), 5 at the
