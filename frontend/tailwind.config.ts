@@ -53,6 +53,7 @@ export default {
         "text-muted": "var(--text-muted)",
         ground: "var(--ground)",
         surface: "var(--surface)",
+        pill: "var(--pill)",
         border: "hsl(var(--border))",
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",

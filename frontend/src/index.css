@@ -48,8 +48,9 @@
     --lime: 74 88% 59%;             /* #C6F23A  the tickets pill, "other" on the map; dark ink on it */
 
     --muted: 0 12% 20%;             /* #3A2E2E  user's own messages, borders */
-    --muted-foreground: 0 9% 68%;   /* #B5A6A6  card meta: venue, time, distance */
-    --ink-dim: 0 8% 62%;            /* #A79797  chrome icons, composer placeholder — floor */
+    --muted-foreground: 0 8% 62%;   /* #A69696  one grey for secondary copy (owner, 2026-10-15; #B5A6A6 retired) */
+    --ink-dim: 0 8% 62%;            /* #A69696  chrome icons, composer placeholder — floor */
+    --pill: #2C2121;                /* the filled secondary pill: a card's actions, the action chips */
 
     --destructive: 0 78% 53%;       /* #E72828  errors and delete only */
 

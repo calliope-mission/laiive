@@ -106,9 +106,27 @@ describe("the time a card prints", () => {
     );
     const names = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"));
     expect(names).toEqual(expect.arrayContaining([en.cards.save, en.cards.share]));
-    // Share sits right before the tickets.
+    // Tickets open the row, in the pink primary style; the rest is the filled
+    // secondary, 44px tall, the share a 44px circle (owner, 2026-10-15).
+    const tickets = screen.getByRole("link", { name: en.cards.tickets });
+    expect(tickets.previousElementSibling).toBeNull();
+    expect(tickets.className).toContain("bg-pink");
     const share = screen.getByRole("button", { name: en.cards.share });
-    expect(share.nextElementSibling).toBe(screen.getByRole("link", { name: en.cards.tickets }));
+    expect(share.className).toContain("h-11 w-11");
+    expect(share.className).toContain("bg-pill");
+    expect(screen.getByRole("button", { name: en.cards.readMore }).className).toContain("h-11");
+  });
+
+  it("wears the neutral edge until it is the card in hand", async () => {
+    const { rerender } = renderCard({ ...BERGAMO, description: "a night" });
+    const card = () => screen.getByRole("article");
+    expect(card().className).toContain("border-[#2C2121]");
+    await userEvent.click(screen.getByRole("button", { name: en.cards.readMore }));
+    expect(card().className).toContain("border-pink");
+    rerender(
+      <EventCardView card={BERGAMO} language="en" claimTo="/auth?kind=pro" selected />,
+    );
+    expect(card().className).toContain("border-pink");
   });
 
   it("puts the way there in the read-more text, in the brand colour, with no map of its own", async () => {

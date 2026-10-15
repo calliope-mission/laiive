@@ -6,7 +6,6 @@ import { Icon } from "@/components/Icon";
 import { liveAccent } from "@/components/LiveAccent";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
-import { EDGE } from "@/lib/edge";
 import { SocialIcon } from "./SocialIcon";
 
 /** "sáb 15 nov, 21:00" in the user's language, or null when the date is absent. */
@@ -85,39 +84,38 @@ export function shareMessage(card: EventCard, place: string, when: string | null
 }
 
 /**
- * A pill kept visually compact (17px, ~35px tall) with a 44px touch target
- * underneath — the artwork's spacing and the accessibility floor both hold,
- * which they do not if the pill is simply grown to 44px. The `after` overlay
- * is recentred on the taller pill: (44 - 35) / 2 = 4.5, rounded to 5.
+ * The action row (owner, 2026-10-15): every control is 44px tall, a pill for
+ * the worded ones and a 44px circle for the icons (save and share are icons,
+ * not words, owner 2026-10-13; the label is aria-label). Tickets come first
+ * in the pink primary style; the rest is the filled secondary.
  */
-const PILL =
-  "relative inline-flex items-center rounded-full px-3 py-[9px] text-sm font-medium leading-none " +
-  "transition-colors after:absolute after:inset-x-0 after:-top-[5px] after:h-11 after:content-['']";
-
-/**
- * An icon-only control in the pill row (owner, 2026-10-13: save and share are
- * icons, not words): a 35px circle beside the 35px pills, carried out to
- * the same 44px target by the same overlay they use. The label is aria-label.
- */
-const CIRCLE =
-  "relative inline-flex h-[35px] w-[35px] flex-none items-center justify-center rounded-full " +
-  "text-text transition-colors after:absolute after:-inset-[5px] after:content-['']";
+const ACTION =
+  "inline-flex h-11 items-center justify-center gap-1.5 rounded-pill px-4 text-sm font-medium " +
+  "leading-none transition-colors";
+const PRIMARY = "bg-pink text-ground hover:brightness-110";
+const SECONDARY = "bg-pill text-text hover:bg-muted";
+const CIRCLE = "inline-flex h-11 w-11 flex-none items-center justify-center rounded-full transition-colors";
 
 /** A share target. Icon-only, so the circle is itself the 44px touch target. */
-const ROUND =
-  "inline-flex h-11 w-11 flex-none items-center justify-center rounded-full bg-field-border " +
-  "text-text transition-colors hover:bg-muted";
+const ROUND = cn(CIRCLE, SECONDARY);
 
 export function EventCardView({
   card,
   language,
   saved,
+  selected = false,
   onToggleSave,
   claimTo,
 }: {
   card: EventCard;
   language: string;
   saved?: boolean;
+  /**
+   * The card the reader picked: opened from a map marker, in the sheet under
+   * it. Pink edge; every other card has the neutral one (owner, 2026-10-15).
+   * Expanding a card selects it too.
+   */
+  selected?: boolean;
   /**
    * Where the claim invitation points — auth/claimTarget computes it. Required
    * rather than defaulted: the card stays presentational (it never reads the
@@ -229,11 +227,19 @@ export function EventCardView({
     navigator.share(data).catch(() => {});
   };
 
+  // Neutral by default, pink only for the card in hand (owner, 2026-10-15).
+  const active = selected || expanded;
+
   return (
-    <article className={cn("rounded-[20px] bg-card px-[15px] py-[13px]", EDGE)}>
+    <article
+      className={cn(
+        "rounded-lg border-[0.8px] bg-card px-[15px] py-[13px] transition-colors",
+        active ? "border-pink" : "border-[#2C2121]",
+      )}
+    >
       <header className="flex items-baseline justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
-          <h4 className="min-w-0 truncate font-bebas text-2xl leading-[1.05] tracking-[0.03em] text-card-foreground">
+          <h4 className="min-w-0 truncate font-bebas text-2xl leading-[1.05] tracking-[0.03em] text-text">
             {card.name}
           </h4>
           {(fromSearch || verified) && (
@@ -248,11 +254,12 @@ export function EventCardView({
               className={cn(
                 "relative flex-none transition-colors",
                 "after:absolute after:-inset-3.5 after:content-['']",
-                // Hover brightens rather than fades: --mark-unverified on the
-                // card ground is ~3.2:1, so any dimming drops the mark under
-                // the 3:1 floor for non-text contrast.
+                // Hover brightens rather than fades: a dimmed mark drops under
+                // the 3:1 floor for non-text contrast. The web mark is the
+                // muted grey, not the destructive red (owner, 2026-10-15): a
+                // question, not a warning.
                 "hover:brightness-125",
-                fromSearch ? "text-mark-unverified" : "text-mark-verified",
+                fromSearch ? "text-text-muted" : "text-mark-verified",
               )}
             >
               <Icon name={fromSearch ? "error" : "done"} className="h-4 w-4" />
@@ -279,12 +286,12 @@ export function EventCardView({
       </header>
 
       {byline && (
-        <p className="truncate pt-1 text-md leading-[1.45] text-muted-foreground">
+        <p className="truncate pt-1 text-md leading-[1.45] text-text-muted">
           {byline}
         </p>
       )}
       {meta && (
-        <p className="pt-1 text-md leading-[1.45] text-muted-foreground">{meta}</p>
+        <p className="pt-1 text-md leading-[1.45] text-text-muted">{meta}</p>
       )}
 
       {showProvenance && (
@@ -344,11 +351,22 @@ export function EventCardView({
       )}
 
       <footer className="flex flex-wrap items-center gap-2 pt-2.5">
+        {card.ticket_url && (
+          <a
+            href={card.ticket_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(ACTION, PRIMARY)}
+          >
+            <Icon name="tickets" className="h-[15px] w-[15px]" />
+            {t.cards.tickets}
+          </a>
+        )}
         {(card.description || hasCoordinates) && (
           <button
             type="button"
             onClick={() => setExpanded(!expanded)}
-            className={cn(PILL, "bg-field-border text-text hover:bg-muted")}
+            className={cn(ACTION, SECONDARY)}
           >
             {expanded ? t.cards.less : t.cards.readMore}
           </button>
@@ -362,11 +380,11 @@ export function EventCardView({
             title={saved ? t.cards.saved : t.cards.save}
             className={cn(
               CIRCLE,
-              "bg-field-border hover:bg-muted",
+              SECONDARY,
               // The sprite bookmark carries fill="none" on the symbol itself,
               // which no rule in this document can reach, so the state is
               // colour, and aria-pressed and the label say it in words.
-              saved ? "text-primary" : "text-text",
+              saved && "text-pink",
             )}
           >
             <Icon name="saved" className="h-[17px] w-[17px]" />
@@ -378,7 +396,7 @@ export function EventCardView({
           aria-expanded={showShare}
           aria-label={t.cards.share}
           title={t.cards.share}
-          className={cn(CIRCLE, showShare ? "bg-muted" : "bg-field-border hover:bg-muted")}
+          className={cn(CIRCLE, SECONDARY, showShare && "bg-muted")}
         >
           {/* Three joined nodes, the owner's pick over the sprite's `share`
               (a box and an arrow) — which stays what it is for the Maps link
@@ -399,17 +417,6 @@ export function EventCardView({
             <circle cx="18" cy="18.5" r="3" stroke="none" />
           </svg>
         </button>
-        {card.ticket_url && (
-          <a
-            href={card.ticket_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(PILL, "gap-1.5 bg-lime text-background hover:bg-lime/90")}
-          >
-            <Icon name="tickets" className="h-[15px] w-[15px]" />
-            {t.cards.tickets}
-          </a>
-        )}
       </footer>
 
       {/* Below the footer, not above it like the map: the icon that was

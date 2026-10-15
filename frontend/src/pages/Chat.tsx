@@ -288,11 +288,13 @@ export default function Chat() {
   const lastIndex = messages.length - 1;
   const last = messages[lastIndex];
 
-  const eventCard = (card: EventCard) => (
+  // `selected` is the card the map's tap picked: pink edge (owner, 2026-10-15).
+  const eventCard = (card: EventCard, selected = false) => (
     <EventCardView
       key={card.uid}
       card={card}
       language={language}
+      selected={selected}
       saved={savedSet.has(card.uid)}
       claimTo={claimTarget(Boolean(user), role)}
       // No control at all when signed out, rather than a pill
@@ -444,8 +446,10 @@ export default function Chat() {
               )}
             </div>
             {/* The sheet under the map: the answer, or the tapped night(s).
-                Never more than two fifths of the screen; past that it scrolls. */}
-            <div className="relative z-10 max-h-[40dvh] flex-shrink-0 overflow-y-auto border-t border-rule bg-background px-4 sm:px-5">
+                Never more than two fifths of the screen; past that it scrolls.
+                The gutter is always reserved, so expanding a card does not
+                shift the layout when the scrollbar appears (owner, 2026-10-15). */}
+            <div className="relative z-10 max-h-[40dvh] flex-shrink-0 overflow-y-auto border-t border-rule bg-background px-4 [scrollbar-gutter:stable] sm:px-5">
               <div className="mx-auto flex max-w-3xl flex-col gap-2.5 py-3">
                 {picked ? (
                   <>
@@ -458,7 +462,7 @@ export default function Chat() {
                     >
                       <Icon name="close" />
                     </button>
-                    {picked.map(eventCard)}
+                    {picked.map((card) => eventCard(card, true))}
                   </>
                 ) : isEmpty ? (
                   <div className="flex justify-center py-2">{examples}</div>
