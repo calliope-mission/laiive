@@ -1,7 +1,7 @@
 ---
 status: active
 step: launch
-next: owner merges #180, then step 5 on real phones
+next: owner merges #181, then step 5 on real phones
 ---
 # Map mode
 
@@ -191,7 +191,8 @@ the map. Tune on the phone, not the monitor.
   in the same breath: a light fuchsia edge (`--primary` at 50%, the white hairline
   before) and the tickets pill in lime (`--lime`, the map's colour made a token; dark
   ink on it, 4.5:1 by the family test). The brand rules and tokens carry all four.
-- Third look (owner, 2026-10-15, PR #180 too), eight asks. In the chat: the answers at
+- Third look (owner, 2026-10-15, PR #181 `feat/ui-third-look`; #180 was merged
+  meanwhile), eight asks. In the chat: the answers at
   the reader's own size (`text-lg`, 20px; they were 22), no amber rail beside the cards,
   the cards' edge at 1.5px, and the same edge on every suggestion chip (look further,
   share the location, show more, the empty chat's examples; `lib/edge.ts` holds it so
