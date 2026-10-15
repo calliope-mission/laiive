@@ -306,17 +306,17 @@ export default function Chat() {
   );
 
   /**
-   * An assistant turn: the answer first, at the same size as the reader's own
-   * messages (owner, 2026-10-15), the cards second (the list only; on the map
-   * they are the points), then what hangs under it. The map's sheet shows the
-   * last one.
+   * An assistant turn: the answer first, at 22px over the reader's own 18px
+   * messages (owner, 2026-10-15: body 15/18, the answer 22), the cards second
+   * (the list only; on the map they are the points), then what hangs under
+   * it. The map's sheet shows the last one.
    */
   const assistantTurn = (message: ChatMessage, index: number, withCards: boolean) => (
     <div key={index} className="flex flex-col gap-2.5">
       {message.content && (
         <Markdown
           text={message.content}
-          className="whitespace-pre-wrap text-lg leading-[1.55] text-foreground"
+          className="whitespace-pre-wrap text-xl leading-[1.55] text-foreground"
         />
       )}
       {withCards && message.events && message.events.length > 0 && (
@@ -488,7 +488,7 @@ export default function Chat() {
                   message.role === "user" ? (
                     <p
                       key={index}
-                      className="max-w-[85%] self-end whitespace-pre-wrap rounded-[22px] bg-muted px-4 py-2.5 text-lg leading-[1.45] text-text"
+                      className="max-w-[85%] self-end whitespace-pre-wrap rounded-[22px] bg-muted px-4 py-2.5 text-md leading-[1.45] text-text"
                     >
                       {message.content}
                     </p>
