@@ -26,8 +26,8 @@ export default {
       sm: "1.0625rem",     // 17   secondary copy, card pills, price badge
       md: "1.125rem",      // 18   buttons, chips, UI copy, toasts, card meta
       base: "1.125rem",    // 18   every input — iOS zooms the page below 16
-      lg: "1.25rem",       // 20   your own messages in the chat
-      xl: "1.375rem",      // 22   assistant answers
+      lg: "1.25rem",       // 20   your own messages and laiive's answers (one size, owner 2026-10-15)
+      xl: "1.375rem",      // 22   the pro org's empty title
       "2xl": "1.625rem",   // 26   section heads, Bebas card titles
       "3xl": "1.8125rem",  // 29   page titles, wordmarks
       "4xl": "2.0625rem",  // 33   pro watermark
@@ -46,7 +46,7 @@ export default {
           DEFAULT: "hsl(var(--secondary))",
           foreground: "hsl(var(--secondary-foreground))",
         },
-        // The tickets pill; its ink is `text-background`, the same dark as the two above.
+        // A card's price and tickets; the ink on it is the same dark as on the two above.
         lime: "hsl(var(--lime))",
         // Errors and delete are drawn in the red itself; nothing ever needed
         // ink on top of it, so there is no destructive.foreground.

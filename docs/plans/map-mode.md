@@ -132,10 +132,11 @@ the map. Tune on the phone, not the monitor.
 - [x] 4. Same PR (2026-10-15): the card's map is the same map. `EventMap.tsx` draws the
       card's one night with `MapView`, still (no pan, zoom or tap), named after the
       place in five languages; the OpenStreetMap iframe goes. Test: the wiring (one
-      night, still, the name), the map itself mocked.
+      night, still, the name), the map itself mocked. Undone the same day by the
+      third look: the cards have no map (see Decisions).
 - [ ] 5. Owner on real phones: colours apart on a 5.5" screen, the glow's size and
-      strength, tap targets, the sheet height, the card's map, tile load on mobile data,
-      WhatsApp and Instagram in-app browsers (WebGL).
+      strength, the streets' weight, the reader's pulse, tap targets, the sheet height,
+      tile load on mobile data, WhatsApp and Instagram in-app browsers (WebGL).
 - [ ] 6. Follow-ups found in 5, then `status: done` and move to `done/`.
 
 ## Decisions
@@ -190,3 +191,19 @@ the map. Tune on the phone, not the monitor.
   in the same breath: a light fuchsia edge (`--primary` at 50%, the white hairline
   before) and the tickets pill in lime (`--lime`, the map's colour made a token; dark
   ink on it, 4.5:1 by the family test). The brand rules and tokens carry all four.
+- Third look (owner, 2026-10-15, PR #180 too), eight asks. In the chat: the answers at
+  the reader's own size (`text-lg`, 20px; they were 22), no amber rail beside the cards,
+  the cards' edge at 1.5px, and the same edge on every suggestion chip (look further,
+  share the location, show more, the empty chat's examples; `lib/edge.ts` holds it so
+  the two cannot drift). On the cards: the price in lime like the tickets; no map and
+  no map button, and the way there is a fuchsia "directions on Google Maps" link in the
+  read-more text, which now also opens on a card with coordinates and no description
+  (otherwise the link had nowhere to live). Step 4 is undone: `EventMap.tsx` and its
+  test are unused and stay until the owner says delete (CLAUDE.md: ask first); with
+  them go `MapView`'s `still` and the `map.of` strings. On the map: the streets are thin
+  light lines, our own widths by zoom in place of the style's and the casings hidden
+  (a casing is what made them bands), minor `#8E8282` and major `#B5A6A6`; the reader is
+  a DOM marker, a cream dot with a CSS radar ring pulsing out of it (`.radar` in
+  `index.css`, 2 s, held as a halo under reduced motion), no pointer events so a tap
+  under it still reaches the points. A marker rather than animated layer paint: the
+  compositor runs it and the map does not repaint sixty times a second.
