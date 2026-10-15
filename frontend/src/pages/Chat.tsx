@@ -1,6 +1,6 @@
 import type { EventCard } from "@shared/protocol";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { ApiError } from "@/api/client";
 import {
@@ -16,14 +16,13 @@ import {
 } from "@/api/chat";
 import { transcribe as transcribeRecording } from "@/api/ingest";
 import { fetchEventsByUid, useSavedUids, useToggleSaved } from "@/api/savedEvents";
+import { AppHeader } from "@/components/AppHeader";
 import { Composer } from "@/components/Composer";
 import { Button } from "@/components/ui/Button";
 import { EventCardView } from "@/components/EventCardView";
 import { Icon } from "@/components/Icon";
 import { MapLegend } from "@/components/MapLegend";
-import { Mark } from "@/components/Mark";
 import { Markdown } from "@/components/Markdown";
-import { UserMenu } from "@/components/UserMenu";
 import { useAuth } from "@/auth/AuthProvider";
 import { claimTarget } from "@/auth/claimTarget";
 import { useTranslation } from "@/i18n/useTranslation";
@@ -374,46 +373,25 @@ export default function Chat() {
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
-      {/* The whole chrome inventory: mark + wordmark, map, saved, account. */}
-      <header className="flex-shrink-0 border-b border-rule bg-chrome px-4 pb-2 pt-3 sm:px-5">
-        <div className="mx-auto flex max-w-3xl items-center justify-between">
-          <Mark size={30} live />
-          <div className="flex items-center">
-            {/* The same answer as a map. A pressed toggle, not a route: the
-                conversation stays where it is. Icon and word (owner,
-                2026-10-15): the icon alone did not say what it switched. */}
-            {/* Pink means on, grey means off, for every header item (owner,
-                2026-10-15): map mode when the map is up, the bookmark when
-                something is saved, the account when signed in. */}
-            <button
-              type="button"
-              onClick={toggleView}
-              aria-pressed={view === "map"}
-              className={cn(
-                "flex h-11 items-center gap-1 pl-2 pr-3 text-sm leading-none transition-colors",
-                view === "map" ? "text-pink" : "text-text-muted hover:text-text",
-              )}
-            >
-              <Icon name="map" />
-              {t.chat.mapView}
-            </button>
-            {/* Visible signed out too: the route sends you to /auth and
-                back, and a header control that appears on sign-in makes
-                the bar jump. */}
-            <Link
-              to="/saved"
-              aria-label={t.menu.saved}
-              className={cn(
-                "flex h-11 w-11 items-center justify-center transition-colors",
-                savedSet.size > 0 ? "text-pink" : "text-text-muted hover:text-text",
-              )}
-            >
-              <Icon name="saved" />
-            </Link>
-            <UserMenu />
-          </div>
-        </div>
-      </header>
+      {/* The app header (mark, map, saved, account); the map toggle is the
+          chat's own item. The same answer as a map: a pressed toggle, not a
+          route, so the conversation stays where it is. Icon and word (owner,
+          2026-10-15): the icon alone did not say what it switched. Pink
+          while the map is up, the muted grey otherwise. */}
+      <AppHeader>
+        <button
+          type="button"
+          onClick={toggleView}
+          aria-pressed={view === "map"}
+          className={cn(
+            "flex h-11 items-center gap-1 pl-2 pr-3 text-sm leading-none transition-colors",
+            view === "map" ? "text-pink" : "text-text-muted hover:text-text",
+          )}
+        >
+          <Icon name="map" />
+          {t.chat.mapView}
+        </button>
+      </AppHeader>
 
       <div className="relative flex min-h-0 flex-1 flex-col">
         {isEmpty && view === "list" && (

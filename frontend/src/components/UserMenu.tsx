@@ -40,15 +40,19 @@ export function UserMenu() {
     return () => document.removeEventListener("mousedown", dismiss);
   }, [open]);
 
-  // Grey signed out, pink signed in (owner, 2026-10-15: pink means on). The
-  // chip carries its own fill; the colour here reaches the icon that stands
-  // in for it when there are no initials.
+  // Grey signed out, pink signed in (owner, 2026-10-15: pink means on), and
+  // pink on the sign-in screen itself, where the icon says "you are here".
+  // The chip carries its own fill; the colour here reaches the icon that
+  // stands in for it when there are no initials.
   if (!user) {
     return (
       <Link
         to="/auth"
         aria-label={t.menu.signIn}
-        className="flex h-11 w-11 items-center justify-center text-text-muted transition-colors hover:text-text"
+        className={cn(
+          "flex h-11 w-11 items-center justify-center transition-colors",
+          pathname.startsWith("/auth") ? "text-pink" : "text-text-muted hover:text-text",
+        )}
       >
         <Icon name="account" />
       </Link>

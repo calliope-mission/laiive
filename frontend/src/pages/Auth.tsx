@@ -10,7 +10,7 @@ import {
   rememberPendingPromoter,
   rememberPromoterOrg,
 } from "@/auth/postAuth";
-import { Mark } from "@/components/Mark";
+import { AppHeader } from "@/components/AppHeader";
 import { ProBadge } from "@/components/ProBadge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -18,6 +18,13 @@ import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
 
 type Mode = "signin" | "signup";
+
+/** The one text link on both doors: the text white over a muted underline (owner, 2026-10-15). */
+const LINK =
+  "text-text underline decoration-[#5E5252] underline-offset-4 transition-colors hover:decoration-text";
+
+/** A filled field on both doors: the field ground, no edge, a 44px pill. */
+const FILLED = "h-11 rounded-pill border-0 bg-field";
 
 export default function Auth() {
   const navigate = useNavigate();
@@ -35,6 +42,12 @@ export default function Auth() {
   const tone = isPro ? "pro" : undefined;
 
   const [mode, setMode] = useState<Mode>(isPro ? "signup" : "signin");
+  // The mode follows the query. The route does not remount when only `?kind=`
+  // changes, so the "sign up as a pro" link used to open the promoter door
+  // on the sign-in form it had just left (owner, 2026-10-15).
+  useEffect(() => {
+    setMode(isPro ? "signup" : "signin");
+  }, [isPro]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -171,12 +184,12 @@ export default function Auth() {
   };
 
   return (
-    <div className={cn("flex min-h-[100dvh] flex-col items-center justify-center p-6", isPro ? "bg-pro-bg" : "bg-background")}>
-      <Link to="/" className="mb-8 flex items-center gap-2.5">
-        <Mark size={34} live={!isPro} />
-        {isPro && <ProBadge />}
-      </Link>
+    <div className={cn("flex min-h-[100dvh] flex-col", isPro ? "bg-pro-bg" : "bg-background")}>
+      {/* The app's own header, pinned to the top of both doors, so nothing
+          shifts between the consumer and the pro variant (owner, 2026-10-15). */}
+      <AppHeader />
 
+      <main className="flex flex-1 flex-col items-center justify-center p-6">
       <form
         onSubmit={submit}
         className={cn(
@@ -184,13 +197,19 @@ export default function Auth() {
           isPro ? "border-pro-border bg-pro-card" : "border-hairline/[0.07] bg-card",
         )}
       >
-        <h1 className={cn("font-bebas text-3xl leading-none tracking-[0.04em]", isPro ? "text-pro-fg" : "text-card-foreground")}>
-          {mode === "signin" ? t.auth.signInTitle : t.auth.signUpTitle}
-        </h1>
+        {/* "welcome back" on the consumer sign-in; the pro door keeps its
+            titles and its badge, the one cyan on the page. */}
+        <div className="flex items-center gap-2.5">
+          <h1 className={cn("font-bebas text-2xl leading-none tracking-[0.04em]", isPro ? "text-pro-fg" : "text-text")}>
+            {mode === "signup" ? t.auth.signUpTitle : isPro ? t.auth.signInTitle : t.auth.welcomeBack}
+          </h1>
+          {isPro && <ProBadge />}
+        </div>
 
         {mode === "signup" && (
           <Input
             tone={tone}
+            className={FILLED}
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
             placeholder={t.auth.displayNamePlaceholder}
@@ -203,6 +222,7 @@ export default function Auth() {
         {isPro && mode === "signup" && (
           <Input
             tone={tone}
+            className={FILLED}
             required
             value={orgName}
             onChange={(event) => setOrgName(event.target.value)}
@@ -213,6 +233,7 @@ export default function Auth() {
 
         <Input
           tone={tone}
+          className={FILLED}
           type="email"
           required
           value={email}
@@ -222,6 +243,7 @@ export default function Auth() {
         />
         <Input
           tone={tone}
+          className={FILLED}
           type="password"
           required
           minLength={8}
@@ -275,38 +297,30 @@ export default function Auth() {
         <button
           type="button"
           onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-          className={cn(
-            "min-h-11 w-full text-center text-sm transition-colors",
-            isPro ? "text-pro-muted hover:text-pro-fg" : "text-muted-foreground hover:text-foreground",
-          )}
+          className={cn("min-h-11 w-full text-center text-sm", LINK)}
         >
           {mode === "signin" ? t.auth.toSignUp : t.auth.toSignIn}
         </button>
       </form>
 
-      {/* The promoter's door. Cyan is theirs, and it only appears when the
-          visitor is not already coming through it. */}
+      {/* The promoter's door, offered only to a visitor not already coming
+          through it. In the one link style: cyan stays inside the pro area. */}
       {!isPro && (
         <div className="mt-6 flex w-full max-w-sm flex-col items-center gap-1 text-center">
-          <p className="text-sm leading-[1.4] text-muted-foreground">{t.auth.proInvite}</p>
+          <p className="text-sm leading-[1.4] text-text-muted">{t.auth.proInvite}</p>
           <Link
             to="/auth?kind=pro"
-            className="inline-flex min-h-11 items-center text-md leading-[1.4] text-pro-accent transition-opacity hover:opacity-80"
+            className={cn("inline-flex min-h-11 items-center text-md leading-[1.4]", LINK)}
           >
             {t.auth.proCta}
           </Link>
         </div>
       )}
 
-      <Link
-        to="/"
-        className={cn(
-          "mt-3 inline-flex min-h-11 items-center text-sm transition-colors",
-          isPro ? "text-pro-muted hover:text-pro-fg" : "text-muted-foreground hover:text-foreground",
-        )}
-      >
+      <Link to="/" className={cn("mt-3 inline-flex min-h-11 items-center text-sm", LINK)}>
         {t.auth.withoutAccount}
       </Link>
+      </main>
     </div>
   );
 }

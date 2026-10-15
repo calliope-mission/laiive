@@ -215,9 +215,12 @@ describe("what colour the door is", () => {
     expect(screen.getByRole("button", { name: en.auth.signUp }).className).toContain(
       "bg-foreground",
     );
-    expect(screen.getByPlaceholderText(en.auth.emailPlaceholder).className).toContain(
-      "bg-pro-control",
-    );
+    // Filled fields on both doors (owner, 2026-10-15): the field ground, no
+    // edge, and nothing fuchsia on them.
+    const email = screen.getByPlaceholderText(en.auth.emailPlaceholder).className;
+    expect(email).toContain("bg-field");
+    expect(email).toContain("border-0");
+    expect(email).not.toContain("primary");
   });
 
   it("stays fuchsia for everyone else", () => {
@@ -225,5 +228,21 @@ describe("what colour the door is", () => {
     expect(screen.getByRole("button", { name: en.auth.signIn }).className).toContain(
       "bg-primary",
     );
+  });
+});
+
+describe("the door inside the shell (owner, 2026-10-15)", () => {
+  it("greets a returning reader, and the pro door keeps its own title", () => {
+    renderAuthAt("/auth");
+    expect(screen.getByRole("heading", { name: en.auth.welcomeBack })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: en.menu.signIn }).className).toContain("text-pink");
+  });
+
+  it("the pro link opens the pro sign-up form, not the sign-in it left", async () => {
+    const user = userEvent.setup();
+    renderAuthAt("/auth");
+    await user.click(screen.getByRole("link", { name: en.auth.proCta }));
+    expect(screen.getByPlaceholderText(en.auth.orgPlaceholder)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: en.auth.signUpTitle })).toBeInTheDocument();
   });
 });

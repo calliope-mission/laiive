@@ -70,6 +70,8 @@ export interface Translations {
   };
   auth: {
     signInTitle: string;
+    /** The consumer sign-in's title; the pro door keeps signInTitle. */
+    welcomeBack: string;
     signUpTitle: string;
     displayNamePlaceholder: string;
     emailPlaceholder: string;
@@ -366,6 +368,7 @@ export const translations: Record<Language, Translations> = {
     },
     auth: {
       signInTitle: "sign in",
+      welcomeBack: "welcome back",
       signUpTitle: "create an account",
       displayNamePlaceholder: "display name (optional)",
       emailPlaceholder: "email",
@@ -657,6 +660,7 @@ export const translations: Record<Language, Translations> = {
     },
     auth: {
       signInTitle: "inicia sesión",
+      welcomeBack: "hola de nuevo",
       signUpTitle: "crea una cuenta",
       displayNamePlaceholder: "nombre visible (opcional)",
       emailPlaceholder: "email",
@@ -950,6 +954,7 @@ export const translations: Record<Language, Translations> = {
     },
     auth: {
       signInTitle: "accedi",
+      welcomeBack: "ciao di nuovo",
       signUpTitle: "crea un account",
       displayNamePlaceholder: "nome visibile (opzionale)",
       emailPlaceholder: "email",
@@ -1243,6 +1248,7 @@ export const translations: Record<Language, Translations> = {
     },
     auth: {
       signInTitle: "inicia sessió",
+      welcomeBack: "hola de nou",
       signUpTitle: "crea un compte",
       displayNamePlaceholder: "nom visible (opcional)",
       emailPlaceholder: "correu",
@@ -1537,6 +1543,7 @@ export const translations: Record<Language, Translations> = {
     },
     auth: {
       signInTitle: "connexion",
+      welcomeBack: "bon retour",
       signUpTitle: "créer un compte",
       displayNamePlaceholder: "nom affiché (facultatif)",
       emailPlaceholder: "e-mail",
