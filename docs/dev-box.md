@@ -61,7 +61,11 @@ Windows. `bun` is NOT installed — npm/node. Port 8080 is EnterpriseDB's.
 - Re-checking one venue after a geocoder fix: the repair sweep only selects venues that are
   unstamped, non-`venue`, or checked over 7 days ago — exactly not the one a fix would correct.
   `cd services/search && uv run --no-sync python scripts/recheck_venue.py "<venue>"` clears the
-  stamp and re-runs it (an Aura write).
+  stamp and re-runs it (an Aura write). The re-run is bounded to twice the names cleared and
+  ordered misplaced-first, then arbitrarily, so with a backlog of unstamped or centroid venues
+  the cleared one may not be reached (2026-10-15: three of four were not). Then run the
+  backfill itself with a bound above the backlog: `POST /api/admin/search/backfill
+  {"max_venues": N}` through the local gateway as admin, and poll its report.
 - Maintenance scripts open a **read-only** session unless `--write` is passed.
 
 **Tooling limits**

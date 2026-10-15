@@ -121,8 +121,17 @@ shows with no Google directions link and a note that none was found.
             unstamped pin is a trusted one to the retriever, so those five nights are
             back on the town's point until the backfill reaches them. The "club" venue
             node is left with no nights.
-      - [ ] `writes.py retry` (re-sends the five calls that did not get a 200), then
-            `recheck_venue.py "Cinema Teatro Nuovo" "Like it" "Fondaco del Sale"` again.
+      - [x] `writes.py retry` (owner, 2026-10-15, 22:15): five 401s. The admin token
+            lives an hour and had been minted at 21:10; mint one right before each run.
+            The second `recheck_venue.py` did not reach the three venues either (their
+            stamps are still empty): the sweep's selection is bounded to twice the
+            names cleared, ordered misplaced-first and otherwise arbitrarily, and the
+            backlog is 20 eligible venues, so clearing a stamp does not get a venue to
+            the front of the queue. Noted in `dev-box.md`'s recheck line.
+      - [ ] `jwt.py`, then `writes.py retry` (the five calls), then
+            `writes.py backfill 25`: the repair sweep through the Docker gateway on
+            :8000 with a bound above the whole backlog, polled to the end. It restamps
+            the three and retries the 19 centroid misses with the address lookup.
       - Census after the owner's runs: 31 placeless nights, down from 78. Of them 7 are
         still at the town's name (the 3 to retry, 4 not found), 19 at a named venue the
         geocoder missed (the sweep's address lookup may still find them), 5 at the
