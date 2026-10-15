@@ -9,9 +9,10 @@ import { cn } from "@/lib/cn";
  * - `fill`: a fuchsia fill (primary button, FREE chip, account chip). Dark ink
  *   stays on top.
  * - `text`: a fuchsia Bebas headline word at 28px or more. Never body text.
- * - `mask`: a shape cut from a stencil — the mark or the saved glyph.
+ * - `mask`: a shape cut from a stencil — the mark. (The header's saved glyph
+ *   was one too, until pink came to mean "something is saved", 2026-10-15.)
  */
-const MASKS = { mark: "live-mark", saved: "live-saved" } as const;
+const MASKS = { mark: "live-mark" } as const;
 
 type Look =
   | { variant?: "fill" | "text"; mask?: never }

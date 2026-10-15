@@ -40,12 +40,15 @@ export function UserMenu() {
     return () => document.removeEventListener("mousedown", dismiss);
   }, [open]);
 
+  // Grey signed out, pink signed in (owner, 2026-10-15: pink means on). The
+  // chip carries its own fill; the colour here reaches the icon that stands
+  // in for it when there are no initials.
   if (!user) {
     return (
       <Link
         to="/auth"
         aria-label={t.menu.signIn}
-        className="flex h-11 w-11 items-center justify-center text-ink-dim transition-colors hover:text-foreground"
+        className="flex h-11 w-11 items-center justify-center text-text-muted transition-colors hover:text-text"
       >
         <Icon name="account" />
       </Link>
@@ -61,7 +64,7 @@ export function UserMenu() {
         aria-expanded={open}
         className={cn(
           "flex h-11 w-11 items-center justify-center transition-colors",
-          pro ? "text-pro-dim hover:text-pro-fg" : "text-ink-dim hover:text-foreground",
+          pro ? "text-pro-dim hover:text-pro-fg" : "text-pink",
         )}
       >
         <Avatar displayName={profile?.display_name} email={user.email} pro={pro} />

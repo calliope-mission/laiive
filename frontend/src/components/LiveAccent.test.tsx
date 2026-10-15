@@ -43,9 +43,9 @@ describe("the live world", () => {
  */
 describe("live accents", () => {
   it("cuts a mask from the named stencil", () => {
-    const { container } = render(<LiveAccent variant="mask" mask="saved" />);
+    const { container } = render(<LiveAccent variant="mask" mask="mark" />);
     expect(container.firstElementChild?.className).toMatch(
-      /live-accent .*live-accent--mask.*live-saved/,
+      /live-accent .*live-accent--mask.*live-mark/,
     );
   });
 

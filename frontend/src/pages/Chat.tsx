@@ -20,7 +20,6 @@ import { Composer } from "@/components/Composer";
 import { Button } from "@/components/ui/Button";
 import { EventCardView } from "@/components/EventCardView";
 import { Icon } from "@/components/Icon";
-import { LiveAccent } from "@/components/LiveAccent";
 import { MapLegend } from "@/components/MapLegend";
 import { Mark } from "@/components/Mark";
 import { Markdown } from "@/components/Markdown";
@@ -379,13 +378,16 @@ export default function Chat() {
             {/* The same answer as a map. A pressed toggle, not a route: the
                 conversation stays where it is. Icon and word (owner,
                 2026-10-15): the icon alone did not say what it switched. */}
+            {/* Pink means on, grey means off, for every header item (owner,
+                2026-10-15): map mode when the map is up, the bookmark when
+                something is saved, the account when signed in. */}
             <button
               type="button"
               onClick={toggleView}
               aria-pressed={view === "map"}
               className={cn(
                 "flex h-11 items-center gap-1 pl-2 pr-3 text-sm leading-none transition-colors",
-                view === "map" ? "text-primary" : "text-ink-dim hover:text-foreground",
+                view === "map" ? "text-pink" : "text-text-muted hover:text-text",
               )}
             >
               <Icon name="map" />
@@ -397,9 +399,12 @@ export default function Chat() {
             <Link
               to="/saved"
               aria-label={t.menu.saved}
-              className="flex h-11 w-11 items-center justify-center"
+              className={cn(
+                "flex h-11 w-11 items-center justify-center transition-colors",
+                savedSet.size > 0 ? "text-pink" : "text-text-muted hover:text-text",
+              )}
             >
-              <LiveAccent variant="mask" mask="saved" aria-hidden="true" className="h-5 w-5" />
+              <Icon name="saved" />
             </Link>
             <UserMenu />
           </div>

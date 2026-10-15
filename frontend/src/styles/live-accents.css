@@ -61,7 +61,6 @@
   mask: var(--live-mask) center / contain no-repeat;
 }
 .live-mark  { --live-mask: url(/brand/mask-mark.png); }   /* mouth is cut out — keeps the exact mark */
-.live-saved { --live-mask: url(/brand/mask-saved.svg); }
 
 @media (prefers-reduced-motion: reduce) {
   :root { animation: none; }
