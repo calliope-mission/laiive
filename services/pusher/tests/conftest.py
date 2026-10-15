@@ -105,6 +105,7 @@ def mock_geocoder():
     # venue with geocode_venue(). A MagicMock left to autospec geocode_venue
     # returns a mock whose .lat flows straight into the Cypher params.
     geocoder.geocode.return_value = result
+    geocoder.geocode_city.return_value = result
     geocoder.geocode_venue.return_value = result
     with patch("agent.graph._geocoder", geocoder):
         yield geocoder

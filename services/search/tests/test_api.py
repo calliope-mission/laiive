@@ -353,6 +353,7 @@ def test_backfill_names_an_unresolvable_pin_on_the_centroid_for_what_it_is(
                         "address": "Via Antonio Locatelli 104",
                         "city": "Trescore Balneario",
                         "misplaced": False,
+                        "outlier": False,
                     }
                 ]
             )
@@ -381,6 +382,110 @@ def test_backfill_names_an_unresolvable_pin_on_the_centroid_for_what_it_is(
         and "point.distance(v.location, c.location)" in query
     )
     assert params["misplaced"] is False and params["collapse_m"] == 100.0
+
+
+def _rows(session, marker, rows):
+    """Make the fake answer one of the backfill's selects with these rows."""
+    original_run = session.run
+
+    def run(query, **params):
+        if marker in query:
+            session.queries.append((query, params))
+            result = MagicMock()
+            result.__iter__ = lambda self: iter(rows)
+            return result
+        return original_run(query, **params)
+
+    session.run = run
+
+
+def test_backfill_moves_a_city_off_its_province(
+    mock_neo4j, mock_geocoder, mock_reports_http
+):
+    """The City of Bergamo sat on the province's point, a road above Nembro,
+    ten kilometres from town; every venue distance is measured from the city,
+    so the cities are put right first (owner, 2026-10-15)."""
+    from laiive_shared.geocode import GeocodeResult
+
+    session = mock_neo4j.fake_session
+    _rows(
+        session,
+        "MATCH (c:City) WHERE c.name IS NOT NULL",
+        [
+            {
+                "name": "Bergamo",
+                "name_norm": "bergamo",
+                "cc": "IT",
+                "lat": 45.7566557,
+                "lng": 9.7542192,
+            }
+        ],
+    )
+    mock_geocoder.geocode_city.return_value = GeocodeResult(
+        lat=45.6944947, lng=9.6698727, country_code="IT", display_name="Bergamo"
+    )
+    assert client.post("/backfill", json={"max_venues": 5}).status_code == 202
+    terminal = mock_reports_http.patch.call_args.kwargs["json"]
+    assert terminal["stats"]["cities_repinned"] == 1
+    moved = [p for q, p in session.queries if "SET c.location" in q]
+    assert moved == [
+        {"name_norm": "bergamo", "cc": "IT", "lat": 45.6944947, "lng": 9.6698727}
+    ]
+
+
+def test_backfill_leaves_a_city_that_is_already_right(
+    mock_neo4j, mock_geocoder, mock_reports_http
+):
+    session = mock_neo4j.fake_session
+    _rows(
+        session,
+        "MATCH (c:City) WHERE c.name IS NOT NULL",
+        [
+            {
+                "name": "Berlin",
+                "name_norm": "berlin",
+                "cc": "DE",
+                "lat": 52.5201,
+                "lng": 13.4049,
+            }
+        ],
+    )
+    assert client.post("/backfill", json={"max_venues": 5}).status_code == 202
+    assert not any("SET c.location" in q for q, _ in session.queries)
+
+
+def test_backfill_marks_an_outlier_it_cannot_refind_as_suspect(
+    mock_neo4j, mock_geocoder, mock_reports_http
+):
+    """A pin inside the guard but further out than any correct answer ever
+    measured is re-asked under the town rule; when nothing in the town answers,
+    the pin was a same-name street elsewhere and is not drawn again."""
+    session = mock_neo4j.fake_session
+    _rows(
+        session,
+        "v.location IS NULL",
+        [
+            {
+                "uid": "v1",
+                "name": "Dieci10 Bergamo",
+                "address": "Via G. Quarenghi 42",
+                "city": "Bergamo",
+                "misplaced": False,
+                "outlier": True,
+            }
+        ],
+    )
+    mock_geocoder.geocode_venue.return_value = None
+    assert client.post("/backfill", json={"max_venues": 5}).status_code == 202
+    terminal = mock_reports_http.patch.call_args.kwargs["json"]
+    assert terminal["stats"]["venues_flagged"] == 1
+    query, params = next(
+        (q, p) for q, p in session.queries if "SET v.geocode_checked_at" in q
+    )
+    assert "WHEN $misplaced OR $outlier THEN 'suspect'" in query
+    assert params["outlier"] is True
+    select = next(q for q, _ in session.queries if "v.location IS NULL" in q)
+    assert "$outlier_m" in select and "ORDER BY misplaced DESC, outlier DESC" in select
 
 
 # ── The review queue ────────────────────────────────────────────────────────

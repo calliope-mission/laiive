@@ -11,6 +11,7 @@ from laiive_shared.embedding_text import event_text
 from laiive_shared.geocode import (
     CENTROID_COLLAPSE_M,
     VENUE_MAX_KM,
+    VENUE_OUTLIER_KM,
     NominatimGeocoder,
     haversine_km,
 )
@@ -136,9 +137,17 @@ def similar_event(draft: EventDraft) -> GraphMatch | None:
 
 class BackfillResult(BaseModel):
     embedded: int = 0
+    cities_repinned: int = 0
     venues_geocoded: int = 0
     venues_flagged: int = 0
     warnings: list[str] = []
+
+
+# A City whose stored point is further than this from the settlement lookup's
+# answer is moved there. Measured on the live graph (2026-10-15): Bergamo was
+# 9.5 km off (the province) and Padova 7.1 km; the hand-placed seed points of
+# Berlin and Barcelona sit under a kilometre from the lookup's and are left.
+CITY_REPIN_M = 2000.0
 
 
 # A venue that re-geocodes to nothing would be re-selected every night and
@@ -165,6 +174,43 @@ def run_backfill(max_venues: int = 25) -> BackfillResult:
             session, _embed_texts, settings.embedding_model
         )
 
+        # ── Cities first: every venue distance below is measured from them ──
+        # A City written off the plain lookup carries the province's point when
+        # the two share a name: Bergamo's sat on a road above Nembro, ten
+        # kilometres from town, and every centroid fallback, plausibility
+        # check and "near Bergamo" circle used it (owner, 2026-10-15). The
+        # settlement lookup is cached, so this costs nothing after the first run.
+        for row in session.run(
+            """
+            MATCH (c:City) WHERE c.name IS NOT NULL
+            RETURN c.name AS name, c.name_norm AS name_norm, c.country_code AS cc,
+                   c.location.latitude AS lat, c.location.longitude AS lng
+            """
+        ):
+            point = _geocoder.geocode_city(row["name"])
+            if point is None or (
+                row["cc"] and point.country_code and point.country_code != row["cc"]
+            ):
+                continue
+            if (
+                row["lat"] is not None
+                and haversine_km(row["lat"], row["lng"], point.lat, point.lng) * 1000
+                < CITY_REPIN_M
+            ):
+                continue
+            session.run(
+                """
+                MATCH (c:City {name_norm: $name_norm})
+                WHERE c.country_code = $cc OR $cc IS NULL
+                SET c.location = point({latitude: $lat, longitude: $lng})
+                """,
+                name_norm=row["name_norm"],
+                cc=row["cc"],
+                lat=point.lat,
+                lng=point.lng,
+            )
+            result.cities_repinned += 1
+
         rows = list(
             session.run(
                 """
@@ -174,7 +220,7 @@ def run_backfill(max_venues: int = 25) -> BackfillResult:
                         OR v.geocode_precision IS NULL
                         OR v.geocode_precision <> 'venue'
                         OR (c.location IS NOT NULL
-                            AND point.distance(v.location, c.location) > $max_m)
+                            AND point.distance(v.location, c.location) > $outlier_m)
                       )
                   AND (v.geocode_checked_at IS NULL
                        OR v.geocode_checked_at
@@ -183,21 +229,28 @@ def run_backfill(max_venues: int = 25) -> BackfillResult:
                        c.name AS city,
                        (v.location IS NOT NULL AND c.location IS NOT NULL
                         AND point.distance(v.location, c.location) > $max_m)
-                           AS misplaced
+                           AS misplaced,
+                       // Inside the guard but further out than any correct
+                       // answer ever measured: a same-name street in another
+                       // town, most often. Re-asked under the town rule.
+                       (v.location IS NOT NULL AND c.location IS NOT NULL
+                        AND point.distance(v.location, c.location) > $outlier_m)
+                           AS outlier
                 // A pin known to be in the wrong metro area is actively
                 // misleading; an unstamped legacy one is merely unverified.
-                ORDER BY misplaced DESC
+                ORDER BY misplaced DESC, outlier DESC
                 LIMIT $limit
                 """,
                 limit=max_venues,
                 max_m=VENUE_MAX_KM * 1000,
+                outlier_m=VENUE_OUTLIER_KM * 1000,
                 retry_days=GEOCODE_RETRY_DAYS,
             )
         )
         for row in rows:
             # Same form-and-plausibility rules as the write path; the city
             # lookup collapses to one cache key across every venue in it.
-            city_point = _geocoder.geocode(row["city"])
+            city_point = _geocoder.geocode_city(row["city"])
             geo = _geocoder.geocode_venue(
                 row["name"],
                 row["address"],
@@ -213,7 +266,10 @@ def run_backfill(max_venues: int = 25) -> BackfillResult:
                 # An unstamped pin sitting on its city's own point is named for
                 # what it is too: the retriever trusts a NULL stamp as a real
                 # door, so a cleared stamp on a centroid pin put five nights
-                # back in the middle of town (2026-10-15).
+                # back in the middle of town (2026-10-15). An outlier the town
+                # rule could not re-find is suspect for the same reason: its
+                # pin was a same-name street elsewhere, and a reader sent there
+                # is worse than one sent nowhere.
                 session.run(
                     """
                     MATCH (v:Venue {uid: $uid})
@@ -221,7 +277,7 @@ def run_backfill(max_venues: int = 25) -> BackfillResult:
                     WITH v, c LIMIT 1
                     SET v.geocode_checked_at = datetime(),
                         v.geocode_precision = CASE
-                            WHEN $misplaced THEN 'suspect'
+                            WHEN $misplaced OR $outlier THEN 'suspect'
                             WHEN v.geocode_precision IS NULL AND v.location IS NOT NULL
                                  AND c.location IS NOT NULL
                                  AND point.distance(v.location, c.location) < $collapse_m
@@ -230,9 +286,10 @@ def run_backfill(max_venues: int = 25) -> BackfillResult:
                     """,
                     uid=row["uid"],
                     misplaced=row["misplaced"],
+                    outlier=row["outlier"],
                     collapse_m=CENTROID_COLLAPSE_M,
                 )
-                if row["misplaced"]:
+                if row["misplaced"] or row["outlier"]:
                     result.venues_flagged += 1
                 result.warnings.append(f"Could not geocode venue {row['name']!r}")
                 continue

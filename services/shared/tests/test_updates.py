@@ -72,6 +72,8 @@ class _EditGeocoder:
     def geocode(self, query):
         return self._city
 
+    geocode_city = geocode
+
     def geocode_venue(self, name, address, city, near=None, address_resolver=None):
         self.calls.append((name, address, city, near))
         return self._venue

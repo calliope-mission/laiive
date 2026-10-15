@@ -327,7 +327,7 @@ def write_event(
     precision = None
     already_pinned = ident.lat is not None
     if geocoder is not None and not already_pinned:
-        city_geo = geocoder.geocode(city)
+        city_geo = geocoder.geocode_city(city)
         if city_geo is not None and ident.uid is None:
             # The geocoder answers in the local language, so this collapses the
             # exonym split before the name becomes a MERGE key: one Torino
@@ -1020,7 +1020,7 @@ def update_event(
             venue_geo = city_geo = None
             precision = None
             if geocoder is not None and city:
-                city_geo = geocoder.geocode(city)
+                city_geo = geocoder.geocode_city(city)
                 venue_geo = geocoder.geocode_venue(
                     venue,
                     address,
@@ -1209,7 +1209,7 @@ def update_venue(
         new_address = params["address"]
         if new_address and geocoder is not None:
             city = current["cur_city"] or ""
-            city_geo = geocoder.geocode(city) if city else None
+            city_geo = geocoder.geocode_city(city) if city else None
             venue_geo = geocoder.geocode_venue(
                 current["cur_name"],
                 new_address,
