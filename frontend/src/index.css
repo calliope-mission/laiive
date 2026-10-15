@@ -20,11 +20,11 @@
     --popover: 0 14% 12%;
     --popover-foreground: 37 45% 92%;
 
-    --primary: 325 100% 57%;        /* #FF2AA0  brand, "free", the account chip, the card edge at 50% */
+    --primary: 325 100% 57%;        /* #FF2AA0  brand, "free", the account chip, the card and chip edge at 50%, a card's directions link */
     --primary-foreground: 0 9% 4%;  /* dark ink on fuchsia — never white below 18px */
-    --secondary: 42 100% 50%;       /* #FFB100  price, mic, card rail */
+    --secondary: 42 100% 50%;       /* #FFB100  a live mic */
     --secondary-foreground: 0 9% 4%;
-    --lime: 74 88% 59%;             /* #C6F23A  tickets, "other" on the map; dark ink on it */
+    --lime: 74 88% 59%;             /* #C6F23A  price and tickets on a card, "other" on the map; dark ink on it */
 
     --muted: 0 12% 20%;             /* #3A2E2E  user's own messages, borders */
     --muted-foreground: 0 9% 68%;   /* #B5A6A6  card meta: venue, time, distance */
@@ -36,7 +36,7 @@
     --ring: 325 100% 57%;
 
     /* Surfaces the tokens above do not name, taken off reference-screens.html. */
-    --hairline: 0 0% 100%;          /* used at 7% for the card edge */
+    --hairline: 0 0% 100%;          /* used at 7% for the auth and account panels' edge */
     /* The chat's two fixed bars and the field in one of them. Both used to be
        at or below the page ground, which read as holes rather than as chrome
        a thumb rests on; they now sit a clear step above it. */
@@ -46,8 +46,7 @@
     --control: 0 12% 9%;            /* #1A1414  round composer controls */
     --rule: 0 14% 11%;              /* #221A1A  header / composer separators */
 
-    /* card hairline: hsl(var(--hairline) / .07)
-       answer-group rail: 2px solid hsl(var(--secondary) / .5), 11px indent */
+    /* card and chip edge: 1.5px hsl(var(--primary) / .5), lib/edge.ts */
 
     /* ---- promoter (pro) · same warmth, pop removed ---- */
     --pro-bg: 12 14% 7%;            /* #14100F */
@@ -132,5 +131,25 @@
   .recording-bar {
     animation: none;
     transform: scaleY(0.55);
+  }
+}
+
+/* The reader on the map: a radar ring pulsing out of the cream dot (MapView's
+   marker). The compositor runs it; the map does not repaint for it. */
+@keyframes radar {
+  from { transform: scale(1); opacity: 0.55; }
+  to { transform: scale(4); opacity: 0; }
+}
+
+.radar {
+  animation: radar 2s ease-out infinite;
+}
+
+/* Less motion: the ring held as a soft halo. */
+@media (prefers-reduced-motion: reduce) {
+  .radar {
+    animation: none;
+    transform: scale(2);
+    opacity: 0.25;
   }
 }

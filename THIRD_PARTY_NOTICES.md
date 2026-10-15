@@ -28,7 +28,7 @@ used unmodified. text-unidecode (dev-only, not in any image) is used under the A
 - **Map data and geocoding** © [OpenStreetMap](https://www.openstreetmap.org/copyright)
   contributors, under the Open Database License (ODbL). Timezone data (timezonefinder) derives
   from OpenStreetMap too.
-- **Map tiles (map mode and the cards' maps):** [OpenFreeMap](https://openfreemap.org), © OpenMapTiles, data ©
+- **Map tiles (map mode):** [OpenFreeMap](https://openfreemap.org), © OpenMapTiles, data ©
   OpenStreetMap contributors (ODbL). The licence line stays visible on the map.
 - **Fonts:** Bebas Neue, DM Sans and IBM Plex Mono, SIL Open Font License 1.1, served by Google
   Fonts.

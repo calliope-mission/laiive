@@ -29,6 +29,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { claimTarget } from "@/auth/claimTarget";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
+import { EDGE } from "@/lib/edge";
 import { familiesOf, placeable } from "@/lib/mapFeatures";
 
 /**
@@ -300,16 +301,17 @@ export default function Chat() {
   );
 
   /**
-   * An assistant turn: the answer first, the cards second (the list only; on
-   * the map they are the points), then what hangs under it. The map's sheet
-   * shows the last one.
+   * An assistant turn: the answer first, at the same size as the reader's own
+   * messages (owner, 2026-10-15), the cards second (the list only; on the map
+   * they are the points), then what hangs under it. The map's sheet shows the
+   * last one.
    */
   const assistantTurn = (message: ChatMessage, index: number, withCards: boolean) => (
     <div key={index} className="flex flex-col gap-2.5">
       {message.content && (
         <Markdown
           text={message.content}
-          className="whitespace-pre-wrap text-xl leading-[1.55] text-foreground"
+          className="whitespace-pre-wrap text-lg leading-[1.55] text-foreground"
         />
       )}
       {withCards && message.events && message.events.length > 0 && (
@@ -350,7 +352,10 @@ export default function Chat() {
           key={example}
           type="button"
           onClick={() => void send(example)}
-          className="min-h-11 rounded-full bg-field-border px-3.5 text-md leading-tight text-white transition-colors hover:bg-muted"
+          className={cn(
+            "min-h-11 rounded-full px-3.5 text-md leading-tight text-white transition-colors hover:bg-muted",
+            EDGE,
+          )}
         >
           {example}
         </button>
@@ -537,6 +542,15 @@ const RESULTS_PAGE = 10;
  * pages is too long to browse, so it says how many there are and suggests
  * narrowing the search instead (owner, 2026-10-09).
  */
+/**
+ * A suggestion under an answer: show more, look further, share the location.
+ * The same edge as the cards (owner, 2026-10-15; an amber line before).
+ */
+const CHIP = cn(
+  "self-start rounded-full px-4 py-1.5 text-sm text-foreground transition-colors hover:bg-muted",
+  EDGE,
+);
+
 export function ResultCards({
   events,
   capped,
@@ -550,18 +564,15 @@ export function ResultCards({
   const [shown, setShown] = useState(RESULTS_PAGE);
   const left = events.length - shown;
   const total = capped ? `${events.length}+` : String(events.length);
+  // No rail beside the cards (owner, 2026-10-15): their edges group them.
   return (
-    <div className="flex flex-col gap-2 border-l-2 border-secondary/50 pl-[11px]">
+    <div className="flex flex-col gap-2">
       {events.slice(0, shown).map(render)}
       {events.length > 2 * RESULTS_PAGE && (
         <p className="text-sm text-ink-dim">{t.chat.manyResults(total)}</p>
       )}
       {left > 0 && (
-        <button
-          type="button"
-          onClick={() => setShown((n) => n + RESULTS_PAGE)}
-          className="self-start rounded-full border border-secondary/50 px-4 py-1.5 text-sm text-foreground hover:bg-muted"
-        >
+        <button type="button" onClick={() => setShown((n) => n + RESULTS_PAGE)} className={CHIP}>
           {t.chat.showMore(Math.min(left, RESULTS_PAGE), total)}
         </button>
       )}
@@ -590,11 +601,7 @@ export function LookFurther({
   const { t } = useTranslation();
   const sentence = t.chat.lookFurther(km);
   return (
-    <button
-      type="button"
-      onClick={() => onAsk(sentence)}
-      className="self-start rounded-full border border-secondary/50 px-4 py-1.5 text-sm text-foreground hover:bg-muted"
-    >
+    <button type="button" onClick={() => onAsk(sentence)} className={CHIP}>
       {sentence}
     </button>
   );
@@ -623,11 +630,7 @@ export function ShareLocation({
       { timeout: 8000 },
     );
   return (
-    <button
-      type="button"
-      onClick={ask}
-      className="self-start rounded-full border border-secondary/50 px-4 py-1.5 text-sm text-foreground hover:bg-muted"
-    >
+    <button type="button" onClick={ask} className={CHIP}>
       {label ?? t.chat.shareLocation}
     </button>
   );

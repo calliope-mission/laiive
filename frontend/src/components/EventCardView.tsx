@@ -6,7 +6,7 @@ import { Icon } from "@/components/Icon";
 import { liveAccent } from "@/components/LiveAccent";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
-import { EventMap } from "./EventMap";
+import { EDGE } from "@/lib/edge";
 import { SocialIcon } from "./SocialIcon";
 
 /** "sáb 15 nov, 21:00" in the user's language, or null when the date is absent. */
@@ -95,8 +95,8 @@ const PILL =
   "transition-colors after:absolute after:inset-x-0 after:-top-[5px] after:h-11 after:content-['']";
 
 /**
- * An icon-only control in the pill row (owner, 2026-10-13: map, save and share
- * are icons, not words): a 35px circle beside the 35px pills, carried out to
+ * An icon-only control in the pill row (owner, 2026-10-13: save and share are
+ * icons, not words): a 35px circle beside the 35px pills, carried out to
  * the same 44px target by the same overlay they use. The label is aria-label.
  */
 const CIRCLE =
@@ -135,7 +135,6 @@ export function EventCardView({
 }) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
-  const [showMap, setShowMap] = useState(false);
   const [showProvenance, setShowProvenance] = useState(false);
   const [showShare, setShowShare] = useState(false);
 
@@ -171,9 +170,9 @@ export function EventCardView({
   const isFree = price === t.cards.free;
   const hasCoordinates =
     typeof card.lat === "number" && typeof card.lng === "number";
-  // The pin is the city's centre, not the venue's door. Say so, and send the
-  // "open in Maps" link to the venue's name instead of to coordinates we know
-  // are only approximately right.
+  // The pin would be the city's centre, not the venue's door: the directions
+  // link goes to the venue's name instead of to coordinates we know are only
+  // approximately right.
   const approximate = card.geocode_precision === "city_centroid";
   const place = [card.venue, card.city].filter(Boolean).join(", ");
   // Only a promoter submission is a claim by someone who can actually make it
@@ -231,7 +230,7 @@ export function EventCardView({
   };
 
   return (
-    <article className="rounded-[20px] border border-primary/50 bg-card px-[15px] py-[13px]">
+    <article className={cn("rounded-[20px] bg-card px-[15px] py-[13px]", EDGE)}>
       <header className="flex items-baseline justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <h4 className="min-w-0 truncate font-bebas text-2xl leading-[1.05] tracking-[0.03em] text-card-foreground">
@@ -264,8 +263,9 @@ export function EventCardView({
           <span
             className={cn(
               "flex-none rounded-full px-[9px] py-[5px] text-sm font-bold leading-none text-primary-foreground",
-              // Free is the one thing fuchsia says besides the brand itself.
-              isFree ? cn("bg-primary", liveAccent()) : "bg-secondary",
+              // Free is the one thing fuchsia says besides the brand itself;
+              // a price is lime, like the tickets (owner, 2026-10-15).
+              isFree ? cn("bg-primary", liveAccent()) : "bg-lime",
             )}
           >
             {isFree ? price.toUpperCase() : price}
@@ -318,52 +318,34 @@ export function EventCardView({
         </div>
       )}
 
-      {expanded && card.description && (
-        <p className="whitespace-pre-wrap pt-2 text-md leading-[1.5] text-muted-foreground">
-          {card.description}
-        </p>
-      )}
-
-      {showMap && hasCoordinates && (
-        <div className="space-y-1 pt-3">
-          <EventMap card={card} label={place || card.name} />
-          {approximate && (
-            <p className="text-md leading-[1.45] text-muted-foreground">
-              {t.cards.approximate}
-            </p>
+      {/* The read-more text: the description, then the way there in the brand
+          colour. The card drew its own map here until the owner took it out
+          (2026-10-15); directions are what a reader wanted from it. */}
+      {expanded && (
+        <div className="pt-2 text-md leading-[1.5] text-muted-foreground">
+          {card.description && <p className="whitespace-pre-wrap">{card.description}</p>}
+          {hasCoordinates && (
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${mapsQuery}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-1 font-medium text-primary hover:brightness-125"
+            >
+              {t.cards.openMaps}
+              <Icon name="share" className="h-3.5 w-3.5" />
+            </a>
           )}
-          <a
-            href={`https://www.google.com/maps/search/?api=1&query=${mapsQuery}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-1 text-md text-muted-foreground transition-colors hover:text-foreground"
-          >
-            {t.cards.openMaps}
-            <Icon name="share" className="h-3.5 w-3.5" />
-          </a>
         </div>
       )}
 
       <footer className="flex flex-wrap items-center gap-2 pt-2.5">
-        {card.description && (
+        {(card.description || hasCoordinates) && (
           <button
             type="button"
             onClick={() => setExpanded(!expanded)}
             className={cn(PILL, "bg-field-border text-white hover:bg-muted")}
           >
             {expanded ? t.cards.less : t.cards.readMore}
-          </button>
-        )}
-        {hasCoordinates && (
-          <button
-            type="button"
-            onClick={() => setShowMap(!showMap)}
-            aria-expanded={showMap}
-            aria-label={showMap ? t.cards.hideMap : t.cards.map}
-            title={showMap ? t.cards.hideMap : t.cards.map}
-            className={cn(CIRCLE, showMap ? "bg-muted" : "bg-field-border hover:bg-muted")}
-          >
-            <Icon name="map" className="h-[17px] w-[17px]" />
           </button>
         )}
         {onToggleSave && (

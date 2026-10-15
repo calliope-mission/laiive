@@ -1,14 +1,15 @@
 import type { EventCard } from "@shared/protocol";
-import type { FeatureCollection, Point } from "geojson";
+import type { Point } from "geojson";
 import {
   Map as MapLibre,
+  Marker,
   setWorkerUrl,
   type ExpressionSpecification,
   type GeoJSONSource,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import type { UserLocation } from "@/api/chat";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
@@ -26,13 +27,35 @@ const STYLE = "https://tiles.openfreemap.org/styles/dark";
 // The brand tokens as hex: a canvas cannot read CSS variables.
 const GROUND = "#0C0A0A"; // --background
 const WATER = "#1A1414"; // --chrome, one step up: a quiet shape, not a hole
-// The streets, two warm greys above the chat's: at --field-border and --muted
-// they vanished into the ground on a phone (owner, 2026-10-15). About 1.9:1 and
-// 2.5:1 on the ground, under the labels' 6:1.
-const ROAD = "#4A3C3C";
-const ROAD_MAJOR = "#5E4C4C";
+// The streets: thin light lines (owner, 2026-10-15, after two darker, wider
+// tries), the minor ones a warm grey, the major ones --muted-foreground. Their
+// casings are hidden: a casing is what made them bands.
+const ROAD = "#8E8282";
+const ROAD_MAJOR = "#B5A6A6";
 const LABEL = "#A79797"; // --ink-dim, the floor
-const CREAM = "#F4EDE2"; // --foreground: the reader's own dot
+/** Street widths by zoom, in place of the style's: a hair in a town, a line in a street. */
+const THIN: ExpressionSpecification = [
+  "interpolate",
+  ["exponential", 1.4],
+  ["zoom"],
+  12,
+  0.4,
+  15,
+  0.9,
+  18,
+  2.5,
+];
+const THIN_MAJOR: ExpressionSpecification = [
+  "interpolate",
+  ["exponential", 1.4],
+  ["zoom"],
+  10,
+  0.6,
+  15,
+  1.6,
+  18,
+  4,
+];
 /** Western Europe, for an empty chat with no position to centre on. */
 const FALLBACK = { center: [5, 45] as [number, number], zoom: 4 };
 /** The map's top zoom. Clusters hold up to it, so a venue's nights stay one ring (see the tap). */
@@ -65,19 +88,36 @@ setWorkerUrl(workerUrl);
 const reducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 
-function youFeature(position: UserLocation | null): FeatureCollection<Point> {
-  return {
-    type: "FeatureCollection",
-    features: position
-      ? [
-          {
-            type: "Feature",
-            geometry: { type: "Point", coordinates: [position.longitude, position.latitude] },
-            properties: {},
-          },
-        ]
-      : [],
-  };
+/**
+ * The reader: a cream dot and a radar ring pulsing out of it (owner,
+ * 2026-10-15). A DOM marker rather than a layer: CSS runs the pulse on the
+ * compositor, so the map does not repaint sixty times a second for it. No
+ * pointer events, so a tap on a point under it still lands on the map.
+ */
+function youMarker(): Marker {
+  const el = document.createElement("div");
+  el.className = "pointer-events-none h-3.5 w-3.5";
+  el.innerHTML =
+    '<span class="radar absolute inset-0 rounded-full bg-foreground"></span>' +
+    '<span class="absolute inset-0 rounded-full border-[1.5px] border-background bg-foreground"></span>';
+  return new Marker({ element: el });
+}
+
+/** The reader's marker: made on first sight, moved after, gone when the position goes. */
+function placeYou(
+  map: MapLibre,
+  slot: MutableRefObject<Marker | null>,
+  position: UserLocation | null,
+) {
+  if (!position) {
+    slot.current?.remove();
+    slot.current = null;
+    return;
+  }
+  const at: [number, number] = [position.longitude, position.latitude];
+  // The place before addTo: a marker added with no place throws on its first draw.
+  if (slot.current) slot.current.setLngLat(at);
+  else slot.current = youMarker().setLngLat(at).addTo(map);
 }
 
 /** The style's own label font, so the cluster counts use glyphs the tile server has. */
@@ -92,11 +132,10 @@ function labelFont(map: MapLibre): string[] {
 
 /**
  * OpenFreeMap's dark style in the brand's warm black: the ground is the chat's own
- * black, the roads two warm greys a reader can see on it, labels sit at the ink
- * floor, and land uses, relief shading and points of interest go. The neon of the
- * reference is for the events, not the streets. It reads the OpenMapTiles layer
- * names; a layer renamed upstream keeps the style's own dark grey, which is still
- * a dark map.
+ * black, the streets thin light lines on it, labels sit at the ink floor, and land
+ * uses, relief shading and points of interest go. The neon of the reference is
+ * for the events, not the streets. It reads the OpenMapTiles layer names; a layer
+ * renamed upstream keeps the style's own dark grey, which is still a dark map.
  */
 function repaint(map: MapLibre) {
   for (const { id, type } of map.getStyle().layers) {
@@ -105,12 +144,13 @@ function repaint(map: MapLibre) {
     else if (type === "fill") {
       map.setPaintProperty(id, "fill-color", id.includes("water") ? WATER : GROUND);
     } else if (type === "line") {
-      const color = id.includes("water")
-        ? WATER
-        : /motorway|trunk|major|primary/.test(id)
-          ? ROAD_MAJOR
-          : ROAD;
-      map.setPaintProperty(id, "line-color", color);
+      if (id.includes("water")) map.setPaintProperty(id, "line-color", WATER);
+      else if (/casing|dashline/.test(id)) map.setLayoutProperty(id, "visibility", "none");
+      else {
+        const major = /motorway|trunk|major|primary/.test(id);
+        map.setPaintProperty(id, "line-color", major ? ROAD_MAJOR : ROAD);
+        map.setPaintProperty(id, "line-width", major ? THIN_MAJOR : THIN);
+      }
     } else if (type === "symbol") {
       if (id.startsWith("poi")) map.setLayoutProperty(id, "visibility", "none");
       else {
@@ -137,8 +177,8 @@ function fit(map: MapLibre, events: EventCard[], animate: boolean) {
 /**
  * The answer as a map: one point per event that has coordinates, coloured by
  * genre family (lib/genreFamily.ts), a venue's several nights as one ring with
- * a count, and the reader as a cream dot. MapLibre draws it; this component
- * owns the one map instance and pushes each new answer into it.
+ * a count, and the reader as a cream dot with a radar pulse. MapLibre draws it;
+ * this component owns the one map instance and pushes each new answer into it.
  */
 export function MapView({
   events,
@@ -150,7 +190,7 @@ export function MapView({
 }: {
   /** The latest answer's events; the map fits to the ones it can place. */
   events: EventCard[];
-  /** The reader, as a dot in a ring; null draws none. */
+  /** The reader, a cream dot with a radar pulse; null draws none. */
   position: UserLocation | null;
   /** A tap: one event, or every night of a venue when its ring cannot split further. */
   onSelect?: (events: EventCard[]) => void;
@@ -163,6 +203,7 @@ export function MapView({
   const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibre | null>(null);
+  const youRef = useRef<Marker | null>(null);
   const readyRef = useRef(false);
   const [failed, setFailed] = useState(false);
   // The latest props, for the handlers bound once at mount.
@@ -208,7 +249,6 @@ export function MapView({
         clusterMaxZoom: MAX_ZOOM,
         clusterProperties: FAMILY_COUNTS,
       });
-      map.addSource("you", { type: "geojson", data: youFeature(positionRef.current) });
       // The glow first, so every shape sits on its own light. Blur 1 fades the
       // disc from its centre to nothing at its edge.
       map.addLayer({
@@ -276,29 +316,8 @@ export function MapView({
         },
         paint: { "text-color": GROUND },
       });
-      // The reader: a dot in a ring. The shape says "you", so no colour has to.
-      map.addLayer({
-        id: "you-ring",
-        type: "circle",
-        source: "you",
-        paint: {
-          "circle-radius": 11,
-          "circle-opacity": 0,
-          "circle-stroke-color": CREAM,
-          "circle-stroke-width": 2,
-        },
-      });
-      map.addLayer({
-        id: "you",
-        type: "circle",
-        source: "you",
-        paint: {
-          "circle-radius": 5,
-          "circle-color": CREAM,
-          "circle-stroke-color": GROUND,
-          "circle-stroke-width": 1.5,
-        },
-      });
+      // The reader, above the points: the shape says "you", so no colour has to.
+      placeYou(map, youRef, positionRef.current);
 
       readyRef.current = true;
       fit(map, eventsRef.current, false);
@@ -356,6 +375,7 @@ export function MapView({
     return () => {
       readyRef.current = false;
       mapRef.current = null;
+      youRef.current = null;
       map.remove();
     };
   }, [still]);
@@ -371,7 +391,7 @@ export function MapView({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !readyRef.current) return;
-    (map.getSource("you") as GeoJSONSource).setData(youFeature(position));
+    placeYou(map, youRef, position);
     // Nothing to look at yet: go to the reader.
     if (position && !boundsOf(eventsRef.current)) {
       map.easeTo({

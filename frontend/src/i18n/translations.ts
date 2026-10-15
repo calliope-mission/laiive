@@ -257,10 +257,8 @@ export interface Translations {
     free: string;
     readMore: string;
     less: string;
-    map: string;
-    hideMap: string;
+    /** The way there, in the read-more text; the card has no map of its own. */
     openMaps: string;
-    approximate: string;
     tickets: string;
     save: string;
     saved: string;
@@ -557,10 +555,7 @@ export const translations: Record<Language, Translations> = {
       free: "free",
       readMore: "+ read more",
       less: "− less",
-      map: "map",
-      hideMap: "hide map",
-      openMaps: "open in Google Maps",
-      approximate: "Approximate — the exact address of this venue is not known yet.",
+      openMaps: "directions on Google Maps",
       tickets: "tickets",
       save: "save",
       saved: "saved",
@@ -853,10 +848,7 @@ export const translations: Record<Language, Translations> = {
       free: "gratis",
       readMore: "+ leer más",
       less: "− menos",
-      map: "mapa",
-      hideMap: "ocultar mapa",
-      openMaps: "abrir en Google Maps",
-      approximate: "Aproximado — todavía no se conoce la dirección exacta de este local.",
+      openMaps: "cómo llegar en Google Maps",
       tickets: "entradas",
       save: "guardar",
       saved: "guardado",
@@ -1149,10 +1141,7 @@ export const translations: Record<Language, Translations> = {
       free: "gratis",
       readMore: "+ leggi di più",
       less: "− meno",
-      map: "mappa",
-      hideMap: "nascondi mappa",
-      openMaps: "apri in Google Maps",
-      approximate: "Approssimativo — l'indirizzo esatto di questo locale non è ancora noto.",
+      openMaps: "indicazioni su Google Maps",
       tickets: "biglietti",
       save: "salva",
       saved: "salvato",
@@ -1445,10 +1434,7 @@ export const translations: Record<Language, Translations> = {
       free: "gratuït",
       readMore: "+ llegeix més",
       less: "− menys",
-      map: "mapa",
-      hideMap: "amaga el mapa",
-      openMaps: "obre a Google Maps",
-      approximate: "Aproximat — encara no es coneix l'adreça exacta d'aquesta sala.",
+      openMaps: "com arribar-hi a Google Maps",
       tickets: "entrades",
       save: "desa",
       saved: "desat",
@@ -1742,10 +1728,7 @@ export const translations: Record<Language, Translations> = {
       free: "gratuit",
       readMore: "+ lire la suite",
       less: "− moins",
-      map: "carte",
-      hideMap: "masquer la carte",
-      openMaps: "ouvrir dans Google Maps",
-      approximate: "Approximatif — l'adresse exacte de cette salle n'est pas encore connue.",
+      openMaps: "itinéraire sur Google Maps",
       tickets: "billets",
       save: "enregistrer",
       saved: "enregistré",

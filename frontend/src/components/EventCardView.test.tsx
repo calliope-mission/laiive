@@ -105,12 +105,31 @@ describe("the time a card prints", () => {
       { saved: false, onToggleSave: () => undefined },
     );
     const names = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"));
-    expect(names).toEqual(
-      expect.arrayContaining([en.cards.map, en.cards.save, en.cards.share]),
-    );
+    expect(names).toEqual(expect.arrayContaining([en.cards.save, en.cards.share]));
     // Share sits right before the tickets.
     const share = screen.getByRole("button", { name: en.cards.share });
     expect(share.nextElementSibling).toBe(screen.getByRole("link", { name: en.cards.tickets }));
+  });
+
+  it("puts the way there in the read-more text, in the brand colour, with no map of its own", async () => {
+    const user = userEvent.setup();
+    renderCard({ ...BERGAMO, lat: 45.7, lng: 9.67 });
+    // The card's map went (owner, 2026-10-15); so did its button.
+    expect(screen.queryByRole("button", { name: /map/i })).toBeNull();
+    // No description, and still a read-more: the directions live there.
+    await user.click(screen.getByRole("button", { name: en.cards.readMore }));
+    const way = screen.getByRole("link", { name: en.cards.openMaps });
+    expect(way.getAttribute("href")).toContain("query=45.7,9.67");
+    expect(way.className).toContain("text-primary");
+  });
+
+  it("sends an approximate card's directions to the venue's name, not the city's centre", async () => {
+    const user = userEvent.setup();
+    renderCard({ ...BERGAMO, lat: 45.69, lng: 9.67, geocode_precision: "city_centroid" });
+    await user.click(screen.getByRole("button", { name: en.cards.readMore }));
+    expect(screen.getByRole("link", { name: en.cards.openMaps }).getAttribute("href")).toContain(
+      `query=${encodeURIComponent("train station square, Bergamo")}`,
+    );
   });
 
   it("hides the hour when the listing never stated one", () => {
