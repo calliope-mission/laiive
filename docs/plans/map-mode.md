@@ -1,7 +1,7 @@
 ---
 status: active
 step: launch
-next: owner merges #181, then step 5 on real phones
+next: owner merges the fourth look's PR, then step 5 on real phones
 ---
 # Map mode
 
@@ -46,18 +46,21 @@ OpenMapTiles, data from OpenStreetMap", compact control.
 ### Points
 - One point per event with coordinates, coloured by its first genre's family (table
   below). `city_centroid` precision draws a hollow ring in the family colour: it says
-  "in this city", like the card does. A thin `#0C0A0A` stroke separates touching dots.
+  "in this city", like the card does. No dark stroke on a dot (owner, 2026-10-15; there
+  was one at first): the glow parts touching dots.
 - Neon (owner, 2026-10-15): under every dot and ring a soft disc of its own colour, 2.6
   times its size, fading from the centre (MapLibre's `circle-blur`, no shader). Where
   dots crowd the glows add up, as the reference's hubs do.
 - Clustering on (MapLibre's own `cluster: true`): a venue with five nights this week is
   five events at one point. A cluster is a disc in the colour of its biggest family
   (ties go to the legend's order), sized by its count (two nights a dot and a half,
-  fifty a hub), the count in dark ink on it, with the same glow. Tap: zoom in; at the
+  fifty a hub), the count in dark ink on it, with the same glow. Tap: three zoom levels
+  closer, on the ring (owner, 2026-10-15; at first a jump to where it split); at the
   maximum zoom (same venue) the sheet lists that venue's cards.
 - Tap target: the tap queries a 44px box around the finger, not the 8px dot.
-- The reader's position: a cream dot with a cream ring, no halo. Shape, not colour, says
-  "you".
+- The reader's position: a cream dot with three thin rings launching out of it and
+  fading slowly, a radar (owner, 2026-10-15; a dot in a still ring at first). Shape, not
+  colour, says "you".
 - Only the latest answer's events are on the map, all of them (the list pages at ten; a
   map takes fifty). A follow-up replaces them. Events without coordinates are counted in
   one line in the sheet ("3 without a place on the map"); they are still in the list.
@@ -208,3 +211,12 @@ the map. Tune on the phone, not the monitor.
   `index.css`, 2 s, held as a halo under reduced motion), no pointer events so a tap
   under it still reaches the points. A marker rather than animated layer paint: the
   compositor runs it and the map does not repaint sixty times a second.
+- Fourth look (owner, 2026-10-15, same day), five asks: the edge at 80% (50% read too
+  faint); a tap on a ring closes in three zoom levels (`ZOOM_STEP`) instead of jumping
+  to where it splits, so the city closes in rather than teleports, and a ring may take
+  two taps; the price is plain `#B5A6A6` text at 15px, no badge (amber, then lime, for
+  a day each), the FREE chip untouched since it is the brand's word and not a price;
+  no dark stroke on dots or rings; the radar is three thin cream rings on staggered
+  delays, scale 1 to 6 over 3 s, fading from 90% to nothing (a scaled border thickens
+  as it goes, hidden under the fade; sizing the ring instead would cost a layout a
+  frame).
