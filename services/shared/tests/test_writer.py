@@ -43,6 +43,8 @@ class FakeGeocoder(NominatimGeocoder):
         self.calls.append(query)
         return self._results.get(query)
 
+    geocode_city = geocode
+
 
 DRAFT = EventDraft(
     artists=["Ana Beck Quartet"],

@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: launch
-next: owner runs the step-4 batch (jwt.py, then writes.py, then recheck_venue.py) and merges PR #186
+next: nothing; the four nights no page could place stay as they are
 ---
 # Placeless events
 
@@ -105,10 +105,52 @@ shows with no Google directions link and a note that none was found.
       copies), 2 venue addresses, 21 relinks (16 found, 5 Ink Club).
       - [x] `writes.py cancels`: 21 of 21 updated, no warnings (owner, 2026-10-15). The
             census read back 56 placeless nights, down from 78.
-      - [ ] `writes.py addresses`, `writes.py relinks`, `recheck_venue.py`: not run yet
-            (the census still shows Magic Malik Orchestra at "Aix-en-Provence").
-- [ ] 5. Read the results back (`placeless.py` in the scratchpad is the read-only
-      census), then `status: done`, move to `done/`.
+      - [x] `writes.py relinks` (owner, 2026-10-15): 18 of 21 updated. The first three
+            calls (Le Petit Duc, Cathédrale Saint-Sauveur, La Mareschale for Anne
+            Sylvestre) got a 500: the pusher's idle Aura connection had been reset and
+            the DNS flap (`dev-box.md`) hit its reconnect; the fourth call onward went
+            through. Ink Club now holds its five nights with a `venue` pin at via
+            Carducci; ChorusLife Arena has eleven and its address; Beata Vergine del
+            Giglio is pinned at the Immacolata address, as foreseen.
+      - [x] `writes.py addresses`: 0 of 2, the same DNS flap.
+      - [x] `recheck_venue.py` on the four: Dieci10 Grassobbio is re-pinned (`venue`,
+            six nights) and so is Auditorium Civico Predore, which the bounded backfill
+            picked up on the way; PIME stays on the centroid (its address is in the
+            retry below). The run died on the flap before Cinema Teatro Nuovo, "Like it"
+            and Fondaco del Sale: their stamps are cleared and not re-set, and an
+            unstamped pin is a trusted one to the retriever, so those five nights are
+            back on the town's point until the backfill reaches them. The "club" venue
+            node is left with no nights.
+      - [x] `writes.py retry` (owner, 2026-10-15, 22:15): five 401s. The admin token
+            lives an hour and had been minted at 21:10; mint one right before each run.
+            The second `recheck_venue.py` did not reach the three venues either (their
+            stamps are still empty): the sweep's selection is bounded to twice the
+            names cleared, ordered misplaced-first and otherwise arbitrarily, and the
+            backlog is 20 eligible venues, so clearing a stamp does not get a venue to
+            the front of the queue. Noted in `dev-box.md`'s recheck line.
+      - [x] `jwt.py`, `writes.py retry`, `writes.py backfill 25` (owner, 2026-10-15,
+            22:23). The retry: 1 of 5 (Anne Sylvestre at La Mareschale); the other four
+            hit the DNS flap again on the pusher's first calls after a pause. The
+            backfill: "Like it" and Fondaco del Sale are stamped `city_centroid` and off
+            the map; three Marseille venues (Auditorium de la Cité de la Musique,
+            L'Estaminet, Le Cabaret Aléatoire) got real pins; the backlog is 11. Cinema
+            Teatro Nuovo could not be geocoded (the flap, most likely) and the sweep
+            left its stamp NULL, which the retriever trusts as a real door: a hole in
+            the repair sweep, closed in this PR (the "could not geocode" stamp names a
+            pin on the city's own point `city_centroid`; test in search's
+            `test_api.py`). The census is 27, from 78.
+      - [x] `writes.py retry` (owner, 2026-10-15, 22:36): 5 of 5. Auditorium Civico
+            Predore and PIME have their addresses, Magic Malik Orchestra is at Le Petit
+            Duc and the Wuppertaler Kurrende at the Cathédrale Saint-Sauveur. The
+            in-process retry on a DNS 5xx held.
+      - [x] Cinema Teatro Nuovo's re-worded address (added to the batch after that
+            run): sent with the venue-pins plan's address pass; OSM has no door for it,
+            and the repaired sweep stamped its pin `city_centroid`.
+- [x] 5. Census at the end (2026-10-15, 23:16): 24 placeless nights, down from 78. Four
+      are at the town's name, the ones no page could place (Chilly Gonzales, the Fauré
+      Requiem, GMG trio, the four-hands recital); twenty are at a named venue the
+      geocoder could not pin, hidden from the map with a directions link to the venue's
+      name; none is unstamped. Every write of step 4 landed.
 
 ## Decisions
 - The retriever drops the coordinates rather than the frontend hiding them: every reader
