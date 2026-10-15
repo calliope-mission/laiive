@@ -7,6 +7,7 @@ import { EventCardView } from "@/components/EventCardView";
 import { Icon } from "@/components/Icon";
 import { Label } from "@/components/ui/Label";
 import { useTranslation } from "@/i18n/useTranslation";
+import { dedupeEvents } from "@/lib/eventText";
 
 /**
  * Upcoming first, ascending; then what has already happened, most recent
@@ -45,7 +46,7 @@ export default function Saved() {
   } = useSavedCards(uids);
   const toggleSaved = useToggleSaved(user?.id);
 
-  const { upcoming, past } = splitByTime(cards ?? []);
+  const { upcoming, past } = splitByTime(dedupeEvents(cards ?? []));
   const loading = uidsLoading || (uids !== undefined && uids.length > 0 && cardsLoading);
 
   const group = (heading: string, group: EventCard[]) =>

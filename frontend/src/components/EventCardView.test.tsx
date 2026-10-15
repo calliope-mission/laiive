@@ -49,7 +49,7 @@ describe("the time a card prints", () => {
     // "en" formats 12-hour: 22:00 in Rome reads as 10:00 PM on the 22nd.
     // \s rather than a literal space: ICU 72+ separates the time from the
     // meridiem with U+202F, a narrow no-break space, and JS \s matches it.
-    expect(screen.getByText(/Aug 22, 10:00\sPM/)).toBeTruthy();
+    expect(screen.getByText(/Sat 22 Aug · 22:00/)).toBeTruthy();
   });
 
   it("keeps a late gig on the day the venue calls it", () => {
@@ -61,14 +61,14 @@ describe("the time a card prints", () => {
       start_at: "2026-08-22T21:30:00Z",
       timezone: "Europe/Madrid",
     });
-    expect(screen.getByText(/Aug 22, 11:30\sPM/)).toBeTruthy();
+    expect(screen.getByText(/Sat 22 Aug · 23:30/)).toBeTruthy();
   });
 
   it("falls back to the reader's clock when the row carries no zone", () => {
     // Rows written before the writer resolved zones. A card with no date at
     // all would be worse than one on the wrong clock.
     const { container } = renderCard({ ...BERGAMO, timezone: null });
-    expect(container.textContent).toMatch(/Aug 2[123]/);
+    expect(container.textContent).toMatch(/2[123] Aug/);
   });
 
   it("does not throw on a zone Intl does not know", () => {
@@ -117,8 +117,29 @@ describe("the time a card prints", () => {
     expect(screen.getByRole("button", { name: en.cards.readMore }).className).toContain("h-11");
   });
 
+  it("shows a description cut on a boundary, and the whole of it on read more", async () => {
+    const description =
+      "A tribute to the Pink Floyd albums, played in full with lights and video. " +
+      "Doors open at nine, the band is on at ten, tickets at the door or in advance online. " +
+      "The bar stays open until two, and the last bus into town leaves at half past one.";
+    renderCard({ ...BERGAMO, description, artists: ["SHINE ON PROJECT"] });
+    // The shouted lineup reads in title case.
+    expect(screen.getByText("Shine On Project")).toBeInTheDocument();
+    // The first two sentences fit the cut; the third does not, and no word is split.
+    expect(
+      screen.getByText(
+        "A tribute to the Pink Floyd albums, played in full with lights and video. " +
+          "Doors open at nine, the band is on at ten, tickets at the door or in advance online.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(description)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: en.cards.readMore }));
+    expect(screen.getByText(description)).toBeInTheDocument();
+  });
+
   it("wears the neutral edge until it is the card in hand", async () => {
-    const { rerender } = renderCard({ ...BERGAMO, description: "a night" });
+    // Coordinates give the card a read-more (the directions live there).
+    const { rerender } = renderCard({ ...BERGAMO, lat: 45.7, lng: 9.67 });
     const card = () => screen.getByRole("article");
     expect(card().className).toContain("border-[#2C2121]");
     await userEvent.click(screen.getByRole("button", { name: en.cards.readMore }));
@@ -157,7 +178,7 @@ describe("the time a card prints", () => {
       start_time_known: false,
     });
     expect(screen.queryByText(/AM|PM/)).toBeNull();
-    expect(screen.getByText(/Aug 22, time unknown/)).toBeTruthy();
+    expect(screen.getByText(/Sat 22 Aug · time tbc/)).toBeTruthy();
   });
 });
 
@@ -323,7 +344,7 @@ describe("sharing a card", () => {
     expect(href.startsWith("https://api.whatsapp.com/send?text=")).toBe(true);
     const lines = decodeURIComponent(href.slice(href.indexOf("text=") + 5)).split("\n");
     expect(lines).toEqual([
-      expect.stringMatching(/^BobSin — train station square, Bergamo · Sat, Aug 22, 10:00\sPM$/),
+      expect.stringMatching(/^BobSin — train station square, Bergamo · Sat 22 Aug · 22:00$/),
       LINK,
     ]);
   });

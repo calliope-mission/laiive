@@ -573,7 +573,7 @@ export const translations: Record<Language, Translations> = {
         "We found this listing with our own web search. The promoter has not confirmed it, so anything the page did not state is left blank rather than guessed.",
       webMissing: "Not stated on the page",
       fieldTime: "start time",
-      timeUnknown: "time unknown",
+      timeUnknown: "time tbc",
       formats: { "dj-set": "DJ set", festival: "festival", party: "party", workshop: "workshop", tribute: "tribute", "jam-session": "jam session", "open-mic": "open mic", brunch: "brunch", theatre: "theatre" },
       fieldPrice: "price",
       fieldLocation: "exact address",

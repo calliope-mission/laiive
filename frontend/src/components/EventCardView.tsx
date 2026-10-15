@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { liveAccent } from "@/components/LiveAccent";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
+import { excerpt, formatDay, formatTime, placeOf, titleCase } from "@/lib/eventText";
 import { SocialIcon } from "./SocialIcon";
 
 /** "sáb 15 nov, 21:00" in the user's language, or null when the date is absent. */
@@ -136,20 +137,26 @@ export function EventCardView({
   const [showProvenance, setShowProvenance] = useState(false);
   const [showShare, setShowShare] = useState(false);
 
-  // Rows written before the flag existed have no value and keep the old
-  // behaviour, which was right for every seed event.
-  const when = formatWhen(
-    card.start_at,
-    language,
-    card.start_time_known !== false,
-    card.timezone,
-  );
+  // The meta line's parts (owner, 2026-10-15): "genre · venue, city · Fri 13
+  // Nov · 20:00", 24-hour, at the venue's clock, omitting what is missing
+  // and never saying a thing twice. A listing that gave a date and no time
+  // parses to midnight upstream; printing "00:00" would turn that default
+  // into a claim, so it reads "time tbc". Rows written before the flag
+  // existed have no value and keep the old behaviour, right for every seed.
+  const day = formatDay(card.start_at, language, card.timezone);
+  const time =
+    card.start_time_known === false
+      ? t.cards.timeUnknown
+      : formatTime(card.start_at, language, card.timezone);
+  const when = [day, day && time].filter(Boolean).join(" · ") || null;
   // Line 2, who plays: only the artists the name does not already say. An
   // event with no name of its own is named after its artists, and "Ana Beck"
-  // under "Ana Beck" says nothing twice (owner, 2026-10-13).
+  // under "Ana Beck" says nothing twice (owner, 2026-10-13). Shouted source
+  // strings read in title case.
   const title = card.name.toLowerCase();
   const byline = card.artists
     .filter((a) => a && !title.includes(a.toLowerCase()))
+    .map(titleCase)
     .join(", ");
   // Line 3 opens with what kind of night it is: "tribute - rock" (owner,
   // 2026-10-13). A concert is what nearly every card is, and "other" has no
@@ -172,7 +179,7 @@ export function EventCardView({
   // link goes to the venue's name instead of to coordinates we know are only
   // approximately right.
   const approximate = card.geocode_precision === "city_centroid";
-  const place = [card.venue, card.city].filter(Boolean).join(", ");
+  const place = placeOf(card.venue, card.city);
   // Only a promoter submission is a claim by someone who can actually make it
   // true. Seed rows are ours: real, but nobody at the door vouched for them,
   // so they get neither mark rather than borrowing the promoter's. `claimed`
@@ -195,9 +202,17 @@ export function EventCardView({
     ? encodeURIComponent(place || card.name)
     : `${card.lat},${card.lng}`;
 
-  const meta = [genres, place, when && card.start_time_known === false ? `${when}, ${t.cards.timeUnknown}` : when,typeof card.distance_km === "number" ? `${card.distance_km.toFixed(1)} km` : null]
+  const meta = [
+    genres,
+    place,
+    when,
+    typeof card.distance_km === "number" ? `${card.distance_km.toFixed(1)} km` : null,
+  ]
     .filter(Boolean)
     .join(" · ");
+  // The description, cut on a boundary until read more shows it whole.
+  const preview = card.description ? excerpt(card.description) : "";
+  const hasMore = (card.description && preview !== card.description.trim()) || hasCoordinates;
 
   // Built from `place` and `when`, not from `meta`: the distance in `meta` is
   // the reader's, and it means nothing to whoever receives the message.
@@ -333,8 +348,11 @@ export function EventCardView({
       {/* The read-more text: the description, then the way there in the brand
           colour. The card drew its own map here until the owner took it out
           (2026-10-15); directions are what a reader wanted from it. */}
+      {!expanded && preview && (
+        <p className="pt-2 text-md leading-[1.5] text-text-muted">{preview}</p>
+      )}
       {expanded && (
-        <div className="pt-2 text-md leading-[1.5] text-muted-foreground">
+        <div className="pt-2 text-md leading-[1.5] text-text-muted">
           {card.description && <p className="whitespace-pre-wrap">{card.description}</p>}
           {hasCoordinates && (
             <a
@@ -362,7 +380,7 @@ export function EventCardView({
             {t.cards.tickets}
           </a>
         )}
-        {(card.description || hasCoordinates) && (
+        {hasMore && (
           <button
             type="button"
             onClick={() => setExpanded(!expanded)}

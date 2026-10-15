@@ -28,6 +28,7 @@ import { claimTarget } from "@/auth/claimTarget";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
 import { EDGE } from "@/lib/edge";
+import { dedupeEvents } from "@/lib/eventText";
 import { familiesOf, placeable } from "@/lib/mapFeatures";
 
 /**
@@ -207,12 +208,13 @@ export default function Chat() {
             shown = uids;
           },
           onEvents: (events, more) => {
-            cards = events;
+            // One card per night before anything draws them (owner, 2026-10-15).
+            cards = dedupeEvents(events);
             capped = more;
             started = true;
             setMessages((prev) => [
               ...prev,
-              { role: "assistant", content: "", events, capped, needsLocation, context, shown },
+              { role: "assistant", content: "", events: cards, capped, needsLocation, context, shown },
             ]);
             setStatus(null);
           },
