@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: supply
-next: the search container's rebuild with the narrowed town fields finishes, then done
+next: nothing; the Vitrolles city hint (step 5) is a follow-up for the sweep
 ---
 # Venue pins must be right
 
@@ -58,12 +58,13 @@ it may not have a wrong one.
       which is the arrondissement of Istres. `municipality` is out of the town fields and
       the settlement types (test added); the venue re-asked with `recheck_venue.py` is
       `suspect` now (the web gives "CEC Les Heures Claires, 13800 Istres", which OSM has
-      no door for). The container is being rebuilt once more for the scheduled sweep.
+      no door for). The container was rebuilt once more (23:19) so the scheduled sweep
+      carries it.
 - [ ] 5. Follow-up, not this plan's: the City "Vitrolles" is the hamlet in the
       Hautes-Alpes, not the town by Marseille, because a bare name with two settlements
       takes the first; the city lookup wants the country (the sweep knows it) as
       `countrycodes`. One night there, on the centroid, hidden.
-- [ ] 6. `status: done`, move to `done/`.
+- [x] 6. `status: done`, moved to `done/` (2026-10-15).
 
 ## Decisions
 - The town rule is strict: a venue in Grassobbio that a listing filed under Bergamo is
