@@ -9,13 +9,20 @@ export interface PointProps {
   family: GenreFamily;
   /** The colour, on the feature so the layer reads it with ["get", "color"]. */
   color: string;
-  /** A city-centre point, drawn hollow: "in this city", as the card says. */
-  approximate: boolean;
 }
 
-/** The events a map can place: both coordinates present and finite. */
+/**
+ * The events a map can place: both coordinates present and finite, and not a
+ * city centre. The retriever already drops a centroid's coordinates; this
+ * keeps a card from any other path off the middle of town too (owner,
+ * 2026-10-15: twenty nights on one spot read as a venue, not as "somewhere
+ * in Bergamo"). Such nights are counted in the sheet instead.
+ */
 export function placeable(events: EventCard[]): EventCard[] {
-  return events.filter((e) => Number.isFinite(e.lat) && Number.isFinite(e.lng));
+  return events.filter(
+    (e) =>
+      Number.isFinite(e.lat) && Number.isFinite(e.lng) && e.geocode_precision !== "city_centroid",
+  );
 }
 
 /** One point per placeable event, longitude first as GeoJSON wants it. */
@@ -28,12 +35,7 @@ export function toFeatures(events: EventCard[]): FeatureCollection<Point, PointP
         type: "Feature",
         id,
         geometry: { type: "Point", coordinates: [e.lng as number, e.lat as number] },
-        properties: {
-          uid: e.uid,
-          family,
-          color: FAMILY_COLOR[family],
-          approximate: e.geocode_precision === "city_centroid",
-        },
+        properties: { uid: e.uid, family, color: FAMILY_COLOR[family] },
       };
     }),
   };

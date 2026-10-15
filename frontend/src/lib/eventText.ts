@@ -48,8 +48,20 @@ export function placeOf(
   venue: string | null | undefined,
   city: string | null | undefined,
 ): string {
-  if (venue && city && norm(venue) === norm(city)) return city;
+  if (!hasPlace(venue, city)) return city ?? "";
   return [venue, city].filter(Boolean).join(", ");
+}
+
+/**
+ * Whether the card names somewhere to go. A listing that gave no venue, or
+ * only the town's own name, has no place (owner, 2026-10-15): no pin on the
+ * map and no directions link, since both would point at the middle of town.
+ */
+export function hasPlace(
+  venue: string | null | undefined,
+  city: string | null | undefined,
+): boolean {
+  return !!venue && !(city && norm(venue) === norm(city));
 }
 
 /** The start, to the minute, as a key; the raw string when it will not parse. */

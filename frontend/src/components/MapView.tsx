@@ -292,12 +292,10 @@ export function MapView({
         paint: {
           "circle-radius": DOT,
           "circle-color": ["get", "color"],
-          // A city-centre point is a hollow ring: "in this city", as the card
-          // says. No dark edge on a dot (owner, 2026-10-15): its glow parts it
-          // from a neighbour.
-          "circle-opacity": ["case", ["get", "approximate"], 0, 1],
-          "circle-stroke-width": ["case", ["get", "approximate"], 2, 0],
-          "circle-stroke-color": ["get", "color"],
+          // No dark edge on a dot (owner, 2026-10-15): its glow parts it from
+          // a neighbour. A city-centre night is not drawn at all (same day):
+          // it had a hollow ring, and twenty of them on one spot read as a
+          // venue.
         },
       });
       // A ring is a venue's nights: the colour of its biggest family, sized by

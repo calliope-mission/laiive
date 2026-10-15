@@ -211,6 +211,12 @@ the map. Tune on the phone, not the monitor.
   `index.css`, 2 s, held as a halo under reduced motion), no pointer events so a tap
   under it still reaches the points. A marker rather than animated layer paint: the
   compositor runs it and the map does not repaint sixty times a second.
+- Placeless nights (owner, 2026-10-15, `docs/plans/placeless-events.md`): a city-centre
+  point is no longer drawn at all, hollow or not. Twenty of them on one spot read as a
+  venue with twenty gigs. The retriever sends no coordinates for a centroid pin or for a
+  venue named after its town; `placeable` filters `city_centroid` too; such nights are
+  counted in the sheet's "without a place" line. The `approximate` feature property and
+  its paint are gone.
 - Fourth look (owner, 2026-10-15, same day), five asks: the edge at 80% (50% read too
   faint); a tap on a ring closes in three zoom levels (`ZOOM_STEP`) instead of jumping
   to where it splits, so the city closes in rather than teleports, and a ring may take

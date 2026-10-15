@@ -134,6 +134,7 @@ def update_event(uid: str, fields: dict) -> UpdateResult:
                 session,
                 uid,
                 fields,
+                geocoder=_geocoder,
                 embed_texts=_embed_texts,
                 embedding_model=settings.embedding_model,
             )
