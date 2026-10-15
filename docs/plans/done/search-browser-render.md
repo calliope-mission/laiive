@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: supply
-next: owner rebuilds the local search container and sweeps Marseille
+next: none; the Marseille sweep runs weekly (scheduler.md), browser sources included
 ---
 # Browser rendering inside the search service
 
@@ -20,7 +20,11 @@ not by scratch scripts. Comes from `marseille-sweep.md` step 9.
       USER. Built and run locally as uid 10001 with `--memory=1g`: Shotgun and the Opéra
       render. Image 1.08 GB.
 - [x] 5. No Fly change: search runs only in local Docker (owner, 2026-10-13).
-- [ ] 6. Owner: rebuild the local search container, sweep Marseille, read the report.
+- [x] 6. Rebuilt the local container and swept Marseille (2026-10-15, report `46206ce8`,
+      dry run): 168 candidates, 105 exists, 23 similar, 40 new, 16 credits. The browser
+      pages read: the Baby Club nights came back "similar" to the ones written by hand on
+      2026-10-13, the Opéra's programme gave six new recitals. Follow-up in
+      `sweep-sources.md`: Dome Marseille and Off Topic (Torino) joined the browser sources.
 
 ## Decisions
 - Inside the search service (owner's choice), not a render service of its own.

@@ -1,7 +1,7 @@
 """The source and query ranking: decay, promotion, and how it steers a sweep."""
 
 import json
-from datetime import datetime
+from datetime import date, datetime
 from unittest.mock import MagicMock
 
 import conftest
@@ -203,7 +203,7 @@ class TestSteeringTheSweep:
             mock_learning_http,
             sources=[{"domain": "junk.example", "status": "blocked"}],
         )
-        discovery.sweep_city("Torino")
+        discovery.sweep_city("Ivrea")
         for call in mock_tavily.post.call_args_list:
             assert call.kwargs["json"]["exclude_domains"] == ["junk.example"]
 
@@ -218,7 +218,7 @@ class TestSteeringTheSweep:
                 {"domain": f"good{i}.example", "status": "trusted"} for i in range(3)
             ],
         )
-        discovery.sweep_city("Torino")
+        discovery.sweep_city("Ivrea")
         narrowed = [
             call
             for call in mock_tavily.post.call_args_list
@@ -237,7 +237,7 @@ class TestSteeringTheSweep:
             mock_learning_http,
             sources=[{"domain": "good.example", "status": "trusted"}],
         )
-        discovery.sweep_city("Torino")
+        discovery.sweep_city("Ivrea")
         assert not any(
             "include_domains" in call.kwargs["json"]
             for call in mock_tavily.post.call_args_list
@@ -249,7 +249,7 @@ class TestSteeringTheSweep:
         """The ranking is an optimisation for next time, never a dependency."""
         mock_learning_http.get.side_effect = RuntimeError("supabase down")
         mock_learning_http.post.side_effect = RuntimeError("supabase down")
-        result = discovery.sweep_city("Torino")
+        result = discovery.sweep_city("Ivrea")
         assert result.candidates
 
 
@@ -345,29 +345,32 @@ class TestVouchedAgendas:
     def test_a_city_with_no_vouched_source_does_not_extract(
         self, mock_learning_http, mock_tavily
     ):
-        """Torino has no seeds, and the credit must not be spent on nothing."""
-        discovery.sweep_city("Torino")
+        """Ivrea has no seeds, and the credit must not be spent on nothing."""
+        discovery.sweep_city("Ivrea")
         assert not any(
             "extract" in call.args[0] for call in mock_tavily.post.call_args_list
         )
 
     def test_the_agenda_survives_the_page_budget(self, mock_learning_http, mock_openai):
         """max_pages truncates, and a page someone vouched for is the last one
-        that should fall off the end."""
+        that should fall off the end. Nor does it use the budget up: Marseille's
+        twenty-two vouched pages once left three searched pages read of eighty
+        found, with the eight search credits already spent."""
         discovery.sweep_city("Bergamo", max_pages=1)
         read = "".join(
             call.kwargs["messages"][0]["content"]
             for call in mock_openai.chat.completions.create.call_args_list
         )
         assert "drusobg.com" in read
+        assert "https://example.com/agenda" in read
 
     def test_the_extract_is_billed_in_the_report(self, mock_learning_http):
         """One credit per five successful extractions, on top of the five
         search slots -- and only for the cities that have a vouched agenda."""
         bergamo = discovery.sweep_city("Bergamo")
-        torino = discovery.sweep_city("Torino")
+        ivrea = discovery.sweep_city("Ivrea")
         assert bergamo.stats["tavily_credits"] == 6
-        assert torino.stats["tavily_credits"] == 5
+        assert ivrea.stats["tavily_credits"] == 5
 
     def test_a_page_that_cannot_be_fetched_is_not_billed(self, mock_tavily):
         """Tavily bills successful extractions only."""
@@ -586,7 +589,7 @@ class TestVouchedPagesAreReadInWholeEntries:
                 ]
             }
         )
-        discovery.sweep_city("Torino")
+        discovery.sweep_city("Ivrea")
         prompts = _prompts(mock_openai)
         assert len(prompts) == 1
         assert "IN-PROGRAMMA" not in prompts[0]
@@ -702,11 +705,10 @@ class TestTrialSlotIntegrity:
 
 class TestSeedsAreLocal:
     def test_another_citys_seeds_do_not_narrow_this_sweep(self, mock_learning_http):
-        """All three seeds are Bergamo's. Prepending them for every city made
-        the first-slot focus fire everywhere, so Torino's best query ran
-        restricted to Bergamo-only sites — a guaranteed zero that then counted
-        against the phrasing's yield."""
-        include, _ = learning.domain_filters("Torino")
+        """Prepending every seed for every city made the first-slot focus fire
+        everywhere, so Torino's best query ran restricted to Bergamo-only sites
+        — a guaranteed zero that then counted against the phrasing's yield."""
+        include, _ = learning.domain_filters("Ivrea")
         assert include == []
 
     def test_a_citys_own_seeds_still_hold_from_the_first_sweep(
@@ -714,6 +716,63 @@ class TestSeedsAreLocal:
     ):
         include, _ = learning.domain_filters("Bergamo")
         assert include[:3] == ["drusobg.com", "dastebergamo.com", "ecodibergamo.it"]
+
+
+class TestDatedAgendas:
+    """A URL that carries a date is built when the sweep runs: written once,
+    the weekly sweep would read the week of 19-25 October 2026 forever."""
+
+    def test_jds_is_read_a_day_at_a_time_from_today(self):
+        urls = learning.jds_days("Marseille", date(2026, 10, 29))
+        assert urls[0].endswith(
+            "/marseille/agenda/agenda-du-jour/jeudi-29-octobre-2026-29-10-2026_JPJ"
+        )
+        # The first of a month is "1er", which is where the site redirects "1".
+        assert urls[3].endswith("/dimanche-1er-novembre-2026-1-11-2026_JPJ")
+        assert len(urls) == learning.JDS_DAYS + 1
+        assert urls[-1].endswith("/electro-335_B")
+        assert learning.jds_days("Torino") == []
+
+    def test_songkick_is_read_this_month_and_the_next_per_city(self):
+        urls = learning.songkick_months("Marseille", date(2026, 12, 15))
+        assert urls[0].endswith("/156979-france-marseille/december-2026")
+        assert urls[1].endswith("/156979-france-marseille/january-2027")
+        assert urls[2].endswith("/genre/electronic")
+        assert learning.songkick_months("Torino") == []
+
+    def test_the_sweep_fetches_the_pages_built_today(self):
+        today = date.today()
+        month = f"/{learning.ENGLISH_MONTHS[today.month - 1]}-{today.year}"
+        marseille = learning.agenda_urls("Marseille", "advanced")
+        assert any(
+            f"-{today.day}-{today.month:02d}-{today.year}_JPJ" in u for u in marseille
+        )
+        assert any(u.endswith(month) and "marseille" in u for u in marseille)
+        torino = learning.agenda_urls("Torino", "advanced")
+        assert not any("jds.fr" in u or "songkick" in u for u in torino)
+
+
+def test_a_vouched_sources_note_reaches_the_prompt(
+    mock_learning_http, mock_openai, monkeypatch
+):
+    """Read without its note, guidatorino named every event after its headline
+    ("Mr Rain a Torino nel 2026: data e biglietti del concerto...")."""
+    monkeypatch.setitem(
+        conftest.TAVILY_EXTRACT_PAYLOAD,
+        "results",
+        [
+            {
+                "url": "https://www.guidatorino.com/eventi/torino/concerti/",
+                "raw_content": "Mr Rain a Torino 19 Ottobre 2026 Orario: 21:00",
+            }
+        ],
+    )
+    discovery.sweep_city("Torino")
+    prompts = [p for p in _prompts(mock_openai) if "guidatorino.com" in p]
+    assert len(prompts) == 1
+    assert "Notes on this site" in prompts[0]
+    assert "never after the headline" in prompts[0]
+    assert learning.hint("drusobg.com") == ""
 
 
 def test_formats_label_the_drafts_and_a_failed_call_changes_nothing(monkeypatch):

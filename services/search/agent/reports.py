@@ -145,6 +145,26 @@ def claim_report(report_id: str, approved_by: str | None, approved_at: str) -> b
     return bool(response.json())
 
 
+def fail_running(reason: str) -> int:
+    """Mark every report still 'running' as failed; how many there were.
+
+    A sweep runs inside this process, so after a restart nothing is running.
+    A report left that way (the container was rebuilt mid-sweep, 2026-10-15)
+    would read "running" forever, and nothing can dismiss or approve it.
+    """
+    response = _http.patch(
+        _url(),
+        headers=_headers(Prefer="return=representation"),
+        params={"status": "eq.running"},
+        json={"status": "failed", "error": reason},
+    )
+    if response.status_code != 200:
+        raise ReportStoreError(
+            f"Could not fail running reports ({response.status_code})"
+        )
+    return len(response.json())
+
+
 def update_report(report_id: str, patch: dict) -> None:
     response = _http.patch(
         _url(),
