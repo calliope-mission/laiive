@@ -61,7 +61,7 @@ export interface Translations {
     locationDenied: string;
     /** Chip under an answer that reached only a few km: sent as the next message. */
     lookFurther: (km: number) => string;
-    /** The header toggle: the same answer as a map; aria-pressed says which. */
+    /** The header toggle, an icon and this word: the same answer as a map; aria-pressed says which. */
     mapView: string;
     /** The sheet's close: back from a tapped night to the answer. */
     close: string;
@@ -361,7 +361,7 @@ export const translations: Record<Language, Translations> = {
       offerLocation: "Share my location for events near you",
       locationDenied: "Your browser did not share the location. Type your city or town instead.",
       lookFurther: (km) => `Look up to ${km} km`,
-      mapView: "map view",
+      mapView: "map mode",
       close: "close",
       withoutPlace: (count) =>
         `${count} ${count === 1 ? "event" : "events"} without a place on the map`,
@@ -655,7 +655,7 @@ export const translations: Record<Language, Translations> = {
       offerLocation: "Compartir mi ubicación para ver eventos cerca",
       locationDenied: "Tu navegador no compartió la ubicación. Escribe tu ciudad o pueblo.",
       lookFurther: (km) => `Buscar hasta ${km} km`,
-      mapView: "vista de mapa",
+      mapView: "modo mapa",
       close: "cerrar",
       withoutPlace: (count) =>
         `${count} evento${count === 1 ? "" : "s"} sin lugar en el mapa`,
@@ -951,7 +951,7 @@ export const translations: Record<Language, Translations> = {
       offerLocation: "Condividi la posizione per eventi vicino a te",
       locationDenied: "Il browser non ha condiviso la posizione. Scrivi la tua città o il tuo paese.",
       lookFurther: (km) => `Cerca fino a ${km} km`,
-      mapView: "vista mappa",
+      mapView: "modalità mappa",
       close: "chiudi",
       withoutPlace: (count) =>
         `${count} event${count === 1 ? "o" : "i"} senza un luogo sulla mappa`,
@@ -1247,7 +1247,7 @@ export const translations: Record<Language, Translations> = {
       offerLocation: "Comparteix la ubicació per veure esdeveniments a prop",
       locationDenied: "El navegador no ha compartit la ubicació. Escriu la teva ciutat o poble.",
       lookFurther: (km) => `Busca fins a ${km} km`,
-      mapView: "vista de mapa",
+      mapView: "mode mapa",
       close: "tanca",
       withoutPlace: (count) =>
         `${count} esdeveniment${count === 1 ? "" : "s"} sense lloc al mapa`,
@@ -1544,7 +1544,7 @@ export const translations: Record<Language, Translations> = {
       offerLocation: "Partage ta position pour voir les événements près de toi",
       locationDenied: "Le navigateur n'a pas partagé ta position. Écris ta ville ou ton village.",
       lookFurther: (km) => `Chercher jusqu'à ${km} km`,
-      mapView: "vue carte",
+      mapView: "mode carte",
       close: "fermer",
       withoutPlace: (count) =>
         `${count} événement${count === 1 ? "" : "s"} sans lieu sur la carte`,
