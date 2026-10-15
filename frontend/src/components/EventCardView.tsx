@@ -259,18 +259,23 @@ export function EventCardView({
             </button>
           )}
         </div>
-        {price && (
-          <span
-            className={cn(
-              "flex-none rounded-full px-[9px] py-[5px] text-sm font-bold leading-none text-primary-foreground",
-              // Free is the one thing fuchsia says besides the brand itself;
-              // a price is lime, like the tickets (owner, 2026-10-15).
-              isFree ? cn("bg-primary", liveAccent()) : "bg-lime",
-            )}
-          >
-            {isFree ? price.toUpperCase() : price}
-          </span>
-        )}
+        {/* Free is the one thing fuchsia says besides the brand itself: the
+            FREE chip. A price is plain grey text, a step smaller than the
+            meta, after a day as an amber and then a lime badge (owner,
+            2026-10-15). */}
+        {price &&
+          (isFree ? (
+            <span
+              className={cn(
+                "flex-none rounded-full bg-primary px-[9px] py-[5px] text-sm font-bold leading-none text-primary-foreground",
+                liveAccent(),
+              )}
+            >
+              {price.toUpperCase()}
+            </span>
+          ) : (
+            <span className="flex-none text-xs leading-none text-muted-foreground">{price}</span>
+          ))}
       </header>
 
       {byline && (

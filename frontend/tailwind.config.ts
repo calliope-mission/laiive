@@ -22,8 +22,8 @@ export default {
     // nothing left to multiply.
     fontSize: {
       "2xs": "0.84375rem", // 13.5 mono badges, status pills
-      xs: "0.9375rem",     // 15   mono labels, section rules, the role line
-      sm: "1.0625rem",     // 17   secondary copy, card pills, price badge
+      xs: "0.9375rem",     // 15   mono labels, section rules, the role line, a card's price
+      sm: "1.0625rem",     // 17   secondary copy, card pills, the FREE chip
       md: "1.125rem",      // 18   buttons, chips, UI copy, toasts, card meta
       base: "1.125rem",    // 18   every input — iOS zooms the page below 16
       lg: "1.25rem",       // 20   your own messages and laiive's answers (one size, owner 2026-10-15)
@@ -46,7 +46,7 @@ export default {
           DEFAULT: "hsl(var(--secondary))",
           foreground: "hsl(var(--secondary-foreground))",
         },
-        // A card's price and tickets; the ink on it is the same dark as on the two above.
+        // The tickets pill; the ink on it is the same dark as on the two above.
         lime: "hsl(var(--lime))",
         // Errors and delete are drawn in the red itself; nothing ever needed
         // ink on top of it, so there is no destructive.foreground.

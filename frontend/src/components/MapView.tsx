@@ -62,6 +62,8 @@ const FALLBACK = { center: [5, 45] as [number, number], zoom: 4 };
 const MAX_ZOOM = 17;
 /** Half of a 44px touch target: a tap looks this far around the finger. */
 const TAP = 22;
+/** A tap on a ring closes in this many zoom levels (owner, 2026-10-15), never a jump to where it splits. */
+const ZOOM_STEP = 3;
 /** One night's dot. */
 const DOT = 7;
 /** A ring grows with its nights: two are a dot and a half, fifty a hub. */
@@ -89,16 +91,21 @@ const reducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 
 /**
- * The reader: a cream dot and a radar ring pulsing out of it (owner,
- * 2026-10-15). A DOM marker rather than a layer: CSS runs the pulse on the
- * compositor, so the map does not repaint sixty times a second for it. No
- * pointer events, so a tap on a point under it still lands on the map.
+ * The reader: a cream dot and three thin rings launching out of it a second
+ * apart, fading slowly (owner, 2026-10-15: a radar). A DOM marker rather than a
+ * layer: CSS runs the rings on the compositor, so the map does not repaint
+ * sixty times a second for them. No pointer events, so a tap on a point under
+ * it still lands on the map.
  */
 function youMarker(): Marker {
   const el = document.createElement("div");
   el.className = "pointer-events-none h-3.5 w-3.5";
+  const ring = (delay: string) =>
+    `<span class="radar absolute inset-0 rounded-full border border-foreground" style="animation-delay:${delay}"></span>`;
   el.innerHTML =
-    '<span class="radar absolute inset-0 rounded-full bg-foreground"></span>' +
+    ring("0s") +
+    ring("1s") +
+    ring("2s") +
     '<span class="absolute inset-0 rounded-full border-[1.5px] border-background bg-foreground"></span>';
   return new Marker({ element: el });
 }
@@ -283,10 +290,12 @@ export function MapView({
         paint: {
           "circle-radius": DOT,
           "circle-color": ["get", "color"],
-          // A city-centre point is a hollow ring: "in this city", as the card says.
+          // A city-centre point is a hollow ring: "in this city", as the card
+          // says. No dark edge on a dot (owner, 2026-10-15): its glow parts it
+          // from a neighbour.
           "circle-opacity": ["case", ["get", "approximate"], 0, 1],
-          "circle-stroke-width": ["case", ["get", "approximate"], 2, 1.5],
-          "circle-stroke-color": ["case", ["get", "approximate"], ["get", "color"], GROUND],
+          "circle-stroke-width": ["case", ["get", "approximate"], 2, 0],
+          "circle-stroke-color": ["get", "color"],
         },
       });
       // A ring is a venue's nights: the colour of its biggest family, sized by
@@ -299,8 +308,6 @@ export function MapView({
         paint: {
           "circle-color": DOMINANT_COLOR,
           "circle-radius": RING,
-          "circle-stroke-color": GROUND,
-          "circle-stroke-width": 1.5,
         },
       });
       map.addLayer({
@@ -347,19 +354,19 @@ export function MapView({
         }
         const clusterId = props.cluster_id;
         const source = map.getSource("events") as GeoJSONSource;
-        void source.getClusterExpansionZoom(clusterId).then((zoom) => {
-          if (zoom <= MAX_ZOOM) {
-            map.easeTo({
-              center: (hit.geometry as Point).coordinates as [number, number],
-              zoom,
-              duration: reducedMotion() ? 0 : 400,
-            });
-            return;
-          }
+        void source.getClusterExpansionZoom(clusterId).then((splitsAt) => {
           // Past the top zoom the ring is one venue: its nights, as a list.
-          return source
-            .getClusterLeaves(clusterId, 100, 0)
-            .then((leaves) => select(leaves.map((leaf) => (leaf.properties as PointProps).uid)));
+          if (splitsAt > MAX_ZOOM) {
+            return source
+              .getClusterLeaves(clusterId, 100, 0)
+              .then((leaves) => select(leaves.map((leaf) => (leaf.properties as PointProps).uid)));
+          }
+          // Three levels closer, on the ring. It may take another tap to split.
+          map.easeTo({
+            center: (hit.geometry as Point).coordinates as [number, number],
+            zoom: Math.min(map.getZoom() + ZOOM_STEP, MAX_ZOOM),
+            duration: reducedMotion() ? 0 : 400,
+          });
         });
       });
       for (const layer of ["points", "clusters"]) {
