@@ -37,13 +37,19 @@ it may not have a wrong one.
       12.5 km from their city are re-selected and re-asked under the town rule, and one
       that cannot be re-found is stamped `suspect`, which the retriever does not draw.
       `cities_repinned` in the stats. Tests in search's `test_api.py`.
-- [ ] 3. Owner runs the backfill (`writes.py backfill 25` in the session scratchpad,
-      after `jwt.py`): Bergamo and Padova move, the five far venues are re-asked. Then
-      the read-only `pins_audit.py` again.
-- [ ] 4. Dieci10 Bergamo: if the town rule finds no answer in Bergamo for via Quarenghi
-      (OSM may lack the house number), the pin goes `suspect` and the 18 nights are off
-      the map with a directions link to the venue's name. The venue edit with the full
-      street name ("Via Giacomo Quarenghi 42") is the fix then.
+- [x] 3. Dieci10 Bergamo (owner "fix it", 2026-10-15): the venue edit with the full
+      street name, "Via Giacomo Quarenghi 42, 24122 Bergamo", through the local gateway
+      and the restarted pusher. Nominatim resolves it to the door in Città Alta, city
+      Bergamo; the pin is 45.6906, 9.6676, stamped `venue`, 18 nights. (The short form
+      "Via G. Quarenghi 42" is what answers Laxolo.) In the same pass Cinema Teatro
+      Nuovo's re-worded address could not be geocoded, so its stamp is cleared for the
+      sweep, which now names a centroid pin for what it is.
+- [ ] 4. The owner's backfill run (2026-10-15, 22:58) changed nothing: the search
+      container still ran the image from before the sweep fix. Rebuilt
+      (`docker compose up -d --build --no-deps --wait search`), then `writes.py backfill
+      25`: Bergamo and Padova move, the four other far venues are re-asked (oratorio
+      Castro, Cec les Heures Claires, Piazzale degli Alpini, Sonnenraum), Cinema Teatro
+      Nuovo is stamped. Then the read-only `pins_audit.py` again.
 - [ ] 5. `status: done`, move to `done/`.
 
 ## Decisions

@@ -139,11 +139,12 @@ shows with no Google directions link and a note that none was found.
             the repair sweep, closed in this PR (the "could not geocode" stamp names a
             pin on the city's own point `city_centroid`; test in search's
             `test_api.py`). The census is 27, from 78.
-      - [ ] `jwt.py`, then `writes.py addresses` (now three: Predore, PIME, and Cinema
-            Teatro Nuovo with its address re-worded so `update_venue` geocodes it
-            again), then `writes.py retry` (the two Aix relinks left: Le Petit Duc,
-            Cathédrale Saint-Sauveur). The batch now retries a DNS 5xx in process, so
-            one pass should survive the flap.
+      - [x] `writes.py retry` (owner, 2026-10-15, 22:36): 5 of 5. Auditorium Civico
+            Predore and PIME have their addresses, Magic Malik Orchestra is at Le Petit
+            Duc and the Wuppertaler Kurrende at the Cathédrale Saint-Sauveur. The
+            in-process retry on a DNS 5xx held.
+      - [ ] Cinema Teatro Nuovo's re-worded address (added to the batch after that
+            run): sent with the venue-pins plan's address pass.
       - Census after the owner's runs: 31 placeless nights, down from 78. Of them 7 are
         still at the town's name (the 3 to retry, 4 not found), 19 at a named venue the
         geocoder missed (the sweep's address lookup may still find them), 5 at the
