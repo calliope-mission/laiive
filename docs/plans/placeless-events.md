@@ -1,7 +1,7 @@
 ---
 status: active
 step: launch
-next: owner reads the step-2 table and OKs the writes in step 3, and the relink door (3c)
+next: owner runs the step-4 batch (jwt.py, then writes.py, then recheck_venue.py) and merges PR #186
 ---
 # Placeless events
 
@@ -90,19 +90,21 @@ shows with no Google directions link and a note that none was found.
       phantom), Récital Gabriel Fauré Requiem (Fuveau 18 Oct: one snippet says église de
       Fuveau 17h, unconfirmed), GMG trio (Marseille 17 Oct), Récital de piano à quatre
       mains (Marseille 18 Oct).
-- [ ] 3. Graph writes (owner's OK, through the gateway as admin):
-      a. cancel the 10 same-day twins and the 8 wrong-date rows (`PATCH /api/events/{uid}`
-         with `status: cancelled`; the path exists);
-      b. addresses on existing venues (`PATCH /api/venues/{uid}`, `address`; the path
-         exists and re-geocodes): Auditorium Civico Predore, PIME; then `recheck_venue.py`
-         for Dieci10 Grassobbio, Cinema Teatro Nuovo, "Like it", Fondaco del Sale;
-      c. relink the 16 found events and the five Ink Club nights. There is no write path
-         for this yet: `update_event` says "venue and artists are not editable here
-         (relinking deferred)". Proposed: `fields.venue` (+ optional `address`) on the same
-         PATCH, MERGE the venue in the event's city with the writer's own geocode chain,
-         move `HOSTED_AT`, refresh the embedding. One function; the pusher and gateway pass
-         fields through already.
-- [ ] 4. `status: done`, move to `done/`.
+- [x] 3. The relink door (owner OK'd 1-4 on 2026-10-15): `update_event` takes `venue`
+      (+ `address` beside it), MERGEs the venue by name in the event's own city with the
+      writer's geocode chain, moves `HOSTED_AT` in the SET's own query, re-probes the dedup
+      key on the new door and refreshes the embedding; the pusher hands it its geocoder.
+      Tests in `services/shared/tests/test_updates.py`.
+- [ ] 4. The writes, owner's hands (the agent's token mint was refused by the permission
+      layer, 2026-10-15): the local pusher (:8003, branch code) and a local gateway
+      (:8010, `PUSHER_URL=http://127.0.0.1:8003`) were left running in the session; the
+      batch is `writes.py` in the session scratchpad, next to `jwt.py`, and goes through the
+      gateway as admin so the audit rows land. Then `recheck_venue.py` from
+      `services/search` for "Dieci10 Grassobbio", "Cinema Teatro Nuovo", "Like it",
+      "Fondaco del Sale". What it writes: 21 cancels (10 twins, 8 wrong dates, 3 town
+      copies), 2 venue addresses, 21 relinks (16 found, 5 Ink Club).
+- [ ] 5. Read the results back (`placeless.py` in the scratchpad is the read-only
+      census), then `status: done`, move to `done/`.
 
 ## Decisions
 - The retriever drops the coordinates rather than the frontend hiding them: every reader
