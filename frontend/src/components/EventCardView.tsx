@@ -326,12 +326,7 @@ export function EventCardView({
 
       {showMap && hasCoordinates && (
         <div className="space-y-1 pt-3">
-          <EventMap
-            lat={card.lat as number}
-            lng={card.lng as number}
-            label={place || card.name}
-            approximate={approximate}
-          />
+          <EventMap card={card} label={place || card.name} />
           {approximate && (
             <p className="text-md leading-[1.45] text-muted-foreground">
               {t.cards.approximate}

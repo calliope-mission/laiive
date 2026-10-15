@@ -1,7 +1,7 @@
 /**
- * The map's colour families (docs/plans/map-mode.md): six, and grey for the rest.
+ * The map's colour families (docs/plans/map-mode.md): six, and lime for the rest.
  * Presentation only, so it lives here and not in the protocol: a slug outside
- * the table draws grey until it is added, and nothing else is wrong.
+ * the table draws lime until it is added, and nothing else is wrong.
  */
 export type GenreFamily = "rock" | "electronic" | "urban" | "latin" | "jazz" | "pop" | "other";
 
@@ -77,7 +77,7 @@ export function genreFamily(genres: string[] | null | undefined): GenreFamily {
   return "other";
 }
 
-/** Legend order: the big families first, grey last. */
+/** Legend order: the big families first, other last. */
 export const GENRE_FAMILIES: GenreFamily[] = [
   "rock",
   "electronic",
@@ -89,10 +89,11 @@ export const GENRE_FAMILIES: GenreFamily[] = [
 ];
 
 /**
- * Flat, no glow, and at least 3:1 on the #0C0A0A ground, the brand floor for
- * shapes (genreFamily.test.ts checks it). Hex rather than tokens because MapLibre
- * paints a canvas and cannot read CSS variables. Tune on the phone, not the
- * monitor (owner, 2026-10-14).
+ * Every colour carries dark ink at 4.5:1, the text floor, because a ring's
+ * count sits on it (genreFamily.test.ts checks it). Hex rather than tokens
+ * because MapLibre paints a canvas and cannot read CSS variables. No grey: the
+ * points glow, and grey does not (owner, 2026-10-15). Tune on the phone, not
+ * the monitor.
  */
 export const FAMILY_COLOR: Record<GenreFamily, string> = {
   rock: "#FF2AA0", // the brand fuchsia
@@ -101,5 +102,5 @@ export const FAMILY_COLOR: Record<GenreFamily, string> = {
   latin: "#2FBF71", // the verified green
   jazz: "#4C8DFF",
   pop: "#F4EDE2", // cream
-  other: "#A79797", // --ink-dim, the floor
+  other: "#C6F23A", // lime, map only (owner, 2026-10-15): apart from the amber and the green
 };

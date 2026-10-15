@@ -1,7 +1,7 @@
 ---
 status: active
 step: launch
-next: owner merges #177 then #178, then step 3 on real phones
+next: owner merges #179, then step 5 on real phones
 ---
 # Map mode
 
@@ -11,7 +11,9 @@ composer stays under the map; the answer text is read there too. Each new search
 the map to its events; tapping a point opens the event's card. Tapping the button again
 goes back to the cards. Nothing changes in what is asked or retrieved: same stream, same
 `events.result` frame, only the output changes. Reference style: a black map with neon
-roads and dots, to be adapted to the brand (flat colours, no glows, warm black).
+roads and dots, adapted to the brand's warm black. First drawn flat (2026-10-14); the
+owner's first look (2026-10-15) wants the neon on the points: a glow under each, colour
+and size for a venue's several nights, and no grey anywhere.
 
 ## Today
 - `EventCard` already carries `lat`, `lng`, `geocode_precision` and `genres`, so the
@@ -37,16 +39,21 @@ One dependency, `maplibre-gl`, no React wrapper (a `useEffect` with a ref is 60 
 Style: OpenFreeMap's `dark` style, repainted on load with the brand tokens: ground
 `#0C0A0A`, roads in the muted warm greys (`--muted`, `--field-border`), water a step
 darker, labels `#A79797` (the floor), land uses off. The neon in the reference goes to the
-points, not the roads: fuchsia roads would fight the fuchsia points, and the brand bans
-glows. Attribution stays (OSM licence): "OpenFreeMap © OpenMapTiles, data from
-OpenStreetMap", compact control.
+points, not the roads: fuchsia roads would fight the fuchsia points, and the map's points
+are the one glow the brand allows. Attribution stays (OSM licence): "OpenFreeMap ©
+OpenMapTiles, data from OpenStreetMap", compact control.
 
 ### Points
 - One point per event with coordinates, coloured by its first genre's family (table
   below). `city_centroid` precision draws a hollow ring in the family colour: it says
   "in this city", like the card does. A thin `#0C0A0A` stroke separates touching dots.
+- Neon (owner, 2026-10-15): under every dot and ring a soft disc of its own colour, 2.6
+  times its size, fading from the centre (MapLibre's `circle-blur`, no shader). Where
+  dots crowd the glows add up, as the reference's hubs do.
 - Clustering on (MapLibre's own `cluster: true`): a venue with five nights this week is
-  five events at one point. A cluster is a cream ring with the count. Tap: zoom in; at the
+  five events at one point. A cluster is a disc in the colour of its biggest family
+  (ties go to the legend's order), sized by its count (two nights a dot and a half,
+  fifty a hub), the count in dark ink on it, with the same glow. Tap: zoom in; at the
   maximum zoom (same venue) the sheet lists that venue's cards.
 - Tap target: the tap queries a 44px box around the finger, not the 8px dot.
 - The reader's position: a cream dot with a cream ring, no halo. Shape, not colour, says
@@ -60,9 +67,9 @@ OpenStreetMap", compact control.
   `jumpTo`, no ease.
 
 ### Genre colours (owner decision 2)
-Six families and "other". Slugs not in the table fall to "other" (grey). New flat
-colours are marked; the brand table gives every existing colour a meaning, so this is
-the brand owner's call.
+Six families and "other". Slugs not in the table fall to "other" (grey at first; lime
+since 2026-10-15, because grey does not glow). New colours are marked; the brand table
+gives every existing colour a meaning, so this is the brand owner's call.
 
 | family | slugs | colour |
 |---|---|---|
@@ -72,11 +79,11 @@ the brand owner's call.
 | latin & world | latin, latin-reggaeton, reggaeton, rumba, flamenco, tango, brazilian, reggae, world, punjabi, ukrainian | green `#2FBF71` (the verified green) |
 | jazz & blues | jazz, jazz-blues, blues | blue `#4C8DFF` (new) |
 | pop & songwriter | pop, indie-pop, italian-pop, pop-psicodelico, singer-songwriter, acoustic, folk, italian-folk, country, traditional, musical | cream `#F4EDE2` |
-| other | classical, baroque, choral, opera, orchestral, comedy, comedy-music, experimental, various, no genre | grey `#A79797` |
+| other | classical, baroque, choral, opera, orchestral, comedy, comedy-music, experimental, various, no genre | lime `#C6F23A` (new, map only; was grey) |
 
-All are at or above the 3:1 floor on `#0C0A0A`. Legend: a row of dots with the family
-names, only the families present in the answer, under the map. Tune on the phone, not
-the monitor.
+All carry dark ink at 4.5:1 or better, since a ring's count sits on its colour. Legend:
+a row of dots with the family names, only the families present in the answer, over
+the map. Tune on the phone, not the monitor.
 
 ### Layout and the toggle
 - Header: the `map` icon (already in the sprite) left of saved, `aria-pressed` in map
@@ -115,9 +122,21 @@ the monitor.
       the brand-rules chrome and colour lines. Tests: the toggle swaps cards for the
       (mocked) map and back and remembers itself; a tap opens the card in the sheet and
       the close takes it away; the unplaced count and the legend.
-- [ ] 3. Owner on real phones: colours apart on a 5.5" screen, tap targets, the sheet
-      height, tile load on mobile data, WhatsApp and Instagram in-app browsers (WebGL).
-- [ ] 4. Follow-ups found in 3, then `status: done` and move to `done/`.
+- [x] 3. PR #179 `feat/map-neon` (2026-10-15, the owner's first look; #177 and #178 were
+      merged meanwhile): neon points (a blurred disc of the
+      colour under each dot), a venue's nights as one disc in the colour of their biggest
+      family, sized by count with the count in dark ink, and lime for "other" instead
+      of grey (mint for a day; the owner chose lime). Tests: the biggest family and the
+      tie, evaluated through MapLibre's own expression parser; every colour at 4.5:1 for
+      the count.
+- [x] 4. Same PR (2026-10-15): the card's map is the same map. `EventMap.tsx` draws the
+      card's one night with `MapView`, still (no pan, zoom or tap), named after the
+      place in five languages; the OpenStreetMap iframe goes. Test: the wiring (one
+      night, still, the name), the map itself mocked.
+- [ ] 5. Owner on real phones: colours apart on a 5.5" screen, the glow's size and
+      strength, tap targets, the sheet height, the card's map, tile load on mobile data,
+      WhatsApp and Instagram in-app browsers (WebGL).
+- [ ] 6. Follow-ups found in 5, then `status: done` and move to `done/`.
 
 ## Decisions
 - Tiles: keyless and commercial-safe wins over lighter. CARTO now wants a key in the
@@ -144,3 +163,22 @@ the monitor.
   with made-up Bergamo nights: style, tiles and fonts load, the legend and the unplaced
   line read right, and a tap on a one-venue cluster lists its three nights. The look
   itself is the owner's phone test: image reads are blocked for the agent on this box.
+- Step 3: the glow is a second circle layer under each shape with `circle-blur: 1`
+  (MapLibre's own fade, no shader or sprite), 2.6 times the shape at 65%; two knobs in
+  `MapView.tsx`, for the phone test. A ring wears its biggest family: the source counts
+  nights per family (`clusterProperties`) and the paint picks the largest, ties to the
+  legend's order; a ring of one night of each would be fuchsia. The count went from cream
+  to dark ink on the colour, so every family colour now has to carry text (4.5:1), which
+  the test enforces. "Other" is lime `#C6F23A` (owner, 2026-10-15): the three hues left
+  between the six (red, lime, cyan) each hit a brand rule; the agent proposed mint as the
+  one a red-green colour-blind reader tells apart, the owner chose lime. The roads stay
+  the chat's greys, with no glow for now (owner, 2026-10-15). The reader's dot stays
+  flat: the one shape on the map that does not glow is "you".
+- Step 4: the card's map is `MapView` with the card as its one event, `still` (MapLibre's
+  `interactive: false`, no tap or hover handlers): a picture in a scrolling list, not a
+  map to drive; the card's maps link covers directions. No reader dot: the card does not
+  know the reader. A city-centre point fits at zoom 12, in the card and in map mode (a
+  centroid at 15 pretends a corner), in place of the iframe's wider box. The OSM embed
+  (D9) goes with it: it could not wear the brand. One WebGL context per open card map,
+  freed on hide; browsers allow about sixteen, so a reader would have to open sixteen
+  card maps at once to lose one. MapLibre loads on the first map opened, card or chat.

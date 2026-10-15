@@ -67,14 +67,18 @@ can check work against. When this file and the PDF disagree, the PDF wins.
 - Body and UI text ≥ 4.5:1; icons and decorative shapes ≥ 3:1.
 - Composer placeholder floor is `#A79797`. Nothing dimmer anywhere.
 - No gradients, no glows, no yellow, no orange. Those tokens were deleted.
-  The live accents below are the one exception, for accents only; the app
-  ground stays flat `#0C0A0A`.
+  The live accents below and the map's points are the exceptions, for accents
+  only; the app ground stays flat `#0C0A0A`.
 - **The map's points mean a genre** (2026-10-14, `frontend/src/lib/genreFamily.ts`):
   fuchsia rock, violet `#A24DFF` electronic, amber urban, green `#2FBF71` latin
-  and world, blue `#4C8DFF` jazz and blues, cream pop and songwriter, grey other.
-  Flat, at least 3:1 on the ground, with a legend beside the map. The violet and
-  the blue exist only on the map. The reader is a cream dot in a ring: the shape
-  says "you", no colour has to.
+  and world, blue `#4C8DFF` jazz and blues, cream pop and songwriter, lime
+  `#C6F23A` other. Never grey: the points are neon (owner, 2026-10-15), each one
+  glowing in its colour, and a venue's nights are one bigger glow in the colour
+  of their biggest family, the count in dark ink on it; size says how many.
+  Every colour carries dark ink at 4.5:1. A legend sits beside the map. The
+  violet, the blue and the lime exist only on the map. The card's map is the
+  same map with its one night, still. The reader is a flat cream dot in a ring:
+  the shape says "you", no colour has to.
 
 ### Accents are live (2026-10-07)
 

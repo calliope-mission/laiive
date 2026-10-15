@@ -1,7 +1,8 @@
+import { createExpression } from "@maplibre/maplibre-gl-style-spec";
 import type { EventCard } from "@shared/protocol";
 import { describe, expect, it } from "vitest";
-import { FAMILY_COLOR } from "./genreFamily";
-import { boundsOf, familiesOf, placeable, toFeatures } from "./mapFeatures";
+import { FAMILY_COLOR, GENRE_FAMILIES } from "./genreFamily";
+import { boundsOf, DOMINANT_COLOR, familiesOf, placeable, toFeatures } from "./mapFeatures";
 
 const card = (
   uid: string,
@@ -43,5 +44,17 @@ describe("mapFeatures", () => {
   it("lists the families present, in legend order, once each", () => {
     const pop = card("f", 45.7, 9.67, { genres: ["pop"] });
     expect(familiesOf([pop, bergamo, pop, noLat])).toEqual(["rock", "pop"]);
+  });
+
+  it("a ring wears its biggest family; a tie goes to the legend's order", () => {
+    const parsed = createExpression(DOMINANT_COLOR, "layers[0].paint.circle-color");
+    if (parsed.result === "error") throw new Error(JSON.stringify(parsed.value));
+    const colorOf = (counts: Partial<Record<string, number>>) => {
+      const properties = Object.fromEntries(GENRE_FAMILIES.map((f) => [f, counts[f] ?? 0]));
+      return String(parsed.value.evaluate({ zoom: 12 }, { type: "Point", properties }));
+    };
+    expect(colorOf({ jazz: 3, rock: 1 })).toBe(FAMILY_COLOR.jazz);
+    expect(colorOf({ pop: 2, electronic: 2 })).toBe(FAMILY_COLOR.electronic);
+    expect(colorOf({ other: 1 })).toBe(FAMILY_COLOR.other);
   });
 });
