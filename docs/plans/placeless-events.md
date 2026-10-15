@@ -105,8 +105,28 @@ shows with no Google directions link and a note that none was found.
       copies), 2 venue addresses, 21 relinks (16 found, 5 Ink Club).
       - [x] `writes.py cancels`: 21 of 21 updated, no warnings (owner, 2026-10-15). The
             census read back 56 placeless nights, down from 78.
-      - [ ] `writes.py addresses`, `writes.py relinks`, `recheck_venue.py`: not run yet
-            (the census still shows Magic Malik Orchestra at "Aix-en-Provence").
+      - [x] `writes.py relinks` (owner, 2026-10-15): 18 of 21 updated. The first three
+            calls (Le Petit Duc, Cathédrale Saint-Sauveur, La Mareschale for Anne
+            Sylvestre) got a 500: the pusher's idle Aura connection had been reset and
+            the DNS flap (`dev-box.md`) hit its reconnect; the fourth call onward went
+            through. Ink Club now holds its five nights with a `venue` pin at via
+            Carducci; ChorusLife Arena has eleven and its address; Beata Vergine del
+            Giglio is pinned at the Immacolata address, as foreseen.
+      - [x] `writes.py addresses`: 0 of 2, the same DNS flap.
+      - [x] `recheck_venue.py` on the four: Dieci10 Grassobbio is re-pinned (`venue`,
+            six nights) and so is Auditorium Civico Predore, which the bounded backfill
+            picked up on the way; PIME stays on the centroid (its address is in the
+            retry below). The run died on the flap before Cinema Teatro Nuovo, "Like it"
+            and Fondaco del Sale: their stamps are cleared and not re-set, and an
+            unstamped pin is a trusted one to the retriever, so those five nights are
+            back on the town's point until the backfill reaches them. The "club" venue
+            node is left with no nights.
+      - [ ] `writes.py retry` (re-sends the five calls that did not get a 200), then
+            `recheck_venue.py "Cinema Teatro Nuovo" "Like it" "Fondaco del Sale"` again.
+      - Census after the owner's runs: 31 placeless nights, down from 78. Of them 7 are
+        still at the town's name (the 3 to retry, 4 not found), 19 at a named venue the
+        geocoder missed (the sweep's address lookup may still find them), 5 at the
+        three unstamped venues above.
 - [ ] 5. Read the results back (`placeless.py` in the scratchpad is the read-only
       census), then `status: done`, move to `done/`.
 
