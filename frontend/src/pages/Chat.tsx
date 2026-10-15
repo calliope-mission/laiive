@@ -372,19 +372,19 @@ export default function Chat() {
           <Mark size={30} live />
           <div className="flex items-center">
             {/* The same answer as a map. A pressed toggle, not a route: the
-                conversation stays where it is. */}
+                conversation stays where it is. Icon and word (owner,
+                2026-10-15): the icon alone did not say what it switched. */}
             <button
               type="button"
               onClick={toggleView}
               aria-pressed={view === "map"}
-              aria-label={t.chat.mapView}
-              title={t.chat.mapView}
               className={cn(
-                "flex h-11 w-11 items-center justify-center transition-colors",
+                "flex h-11 items-center gap-1 pl-2 pr-3 text-sm leading-none transition-colors",
                 view === "map" ? "text-primary" : "text-ink-dim hover:text-foreground",
               )}
             >
               <Icon name="map" />
+              {t.chat.mapView}
             </button>
             {/* Visible signed out too: the route sends you to /auth and
                 back, and a header control that appears on sign-in makes

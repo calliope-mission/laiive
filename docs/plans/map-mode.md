@@ -1,7 +1,7 @@
 ---
 status: active
 step: launch
-next: owner merges #179, then step 5 on real phones
+next: owner merges #180, then step 5 on real phones
 ---
 # Map mode
 
@@ -182,3 +182,11 @@ the map. Tune on the phone, not the monitor.
   (D9) goes with it: it could not wear the brand. One WebGL context per open card map,
   freed on hide; browsers allow about sixteen, so a reader would have to open sixteen
   card maps at once to lose one. MapLibre loads on the first map opened, card or chat.
+- Second look (owner, 2026-10-15, PR #180 `feat/ui-second-look`; #179 was merged
+  meanwhile): the streets go two warm greys lighter
+  (`#4A3C3C`, `#5E4C4C`, about 1.9:1 and 2.5:1 on the ground; at the chat's greys they
+  vanished on a phone), still no glow. The header toggle gets its word, "map mode", in
+  five languages (`mapView`), the one header control with a label. On the cards, asked
+  in the same breath: a light fuchsia edge (`--primary` at 50%, the white hairline
+  before) and the tickets pill in lime (`--lime`, the map's colour made a token; dark
+  ink on it, 4.5:1 by the family test). The brand rules and tokens carry all four.

@@ -231,7 +231,7 @@ export function EventCardView({
   };
 
   return (
-    <article className="rounded-[20px] border border-hairline/[0.07] bg-card px-[15px] py-[13px]">
+    <article className="rounded-[20px] border border-primary/50 bg-card px-[15px] py-[13px]">
       <header className="flex items-baseline justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <h4 className="min-w-0 truncate font-bebas text-2xl leading-[1.05] tracking-[0.03em] text-card-foreground">
@@ -417,7 +417,7 @@ export function EventCardView({
             href={card.ticket_url}
             target="_blank"
             rel="noopener noreferrer"
-            className={cn(PILL, "gap-1.5 bg-secondary text-secondary-foreground hover:bg-secondary/90")}
+            className={cn(PILL, "gap-1.5 bg-lime text-background hover:bg-lime/90")}
           >
             <Icon name="tickets" className="h-[15px] w-[15px]" />
             {t.cards.tickets}

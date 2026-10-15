@@ -46,6 +46,8 @@ export default {
           DEFAULT: "hsl(var(--secondary))",
           foreground: "hsl(var(--secondary-foreground))",
         },
+        // The tickets pill; its ink is `text-background`, the same dark as the two above.
+        lime: "hsl(var(--lime))",
         // Errors and delete are drawn in the red itself; nothing ever needed
         // ink on top of it, so there is no destructive.foreground.
         destructive: "hsl(var(--destructive))",

@@ -26,8 +26,11 @@ const STYLE = "https://tiles.openfreemap.org/styles/dark";
 // The brand tokens as hex: a canvas cannot read CSS variables.
 const GROUND = "#0C0A0A"; // --background
 const WATER = "#1A1414"; // --chrome, one step up: a quiet shape, not a hole
-const ROAD = "#2E2222"; // --field-border
-const ROAD_MAJOR = "#3A2E2E"; // --muted
+// The streets, two warm greys above the chat's: at --field-border and --muted
+// they vanished into the ground on a phone (owner, 2026-10-15). About 1.9:1 and
+// 2.5:1 on the ground, under the labels' 6:1.
+const ROAD = "#4A3C3C";
+const ROAD_MAJOR = "#5E4C4C";
 const LABEL = "#A79797"; // --ink-dim, the floor
 const CREAM = "#F4EDE2"; // --foreground: the reader's own dot
 /** Western Europe, for an empty chat with no position to centre on. */
@@ -88,11 +91,12 @@ function labelFont(map: MapLibre): string[] {
 }
 
 /**
- * OpenFreeMap's dark style in the brand's warm black: the ground and the roads are
- * the chat's own greys, labels sit at the ink floor, and land uses, relief shading
- * and points of interest go. The neon of the reference is for the events, not the
- * streets. It reads the OpenMapTiles layer names; a layer renamed upstream keeps
- * the style's own dark grey, which is still a dark map.
+ * OpenFreeMap's dark style in the brand's warm black: the ground is the chat's own
+ * black, the roads two warm greys a reader can see on it, labels sit at the ink
+ * floor, and land uses, relief shading and points of interest go. The neon of the
+ * reference is for the events, not the streets. It reads the OpenMapTiles layer
+ * names; a layer renamed upstream keeps the style's own dark grey, which is still
+ * a dark map.
  */
 function repaint(map: MapLibre) {
   for (const { id, type } of map.getStyle().layers) {
