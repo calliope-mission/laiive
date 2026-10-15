@@ -1,7 +1,7 @@
 /**
- * The map's colour families (docs/plans/map-mode.md): six, and mint for the rest.
+ * The map's colour families (docs/plans/map-mode.md): six, and lime for the rest.
  * Presentation only, so it lives here and not in the protocol: a slug outside
- * the table draws mint until it is added, and nothing else is wrong.
+ * the table draws lime until it is added, and nothing else is wrong.
  */
 export type GenreFamily = "rock" | "electronic" | "urban" | "latin" | "jazz" | "pop" | "other";
 
@@ -102,5 +102,5 @@ export const FAMILY_COLOR: Record<GenreFamily, string> = {
   latin: "#2FBF71", // the verified green
   jazz: "#4C8DFF",
   pop: "#F4EDE2", // cream
-  other: "#2EE6C5", // mint, map only: greener than the pro cyan, apart from the green
+  other: "#C6F23A", // lime, map only (owner, 2026-10-15): apart from the amber and the green
 };
