@@ -210,15 +210,27 @@ def run_backfill(max_venues: int = 25) -> BackfillResult:
                 # not occupy a slot in every future run. A pin already known to
                 # be in the wrong metro area is marked, so it is visible to a
                 # human and can be ranked down rather than silently trusted.
+                # An unstamped pin sitting on its city's own point is named for
+                # what it is too: the retriever trusts a NULL stamp as a real
+                # door, so a cleared stamp on a centroid pin put five nights
+                # back in the middle of town (2026-10-15).
                 session.run(
                     """
                     MATCH (v:Venue {uid: $uid})
+                    OPTIONAL MATCH (v)-[:LOCATED_IN]->(c:City)
+                    WITH v, c LIMIT 1
                     SET v.geocode_checked_at = datetime(),
-                        v.geocode_precision = CASE WHEN $misplaced THEN 'suspect'
-                                                   ELSE v.geocode_precision END
+                        v.geocode_precision = CASE
+                            WHEN $misplaced THEN 'suspect'
+                            WHEN v.geocode_precision IS NULL AND v.location IS NOT NULL
+                                 AND c.location IS NOT NULL
+                                 AND point.distance(v.location, c.location) < $collapse_m
+                                THEN 'city_centroid'
+                            ELSE v.geocode_precision END
                     """,
                     uid=row["uid"],
                     misplaced=row["misplaced"],
+                    collapse_m=CENTROID_COLLAPSE_M,
                 )
                 if row["misplaced"]:
                     result.venues_flagged += 1

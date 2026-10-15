@@ -330,6 +330,59 @@ def test_backfill_marks_a_city_centroid_answer_as_one(
     assert written and written[0]["precision"] == "city_centroid"
 
 
+def test_backfill_names_an_unresolvable_pin_on_the_centroid_for_what_it_is(
+    mock_neo4j, mock_geocoder, mock_reports_http
+):
+    """A venue the geocoder cannot place keeps its pin, and the stamp has to say
+    what that pin is worth: the retriever trusts a NULL stamp as a real door,
+    so a cleared stamp on a centroid pin put five nights back in the middle
+    of town (2026-10-15). The stamp query decides it on the graph's own
+    distance, so the attempt is recorded and the pin is named in one write."""
+    session = mock_neo4j.fake_session
+    original_run = session.run
+
+    def run(query, **params):
+        if "v.location IS NULL" in query:
+            session.queries.append((query, params))
+            result = MagicMock()
+            result.__iter__ = lambda self: iter(
+                [
+                    {
+                        "uid": "v1",
+                        "name": "Cinema Teatro Nuovo",
+                        "address": "Via Antonio Locatelli 104",
+                        "city": "Trescore Balneario",
+                        "misplaced": False,
+                    }
+                ]
+            )
+            return result
+        return original_run(query, **params)
+
+    session.run = run
+    mock_geocoder.geocode_venue.return_value = None
+
+    assert client.post("/backfill", json={"max_venues": 5}).status_code == 202
+
+    terminal = mock_reports_http.patch.call_args.kwargs["json"]
+    assert terminal["stats"]["venues_geocoded"] == 0
+    assert terminal["stats"]["warnings"] == [
+        "Could not geocode venue 'Cinema Teatro Nuovo'"
+    ]
+    stamped = [
+        (query, params)
+        for query, params in session.queries
+        if "SET v.geocode_checked_at" in query
+    ]
+    assert len(stamped) == 1 and "SET v.location" not in stamped[0][0]
+    query, params = stamped[0]
+    assert (
+        "THEN 'city_centroid'" in query
+        and "point.distance(v.location, c.location)" in query
+    )
+    assert params["misplaced"] is False and params["collapse_m"] == 100.0
+
+
 # ── The review queue ────────────────────────────────────────────────────────
 
 
