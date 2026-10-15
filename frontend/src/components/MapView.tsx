@@ -16,6 +16,7 @@ import {
   boundsOf,
   DOMINANT_COLOR,
   FAMILY_COUNTS,
+  placeable,
   toFeatures,
   type PointProps,
 } from "@/lib/mapFeatures";
@@ -123,8 +124,8 @@ function fit(map: MapLibre, events: EventCard[], animate: boolean) {
   map.fitBounds(bounds, {
     // Room for the legend over the top edge and for a dot right at the edge.
     padding: { top: 64, bottom: 40, left: 40, right: 40 },
-    // One point is a venue, not a street corner.
-    maxZoom: 15,
+    // One point is a venue, not a street corner; a city centre is not even that.
+    maxZoom: placeable(events).every((e) => e.geocode_precision === "city_centroid") ? 12 : 15,
     duration: animate && !reducedMotion() ? 600 : 0,
   });
 }
@@ -139,6 +140,8 @@ export function MapView({
   events,
   position,
   onSelect,
+  still = false,
+  label,
   className,
 }: {
   /** The latest answer's events; the map fits to the ones it can place. */
@@ -146,7 +149,11 @@ export function MapView({
   /** The reader, as a dot in a ring; null draws none. */
   position: UserLocation | null;
   /** A tap: one event, or every night of a venue when its ring cannot split further. */
-  onSelect: (events: EventCard[]) => void;
+  onSelect?: (events: EventCard[]) => void;
+  /** A picture, not a map to drive: no pan, zoom or tap (the card's map). */
+  still?: boolean;
+  /** What the map shows, for a screen reader; the events, by default. */
+  label?: string;
   className?: string;
 }) {
   const { t } = useTranslation();
@@ -177,6 +184,8 @@ export function MapView({
         maxZoom: MAX_ZOOM,
         // The licence line is drawn below, in the DOM, in the brand's chrome.
         attributionControl: false,
+        // A still map is a picture: no pan, zoom or tap.
+        interactive: !still,
       });
     } catch {
       // No WebGL: an old in-app browser. The list is one tap away.
@@ -287,10 +296,14 @@ export function MapView({
         },
       });
 
+      readyRef.current = true;
+      fit(map, eventsRef.current, false);
+      if (still) return;
+
       const select = (uids: string[]) => {
         const byUid = new Map(eventsRef.current.map((e) => [e.uid, e]));
         const picked = uids.flatMap((uid) => byUid.get(uid) ?? []);
-        if (picked.length > 0) onSelectRef.current(picked);
+        if (picked.length > 0) onSelectRef.current?.(picked);
       };
       // Layer-scoped listeners only once the layers exist: before that MapLibre
       // throws on the first move over the map.
@@ -334,8 +347,6 @@ export function MapView({
           map.getCanvas().style.cursor = "";
         });
       }
-      readyRef.current = true;
-      fit(map, eventsRef.current, false);
     });
 
     return () => {
@@ -343,7 +354,7 @@ export function MapView({
       mapRef.current = null;
       map.remove();
     };
-  }, []);
+  }, [still]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -368,8 +379,8 @@ export function MapView({
   }, [position]);
 
   useEffect(() => {
-    mapRef.current?.getCanvas().setAttribute("aria-label", t.map.region);
-  }, [t.map.region]);
+    mapRef.current?.getCanvas().setAttribute("aria-label", label ?? t.map.region);
+  }, [label, t.map.region]);
 
   if (failed) {
     return (
