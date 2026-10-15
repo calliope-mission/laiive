@@ -138,25 +138,10 @@ FRENCH_TEMPLATES = [
     "{city} collectif soirée fête électronique {month_year}",
 ]
 
-_FRENCH_MONTHS = (
-    "janvier",
-    "février",
-    "mars",
-    "avril",
-    "mai",
-    "juin",
-    "juillet",
-    "août",
-    "septembre",
-    "octobre",
-    "novembre",
-    "décembre",
-)
-
 # City -> (country for Tavily, language of its listings, templates, months).
 # A city not here is Italian, as every sweep before this one.
 FOREIGN_CITIES = {
-    "Marseille": ("france", "fr", FRENCH_TEMPLATES, _FRENCH_MONTHS),
+    "Marseille": ("france", "fr", FRENCH_TEMPLATES, learning.FRENCH_MONTHS),
 }
 
 
@@ -337,8 +322,12 @@ def sweep_city(city: str, max_pages: int | None = None) -> SweepResult:
             identities.add(identity)
             distinct.append(hit)
     # Bounds the LLM extraction below, never the Tavily spend above: the calls
-    # have already been made and paid for by the time this runs.
-    pages = distinct[:max_pages]
+    # have already been made and paid for by the time this runs. Vouched pages
+    # sit outside the budget: counted in it, Marseille's twenty-two of them
+    # left three of eighty searched pages read (2026-10-15), eight credits
+    # spent on three pages.
+    searched = [hit for hit in distinct if hit.url not in vouched]
+    pages = [hit for hit in distinct if hit.url in vouched] + searched[:max_pages]
 
     # A translated page is swapped for the site's own (local_page), fetched
     # after the cut so only pages that will be read are paid for. One that
@@ -388,6 +377,8 @@ def sweep_city(city: str, max_pages: int | None = None) -> SweepResult:
             text,
             url=hit.url,
             city=city,
+            # The source's own note on its layout (learning.SEED_SOURCES).
+            hint=learning.hint(domain) if is_vouched else "",
             vouched=is_vouched,
             # Lets a long listing be read a chunk of whole entries at a time.
             date_first=is_vouched and learning.date_first(domain),

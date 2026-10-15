@@ -421,3 +421,45 @@ def test_dismiss_races_approve_and_only_one_wins(mock_reports_http):
 def test_dismissing_a_missing_report_is_404(mock_reports_http):
     mock_reports_http.get.return_value = http_response(200, [])
     assert client.post(f"/reports/{REPORT_ID}/dismiss", json={}).status_code == 404
+
+
+def test_approve_whose_writes_all_fail_goes_back_to_the_queue(
+    mock_reports_http, mock_neo4j, monkeypatch
+):
+    """Aura refused every write once (no WRITE server, 2026-10-15). The claim
+    had already marked the report approved, so nothing could approve it again."""
+    from laiive_shared.neo4j_writer import WriteResult
+
+    from agent import graph
+
+    monkeypatch.setattr(
+        graph,
+        "write_event",
+        lambda draft, source_url="": WriteResult(
+            status="error", message="Failed to obtain connection towards 'WRITE' server"
+        ),
+    )
+    mock_reports_http.get.return_value = http_response(200, [stored_report()])
+    response = client.post(f"/reports/{REPORT_ID}/approve", json={})
+    assert response.status_code == 200
+    assert response.json()["created"] == 0
+    assert response.json()["warnings"]
+    patch = mock_reports_http.patch.call_args_list[-1].kwargs["json"]
+    assert patch["status"] == "dry_run"
+    assert patch["approved_at"] is None
+    assert patch["write_results"][0]["status"] == "error"
+
+
+def test_a_restart_fails_the_reports_left_running(mock_reports_http):
+    """A sweep runs in this process, so after a restart nothing is running. A
+    report left "running" (the container was rebuilt mid-sweep, 2026-10-15)
+    could never be dismissed or approved."""
+    mock_reports_http.patch.return_value = http_response(
+        200, [{"id": REPORT_ID, "status": "failed"}]
+    )
+    with TestClient(app):
+        pass
+    call = mock_reports_http.patch.call_args
+    assert call.kwargs["params"] == {"status": "eq.running"}
+    assert call.kwargs["json"]["status"] == "failed"
+    assert call.kwargs["json"]["error"]
