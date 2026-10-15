@@ -85,7 +85,7 @@ export default function Saved() {
 
       <div className="mx-auto flex max-w-3xl flex-col gap-6 p-4 sm:p-6">
         {loading && (
-          <p className="animate-pulse font-mono text-sm uppercase tracking-[0.11em] text-ink-dim">
+          <p className="animate-pulse font-mono text-xs uppercase tracking-[0.1em] text-text-muted">
             {t.savedPage.title}
           </p>
         )}

@@ -158,6 +158,9 @@ export default function Chat() {
     setInput("");
     setPicked(null);
     setIsStreaming(true);
+    // The line shows the instant the question is posted, chip or keyboard
+    // (owner, 2026-10-15), not when the retriever's first frame says so.
+    setStatus(t.chat.statusReading);
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -362,8 +365,9 @@ export default function Chat() {
     </div>
   );
 
+  // System text: mono, small caps, the muted grey (owner, 2026-10-15).
   const statusLine = status && (
-    <p className="animate-pulse font-mono text-sm uppercase tracking-[0.11em] text-ink-dim">
+    <p className="animate-pulse font-mono text-xs uppercase tracking-[0.1em] text-text-muted">
       {status}
     </p>
   );
@@ -679,7 +683,7 @@ export function TurnFeedback({ requestId }: { requestId: string }) {
     return (
       <p
         role="status"
-        className="font-mono text-sm uppercase tracking-[0.11em] text-ink-dim"
+        className="font-mono text-xs uppercase tracking-[0.1em] text-text-muted"
       >
         {t.chat.feedbackThanks}
       </p>

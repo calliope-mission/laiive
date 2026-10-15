@@ -236,7 +236,9 @@ export default function Auth() {
           {frozen ? "…" : mode === "signin" ? t.auth.signIn : t.auth.signUp}
         </Button>
 
-        <div className={cn("flex items-center gap-3 font-mono text-xs", isPro ? "text-pro-dim" : "text-ink-dim")}>
+        {/* Sans, not mono: the divider is copy, and mono is for system text
+            only (owner, 2026-10-15). */}
+        <div className={cn("flex items-center gap-3 text-xs", isPro ? "text-pro-dim" : "text-text-muted")}>
           <span className={cn("h-px flex-1", isPro ? "bg-pro-border" : "bg-border")} />
           {t.auth.or}
           <span className={cn("h-px flex-1", isPro ? "bg-pro-border" : "bg-border")} />

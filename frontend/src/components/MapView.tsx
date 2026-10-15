@@ -430,8 +430,9 @@ export function MapView({
     <div className={cn("relative", className)}>
       <div ref={ref} className="h-full w-full" />
       {/* The licence line (ODbL), visible and in the chrome, in place of
-          MapLibre's white attribution box. */}
-      <p className="absolute bottom-1.5 right-2 rounded-full bg-background/70 px-2 py-0.5 font-mono text-2xs text-ink-dim">
+          MapLibre's white attribution box. Sans, 13px: credits are copy, and
+          mono is for system text only (owner, 2026-10-15). */}
+      <p className="absolute bottom-1.5 right-2 rounded-full bg-background/70 px-2 py-0.5 text-[13px] text-text-muted">
         <a href="https://openfreemap.org" target="_blank" rel="noreferrer noopener">
           OpenFreeMap
         </a>

@@ -8,7 +8,7 @@ export function MapLegend({ families }: { families: GenreFamily[] }) {
   return (
     <ul
       aria-label={t.map.legend}
-      className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs uppercase tracking-[0.11em] text-ink-dim"
+      className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs uppercase tracking-[0.1em] text-text-muted"
     >
       {GENRE_FAMILIES.filter((family) => families.includes(family)).map((family) => (
         <li key={family} className="flex items-center gap-1.5">
