@@ -50,13 +50,13 @@ export interface Translations {
     feedbackDown: string;
     feedbackReasonPlaceholder: string;
     feedbackThanks: string;
-    /** "Show 10 more (of 50+)": the next page of cards under an answer. */
-    showMore: (next: number, total: string) => string;
+    /** "show 10 more": the next page of cards under an answer, an action chip. */
+    showMore: (next: number) => string;
     /** Under a list too long to browse: the count, and how to narrow it. */
     manyResults: (total: string) => string;
-    /** Under a reply that needed the asker's position and had none. */
+    /** "use my location": under a reply that needed the asker's position and
+     *  had none, and the once-per-session offer under the first answer. */
     shareLocation: string;
-    offerLocation: string;
     /** The browser said no: blocked in settings, or the ask timed out. */
     locationDenied: string;
     /** Chip under an answer that reached only a few km: sent as the next message. */
@@ -70,6 +70,8 @@ export interface Translations {
   };
   auth: {
     signInTitle: string;
+    /** The consumer sign-in's title; the pro door keeps signInTitle. */
+    welcomeBack: string;
     signUpTitle: string;
     displayNamePlaceholder: string;
     emailPlaceholder: string;
@@ -326,7 +328,8 @@ export const translations: Record<Language, Translations> = {
       of: (place: string) => `Map showing ${place}`,
       legend: "Genres",
       unsupported: "This browser can't draw the map. The list still works.",
-      families: { rock: "rock", electronic: "electronic", urban: "urban", latin: "latin & world", jazz: "jazz & blues", pop: "pop & songwriter", other: "other" },
+      // Short, so the legend's plate stays a plate (owner, 2026-10-15).
+      families: { rock: "rock", electronic: "electro", urban: "urban", latin: "latin", jazz: "jazz", pop: "pop", other: "other" },
     },
     chat: {
       placeholder: "search your event here…",
@@ -352,11 +355,10 @@ export const translations: Record<Language, Translations> = {
       feedbackDown: "Not helpful",
       feedbackReasonPlaceholder: "What went wrong? (optional)",
       feedbackThanks: "Thanks for the feedback",
-      showMore: (next, total) => `Show ${next} more (of ${total})`,
+      showMore: (next) => `show ${next} more`,
       manyResults: (total) =>
         `${total} events found. Narrow it down by genre, start time or distance for a shorter list.`,
-      shareLocation: "Share my location",
-      offerLocation: "Share my location for events near you",
+      shareLocation: "use my location",
       locationDenied: "Your browser did not share the location. Type your city or town instead.",
       lookFurther: (km) => `Look up to ${km} km`,
       mapView: "map mode",
@@ -366,6 +368,7 @@ export const translations: Record<Language, Translations> = {
     },
     auth: {
       signInTitle: "sign in",
+      welcomeBack: "welcome back",
       signUpTitle: "create an account",
       displayNamePlaceholder: "display name (optional)",
       emailPlaceholder: "email",
@@ -570,7 +573,7 @@ export const translations: Record<Language, Translations> = {
         "We found this listing with our own web search. The promoter has not confirmed it, so anything the page did not state is left blank rather than guessed.",
       webMissing: "Not stated on the page",
       fieldTime: "start time",
-      timeUnknown: "time unknown",
+      timeUnknown: "time tbc",
       formats: { "dj-set": "DJ set", festival: "festival", party: "party", workshop: "workshop", tribute: "tribute", "jam-session": "jam session", "open-mic": "open mic", brunch: "brunch", theatre: "theatre" },
       fieldPrice: "price",
       fieldLocation: "exact address",
@@ -619,7 +622,7 @@ export const translations: Record<Language, Translations> = {
       of: (place: string) => `Mapa de ${place}`,
       legend: "Géneros",
       unsupported: "Este navegador no puede dibujar el mapa. La lista sigue funcionando.",
-      families: { rock: "rock", electronic: "electrónica", urban: "urbano", latin: "latino y mundo", jazz: "jazz y blues", pop: "pop y cantautor", other: "otros" },
+      families: { rock: "rock", electronic: "electro", urban: "urbano", latin: "latino", jazz: "jazz", pop: "pop", other: "otros" },
     },
     chat: {
       placeholder: "busca tu evento aquí…",
@@ -643,11 +646,10 @@ export const translations: Record<Language, Translations> = {
       feedbackDown: "No útil",
       feedbackReasonPlaceholder: "¿Qué ha fallado? (opcional)",
       feedbackThanks: "Gracias por tu opinión",
-      showMore: (next, total) => `Ver ${next} más (de ${total})`,
+      showMore: (next) => `ver ${next} más`,
       manyResults: (total) =>
         `${total} eventos encontrados. Afina por género, hora de inicio o distancia para una lista más corta.`,
-      shareLocation: "Compartir mi ubicación",
-      offerLocation: "Compartir mi ubicación para ver eventos cerca",
+      shareLocation: "usar mi ubicación",
       locationDenied: "Tu navegador no compartió la ubicación. Escribe tu ciudad o pueblo.",
       lookFurther: (km) => `Buscar hasta ${km} km`,
       mapView: "modo mapa",
@@ -657,6 +659,7 @@ export const translations: Record<Language, Translations> = {
     },
     auth: {
       signInTitle: "inicia sesión",
+      welcomeBack: "hola de nuevo",
       signUpTitle: "crea una cuenta",
       displayNamePlaceholder: "nombre visible (opcional)",
       emailPlaceholder: "email",
@@ -912,7 +915,7 @@ export const translations: Record<Language, Translations> = {
       of: (place: string) => `Mappa di ${place}`,
       legend: "Generi",
       unsupported: "Questo browser non può disegnare la mappa. La lista funziona lo stesso.",
-      families: { rock: "rock", electronic: "elettronica", urban: "urban", latin: "latino e world", jazz: "jazz e blues", pop: "pop e cantautori", other: "altro" },
+      families: { rock: "rock", electronic: "electro", urban: "urban", latin: "latino", jazz: "jazz", pop: "pop", other: "altro" },
     },
     chat: {
       placeholder: "cerca il tuo evento qui…",
@@ -936,11 +939,10 @@ export const translations: Record<Language, Translations> = {
       feedbackDown: "Non utile",
       feedbackReasonPlaceholder: "Cosa non andava? (facoltativo)",
       feedbackThanks: "Grazie per il feedback",
-      showMore: (next, total) => `Mostra altri ${next} (su ${total})`,
+      showMore: (next) => `mostra altri ${next}`,
       manyResults: (total) =>
         `${total} eventi trovati. Restringi per genere, orario di inizio o distanza per una lista più corta.`,
-      shareLocation: "Condividi la mia posizione",
-      offerLocation: "Condividi la posizione per eventi vicino a te",
+      shareLocation: "usa la mia posizione",
       locationDenied: "Il browser non ha condiviso la posizione. Scrivi la tua città o il tuo paese.",
       lookFurther: (km) => `Cerca fino a ${km} km`,
       mapView: "modalità mappa",
@@ -950,6 +952,7 @@ export const translations: Record<Language, Translations> = {
     },
     auth: {
       signInTitle: "accedi",
+      welcomeBack: "ciao di nuovo",
       signUpTitle: "crea un account",
       displayNamePlaceholder: "nome visibile (opzionale)",
       emailPlaceholder: "email",
@@ -1205,7 +1208,7 @@ export const translations: Record<Language, Translations> = {
       of: (place: string) => `Mapa de ${place}`,
       legend: "Gèneres",
       unsupported: "Aquest navegador no pot dibuixar el mapa. La llista continua funcionant.",
-      families: { rock: "rock", electronic: "electrònica", urban: "urbà", latin: "llatí i món", jazz: "jazz i blues", pop: "pop i cantautor", other: "altres" },
+      families: { rock: "rock", electronic: "electro", urban: "urbà", latin: "llatí", jazz: "jazz", pop: "pop", other: "altres" },
     },
     chat: {
       placeholder: "cerca el teu esdeveniment aquí…",
@@ -1229,11 +1232,10 @@ export const translations: Record<Language, Translations> = {
       feedbackDown: "Poc útil",
       feedbackReasonPlaceholder: "Què ha fallat? (opcional)",
       feedbackThanks: "Gràcies pel feedback",
-      showMore: (next, total) => `Mostra ${next} més (de ${total})`,
+      showMore: (next) => `mostra ${next} més`,
       manyResults: (total) =>
         `${total} esdeveniments trobats. Afina per gènere, hora d'inici o distància per a una llista més curta.`,
-      shareLocation: "Comparteix la meva ubicació",
-      offerLocation: "Comparteix la ubicació per veure esdeveniments a prop",
+      shareLocation: "fes servir la meva ubicació",
       locationDenied: "El navegador no ha compartit la ubicació. Escriu la teva ciutat o poble.",
       lookFurther: (km) => `Busca fins a ${km} km`,
       mapView: "mode mapa",
@@ -1243,6 +1245,7 @@ export const translations: Record<Language, Translations> = {
     },
     auth: {
       signInTitle: "inicia sessió",
+      welcomeBack: "hola de nou",
       signUpTitle: "crea un compte",
       displayNamePlaceholder: "nom visible (opcional)",
       emailPlaceholder: "correu",
@@ -1498,7 +1501,7 @@ export const translations: Record<Language, Translations> = {
       of: (place: string) => `Carte de ${place}`,
       legend: "Genres",
       unsupported: "Ce navigateur ne peut pas afficher la carte. La liste fonctionne toujours.",
-      families: { rock: "rock", electronic: "électro", urban: "urbain", latin: "latino et monde", jazz: "jazz et blues", pop: "pop et chanson", other: "autres" },
+      families: { rock: "rock", electronic: "électro", urban: "urbain", latin: "latino", jazz: "jazz", pop: "pop", other: "autres" },
     },
     chat: {
       placeholder: "cherche ton événement ici…",
@@ -1523,11 +1526,10 @@ export const translations: Record<Language, Translations> = {
       feedbackDown: "Pas utile",
       feedbackReasonPlaceholder: "Qu'est-ce qui n'a pas marché ? (facultatif)",
       feedbackThanks: "Merci pour ton retour",
-      showMore: (next, total) => `Afficher ${next} de plus (sur ${total})`,
+      showMore: (next) => `afficher ${next} de plus`,
       manyResults: (total) =>
         `${total} événements trouvés. Précise le genre, l'heure de début ou la distance pour une liste plus courte.`,
-      shareLocation: "Partager ma position",
-      offerLocation: "Partage ta position pour voir les événements près de toi",
+      shareLocation: "utiliser ma position",
       locationDenied: "Le navigateur n'a pas partagé ta position. Écris ta ville ou ton village.",
       lookFurther: (km) => `Chercher jusqu'à ${km} km`,
       mapView: "mode carte",
@@ -1537,6 +1539,7 @@ export const translations: Record<Language, Translations> = {
     },
     auth: {
       signInTitle: "connexion",
+      welcomeBack: "bon retour",
       signUpTitle: "créer un compte",
       displayNamePlaceholder: "nom affiché (facultatif)",
       emailPlaceholder: "e-mail",

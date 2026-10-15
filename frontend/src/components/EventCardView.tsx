@@ -6,7 +6,7 @@ import { Icon } from "@/components/Icon";
 import { liveAccent } from "@/components/LiveAccent";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
-import { EDGE } from "@/lib/edge";
+import { excerpt, formatDay, formatTime, placeOf, titleCase } from "@/lib/eventText";
 import { SocialIcon } from "./SocialIcon";
 
 /** "sáb 15 nov, 21:00" in the user's language, or null when the date is absent. */
@@ -85,39 +85,38 @@ export function shareMessage(card: EventCard, place: string, when: string | null
 }
 
 /**
- * A pill kept visually compact (17px, ~35px tall) with a 44px touch target
- * underneath — the artwork's spacing and the accessibility floor both hold,
- * which they do not if the pill is simply grown to 44px. The `after` overlay
- * is recentred on the taller pill: (44 - 35) / 2 = 4.5, rounded to 5.
+ * The action row (owner, 2026-10-15): every control is 44px tall, a pill for
+ * the worded ones and a 44px circle for the icons (save and share are icons,
+ * not words, owner 2026-10-13; the label is aria-label). Tickets come first
+ * in the pink primary style; the rest is the filled secondary.
  */
-const PILL =
-  "relative inline-flex items-center rounded-full px-3 py-[9px] text-sm font-medium leading-none " +
-  "transition-colors after:absolute after:inset-x-0 after:-top-[5px] after:h-11 after:content-['']";
-
-/**
- * An icon-only control in the pill row (owner, 2026-10-13: save and share are
- * icons, not words): a 35px circle beside the 35px pills, carried out to
- * the same 44px target by the same overlay they use. The label is aria-label.
- */
-const CIRCLE =
-  "relative inline-flex h-[35px] w-[35px] flex-none items-center justify-center rounded-full " +
-  "text-white transition-colors after:absolute after:-inset-[5px] after:content-['']";
+const ACTION =
+  "inline-flex h-11 items-center justify-center gap-1.5 rounded-pill px-4 text-sm font-medium " +
+  "leading-none transition-colors";
+const PRIMARY = "bg-pink text-ground hover:brightness-110";
+const SECONDARY = "bg-pill text-text hover:bg-muted";
+const CIRCLE = "inline-flex h-11 w-11 flex-none items-center justify-center rounded-full transition-colors";
 
 /** A share target. Icon-only, so the circle is itself the 44px touch target. */
-const ROUND =
-  "inline-flex h-11 w-11 flex-none items-center justify-center rounded-full bg-field-border " +
-  "text-white transition-colors hover:bg-muted";
+const ROUND = cn(CIRCLE, SECONDARY);
 
 export function EventCardView({
   card,
   language,
   saved,
+  selected = false,
   onToggleSave,
   claimTo,
 }: {
   card: EventCard;
   language: string;
   saved?: boolean;
+  /**
+   * The card the reader picked: opened from a map marker, in the sheet under
+   * it. Pink edge; every other card has the neutral one (owner, 2026-10-15).
+   * Expanding a card selects it too.
+   */
+  selected?: boolean;
   /**
    * Where the claim invitation points — auth/claimTarget computes it. Required
    * rather than defaulted: the card stays presentational (it never reads the
@@ -138,20 +137,26 @@ export function EventCardView({
   const [showProvenance, setShowProvenance] = useState(false);
   const [showShare, setShowShare] = useState(false);
 
-  // Rows written before the flag existed have no value and keep the old
-  // behaviour, which was right for every seed event.
-  const when = formatWhen(
-    card.start_at,
-    language,
-    card.start_time_known !== false,
-    card.timezone,
-  );
+  // The meta line's parts (owner, 2026-10-15): "genre · venue, city · Fri 13
+  // Nov · 20:00", 24-hour, at the venue's clock, omitting what is missing
+  // and never saying a thing twice. A listing that gave a date and no time
+  // parses to midnight upstream; printing "00:00" would turn that default
+  // into a claim, so it reads "time tbc". Rows written before the flag
+  // existed have no value and keep the old behaviour, right for every seed.
+  const day = formatDay(card.start_at, language, card.timezone);
+  const time =
+    card.start_time_known === false
+      ? t.cards.timeUnknown
+      : formatTime(card.start_at, language, card.timezone);
+  const when = [day, day && time].filter(Boolean).join(" · ") || null;
   // Line 2, who plays: only the artists the name does not already say. An
   // event with no name of its own is named after its artists, and "Ana Beck"
-  // under "Ana Beck" says nothing twice (owner, 2026-10-13).
+  // under "Ana Beck" says nothing twice (owner, 2026-10-13). Shouted source
+  // strings read in title case.
   const title = card.name.toLowerCase();
   const byline = card.artists
     .filter((a) => a && !title.includes(a.toLowerCase()))
+    .map(titleCase)
     .join(", ");
   // Line 3 opens with what kind of night it is: "tribute - rock" (owner,
   // 2026-10-13). A concert is what nearly every card is, and "other" has no
@@ -174,7 +179,7 @@ export function EventCardView({
   // link goes to the venue's name instead of to coordinates we know are only
   // approximately right.
   const approximate = card.geocode_precision === "city_centroid";
-  const place = [card.venue, card.city].filter(Boolean).join(", ");
+  const place = placeOf(card.venue, card.city);
   // Only a promoter submission is a claim by someone who can actually make it
   // true. Seed rows are ours: real, but nobody at the door vouched for them,
   // so they get neither mark rather than borrowing the promoter's. `claimed`
@@ -197,9 +202,17 @@ export function EventCardView({
     ? encodeURIComponent(place || card.name)
     : `${card.lat},${card.lng}`;
 
-  const meta = [genres, place, when && card.start_time_known === false ? `${when}, ${t.cards.timeUnknown}` : when,typeof card.distance_km === "number" ? `${card.distance_km.toFixed(1)} km` : null]
+  const meta = [
+    genres,
+    place,
+    when,
+    typeof card.distance_km === "number" ? `${card.distance_km.toFixed(1)} km` : null,
+  ]
     .filter(Boolean)
     .join(" · ");
+  // The description, cut on a boundary until read more shows it whole.
+  const preview = card.description ? excerpt(card.description) : "";
+  const hasMore = (card.description && preview !== card.description.trim()) || hasCoordinates;
 
   // Built from `place` and `when`, not from `meta`: the distance in `meta` is
   // the reader's, and it means nothing to whoever receives the message.
@@ -229,11 +242,19 @@ export function EventCardView({
     navigator.share(data).catch(() => {});
   };
 
+  // Neutral by default, pink only for the card in hand (owner, 2026-10-15).
+  const active = selected || expanded;
+
   return (
-    <article className={cn("rounded-[20px] bg-card px-[15px] py-[13px]", EDGE)}>
+    <article
+      className={cn(
+        "rounded-lg border-[0.8px] bg-card px-[15px] py-[13px] transition-colors",
+        active ? "border-pink" : "border-[#2C2121]",
+      )}
+    >
       <header className="flex items-baseline justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
-          <h4 className="min-w-0 truncate font-bebas text-2xl leading-[1.05] tracking-[0.03em] text-card-foreground">
+          <h4 className="min-w-0 truncate font-bebas text-2xl leading-[1.05] tracking-[0.03em] text-text">
             {card.name}
           </h4>
           {(fromSearch || verified) && (
@@ -248,11 +269,12 @@ export function EventCardView({
               className={cn(
                 "relative flex-none transition-colors",
                 "after:absolute after:-inset-3.5 after:content-['']",
-                // Hover brightens rather than fades: --mark-unverified on the
-                // card ground is ~3.2:1, so any dimming drops the mark under
-                // the 3:1 floor for non-text contrast.
+                // Hover brightens rather than fades: a dimmed mark drops under
+                // the 3:1 floor for non-text contrast. The web mark is the
+                // muted grey, not the destructive red (owner, 2026-10-15): a
+                // question, not a warning.
                 "hover:brightness-125",
-                fromSearch ? "text-mark-unverified" : "text-mark-verified",
+                fromSearch ? "text-text-muted" : "text-mark-verified",
               )}
             >
               <Icon name={fromSearch ? "error" : "done"} className="h-4 w-4" />
@@ -279,12 +301,12 @@ export function EventCardView({
       </header>
 
       {byline && (
-        <p className="truncate pt-1 text-md leading-[1.45] text-muted-foreground">
+        <p className="truncate pt-1 text-md leading-[1.45] text-text-muted">
           {byline}
         </p>
       )}
       {meta && (
-        <p className="pt-1 text-md leading-[1.45] text-muted-foreground">{meta}</p>
+        <p className="pt-1 text-md leading-[1.45] text-text-muted">{meta}</p>
       )}
 
       {showProvenance && (
@@ -326,8 +348,11 @@ export function EventCardView({
       {/* The read-more text: the description, then the way there in the brand
           colour. The card drew its own map here until the owner took it out
           (2026-10-15); directions are what a reader wanted from it. */}
+      {!expanded && preview && (
+        <p className="pt-2 text-md leading-[1.5] text-text-muted">{preview}</p>
+      )}
       {expanded && (
-        <div className="pt-2 text-md leading-[1.5] text-muted-foreground">
+        <div className="pt-2 text-md leading-[1.5] text-text-muted">
           {card.description && <p className="whitespace-pre-wrap">{card.description}</p>}
           {hasCoordinates && (
             <a
@@ -344,11 +369,22 @@ export function EventCardView({
       )}
 
       <footer className="flex flex-wrap items-center gap-2 pt-2.5">
-        {(card.description || hasCoordinates) && (
+        {card.ticket_url && (
+          <a
+            href={card.ticket_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(ACTION, PRIMARY)}
+          >
+            <Icon name="tickets" className="h-[15px] w-[15px]" />
+            {t.cards.tickets}
+          </a>
+        )}
+        {hasMore && (
           <button
             type="button"
             onClick={() => setExpanded(!expanded)}
-            className={cn(PILL, "bg-field-border text-white hover:bg-muted")}
+            className={cn(ACTION, SECONDARY)}
           >
             {expanded ? t.cards.less : t.cards.readMore}
           </button>
@@ -362,11 +398,11 @@ export function EventCardView({
             title={saved ? t.cards.saved : t.cards.save}
             className={cn(
               CIRCLE,
-              "bg-field-border hover:bg-muted",
+              SECONDARY,
               // The sprite bookmark carries fill="none" on the symbol itself,
               // which no rule in this document can reach, so the state is
               // colour, and aria-pressed and the label say it in words.
-              saved ? "text-primary" : "text-white",
+              saved && "text-pink",
             )}
           >
             <Icon name="saved" className="h-[17px] w-[17px]" />
@@ -378,7 +414,7 @@ export function EventCardView({
           aria-expanded={showShare}
           aria-label={t.cards.share}
           title={t.cards.share}
-          className={cn(CIRCLE, showShare ? "bg-muted" : "bg-field-border hover:bg-muted")}
+          className={cn(CIRCLE, SECONDARY, showShare && "bg-muted")}
         >
           {/* Three joined nodes, the owner's pick over the sprite's `share`
               (a box and an arrow) — which stays what it is for the Maps link
@@ -399,17 +435,6 @@ export function EventCardView({
             <circle cx="18" cy="18.5" r="3" stroke="none" />
           </svg>
         </button>
-        {card.ticket_url && (
-          <a
-            href={card.ticket_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(PILL, "gap-1.5 bg-lime text-background hover:bg-lime/90")}
-          >
-            <Icon name="tickets" className="h-[15px] w-[15px]" />
-            {t.cards.tickets}
-          </a>
-        )}
       </footer>
 
       {/* Below the footer, not above it like the map: the icon that was
@@ -506,7 +531,7 @@ export function EventCardView({
               type="button"
               onClick={() => void copy(link, t.cards.shareCopied)}
               className={cn(
-                "relative flex-none rounded-full bg-muted px-3.5 py-[10px] text-sm font-medium leading-none text-white",
+                "relative flex-none rounded-full bg-muted px-3.5 py-[10px] text-sm font-medium leading-none text-text",
                 "transition-colors hover:bg-muted/80 after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
               )}
             >

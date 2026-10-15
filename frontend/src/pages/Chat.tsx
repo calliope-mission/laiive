@@ -1,6 +1,6 @@
 import type { EventCard } from "@shared/protocol";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { ApiError } from "@/api/client";
 import {
@@ -16,20 +16,19 @@ import {
 } from "@/api/chat";
 import { transcribe as transcribeRecording } from "@/api/ingest";
 import { fetchEventsByUid, useSavedUids, useToggleSaved } from "@/api/savedEvents";
+import { AppHeader } from "@/components/AppHeader";
 import { Composer } from "@/components/Composer";
 import { Button } from "@/components/ui/Button";
 import { EventCardView } from "@/components/EventCardView";
 import { Icon } from "@/components/Icon";
-import { LiveAccent } from "@/components/LiveAccent";
 import { MapLegend } from "@/components/MapLegend";
-import { Mark } from "@/components/Mark";
 import { Markdown } from "@/components/Markdown";
-import { UserMenu } from "@/components/UserMenu";
 import { useAuth } from "@/auth/AuthProvider";
 import { claimTarget } from "@/auth/claimTarget";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
 import { EDGE } from "@/lib/edge";
+import { dedupeEvents } from "@/lib/eventText";
 import { familiesOf, placeable } from "@/lib/mapFeatures";
 
 /**
@@ -159,6 +158,9 @@ export default function Chat() {
     setInput("");
     setPicked(null);
     setIsStreaming(true);
+    // The line shows the instant the question is posted, chip or keyboard
+    // (owner, 2026-10-15), not when the retriever's first frame says so.
+    setStatus(t.chat.statusReading);
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -206,12 +208,13 @@ export default function Chat() {
             shown = uids;
           },
           onEvents: (events, more) => {
-            cards = events;
+            // One card per night before anything draws them (owner, 2026-10-15).
+            cards = dedupeEvents(events);
             capped = more;
             started = true;
             setMessages((prev) => [
               ...prev,
-              { role: "assistant", content: "", events, capped, needsLocation, context, shown },
+              { role: "assistant", content: "", events: cards, capped, needsLocation, context, shown },
             ]);
             setStatus(null);
           },
@@ -287,11 +290,13 @@ export default function Chat() {
   const lastIndex = messages.length - 1;
   const last = messages[lastIndex];
 
-  const eventCard = (card: EventCard) => (
+  // `selected` is the card the map's tap picked: pink edge (owner, 2026-10-15).
+  const eventCard = (card: EventCard, selected = false) => (
     <EventCardView
       key={card.uid}
       card={card}
       language={language}
+      selected={selected}
       saved={savedSet.has(card.uid)}
       claimTo={claimTarget(Boolean(user), role)}
       // No control at all when signed out, rather than a pill
@@ -301,17 +306,17 @@ export default function Chat() {
   );
 
   /**
-   * An assistant turn: the answer first, at the same size as the reader's own
-   * messages (owner, 2026-10-15), the cards second (the list only; on the map
-   * they are the points), then what hangs under it. The map's sheet shows the
-   * last one.
+   * An assistant turn: the answer first, at 22px over the reader's own 18px
+   * messages (owner, 2026-10-15: body 15/18, the answer 22), the cards second
+   * (the list only; on the map they are the points), then what hangs under
+   * it. The map's sheet shows the last one.
    */
   const assistantTurn = (message: ChatMessage, index: number, withCards: boolean) => (
     <div key={index} className="flex flex-col gap-2.5">
       {message.content && (
         <Markdown
           text={message.content}
-          className="whitespace-pre-wrap text-lg leading-[1.55] text-foreground"
+          className="whitespace-pre-wrap text-xl leading-[1.55] text-foreground"
         />
       )}
       {withCards && message.events && message.events.length > 0 && (
@@ -330,7 +335,7 @@ export default function Chat() {
         />
       )}
       {!message.needsLocation && !location && index === offerAt && (
-        <ShareLocation label={t.chat.offerLocation} onShared={remember} />
+        <ShareLocation onShared={remember} />
       )}
       {index === lastIndex && widerKm(message.context) !== null && (
         <LookFurther
@@ -344,7 +349,8 @@ export default function Chat() {
 
   /* Three real queries, sent verbatim. An empty chat gives no clue what it
      will understand, and a promoter's event is only found if somebody asks
-     in a shape that reaches it. */
+     in a shape that reaches it. Question chips: the pink outline, lowercase
+     (owner, 2026-10-15). */
   const examples = (
     <div className="flex max-w-md flex-wrap justify-center gap-2">
       {t.chat.examples.map((example) => (
@@ -352,10 +358,7 @@ export default function Chat() {
           key={example}
           type="button"
           onClick={() => void send(example)}
-          className={cn(
-            "min-h-11 rounded-full px-3.5 text-md leading-tight text-white transition-colors hover:bg-muted",
-            EDGE,
-          )}
+          className={cn(ASK, "min-h-11 px-3.5 text-md leading-tight")}
         >
           {example}
         </button>
@@ -363,48 +366,34 @@ export default function Chat() {
     </div>
   );
 
+  // System text: mono, small caps, the muted grey (owner, 2026-10-15).
   const statusLine = status && (
-    <p className="animate-pulse font-mono text-sm uppercase tracking-[0.11em] text-ink-dim">
+    <p className="animate-pulse font-mono text-xs uppercase tracking-[0.1em] text-text-muted">
       {status}
     </p>
   );
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
-      {/* The whole chrome inventory: mark + wordmark, map, saved, account. */}
-      <header className="flex-shrink-0 border-b border-rule bg-chrome px-4 pb-2 pt-3 sm:px-5">
-        <div className="mx-auto flex max-w-3xl items-center justify-between">
-          <Mark size={30} live />
-          <div className="flex items-center">
-            {/* The same answer as a map. A pressed toggle, not a route: the
-                conversation stays where it is. Icon and word (owner,
-                2026-10-15): the icon alone did not say what it switched. */}
-            <button
-              type="button"
-              onClick={toggleView}
-              aria-pressed={view === "map"}
-              className={cn(
-                "flex h-11 items-center gap-1 pl-2 pr-3 text-sm leading-none transition-colors",
-                view === "map" ? "text-primary" : "text-ink-dim hover:text-foreground",
-              )}
-            >
-              <Icon name="map" />
-              {t.chat.mapView}
-            </button>
-            {/* Visible signed out too: the route sends you to /auth and
-                back, and a header control that appears on sign-in makes
-                the bar jump. */}
-            <Link
-              to="/saved"
-              aria-label={t.menu.saved}
-              className="flex h-11 w-11 items-center justify-center"
-            >
-              <LiveAccent variant="mask" mask="saved" aria-hidden="true" className="h-5 w-5" />
-            </Link>
-            <UserMenu />
-          </div>
-        </div>
-      </header>
+      {/* The app header (mark, map, saved, account); the map toggle is the
+          chat's own item. The same answer as a map: a pressed toggle, not a
+          route, so the conversation stays where it is. Icon and word (owner,
+          2026-10-15): the icon alone did not say what it switched. Pink
+          while the map is up, the muted grey otherwise. */}
+      <AppHeader>
+        <button
+          type="button"
+          onClick={toggleView}
+          aria-pressed={view === "map"}
+          className={cn(
+            "flex h-11 items-center gap-1 pl-2 pr-3 text-sm leading-none transition-colors",
+            view === "map" ? "text-pink" : "text-text-muted hover:text-text",
+          )}
+        >
+          <Icon name="map" />
+          {t.chat.mapView}
+        </button>
+      </AppHeader>
 
       <div className="relative flex min-h-0 flex-1 flex-col">
         {isEmpty && view === "list" && (
@@ -450,15 +439,15 @@ export default function Chat() {
                   className="h-full w-full"
                 />
               </Suspense>
-              {families.length > 0 && (
-                <div className="pointer-events-none absolute left-4 right-4 top-3 sm:left-5 sm:right-5">
-                  <MapLegend families={families} />
-                </div>
-              )}
+              {/* Places itself: a plate bottom-left on a desk, a chip top-left
+                  on a phone (owner, 2026-10-15). */}
+              <MapLegend families={families} />
             </div>
             {/* The sheet under the map: the answer, or the tapped night(s).
-                Never more than two fifths of the screen; past that it scrolls. */}
-            <div className="relative z-10 max-h-[40dvh] flex-shrink-0 overflow-y-auto border-t border-rule bg-background px-4 sm:px-5">
+                Never more than two fifths of the screen; past that it scrolls.
+                The gutter is always reserved, so expanding a card does not
+                shift the layout when the scrollbar appears (owner, 2026-10-15). */}
+            <div className="relative z-10 max-h-[40dvh] flex-shrink-0 overflow-y-auto border-t border-rule bg-background px-4 [scrollbar-gutter:stable] sm:px-5">
               <div className="mx-auto flex max-w-3xl flex-col gap-2.5 py-3">
                 {picked ? (
                   <>
@@ -471,7 +460,7 @@ export default function Chat() {
                     >
                       <Icon name="close" />
                     </button>
-                    {picked.map(eventCard)}
+                    {picked.map((card) => eventCard(card, true))}
                   </>
                 ) : isEmpty ? (
                   <div className="flex justify-center py-2">{examples}</div>
@@ -499,7 +488,7 @@ export default function Chat() {
                   message.role === "user" ? (
                     <p
                       key={index}
-                      className="max-w-[85%] self-end whitespace-pre-wrap rounded-[22px] bg-muted px-4 py-2.5 text-lg leading-[1.45] text-white"
+                      className="max-w-[85%] self-end whitespace-pre-wrap rounded-[22px] bg-muted px-4 py-2.5 text-md leading-[1.45] text-text"
                     >
                       {message.content}
                     </p>
@@ -543,13 +532,16 @@ const RESULTS_PAGE = 10;
  * narrowing the search instead (owner, 2026-10-09).
  */
 /**
- * A suggestion under an answer: show more, look further, share the location.
- * The same edge as the cards (owner, 2026-10-15; an amber line before).
+ * Two kinds of chip (owner, 2026-10-15). A question chip asks something and
+ * wears the pink outline: the example questions, "look further". An action
+ * chip does something and is a filled secondary pill, 44px tall: show more,
+ * use my location. Both lowercase.
  */
-const CHIP = cn(
-  "self-start rounded-full px-4 py-1.5 text-sm text-foreground transition-colors hover:bg-muted",
-  EDGE,
-);
+const ASK = cn("rounded-pill lowercase text-text transition-colors hover:bg-muted", EDGE);
+const ACT =
+  "inline-flex h-11 items-center gap-1.5 self-start rounded-pill bg-pill px-4 text-sm lowercase " +
+  "text-text transition-colors hover:bg-muted";
+const LOOK = cn(ASK, "self-start px-4 py-1.5 text-sm");
 
 export function ResultCards({
   events,
@@ -572,8 +564,8 @@ export function ResultCards({
         <p className="text-sm text-ink-dim">{t.chat.manyResults(total)}</p>
       )}
       {left > 0 && (
-        <button type="button" onClick={() => setShown((n) => n + RESULTS_PAGE)} className={CHIP}>
-          {t.chat.showMore(Math.min(left, RESULTS_PAGE), total)}
+        <button type="button" onClick={() => setShown((n) => n + RESULTS_PAGE)} className={ACT}>
+          {t.chat.showMore(Math.min(left, RESULTS_PAGE))}
         </button>
       )}
     </div>
@@ -601,7 +593,7 @@ export function LookFurther({
   const { t } = useTranslation();
   const sentence = t.chat.lookFurther(km);
   return (
-    <button type="button" onClick={() => onAsk(sentence)} className={CHIP}>
+    <button type="button" onClick={() => onAsk(sentence)} className={LOOK}>
       {sentence}
     </button>
   );
@@ -612,13 +604,7 @@ export function LookFurther({
  * asks the browser, and the same question goes again with the location. The
  * silent ask on page load is easy to miss or dismiss (owner, 2026-10-09).
  */
-export function ShareLocation({
-  onShared,
-  label,
-}: {
-  onShared: (here: UserLocation) => void;
-  label?: string;
-}) {
+export function ShareLocation({ onShared }: { onShared: (here: UserLocation) => void }) {
   const { t } = useTranslation();
   const [denied, setDenied] = useState(false);
   if (!navigator.geolocation) return null;
@@ -630,8 +616,22 @@ export function ShareLocation({
       { timeout: 8000 },
     );
   return (
-    <button type="button" onClick={ask} className={CHIP}>
-      {label ?? t.chat.shareLocation}
+    <button type="button" onClick={ask} className={ACT}>
+      {/* A pin, drawn here: the brand sprite has none. */}
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="h-4 w-4"
+        aria-hidden="true"
+      >
+        <path d="M12 21s-6-5.3-6-11a6 6 0 0 1 12 0c0 5.7-6 11-6 11Z" />
+        <circle cx="12" cy="10" r="2.3" />
+      </svg>
+      {t.chat.shareLocation}
     </button>
   );
 }
@@ -674,7 +674,7 @@ export function TurnFeedback({ requestId }: { requestId: string }) {
     return (
       <p
         role="status"
-        className="font-mono text-sm uppercase tracking-[0.11em] text-ink-dim"
+        className="font-mono text-xs uppercase tracking-[0.1em] text-text-muted"
       >
         {t.chat.feedbackThanks}
       </p>

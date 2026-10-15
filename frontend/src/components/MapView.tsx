@@ -24,15 +24,16 @@ import {
 
 /** OpenFreeMap's dark style: no key, free for commercial use, no SLA (docs/plans/map-mode.md). */
 const STYLE = "https://tiles.openfreemap.org/styles/dark";
-// The brand tokens as hex: a canvas cannot read CSS variables.
-const GROUND = "#0C0A0A"; // --background
-const WATER = "#1A1414"; // --chrome, one step up: a quiet shape, not a hole
-// The streets: thin light lines (owner, 2026-10-15, after two darker, wider
-// tries), the minor ones a warm grey, the major ones --muted-foreground. Their
-// casings are hidden: a casing is what made them bands.
-const ROAD = "#8E8282";
-const ROAD_MAJOR = "#B5A6A6";
-const LABEL = "#A79797"; // --ink-dim, the floor
+// Hex, because a canvas cannot read CSS variables. The basemap in the warm
+// chrome (owner, 2026-10-15): hue 0, low saturation, the ground a step above
+// the app's, the streets and outlines one dark grey, the place names a dimmer
+// grey than the UI's. Thin lines still (the widths below); casings hidden,
+// since a casing is what made them bands. Nothing here touches the markers.
+const GROUND = "#171212";
+const WATER = "#211A1A"; // one step up from the ground: a quiet shape, not a hole
+const ROAD = "#3E3232";
+const ROAD_MAJOR = "#3E3232";
+const LABEL = "#7A6A6A";
 /** Street widths by zoom, in place of the style's: a hair in a town, a line in a street. */
 const THIN: ExpressionSpecification = [
   "interpolate",
@@ -173,8 +174,9 @@ function fit(map: MapLibre, events: EventCard[], animate: boolean) {
   const bounds = boundsOf(events);
   if (!bounds) return;
   map.fitBounds(bounds, {
-    // Room for the legend over the top edge and for a dot right at the edge.
-    padding: { top: 64, bottom: 40, left: 40, right: 40 },
+    // Room for the legend (a chip over the top edge on a phone, a plate over
+    // the bottom one on a desk) and for a dot right at the edge.
+    padding: { top: 64, bottom: 64, left: 40, right: 40 },
     // One point is a venue, not a street corner; a city centre is not even that.
     maxZoom: placeable(events).every((e) => e.geocode_precision === "city_centroid") ? 12 : 15,
     duration: animate && !reducedMotion() ? 600 : 0,
@@ -430,22 +432,25 @@ export function MapView({
     <div className={cn("relative", className)}>
       <div ref={ref} className="h-full w-full" />
       {/* The licence line (ODbL), visible and in the chrome, in place of
-          MapLibre's white attribution box. */}
-      <p className="absolute bottom-1.5 right-2 rounded-full bg-background/70 px-2 py-0.5 font-mono text-2xs text-ink-dim">
+          MapLibre's white attribution box: a corner label, 11px, that never
+          spans the map over the markers (owner, 2026-10-15). The two links the
+          licences ask for stay in the markup; the tile schema's credit sits in
+          the tooltip. */}
+      <p
+        title="© OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors"
+        className="absolute bottom-1.5 right-2 rounded-full bg-background/70 px-2 py-0.5 text-[11px] leading-none text-text-muted"
+      >
+        {"© "}
         <a href="https://openfreemap.org" target="_blank" rel="noreferrer noopener">
           OpenFreeMap
         </a>
-        {" © "}
-        <a href="https://openmaptiles.org" target="_blank" rel="noreferrer noopener">
-          OpenMapTiles
-        </a>
-        {" · © "}
+        {" · "}
         <a
           href="https://www.openstreetmap.org/copyright"
           target="_blank"
           rel="noreferrer noopener"
         >
-          OpenStreetMap
+          OSM
         </a>
       </p>
     </div>

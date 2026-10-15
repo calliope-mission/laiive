@@ -7,6 +7,7 @@ import { EventCardView } from "@/components/EventCardView";
 import { Icon } from "@/components/Icon";
 import { Label } from "@/components/ui/Label";
 import { useTranslation } from "@/i18n/useTranslation";
+import { dedupeEvents } from "@/lib/eventText";
 
 /**
  * Upcoming first, ascending; then what has already happened, most recent
@@ -45,7 +46,7 @@ export default function Saved() {
   } = useSavedCards(uids);
   const toggleSaved = useToggleSaved(user?.id);
 
-  const { upcoming, past } = splitByTime(cards ?? []);
+  const { upcoming, past } = splitByTime(dedupeEvents(cards ?? []));
   const loading = uidsLoading || (uids !== undefined && uids.length > 0 && cardsLoading);
 
   const group = (heading: string, group: EventCard[]) =>
@@ -85,7 +86,7 @@ export default function Saved() {
 
       <div className="mx-auto flex max-w-3xl flex-col gap-6 p-4 sm:p-6">
         {loading && (
-          <p className="animate-pulse font-mono text-sm uppercase tracking-[0.11em] text-ink-dim">
+          <p className="animate-pulse font-mono text-xs uppercase tracking-[0.1em] text-text-muted">
             {t.savedPage.title}
           </p>
         )}
@@ -96,7 +97,7 @@ export default function Saved() {
             <button
               type="button"
               onClick={() => void refetch()}
-              className="min-h-11 rounded-full bg-field-border px-3.5 text-md leading-tight text-white transition-colors hover:bg-muted"
+              className="min-h-11 rounded-full bg-field-border px-3.5 text-md leading-tight text-text transition-colors hover:bg-muted"
             >
               {t.savedPage.retry}
             </button>

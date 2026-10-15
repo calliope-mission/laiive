@@ -10,18 +10,18 @@
 @property --ly { syntax: '<percentage>'; inherits: true; initial-value: 6%; }
 
 :root {
-  --live-base: #D4007F;   /* ground of the world */
-  --live-1:    #FF4FB2;   /* travelling spot colour */
-  --live-2:    #8A2BE2;   /* counter-light, moves opposite the spot */
-  --live-core: rgba(255, 244, 250, .66);  /* white-hot centre of the spot (intensity .7) */
+  /* The world is two colours now (owner, 2026-10-15): --pink is the ground
+     and the travelling spot is --pink-hi, both from index.css. The darker
+     base (--live-base #D4007F), the violet counter-light (--live-2 #8A2BE2)
+     and the white-hot core are gone, so every frame of a filled button sits
+     between the two pinks, and dark ink (#0B0909) stays above 4.5:1 on all of
+     it: 5.7:1 on --pink, 6.6:1 on --pink-hi (LiveAccent.test.tsx pins both).
+     --live-flat was --pink under another name. The itinerary and its 5s loop
+     are as they were. */
   --live-duration: 5s;
-  --live-flat: #FF2AA0;   /* reduced-motion / no-support fallback = --primary */
 
   --live-world:
-    radial-gradient(47% 32% at var(--lx) var(--ly), var(--live-core) 0%, rgba(255,244,250,0) 45%),
-    radial-gradient(47% 32% at var(--lx) var(--ly), color-mix(in srgb, var(--live-1) 70%, transparent) 0%, color-mix(in srgb, var(--live-1) 0%, transparent) 72%),
-    radial-gradient(74% 52% at calc(100% - var(--lx)) calc(100% - var(--ly)), color-mix(in srgb, var(--live-2) 70%, transparent) 0%, color-mix(in srgb, var(--live-2) 0%, transparent) 72%),
-    linear-gradient(160deg, var(--live-base), color-mix(in oklch, var(--live-base) 78%, black));
+    radial-gradient(47% 32% at var(--lx) var(--ly), var(--pink-hi) 0%, color-mix(in srgb, var(--pink-hi) 0%, transparent) 72%);
 
   animation: live-tour var(--live-duration) ease-in-out infinite;
 }
@@ -40,7 +40,7 @@
 
 /* Base hole: fills (buttons, chips, send, pills) */
 .live-accent {
-  background-color: var(--live-flat);
+  background-color: var(--pink);
   background-image: var(--live-world);
   background-size: 100vw 100vh;
   background-size: 100vw 100dvh;
@@ -61,7 +61,6 @@
   mask: var(--live-mask) center / contain no-repeat;
 }
 .live-mark  { --live-mask: url(/brand/mask-mark.png); }   /* mouth is cut out — keeps the exact mark */
-.live-saved { --live-mask: url(/brand/mask-saved.svg); }
 
 @media (prefers-reduced-motion: reduce) {
   :root { animation: none; }

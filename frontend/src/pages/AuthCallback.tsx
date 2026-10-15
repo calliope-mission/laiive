@@ -42,7 +42,7 @@ export default function AuthCallback() {
   return (
     <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-background p-6 text-center">
       <Mark size={34} />
-      <p className="font-mono text-xs uppercase tracking-[0.11em] text-ink-dim">
+      <p className="font-mono text-xs uppercase tracking-[0.1em] text-text-muted">
         {t.auth.finishing}
       </p>
     </div>
