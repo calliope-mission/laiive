@@ -1,0 +1,57 @@
+import type { EventCard } from "@shared/protocol";
+import type { FeatureCollection, Point } from "geojson";
+import { FAMILY_COLOR, GENRE_FAMILIES, genreFamily, type GenreFamily } from "./genreFamily";
+
+/** What a point on the map carries, enough to draw it and to find its card again. */
+export interface PointProps {
+  uid: string;
+  family: GenreFamily;
+  /** The colour, on the feature so the layer reads it with ["get", "color"]. */
+  color: string;
+  /** A city-centre point, drawn hollow: "in this city", as the card says. */
+  approximate: boolean;
+}
+
+/** The events a map can place: both coordinates present and finite. */
+export function placeable(events: EventCard[]): EventCard[] {
+  return events.filter((e) => Number.isFinite(e.lat) && Number.isFinite(e.lng));
+}
+
+/** One point per placeable event, longitude first as GeoJSON wants it. */
+export function toFeatures(events: EventCard[]): FeatureCollection<Point, PointProps> {
+  return {
+    type: "FeatureCollection",
+    features: placeable(events).map((e, id) => {
+      const family = genreFamily(e.genres);
+      return {
+        type: "Feature",
+        id,
+        geometry: { type: "Point", coordinates: [e.lng as number, e.lat as number] },
+        properties: {
+          uid: e.uid,
+          family,
+          color: FAMILY_COLOR[family],
+          approximate: e.geocode_precision === "city_centroid",
+        },
+      };
+    }),
+  };
+}
+
+/** [[west, south], [east, north]] around the placeable events, or null when there are none. */
+export function boundsOf(events: EventCard[]): [[number, number], [number, number]] | null {
+  const points = placeable(events);
+  if (points.length === 0) return null;
+  const lngs = points.map((e) => e.lng as number);
+  const lats = points.map((e) => e.lat as number);
+  return [
+    [Math.min(...lngs), Math.min(...lats)],
+    [Math.max(...lngs), Math.max(...lats)],
+  ];
+}
+
+/** The families on the map, in legend order, each once. */
+export function familiesOf(events: EventCard[]): GenreFamily[] {
+  const present = new Set(placeable(events).map((e) => genreFamily(e.genres)));
+  return GENRE_FAMILIES.filter((family) => present.has(family));
+}

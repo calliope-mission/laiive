@@ -1,0 +1,133 @@
+---
+status: active
+step: launch
+next: step 2, the chat's map mode (PR feat/map-mode on top of #177)
+---
+# Map mode
+
+Owner, 2026-10-14: a map button next to the saved icon switches the chat from cards to a
+map with the reader's position and the answer's events as points, coloured by genre. The
+composer stays under the map; the answer text is read there too. Each new search zooms
+the map to its events; tapping a point opens the event's card. Tapping the button again
+goes back to the cards. Nothing changes in what is asked or retrieved: same stream, same
+`events.result` frame, only the output changes. Reference style: a black map with neon
+roads and dots, to be adapted to the brand (flat colours, no glows, warm black).
+
+## Today
+- `EventCard` already carries `lat`, `lng`, `geocode_precision` and `genres`, so the
+  frontend has everything; no retriever or protocol change.
+- The card has a one-event map (`EventMap.tsx`, an OpenStreetMap iframe). Leaflet was
+  dropped in cbf73b2 because the card only needed a still picture. A map to drive needs a
+  library again.
+- The reader's position already lives in `Chat.tsx` (`location`, remembered in
+  localStorage, with the `ShareLocation` chip).
+- Genres are slugs on the card (64 in the graph, `agent/scripts/genre_tree.json`). There
+  is no family grouping anywhere: `genre_family` in `normalize.py` is only spellings.
+
+## Design
+
+### Library and tiles (owner decision 1)
+| option | key | terms | can it wear the brand? | cost |
+|---|---|---|---|---|
+| **MapLibre GL JS + OpenFreeMap** (recommended) | none | free, commercial OK, no limits, no SLA, donation-run | yes: vector tiles, every colour is ours | ~230 KB gz, loaded only when the map opens; needs WebGL |
+| Leaflet + CARTO dark raster | yes, in the bundle | commercial free to 1M tiles/month, then $500/month | no: raster, grey roads, a CSS tint at best | ~55 KB gz |
+| Leaflet + Stadia dark raster | yes | free tier is non-commercial; $20/month | no | ~55 KB gz |
+
+One dependency, `maplibre-gl`, no React wrapper (a `useEffect` with a ref is 60 lines).
+Style: OpenFreeMap's `dark` style, repainted on load with the brand tokens: ground
+`#0C0A0A`, roads in the muted warm greys (`--muted`, `--field-border`), water a step
+darker, labels `#A79797` (the floor), land uses off. The neon in the reference goes to the
+points, not the roads: fuchsia roads would fight the fuchsia points, and the brand bans
+glows. Attribution stays (OSM licence): "OpenFreeMap © OpenMapTiles, data from
+OpenStreetMap", compact control.
+
+### Points
+- One point per event with coordinates, coloured by its first genre's family (table
+  below). `city_centroid` precision draws a hollow ring in the family colour: it says
+  "in this city", like the card does. A thin `#0C0A0A` stroke separates touching dots.
+- Clustering on (MapLibre's own `cluster: true`): a venue with five nights this week is
+  five events at one point. A cluster is a cream ring with the count. Tap: zoom in; at the
+  maximum zoom (same venue) the sheet lists that venue's cards.
+- Tap target: the tap queries a 44px box around the finger, not the 8px dot.
+- The reader's position: a cream dot with a cream ring, no halo. Shape, not colour, says
+  "you".
+- Only the latest answer's events are on the map, all of them (the list pages at ten; a
+  map takes fifty). A follow-up replaces them. Events without coordinates are counted in
+  one line in the sheet ("3 without a place on the map"); they are still in the list.
+- Every new `events.result` fits the map to its points (`fitBounds`, padding; a single
+  point caps the zoom at 15). No events with coordinates: the map stays. Empty chat: the
+  reader's position at zoom 12, else a fixed view of western Europe. Reduced motion:
+  `jumpTo`, no ease.
+
+### Genre colours (owner decision 2)
+Six families and "other". Slugs not in the table fall to "other" (grey). New flat
+colours are marked; the brand table gives every existing colour a meaning, so this is
+the brand owner's call.
+
+| family | slugs | colour |
+|---|---|---|
+| rock | rock, alternative-rock, hard-rock, indie, indie-rock, pop-rock, post-rock, progressive-rock, punk-rock, pop-punk, folk-punk, garage-blues-surf-rock-n-roll | fuchsia `#FF2AA0` (brand) |
+| electronic | electronic, electronica, techno, house-progressive-electro, dj, dance, electro-percusion | violet `#A24DFF` (new; the live world's violet lifted to 4.7:1) |
+| urban | rap, trap, rnb, r-b-pop-new-wave, funk, retro-soul, gospel | amber `#FFB100` |
+| latin & world | latin, latin-reggaeton, reggaeton, rumba, flamenco, tango, brazilian, reggae, world, punjabi, ukrainian | green `#2FBF71` (the verified green) |
+| jazz & blues | jazz, jazz-blues, blues | blue `#4C8DFF` (new) |
+| pop & songwriter | pop, indie-pop, italian-pop, pop-psicodelico, singer-songwriter, acoustic, folk, italian-folk, country, traditional, musical | cream `#F4EDE2` |
+| other | classical, baroque, choral, opera, orchestral, comedy, comedy-music, experimental, various, no genre | grey `#A79797` |
+
+All are at or above the 3:1 floor on `#0C0A0A`. Legend: a row of dots with the family
+names, only the families present in the answer, under the map. Tune on the phone, not
+the monitor.
+
+### Layout and the toggle
+- Header: the `map` icon (already in the sprite) left of saved, `aria-pressed` in map
+  mode, fuchsia when pressed, `#A79797` when not. The mode is remembered in localStorage
+  like the location. This adds one control to the chrome inventory in
+  `assets/brand/brand-rules.md` (owner decision 4).
+- Map mode, one column: header, map (the rest of the height), a sheet of at most 40% of
+  the screen that scrolls, the composer. The sheet shows either the latest answer (the
+  text, the status line, the "without a place" line, and the same chips as the list:
+  share location, look further, thumbs) or, after a tap, the chosen event's card(s) with
+  a close. `EventCardView` is reused whole: save, share and tickets work on the map.
+- The map is full width; the sheet keeps the chat's `max-w-3xl`.
+- List mode is untouched and is the keyboard and screen-reader path: points are not
+  focusable, and the toggle is one tap away.
+- `MapView` is `React.lazy`: the chat bundle does not grow; MapLibre and its CSS load on
+  the first tap. No zoom buttons (pinch and wheel do it; nothing square on screen).
+
+### Not in this plan
+- Saved events on the map, a second panel on desktop, a radius drawn on the map, the
+  points as a live accent, moving the camera to ask ("search this area"). Say so if
+  wanted.
+- A `genre_family` field in the protocol. The table lives in the frontend only; a new
+  slug falls to grey until it is added.
+
+## Steps
+- [x] 0. Owner approved all four as proposed (2026-10-14).
+- [x] 1. PR #177 `feat/map-view` (2026-10-14): `maplibre-gl` 6.14; `components/MapView.tsx`
+      (style repaint, points, clusters, position, fit, the padded tap), `MapLegend.tsx`,
+      `lib/genreFamily.ts` (the table) and `lib/mapFeatures.ts` (features, bounds,
+      families present). Tests on the pure parts; the map itself is not rendered in
+      jsdom (no WebGL). Notices for MapLibre and the tiles. Strings under `map` in five
+      languages.
+- [ ] 2. PR `feat/map-mode`: the header toggle, the map layout and the sheet in
+      `Chat.tsx`, the strings in five languages (`mapMode`, `listMode`, `withoutPlace`,
+      `close`, the seven family names, `youAreHere`), the brand-rules chrome line. Tests:
+      the toggle swaps cards for the (mocked) map and remembers itself.
+- [ ] 3. Owner on real phones: colours apart on a 5.5" screen, tap targets, the sheet
+      height, tile load on mobile data, WhatsApp and Instagram in-app browsers (WebGL).
+- [ ] 4. Follow-ups found in 3, then `status: done` and move to `done/`.
+
+## Decisions
+- Tiles: keyless and commercial-safe wins over lighter. CARTO now wants a key in the
+  bundle and bills past 1M tiles; Stadia's free tier is non-commercial. OpenFreeMap has no
+  SLA: if it is down the points still draw on a bare dark ground.
+- Clustering is v1, not a follow-up: stacked same-venue dots would hide every event but
+  the top one.
+- The retriever does not change. Fifty events are a map's normal load; the list keeps its
+  page of ten.
+- Step 1: water is the chrome grey (`#1A1414`), not a step darker: darker than the ground
+  is invisible. The licence line is drawn in the DOM (mono, ink-dim, in the corner), not
+  MapLibre's white attribution box, which would have needed CSS fights to restyle. The
+  colour comes with each point (`color` property) rather than a match expression in the
+  layer, so the table lives in one place. No highlight on the tapped dot: the card opening
+  is the feedback; add if the phone test asks for it.
