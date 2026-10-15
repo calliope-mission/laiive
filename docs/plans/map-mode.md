@@ -1,7 +1,7 @@
 ---
 status: active
 step: launch
-next: owner merges #177 then #178, then step 4 on real phones
+next: owner merges #179, then step 4 on real phones
 ---
 # Map mode
 
@@ -122,7 +122,8 @@ the map. Tune on the phone, not the monitor.
       the brand-rules chrome and colour lines. Tests: the toggle swaps cards for the
       (mocked) map and back and remembers itself; a tap opens the card in the sheet and
       the close takes it away; the unplaced count and the legend.
-- [x] 3. Owner's first look (2026-10-15, on #178): neon points (a blurred disc of the
+- [x] 3. PR #179 `feat/map-neon` (2026-10-15, the owner's first look; #177 and #178 were
+      merged meanwhile): neon points (a blurred disc of the
       colour under each dot), a venue's nights as one disc in the colour of their biggest
       family, sized by count with the count in dark ink, and mint for "other" instead
       of grey. Tests: the biggest family and the tie, evaluated through MapLibre's own
