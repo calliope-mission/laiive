@@ -103,6 +103,10 @@ shows with no Google directions link and a note that none was found.
       `services/search` for "Dieci10 Grassobbio", "Cinema Teatro Nuovo", "Like it",
       "Fondaco del Sale". What it writes: 21 cancels (10 twins, 8 wrong dates, 3 town
       copies), 2 venue addresses, 21 relinks (16 found, 5 Ink Club).
+      - [x] `writes.py cancels`: 21 of 21 updated, no warnings (owner, 2026-10-15). The
+            census read back 56 placeless nights, down from 78.
+      - [ ] `writes.py addresses`, `writes.py relinks`, `recheck_venue.py`: not run yet
+            (the census still shows Magic Malik Orchestra at "Aix-en-Provence").
 - [ ] 5. Read the results back (`placeless.py` in the scratchpad is the read-only
       census), then `status: done`, move to `done/`.
 

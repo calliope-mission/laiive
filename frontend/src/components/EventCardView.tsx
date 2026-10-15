@@ -87,14 +87,16 @@ export function shareMessage(card: EventCard, place: string, when: string | null
 /**
  * The action row (owner, 2026-10-15): every control is 44px tall, a pill for
  * the worded ones and a 44px circle for the icons (save and share are icons,
- * not words, owner 2026-10-13; the label is aria-label). Tickets come first
- * in the pink primary style; the rest is the filled secondary.
+ * not words, owner 2026-10-13; the label is aria-label), all in the filled
+ * secondary. The tickets pill went the same day: the night's page is a link
+ * in the read-more text instead.
  */
 const ACTION =
   "inline-flex h-11 items-center justify-center gap-1.5 rounded-pill px-4 text-sm font-medium " +
   "leading-none transition-colors";
-const PRIMARY = "bg-pink text-ground hover:brightness-110";
 const SECONDARY = "bg-pill text-text hover:bg-muted";
+/** The way there and the night's page: icon, then words, one per line, in the brand colour. */
+const WAY = "flex min-h-11 items-center gap-1 font-medium text-primary hover:brightness-125";
 const CIRCLE = "inline-flex h-11 w-11 flex-none items-center justify-center rounded-full transition-colors";
 
 /** A share target. Icon-only, so the circle is itself the 44px touch target. */
@@ -202,6 +204,11 @@ export function EventCardView({
     card.geocode_precision === "city_centroid" && t.cards.fieldLocation,
   ].filter(Boolean) as string[];
   const mapsQuery = exact ? `${card.lat},${card.lng}` : encodeURIComponent(place);
+  // The night's page on the web, under the directions (owner, 2026-10-15; it
+  // was a tickets pill in the action row): the ticket link when there is one,
+  // since a listing's ticket link is very often the page it was read off,
+  // else that page itself. A promoter's night has only the former.
+  const page = card.ticket_url || card.source_url;
 
   const meta = [
     genres,
@@ -361,29 +368,24 @@ export function EventCardView({
               href={`https://www.google.com/maps/search/?api=1&query=${mapsQuery}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-1 font-medium text-primary hover:brightness-125"
+              className={WAY}
             >
+              <Icon name="map" className="h-3.5 w-3.5" />
               {t.cards.openMaps}
-              <Icon name="share" className="h-3.5 w-3.5" />
             </a>
           ) : (
             <p className="pt-1">{t.cards.noDirections}</p>
+          )}
+          {page && (
+            <a href={page} target="_blank" rel="noopener noreferrer" className={WAY}>
+              <Icon name="share" className="h-3.5 w-3.5" />
+              {t.cards.source}
+            </a>
           )}
         </div>
       )}
 
       <footer className="flex flex-wrap items-center gap-2 pt-2.5">
-        {card.ticket_url && (
-          <a
-            href={card.ticket_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(ACTION, PRIMARY)}
-          >
-            <Icon name="tickets" className="h-[15px] w-[15px]" />
-            {t.cards.tickets}
-          </a>
-        )}
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}

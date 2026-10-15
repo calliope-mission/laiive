@@ -264,6 +264,9 @@ export interface Translations {
     /** In its place when the listing named no venue, or only the town. */
     noDirections: string;
     tickets: string;
+    /** The night's page on the web, under the directions in the read-more:
+     * the ticket link when there is one, else the listing it was read off. */
+    source: string;
     save: string;
     saved: string;
     webTitle: string;
@@ -563,6 +566,7 @@ export const translations: Record<Language, Translations> = {
       openMaps: "directions on Google Maps",
       noDirections: "no directions found",
       tickets: "tickets",
+      source: "source",
       save: "save",
       saved: "saved",
       webAria: "Where did this come from?",
@@ -857,6 +861,7 @@ export const translations: Record<Language, Translations> = {
       openMaps: "cómo llegar en Google Maps",
       noDirections: "no hemos encontrado cómo llegar",
       tickets: "entradas",
+      source: "fuente",
       save: "guardar",
       saved: "guardado",
       webAria: "¿De dónde sale esto?",
@@ -1151,6 +1156,7 @@ export const translations: Record<Language, Translations> = {
       openMaps: "indicazioni su Google Maps",
       noDirections: "indicazioni non trovate",
       tickets: "biglietti",
+      source: "fonte",
       save: "salva",
       saved: "salvato",
       webAria: "Da dove arriva?",
@@ -1445,6 +1451,7 @@ export const translations: Record<Language, Translations> = {
       openMaps: "com arribar-hi a Google Maps",
       noDirections: "no hem trobat com arribar-hi",
       tickets: "entrades",
+      source: "font",
       save: "desa",
       saved: "desat",
       webAria: "D'on surt això?",
@@ -1740,6 +1747,7 @@ export const translations: Record<Language, Translations> = {
       openMaps: "itinéraire sur Google Maps",
       noDirections: "itinéraire introuvable",
       tickets: "billets",
+      source: "source",
       save: "enregistrer",
       saved: "enregistré",
       webAria: "D'où ça vient ?",
