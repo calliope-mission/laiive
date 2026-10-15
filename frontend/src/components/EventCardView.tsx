@@ -101,12 +101,12 @@ const PILL =
  */
 const CIRCLE =
   "relative inline-flex h-[35px] w-[35px] flex-none items-center justify-center rounded-full " +
-  "text-white transition-colors after:absolute after:-inset-[5px] after:content-['']";
+  "text-text transition-colors after:absolute after:-inset-[5px] after:content-['']";
 
 /** A share target. Icon-only, so the circle is itself the 44px touch target. */
 const ROUND =
   "inline-flex h-11 w-11 flex-none items-center justify-center rounded-full bg-field-border " +
-  "text-white transition-colors hover:bg-muted";
+  "text-text transition-colors hover:bg-muted";
 
 export function EventCardView({
   card,
@@ -348,7 +348,7 @@ export function EventCardView({
           <button
             type="button"
             onClick={() => setExpanded(!expanded)}
-            className={cn(PILL, "bg-field-border text-white hover:bg-muted")}
+            className={cn(PILL, "bg-field-border text-text hover:bg-muted")}
           >
             {expanded ? t.cards.less : t.cards.readMore}
           </button>
@@ -366,7 +366,7 @@ export function EventCardView({
               // The sprite bookmark carries fill="none" on the symbol itself,
               // which no rule in this document can reach, so the state is
               // colour, and aria-pressed and the label say it in words.
-              saved ? "text-primary" : "text-white",
+              saved ? "text-primary" : "text-text",
             )}
           >
             <Icon name="saved" className="h-[17px] w-[17px]" />
@@ -506,7 +506,7 @@ export function EventCardView({
               type="button"
               onClick={() => void copy(link, t.cards.shareCopied)}
               className={cn(
-                "relative flex-none rounded-full bg-muted px-3.5 py-[10px] text-sm font-medium leading-none text-white",
+                "relative flex-none rounded-full bg-muted px-3.5 py-[10px] text-sm font-medium leading-none text-text",
                 "transition-colors hover:bg-muted/80 after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
               )}
             >

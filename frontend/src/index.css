@@ -37,7 +37,7 @@
     --background: 0 9% 4%;          /* #0B0909  app ground, everywhere, no gradients */
     --foreground: 37 45% 92%;       /* #F4EDE1  every answer laiive gives — never #fff */
     --card: 0 14% 12%;              /* #231A1A  event cards, sheets */
-    --card-foreground: 0 0% 100%;   /* #FFFFFF  card titles only */
+    --card-foreground: 37 45% 92%;  /* #F4EDE1  the same cream: one text white, nothing is #fff (owner, 2026-10-15) */
     --popover: 0 14% 12%;
     --popover-foreground: 37 45% 92%;
 

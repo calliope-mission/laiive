@@ -353,7 +353,7 @@ export default function Chat() {
           type="button"
           onClick={() => void send(example)}
           className={cn(
-            "min-h-11 rounded-full px-3.5 text-md leading-tight text-white transition-colors hover:bg-muted",
+            "min-h-11 rounded-full px-3.5 text-md leading-tight text-text transition-colors hover:bg-muted",
             EDGE,
           )}
         >
@@ -499,7 +499,7 @@ export default function Chat() {
                   message.role === "user" ? (
                     <p
                       key={index}
-                      className="max-w-[85%] self-end whitespace-pre-wrap rounded-[22px] bg-muted px-4 py-2.5 text-lg leading-[1.45] text-white"
+                      className="max-w-[85%] self-end whitespace-pre-wrap rounded-[22px] bg-muted px-4 py-2.5 text-lg leading-[1.45] text-text"
                     >
                       {message.content}
                     </p>

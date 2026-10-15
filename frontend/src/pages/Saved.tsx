@@ -96,7 +96,7 @@ export default function Saved() {
             <button
               type="button"
               onClick={() => void refetch()}
-              className="min-h-11 rounded-full bg-field-border px-3.5 text-md leading-tight text-white transition-colors hover:bg-muted"
+              className="min-h-11 rounded-full bg-field-border px-3.5 text-md leading-tight text-text transition-colors hover:bg-muted"
             >
               {t.savedPage.retry}
             </button>
