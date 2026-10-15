@@ -439,11 +439,9 @@ export default function Chat() {
                   className="h-full w-full"
                 />
               </Suspense>
-              {families.length > 0 && (
-                <div className="pointer-events-none absolute left-4 right-4 top-3 sm:left-5 sm:right-5">
-                  <MapLegend families={families} />
-                </div>
-              )}
+              {/* Places itself: a plate bottom-left on a desk, a chip top-left
+                  on a phone (owner, 2026-10-15). */}
+              <MapLegend families={families} />
             </div>
             {/* The sheet under the map: the answer, or the tapped night(s).
                 Never more than two fifths of the screen; past that it scrolls.

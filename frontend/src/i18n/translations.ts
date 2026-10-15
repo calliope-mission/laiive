@@ -328,7 +328,8 @@ export const translations: Record<Language, Translations> = {
       of: (place: string) => `Map showing ${place}`,
       legend: "Genres",
       unsupported: "This browser can't draw the map. The list still works.",
-      families: { rock: "rock", electronic: "electronic", urban: "urban", latin: "latin & world", jazz: "jazz & blues", pop: "pop & songwriter", other: "other" },
+      // Short, so the legend's plate stays a plate (owner, 2026-10-15).
+      families: { rock: "rock", electronic: "electro", urban: "urban", latin: "latin", jazz: "jazz", pop: "pop", other: "other" },
     },
     chat: {
       placeholder: "search your event here…",
@@ -622,7 +623,7 @@ export const translations: Record<Language, Translations> = {
       of: (place: string) => `Mapa de ${place}`,
       legend: "Géneros",
       unsupported: "Este navegador no puede dibujar el mapa. La lista sigue funcionando.",
-      families: { rock: "rock", electronic: "electrónica", urban: "urbano", latin: "latino y mundo", jazz: "jazz y blues", pop: "pop y cantautor", other: "otros" },
+      families: { rock: "rock", electronic: "electro", urban: "urbano", latin: "latino", jazz: "jazz", pop: "pop", other: "otros" },
     },
     chat: {
       placeholder: "busca tu evento aquí…",
@@ -916,7 +917,7 @@ export const translations: Record<Language, Translations> = {
       of: (place: string) => `Mappa di ${place}`,
       legend: "Generi",
       unsupported: "Questo browser non può disegnare la mappa. La lista funziona lo stesso.",
-      families: { rock: "rock", electronic: "elettronica", urban: "urban", latin: "latino e world", jazz: "jazz e blues", pop: "pop e cantautori", other: "altro" },
+      families: { rock: "rock", electronic: "electro", urban: "urban", latin: "latino", jazz: "jazz", pop: "pop", other: "altro" },
     },
     chat: {
       placeholder: "cerca il tuo evento qui…",
@@ -1210,7 +1211,7 @@ export const translations: Record<Language, Translations> = {
       of: (place: string) => `Mapa de ${place}`,
       legend: "Gèneres",
       unsupported: "Aquest navegador no pot dibuixar el mapa. La llista continua funcionant.",
-      families: { rock: "rock", electronic: "electrònica", urban: "urbà", latin: "llatí i món", jazz: "jazz i blues", pop: "pop i cantautor", other: "altres" },
+      families: { rock: "rock", electronic: "electro", urban: "urbà", latin: "llatí", jazz: "jazz", pop: "pop", other: "altres" },
     },
     chat: {
       placeholder: "cerca el teu esdeveniment aquí…",
@@ -1504,7 +1505,7 @@ export const translations: Record<Language, Translations> = {
       of: (place: string) => `Carte de ${place}`,
       legend: "Genres",
       unsupported: "Ce navigateur ne peut pas afficher la carte. La liste fonctionne toujours.",
-      families: { rock: "rock", electronic: "électro", urban: "urbain", latin: "latino et monde", jazz: "jazz et blues", pop: "pop et chanson", other: "autres" },
+      families: { rock: "rock", electronic: "électro", urban: "urbain", latin: "latino", jazz: "jazz", pop: "pop", other: "autres" },
     },
     chat: {
       placeholder: "cherche ton événement ici…",
