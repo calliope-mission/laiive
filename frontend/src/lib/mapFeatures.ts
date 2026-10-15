@@ -1,5 +1,6 @@
 import type { EventCard } from "@shared/protocol";
 import type { FeatureCollection, Point } from "geojson";
+import type { ExpressionSpecification } from "maplibre-gl";
 import { FAMILY_COLOR, GENRE_FAMILIES, genreFamily, type GenreFamily } from "./genreFamily";
 
 /** What a point on the map carries, enough to draw it and to find its card again. */
@@ -49,6 +50,26 @@ export function boundsOf(events: EventCard[]): [[number, number], [number, numbe
     [Math.max(...lngs), Math.max(...lats)],
   ];
 }
+
+/**
+ * A ring counts its nights per family (MapLibre's clusterProperties) so it can
+ * wear the colour of the biggest one.
+ */
+export const FAMILY_COUNTS = Object.fromEntries(
+  GENRE_FAMILIES.map((family) => [
+    family,
+    ["+", ["case", ["==", ["get", "family"], family], 1, 0]],
+  ]),
+);
+
+const MOST = ["max", ...GENRE_FAMILIES.map((family) => ["get", family])];
+
+/** The colour of a ring's biggest family; a tie goes to the one first in the legend. */
+export const DOMINANT_COLOR = [
+  "case",
+  ...GENRE_FAMILIES.flatMap((family) => [["==", ["get", family], MOST], FAMILY_COLOR[family]]),
+  FAMILY_COLOR.other,
+] as unknown as ExpressionSpecification;
 
 /** The families on the map, in legend order, each once. */
 export function familiesOf(events: EventCard[]): GenreFamily[] {

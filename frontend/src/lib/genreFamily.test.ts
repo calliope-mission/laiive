@@ -27,9 +27,9 @@ describe("genreFamily", () => {
     expect(genreFamily(undefined)).toBe("other");
   });
 
-  it("every family colour reads on the ground: 3:1, the brand floor for shapes", () => {
+  it("every family colour carries dark ink: 4.5:1, the text floor, for a ring's count", () => {
     for (const family of GENRE_FAMILIES) {
-      expect(contrast(FAMILY_COLOR[family], "#0C0A0A"), family).toBeGreaterThanOrEqual(3);
+      expect(contrast(FAMILY_COLOR[family], "#0C0A0A"), family).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

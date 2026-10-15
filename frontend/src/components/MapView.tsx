@@ -1,13 +1,24 @@
 import type { EventCard } from "@shared/protocol";
 import type { FeatureCollection, Point } from "geojson";
-import { Map as MapLibre, setWorkerUrl, type GeoJSONSource } from "maplibre-gl";
+import {
+  Map as MapLibre,
+  setWorkerUrl,
+  type ExpressionSpecification,
+  type GeoJSONSource,
+} from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useEffect, useRef, useState } from "react";
 import type { UserLocation } from "@/api/chat";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
-import { boundsOf, toFeatures, type PointProps } from "@/lib/mapFeatures";
+import {
+  boundsOf,
+  DOMINANT_COLOR,
+  FAMILY_COUNTS,
+  toFeatures,
+  type PointProps,
+} from "@/lib/mapFeatures";
 
 /** OpenFreeMap's dark style: no key, free for commercial use, no SLA (docs/plans/map-mode.md). */
 const STYLE = "https://tiles.openfreemap.org/styles/dark";
@@ -17,13 +28,30 @@ const WATER = "#1A1414"; // --chrome, one step up: a quiet shape, not a hole
 const ROAD = "#2E2222"; // --field-border
 const ROAD_MAJOR = "#3A2E2E"; // --muted
 const LABEL = "#A79797"; // --ink-dim, the floor
-const CREAM = "#F4EDE2"; // --foreground: the reader's own dot and the cluster rings
+const CREAM = "#F4EDE2"; // --foreground: the reader's own dot
 /** Western Europe, for an empty chat with no position to centre on. */
 const FALLBACK = { center: [5, 45] as [number, number], zoom: 4 };
 /** The map's top zoom. Clusters hold up to it, so a venue's nights stay one ring (see the tap). */
 const MAX_ZOOM = 17;
 /** Half of a 44px touch target: a tap looks this far around the finger. */
 const TAP = 22;
+/** One night's dot. */
+const DOT = 7;
+/** A ring grows with its nights: two are a dot and a half, fifty a hub. */
+const RING: ExpressionSpecification = [
+  "interpolate",
+  ["linear"],
+  ["get", "point_count"],
+  2,
+  10,
+  10,
+  15,
+  50,
+  22,
+];
+/** The neon: a soft disc this many times the shape, in its colour, under it. */
+const GLOW = 2.6;
+const GLOW_OPACITY = 0.65;
 
 // MapLibre looks for its worker file next to its own module URL. Bundled into
 // this chunk, that is nowhere ("Worker failed to load" in dev and in the build),
@@ -165,19 +193,61 @@ export function MapView({
         cluster: true,
         clusterRadius: 28,
         clusterMaxZoom: MAX_ZOOM,
+        clusterProperties: FAMILY_COUNTS,
       });
       map.addSource("you", { type: "geojson", data: youFeature(positionRef.current) });
-      // A cluster is a cream ring with its count, dark inside so the count reads.
+      // The glow first, so every shape sits on its own light. Blur 1 fades the
+      // disc from its centre to nothing at its edge.
+      map.addLayer({
+        id: "points-glow",
+        type: "circle",
+        source: "events",
+        filter: ["!", ["has", "point_count"]],
+        paint: {
+          "circle-color": ["get", "color"],
+          "circle-radius": DOT * GLOW,
+          "circle-blur": 1,
+          "circle-opacity": GLOW_OPACITY,
+        },
+      });
+      map.addLayer({
+        id: "clusters-glow",
+        type: "circle",
+        source: "events",
+        filter: ["has", "point_count"],
+        paint: {
+          "circle-color": DOMINANT_COLOR,
+          "circle-radius": ["*", RING, GLOW],
+          "circle-blur": 1,
+          "circle-opacity": GLOW_OPACITY,
+        },
+      });
+      map.addLayer({
+        id: "points",
+        type: "circle",
+        source: "events",
+        filter: ["!", ["has", "point_count"]],
+        paint: {
+          "circle-radius": DOT,
+          "circle-color": ["get", "color"],
+          // A city-centre point is a hollow ring: "in this city", as the card says.
+          "circle-opacity": ["case", ["get", "approximate"], 0, 1],
+          "circle-stroke-width": ["case", ["get", "approximate"], 2, 1.5],
+          "circle-stroke-color": ["case", ["get", "approximate"], ["get", "color"], GROUND],
+        },
+      });
+      // A ring is a venue's nights: the colour of its biggest family, sized by
+      // how many, the count in dark ink on it.
       map.addLayer({
         id: "clusters",
         type: "circle",
         source: "events",
         filter: ["has", "point_count"],
         paint: {
-          "circle-color": GROUND,
-          "circle-stroke-color": CREAM,
-          "circle-stroke-width": 2,
-          "circle-radius": ["step", ["get", "point_count"], 13, 10, 17, 30, 21],
+          "circle-color": DOMINANT_COLOR,
+          "circle-radius": RING,
+          "circle-stroke-color": GROUND,
+          "circle-stroke-width": 1.5,
         },
       });
       map.addLayer({
@@ -191,21 +261,7 @@ export function MapView({
           "text-size": 13,
           "text-allow-overlap": true,
         },
-        paint: { "text-color": CREAM },
-      });
-      map.addLayer({
-        id: "points",
-        type: "circle",
-        source: "events",
-        filter: ["!", ["has", "point_count"]],
-        paint: {
-          "circle-radius": 7,
-          "circle-color": ["get", "color"],
-          // A city-centre point is a hollow ring: "in this city", as the card says.
-          "circle-opacity": ["case", ["get", "approximate"], 0, 1],
-          "circle-stroke-width": ["case", ["get", "approximate"], 2, 1.5],
-          "circle-stroke-color": ["case", ["get", "approximate"], ["get", "color"], GROUND],
-        },
+        paint: { "text-color": GROUND },
       });
       // The reader: a dot in a ring. The shape says "you", so no colour has to.
       map.addLayer({
