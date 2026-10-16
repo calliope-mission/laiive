@@ -50,6 +50,8 @@ services:
     environment:
       # Shares the geocode cache and the 1 req/s Nominatim gate with search.
       REDIS_URL: redis://redis:6379/0
+      # The host's Phoenix, as for the retriever below.
+      PHOENIX_COLLECTOR_ENDPOINT: http://host.docker.internal:6006
     restart: unless-stopped
     # localhost, not 127.0.0.1: the images bind "::" for Fly's IPv6-only 6PN,
     # and inside the container that listener refuses IPv4 outright (ECONNREFUSED
@@ -74,6 +76,12 @@ services:
       - "8002"
     env_file:
       - .env
+    environment:
+      # Phoenix runs on the host (make phoenix), and the root .env points it
+      # at localhost:6006, which inside this container is the container. The
+      # spans went nowhere, silently, while the pusher on the host traced fine
+      # (2026-10-16).
+      PHOENIX_COLLECTOR_ENDPOINT: http://host.docker.internal:6006
     restart: unless-stopped
     healthcheck:
       <<: *python_healthcheck
