@@ -27,10 +27,15 @@ export async function apiFetch(
   init: RequestInit = {},
 ): Promise<Response> {
   const headers = new Headers(init.headers);
-  // A multipart upload must not carry one: only the browser knows the boundary
-  // it is about to write, and a content-type without it makes the body
-  // unparseable server-side.
-  if (!(init.body instanceof FormData)) headers.set("content-type", "application/json");
+  // Only with a body, and not a multipart one: the browser alone knows the
+  // boundary it is about to write, and a content-type without it makes the
+  // body unparseable server-side. Without a body the header must go too —
+  // Fastify refuses a bodiless DELETE that announces JSON with a 400
+  // (FST_ERR_CTP_EMPTY_JSON_BODY) before any handler runs, which is what
+  // broke "stop managing" and revoking an invitation in production.
+  if (init.body != null && !(init.body instanceof FormData)) {
+    headers.set("content-type", "application/json");
+  }
 
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
