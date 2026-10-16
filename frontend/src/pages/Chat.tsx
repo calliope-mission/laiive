@@ -1,6 +1,6 @@
 import type { EventCard } from "@shared/protocol";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { ApiError } from "@/api/client";
 import {
@@ -28,6 +28,7 @@ import { claimTarget } from "@/auth/claimTarget";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
 import { EDGE } from "@/lib/edge";
+import { LINK } from "@/lib/link";
 import { dedupeEvents } from "@/lib/eventText";
 import { familiesOf, placeable } from "@/lib/mapFeatures";
 
@@ -481,6 +482,17 @@ export default function Chat() {
             {isEmpty ? (
               <div className="flex h-full flex-col items-center justify-center gap-8">
                 {examples}
+                {/* Under the chips, for whoever is not a promoter: the one line
+                    of the consumer chat that speaks to the other side. The
+                    owner's words (2026-10-16); /promote says how it works. */}
+                {role !== "pro" && role !== "admin" && (
+                  <p className="max-w-sm text-center text-sm leading-[1.4] text-text-muted">
+                    {t.chat.promoteAsk}{" "}
+                    <Link to="/promote" className={cn("inline-flex min-h-11 items-center", LINK)}>
+                      {t.chat.promoteCta}
+                    </Link>
+                  </p>
+                )}
               </div>
             ) : (
               <div className="mx-auto flex max-w-3xl flex-col gap-4 py-4">
