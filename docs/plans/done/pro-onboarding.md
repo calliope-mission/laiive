@@ -1,9 +1,13 @@
 ---
-status: unknown
+status: done
 step: ownership
-next: check what of items 9-10 shipped with the identity step
+next: superseded by pro-account.md (PR #200, 2026-10-16): the three questions replaced this form
 ---
 # Pro onboarding (pro settings phase 5, items 9-10)
+
+Superseded 2026-10-16 by `pro-account.md`, PR 3 (#200): sign-up collects the person only, and
+three questions (what are you, what is it called, where are you based) found the organisation.
+The relation question left onboarding and stays on the roster. Kept for the field notes below.
 
 Fields to collect when someone becomes pro (minimal, progressive):
 - What you are: venue, artist/group, promoter (sets the org kind).

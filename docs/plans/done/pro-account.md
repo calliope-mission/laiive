@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: ownership
-next: owner merges #198-#201 in order and runs `supabase db push` (029, 030); then photos on cards
+next: released in v0.12.0 (2026-10-16); what is left is under Follow-ups (photos on cards, the E3 verify route)
 ---
 # Pro account: edit what you manage, a 3-question start, join requests, photos
 
