@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import Chat from "./Chat";
-import Publish from "./Publish";
+import Promote from "./Promote";
 import { translations } from "@/i18n/translations";
 import { LanguageProvider } from "@/i18n/useTranslation";
 
@@ -46,7 +46,7 @@ describe("the welcome's promoter line", () => {
     expect(screen.getByText(en.chat.promoteAsk, { exact: false })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: en.chat.promoteCta })).toHaveAttribute(
       "href",
-      "/publish",
+      "/promote",
     );
   });
 
@@ -60,14 +60,14 @@ describe("the welcome's promoter line", () => {
 describe("the how-to page", () => {
   it("shows the three steps, the free pro door and the way back", () => {
     auth.role = null;
-    open(<Publish />);
+    open(<Promote />);
     for (const words of [
-      en.publish.step1,
-      en.publish.photo,
-      en.publish.audio,
-      en.publish.text,
-      en.publish.step2,
-      en.publish.step3,
+      en.promote.step1,
+      en.promote.photo,
+      en.promote.audio,
+      en.promote.text,
+      en.promote.step2,
+      en.promote.step3,
     ]) {
       expect(screen.getByText(words)).toBeInTheDocument();
     }

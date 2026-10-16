@@ -484,11 +484,11 @@ export default function Chat() {
                 {examples}
                 {/* Under the chips, for whoever is not a promoter: the one line
                     of the consumer chat that speaks to the other side. The
-                    owner's words (2026-10-16); /publish says how it works. */}
+                    owner's words (2026-10-16); /promote says how it works. */}
                 {role !== "pro" && role !== "admin" && (
                   <p className="max-w-sm text-center text-sm leading-[1.4] text-text-muted">
                     {t.chat.promoteAsk}{" "}
-                    <Link to="/publish" className={cn("inline-flex min-h-11 items-center", LINK)}>
+                    <Link to="/promote" className={cn("inline-flex min-h-11 items-center", LINK)}>
                       {t.chat.promoteCta}
                     </Link>
                   </p>

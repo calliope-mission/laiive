@@ -12,33 +12,33 @@ import { LINK } from "@/lib/link";
  * Pictures and a few words, no paragraphs. The pro door at the foot is the
  * same free sign-up the auth page offers, in the same words.
  */
-export default function Publish() {
+export default function Promote() {
   const { t } = useTranslation();
   return (
     <div className="flex min-h-[100dvh] flex-col bg-background">
       <AppHeader />
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 py-8 sm:px-5">
         <h1 className="font-bebas text-2xl leading-none tracking-[0.04em] text-text">
-          {t.publish.title}
+          {t.promote.title}
         </h1>
         <ol className="flex flex-col gap-3">
-          <Step n={1} label={t.publish.step1}>
+          <Step n={1} label={t.promote.step1}>
             <ul className="grid grid-cols-3 gap-2">
-              <Tile label={t.publish.photo}>
+              <Tile label={t.promote.photo}>
                 <Icon name="flyer" className="h-7 w-7" />
               </Tile>
-              <Tile label={t.publish.audio}>
+              <Tile label={t.promote.audio}>
                 <Icon name="mic" className="h-7 w-7" />
               </Tile>
               {/* The icon set is closed (brand-rules.md) and has no text
                   glyph: two letters say "write". */}
-              <Tile label={t.publish.text}>
+              <Tile label={t.promote.text}>
                 <span className="text-xl font-bold leading-7">Aa</span>
               </Tile>
             </ul>
           </Step>
-          <Step n={2} label={t.publish.step2} icon="done" />
-          <Step n={3} label={t.publish.step3} icon="send" />
+          <Step n={2} label={t.promote.step2} icon="done" />
+          <Step n={3} label={t.promote.step3} icon="send" />
         </ol>
 
         <div className="mt-4 flex flex-col items-center gap-1 text-center">

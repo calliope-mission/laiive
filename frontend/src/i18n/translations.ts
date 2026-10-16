@@ -35,7 +35,7 @@ export interface Translations {
     statusSearching: string;
     /** Sent verbatim, so these are queries in the reader's language, not labels. */
     examples: string[];
-    /** Under the chips, for a reader who is not a promoter: the ask, then the link to /publish. */
+    /** Under the chips, for a reader who is not a promoter: the ask, then the link to /promote. */
     promoteAsk: string;
     promoteCta: string;
     statusWriting: string;
@@ -327,8 +327,8 @@ export interface Translations {
   notFound: {
     back: string;
   };
-  /** /publish: how an event gets on laiive, in three steps, for a reader who is not a promoter yet. */
-  publish: {
+  /** /promote: how an event gets on laiive, in three steps, for a reader who is not a promoter yet. */
+  promote: {
     title: string;
     step1: string;
     photo: string;
@@ -638,7 +638,7 @@ export const translations: Record<Language, Translations> = {
     notFound: {
       back: "back to the chat →",
     },
-    publish: {
+    promote: {
       title: "publish an event in three steps",
       step1: "hand over your event",
       photo: "a photo of your poster",
@@ -944,7 +944,7 @@ export const translations: Record<Language, Translations> = {
     notFound: {
       back: "volver al chat →",
     },
-    publish: {
+    promote: {
       title: "publica un evento en tres pasos",
       step1: "entrega tu evento",
       photo: "una foto de tu cartel",
@@ -1250,7 +1250,7 @@ export const translations: Record<Language, Translations> = {
     notFound: {
       back: "torna alla chat →",
     },
-    publish: {
+    promote: {
       title: "pubblica un evento in tre passaggi",
       step1: "consegna il tuo evento",
       photo: "una foto della tua locandina",
@@ -1556,7 +1556,7 @@ export const translations: Record<Language, Translations> = {
     notFound: {
       back: "torna al xat →",
     },
-    publish: {
+    promote: {
       title: "publica un esdeveniment en tres passos",
       step1: "lliura el teu esdeveniment",
       photo: "una foto del teu cartell",
@@ -1862,7 +1862,7 @@ export const translations: Record<Language, Translations> = {
     notFound: {
       back: "retour au chat →",
     },
-    publish: {
+    promote: {
       title: "publie un événement en trois étapes",
       step1: "confie-nous ton événement",
       photo: "une photo de ton affiche",

@@ -20,6 +20,12 @@ can check work against. When this file and the PDF disagree, the PDF wins.
 
 - **Chat is the app.** No tab bar, no home screen, no titles row, no section
   headers, no onboarding copy, no explanatory text about the AI.
+- **The one exception (owner, 2026-10-16):** under the example chips on the
+  empty chat, one line for a reader who is not a promoter, "do you promote
+  live music? are you a musician? click here", in the text-link style and
+  hidden from pro and admin accounts. It opens `/promote`, how an event gets
+  on laiive in three pictures and a few words, with the free pro door at its
+  foot. Nothing else on the consumer side explains the product.
 - The entire chrome inventory: bare mark + `LAIIVE` top-left; map mode, saved
   then account icon top-right (saved and account are icons only, no labels);
   the composer, placeholder `ask`. Map mode (2026-10-14) is a pressed toggle:
