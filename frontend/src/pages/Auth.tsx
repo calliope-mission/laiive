@@ -16,12 +16,9 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
+import { LINK } from "@/lib/link";
 
 type Mode = "signin" | "signup";
-
-/** The one text link on both doors: the text white over a muted underline (owner, 2026-10-15). */
-const LINK =
-  "text-text underline decoration-[#5E5252] underline-offset-4 transition-colors hover:decoration-text";
 
 /** A filled field on both doors: the field ground, no edge, a 44px pill. */
 const FILLED = "h-11 rounded-pill border-0 bg-field";

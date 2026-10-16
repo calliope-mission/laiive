@@ -35,6 +35,9 @@ export interface Translations {
     statusSearching: string;
     /** Sent verbatim, so these are queries in the reader's language, not labels. */
     examples: string[];
+    /** Under the chips, for a reader who is not a promoter: the ask, then the link to /publish. */
+    promoteAsk: string;
+    promoteCta: string;
     statusWriting: string;
     rateLimited: string;
     rateLimitedAnon: string; // markdown, links to /auth
@@ -324,6 +327,16 @@ export interface Translations {
   notFound: {
     back: string;
   };
+  /** /publish: how an event gets on laiive, in three steps, for a reader who is not a promoter yet. */
+  publish: {
+    title: string;
+    step1: string;
+    photo: string;
+    audio: string;
+    text: string;
+    step2: string;
+    step3: string;
+  };
 }
 
 export const translations: Record<Language, Translations> = {
@@ -340,13 +353,16 @@ export const translations: Record<Language, Translations> = {
       placeholder: "search your event here…",
       statusReading: "reading your question…",
       statusSearching: "searching for events…",
-      // Wide on purpose: a genre plus a narrow week matched nothing on the live
-      // graph (2026-10-08). Tied to cities that have events; revisit as they pass.
+      // The owner's three (2026-10-16), one per city with events: a genre and
+      // a weekend, a week, and an open one. The city names are the graph's own
+      // in every language, because the chips are sent verbatim.
       examples: [
-        "live music this weekend",
-        "concerts in Torino this month",
+        "electronic music this weekend in Marseille",
+        "concerts in Torino next week",
         "what's on in Bergamo?",
       ],
+      promoteAsk: "do you promote live music? are you a musician?",
+      promoteCta: "click here",
       statusWriting: "writing…",
       rateLimited: "You are sending requests a little fast — give it a minute.",
       rateLimitedAnon: "That's the free quota for now. [Sign in →](/auth) for a higher limit.",
@@ -622,6 +638,15 @@ export const translations: Record<Language, Translations> = {
     notFound: {
       back: "back to the chat →",
     },
+    publish: {
+      title: "publish an event in three steps",
+      step1: "hand over your event",
+      photo: "a photo of your poster",
+      audio: "a voice note",
+      text: "a written text",
+      step2: "complete the form and check it",
+      step3: "press publish",
+    },
   },
   es: {
     map: {
@@ -636,10 +661,12 @@ export const translations: Record<Language, Translations> = {
       statusReading: "leyendo tu pregunta…",
       statusSearching: "buscando eventos…",
       examples: [
-        "música en directo este fin de semana",
-        "conciertos en Barcelona este mes",
-        "próximos conciertos en Madrid",
+        "música electrónica este fin de semana en Marseille",
+        "conciertos en Torino la semana que viene",
+        "¿qué hay en Bergamo?",
       ],
+      promoteAsk: "¿promueves música en directo? ¿eres músico?",
+      promoteCta: "pulsa aquí",
       statusWriting: "escribiendo…",
       rateLimited: "Estás enviando mensajes muy rápido — dale un minuto.",
       rateLimitedAnon: "Ese es el límite gratuito por ahora. [Inicia sesión →](/auth) para un límite mayor.",
@@ -917,6 +944,15 @@ export const translations: Record<Language, Translations> = {
     notFound: {
       back: "volver al chat →",
     },
+    publish: {
+      title: "publica un evento en tres pasos",
+      step1: "entrega tu evento",
+      photo: "una foto de tu cartel",
+      audio: "una nota de voz",
+      text: "un texto escrito",
+      step2: "completa el formulario y revísalo",
+      step3: "pulsa publicar",
+    },
   },
   it: {
     map: {
@@ -931,10 +967,12 @@ export const translations: Record<Language, Translations> = {
       statusReading: "leggo la tua domanda…",
       statusSearching: "cerco eventi…",
       examples: [
-        "musica dal vivo questo fine settimana",
-        "concerti a Torino questo mese",
+        "musica elettronica questo fine settimana a Marseille",
+        "concerti a Torino la settimana prossima",
         "cosa c'è a Bergamo?",
       ],
+      promoteAsk: "promuovi musica dal vivo? sei un musicista?",
+      promoteCta: "clicca qui",
       statusWriting: "scrivo…",
       rateLimited: "Stai inviando richieste un po' troppo in fretta — aspetta un minuto.",
       rateLimitedAnon: "Questo è il limite gratuito per ora. [Accedi →](/auth) per un limite più alto.",
@@ -1212,6 +1250,15 @@ export const translations: Record<Language, Translations> = {
     notFound: {
       back: "torna alla chat →",
     },
+    publish: {
+      title: "pubblica un evento in tre passaggi",
+      step1: "consegna il tuo evento",
+      photo: "una foto della tua locandina",
+      audio: "un messaggio vocale",
+      text: "un testo scritto",
+      step2: "completa il modulo e controllalo",
+      step3: "premi pubblica",
+    },
   },
   ca: {
     map: {
@@ -1226,10 +1273,12 @@ export const translations: Record<Language, Translations> = {
       statusReading: "llegint la teva pregunta…",
       statusSearching: "cercant esdeveniments…",
       examples: [
-        "música en directe aquest cap de setmana",
-        "què hi ha a Barcelona aquest mes?",
-        "propers concerts a Madrid",
+        "música electrònica aquest cap de setmana a Marseille",
+        "concerts a Torino la setmana que ve",
+        "què hi ha a Bergamo?",
       ],
+      promoteAsk: "promous música en directe? ets músic?",
+      promoteCta: "fes clic aquí",
       statusWriting: "escrivint…",
       rateLimited: "Estàs enviant missatges molt ràpid — espera un minut.",
       rateLimitedAnon: "Aquest és el límit gratuït per ara. [Inicia sessió →](/auth) per a un límit més alt.",
@@ -1507,6 +1556,15 @@ export const translations: Record<Language, Translations> = {
     notFound: {
       back: "torna al xat →",
     },
+    publish: {
+      title: "publica un esdeveniment en tres passos",
+      step1: "lliura el teu esdeveniment",
+      photo: "una foto del teu cartell",
+      audio: "una nota de veu",
+      text: "un text escrit",
+      step2: "completa el formulari i revisa'l",
+      step3: "prem publicar",
+    },
   },
   fr: {
     map: {
@@ -1520,12 +1578,13 @@ export const translations: Record<Language, Translations> = {
       placeholder: "cherche ton événement ici…",
       statusReading: "je lis ta question…",
       statusSearching: "je cherche des événements…",
-      // Marseille: the French-speaking city with events in the graph (2026-10-13).
       examples: [
-        "concerts à Marseille ce week-end",
-        "que faire à Marseille ce soir ?",
-        "soirées techno à Marseille ce mois-ci",
+        "musique électronique ce week-end à Marseille",
+        "concerts à Torino la semaine prochaine",
+        "que faire à Bergamo ?",
       ],
+      promoteAsk: "tu organises des concerts ? tu es musicien ?",
+      promoteCta: "clique ici",
       statusWriting: "j'écris…",
       rateLimited: "Tu envoies des messages un peu vite — attends une minute.",
       rateLimitedAnon: "C'est la limite gratuite pour l'instant. [Connecte-toi →](/auth) pour une limite plus haute.",
@@ -1802,6 +1861,15 @@ export const translations: Record<Language, Translations> = {
     },
     notFound: {
       back: "retour au chat →",
+    },
+    publish: {
+      title: "publie un événement en trois étapes",
+      step1: "confie-nous ton événement",
+      photo: "une photo de ton affiche",
+      audio: "un message vocal",
+      text: "un texte écrit",
+      step2: "complète le formulaire et vérifie-le",
+      step3: "appuie sur publier",
     },
   },
 };

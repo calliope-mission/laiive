@@ -18,6 +18,7 @@ import Invite from "@/pages/Invite";
 import NotFound from "@/pages/NotFound";
 import ProOrg from "@/pages/ProOrg";
 import ProSubmit from "@/pages/ProSubmit";
+import Publish from "@/pages/Publish";
 import Saved from "@/pages/Saved";
 
 const queryClient = new QueryClient({
@@ -57,6 +58,9 @@ export default function App() {
                   somebody with no account, and the page handles that itself
                   by stashing the destination and sending them to /auth. */}
               <Route path="/invite/:token" element={<Invite />} />
+              {/* Open to everybody: how an event gets on laiive, from the
+                  welcome's promoter line. The free pro door is at its foot. */}
+              <Route path="/publish" element={<Publish />} />
               <Route path="/pro" element={<ProSubmit />} />
               {/* Gated inside the page, like /pro: a promoter who lands here
                   without the role gets ProSubmit's refusal, which explains how
