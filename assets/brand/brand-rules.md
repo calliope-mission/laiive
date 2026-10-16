@@ -25,7 +25,9 @@ can check work against. When this file and the PDF disagree, the PDF wins.
   live music? are you a musician? click here", in the text-link style and
   hidden from pro and admin accounts. It opens `/promote`, how an event gets
   on laiive in three pictures and a few words, with the free pro door at its
-  foot. Nothing else on the consumer side explains the product.
+  foot. Its three numbered steps wear cyan (owner, 2026-10-16): the colour of
+  where they lead, the one place cyan shows on the consumer side. Nothing
+  else on the consumer side explains the product.
 - The entire chrome inventory: bare mark + `LAIIVE` top-left; map mode, saved
   then account icon top-right (saved and account are icons only, no labels);
   the composer, placeholder `ask`. Map mode (2026-10-14) is a pressed toggle:

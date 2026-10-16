@@ -40,3 +40,8 @@ sign-up at the foot. The `promote` step holds this and the later jobs on the sam
   owner's exception, written there on 2026-10-16.
 - The text-link class moved from `Auth.tsx` to `lib/link.ts`, so the chat line, `/promote` and
   both doors share one style.
+- Second review (owner, 2026-10-16): the three steps wear cyan, the colour of where they lead,
+  the one cyan on the consumer side (written into brand-rules.md); the title says "3 fases" and
+  the first step "sube tu evento" ("upload"), in every language; `auth.proCta` now reads
+  "regístrate gratis como pro y tus conciertos entran directos en laiive y se muestran en
+  primera línea", on the auth door and on `/promote` alike.

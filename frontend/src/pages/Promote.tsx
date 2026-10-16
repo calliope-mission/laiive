@@ -59,7 +59,9 @@ export default function Promote() {
   );
 }
 
-/** One numbered card: the number in brand pink with dark ink, the words, an icon or the step's own content. */
+/** One numbered card: the number in cyan with dark ink (the colour of where the
+ *  steps lead, the pro side — owner, 2026-10-16), the words, an icon or the
+ *  step's own content. */
 function Step({
   n,
   label,
@@ -74,11 +76,11 @@ function Step({
   return (
     <li className="flex flex-col gap-3 rounded-[20px] border-[0.8px] border-rule bg-card p-4">
       <div className="flex items-center gap-3">
-        <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-pink text-md font-bold text-background">
+        <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-pro-accent text-md font-bold text-background">
           {n}
         </span>
         <span className="text-md leading-[1.4] text-text">{label}</span>
-        {icon && <Icon name={icon} className="ml-auto h-7 w-7 flex-none text-pink" />}
+        {icon && <Icon name={icon} className="ml-auto h-7 w-7 flex-none text-pro-accent" />}
       </div>
       {children}
     </li>
@@ -89,7 +91,7 @@ function Step({
 function Tile({ label, children }: { label: string; children: ReactNode }) {
   return (
     <li className="flex flex-col items-center gap-2 rounded-[20px] bg-muted p-3 text-center text-sm leading-[1.3] text-text">
-      <span className="flex h-10 items-center text-pink">{children}</span>
+      <span className="flex h-10 items-center text-pro-accent">{children}</span>
       {label}
     </li>
   );
