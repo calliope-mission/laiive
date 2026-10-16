@@ -109,7 +109,6 @@ export function EventCardView({
   card,
   language,
   saved,
-  selected = false,
   onToggleSave,
   claimTo,
 }: {
@@ -118,8 +117,9 @@ export function EventCardView({
   saved?: boolean;
   /**
    * The card the reader picked: opened from a map marker, in the sheet under
-   * it. Pink edge; every other card has the neutral one (owner, 2026-10-15).
-   * Expanding a card selects it too.
+   * it. It wore the one pink edge from 2026-10-15; since 2026-10-16 every
+   * card's edge is pink, so this changes nothing on screen. Still accepted,
+   * so the chat keeps saying which card it is.
    */
   selected?: boolean;
   /**
@@ -254,19 +254,15 @@ export function EventCardView({
     navigator.share(data).catch(() => {});
   };
 
-  // Lime by default (owner, 2026-10-16; a neutral hairline before), pink only
-  // for the card in hand (owner, 2026-10-15). 2px, not 0.8 or 1.5: a browser
-  // floors a border to whole device pixels, so on a 125% screen both of those
-  // drew one device pixel, a hairline that made full lime read as lime at 80%
-  // (owner, 2026-10-16). Two pixels is the first width that shows the colour.
-  const active = selected || expanded;
-
+  // Magenta on every card, in hand or not (owner, 2026-10-16, after a day of
+  // lime at rest; before that a neutral hairline with pink for the card in
+  // hand). `selected` and `expanded` no longer move the edge. 2px, not 0.8
+  // or 1.5: a browser floors a border to whole device pixels, so on a 125%
+  // screen both of those drew one device pixel, a hairline that made a full
+  // colour read as 80%. Two pixels is the first width that shows it.
   return (
     <article
-      className={cn(
-        "rounded-lg border-2 bg-card px-[15px] py-[13px] transition-colors",
-        active ? "border-pink" : "border-lime",
-      )}
+      className="rounded-lg border-2 border-pink bg-card px-[15px] py-[13px] transition-colors"
     >
       <header className="flex items-baseline justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">

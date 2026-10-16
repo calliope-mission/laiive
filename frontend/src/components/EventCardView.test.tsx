@@ -136,18 +136,20 @@ describe("the time a card prints", () => {
     expect(screen.getByText(description)).toBeInTheDocument();
   });
 
-  it("wears the lime edge until it is the card in hand, then pink", async () => {
+  it("wears the magenta edge at rest, in hand and when picked alike", async () => {
     // Coordinates give the card a read-more (the directions live there).
     const { rerender } = renderCard({ ...BERGAMO, lat: 45.7, lng: 9.67 });
     const card = () => screen.getByRole("article");
-    // Lime at rest (owner, 2026-10-16); it was a neutral hairline before.
-    expect(card().className).toContain("border-lime");
+    // Every card (owner, 2026-10-16): a day of lime at rest before, and a
+    // neutral hairline with pink for the card in hand before that.
+    expect(card().className).toContain("border-pink");
     await userEvent.click(screen.getByRole("button", { name: en.cards.readMore }));
     expect(card().className).toContain("border-pink");
     rerender(
       <EventCardView card={BERGAMO} language="en" claimTo="/auth?kind=pro" selected />,
     );
     expect(card().className).toContain("border-pink");
+    expect(card().className).not.toContain("border-lime");
   });
 
   it("puts the way there in the read-more text, in lime, with no map of its own", async () => {
