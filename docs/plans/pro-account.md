@@ -1,7 +1,7 @@
 ---
 status: active
 step: ownership
-next: owner runs `supabase db push` for migration 029; PR 4, photos (migration 030, writer, form)
+next: owner merges #198-#201 in order and runs `supabase db push` (029, 030); then photos on cards
 ---
 # Pro account: edit what you manage, a 3-question start, join requests, photos
 
@@ -237,7 +237,11 @@ hand; a failed name check falls through to the form rather than blocking.
 
 ## PR 4 `feat/entity-photos`: migration 030 + writer + retriever + gateway + form
 
-- [ ] `supabase/migrations/20261016000030_media_bucket.sql`: `insert into storage.buckets
+Done 2026-10-16. The photo rides the form's save (picked file uploaded then, URL in
+the same PATCH; "remove photo" sends null), so nothing is written on pick alone.
+`update_artist` now shares `_apply_scalars` and `_commit` with the venue path.
+
+- [x] `supabase/migrations/20261016000030_media_bucket.sql`: `insert into storage.buckets
       (id, name, public, file_size_limit, allowed_mime_types) values ('media','media',
       true, 2097152, '{image/jpeg,image/png,image/webp}') on conflict do nothing`;
       policy "owners manage entity photos" on `storage.objects for all to authenticated`
@@ -247,26 +251,26 @@ hand; a failed name check falls through to the form rather than blocking.
       hosted project refuses writes to `storage.*`, create the bucket in the dashboard
       (Storage → New bucket `media`, public, 2 MB, those three types) and paste the
       policy under Storage → Policies.
-- [ ] `neo4j_writer.py`: `image_url` in `_VENUE_EDITABLE` and `_ARTIST_EDITABLE` (not a
+- [x] `neo4j_writer.py`: `image_url` in `_VENUE_EDITABLE` and `_ARTIST_EDITABLE` (not a
       text field: no re-embed); `update_venue` loads `cur_image_url` and parses it with
       `_parse_str(v, clear_to=None)`; `update_artist` switches its hand-rolled
       description/SET to `_apply_scalars` + `_commit(extra_clause=genre_clause)`.
       `cards.py`: `image_url: str | None = None` on `VenueHit`, `ArtistHit`;
       `ts/protocol.ts` mirror (`test_ts_contract.py` checks it).
-- [ ] `services/retriever/agent/executor.py`: `image_url` in the RETURN of
+- [x] `services/retriever/agent/executor.py`: `image_url` in the RETURN of
       `build_venue_search`, `build_venues_by_uid`, `build_artist_search`,
       `build_artists_by_uid` (rows map with `VenueHit(**row)`, no other change).
-- [ ] `edits.ts`, before `user_may_edit`: a non-null `fields.image_url` must be a string
+- [x] `edits.ts`, before `user_may_edit`: a non-null `fields.image_url` must be a string
       starting with `${config.supabaseUrl}/storage/v1/object/public/media/<type>/<uid>/`,
       else 400 (also stops pointing at a sibling's photo).
-- [ ] `frontend/src/api/media.ts`: `IMAGE_ACCEPT`, `IMAGE_MAX_BYTES`,
+- [x] `frontend/src/api/media.ts`: `IMAGE_ACCEPT`, `IMAGE_MAX_BYTES`,
       `uploadEntityImage(type, uid, file)` → `supabase.storage.from("media").upload(
       "<type>/<uid>/<randomUUID>.<ext>", file, {contentType, upsert:false})` →
       `getPublicUrl`. `ponytail:` the old object is never deleted; cleanup when storage
       bills. Edit form: current `<img>` from `hit.image_url`, a file input (size check →
       `t.org.photoTooLarge`), upload then PATCH `{image_url}`; "remove photo" sends
       `{image_url: null}`.
-- [ ] Tests: `services/shared/tests/test_updates.py` (set, clear, bad type, for venue and
+- [x] Tests: `services/shared/tests/test_updates.py` (set, clear, bad type, for venue and
       artist; genre clause still in the `_commit` query; event refuses `image_url`),
       `services/retriever/tests/test_api_endpoints.py` (field round-trips),
       `edits.test.ts` (foreign host 400, sibling folder 400, own prefix and null 200),

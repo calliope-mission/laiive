@@ -250,6 +250,57 @@ describe.each([
   });
 });
 
+/**
+ * A photo is a URL the browser got back from our own bucket, under the
+ * entity's own folder (migration 30 keys the upload policy on that path).
+ * Anything else is a hotlink or a sibling's photo, refused before the pusher
+ * ever hears of it.
+ */
+describe("a photo's url", () => {
+  const holder = async () => {
+    supabase.members.push({ org_id: ORG, user_id: PRO, role: "owner" });
+    supabase.ownership.push({
+      org_id: ORG,
+      entity_type: "venue",
+      entity_uid: "v-1",
+      status: "active",
+    });
+    return supabase.signToken({ sub: PRO, role: "pro" });
+  };
+  const patchPhoto = async (token: string, image_url: unknown) =>
+    app.inject({
+      method: "PATCH",
+      url: "/api/venues/v-1",
+      headers: { authorization: `Bearer ${token}` },
+      payload: { fields: { image_url } },
+    });
+
+  it("400s a url outside our bucket", async () => {
+    const response = await patchPhoto(await holder(), "https://evil.example/x.jpg");
+    expect(response.statusCode).toBe(400);
+    expect(pusher.seen).toHaveLength(0);
+  });
+
+  it("400s another entity's folder in our bucket", async () => {
+    const sibling = `${supabase.url}/storage/v1/object/public/media/venue/v-2/a.jpg`;
+    const response = await patchPhoto(await holder(), sibling);
+    expect(response.statusCode).toBe(400);
+    expect(pusher.seen).toHaveLength(0);
+  });
+
+  it("forwards this entity's own folder, and null to clear", async () => {
+    const token = await holder();
+    pusher.edit.current = {
+      status: 200,
+      body: { status: "updated", uid: "v-1", changed: {}, warnings: [] },
+    };
+    const own = `${supabase.url}/storage/v1/object/public/media/venue/v-1/a.jpg`;
+    expect((await patchPhoto(token, own)).statusCode).toBe(200);
+    expect((await patchPhoto(token, null)).statusCode).toBe(200);
+    expect(pusher.seen.filter((r) => r.method === "PATCH")).toHaveLength(2);
+  });
+});
+
 describe("the kill switch", () => {
   it("503s edit PATCHes while writes are disabled", async () => {
     const paused = await buildServer(

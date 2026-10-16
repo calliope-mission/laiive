@@ -74,6 +74,8 @@ export interface VenueHit {
   // The owner-editable facts (Phase E).
   capacity?: number | null;
   description?: string | null;
+  // The owner's photo: a public URL in our storage bucket, or null.
+  image_url?: string | null;
 }
 
 export interface VenueLookupResult {
@@ -88,6 +90,7 @@ export interface ArtistHit {
   // BASED_IN city and the owner-written description (Phase E).
   city?: string | null;
   description?: string | null;
+  image_url?: string | null;
 }
 
 export interface ArtistLookupResult {
