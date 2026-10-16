@@ -382,7 +382,8 @@ def build_venue_search(q: str, city: str | None) -> tuple[str, dict]:
         + ("AND c.name_norm = $city_norm\n" if city else "")
         + "RETURN v.uid AS uid, v.name AS name, v.venue_type AS venue_type,\n"
         "       v.address AS address, c.name AS city,\n"
-        "       v.capacity AS capacity, v.description AS description\n"
+        "       v.capacity AS capacity, v.description AS description,\n"
+        "       v.image_url AS image_url\n"
         "ORDER BY v.name_norm STARTS WITH $q_norm DESC, v.name\n"
         f"LIMIT {ENTITY_LOOKUP_LIMIT}"
     )
@@ -400,6 +401,7 @@ def build_artist_search(q: str) -> tuple[str, dict]:
         "OPTIONAL MATCH (a)-[:HAS_GENRE]->(g:Genre)\n"
         "OPTIONAL MATCH (a)-[:BASED_IN]->(bc:City)\n"
         "RETURN a.uid AS uid, a.name AS name, a.description AS description,\n"
+        "       a.image_url AS image_url,\n"
         "       [x IN collect(DISTINCT g.name) WHERE x IS NOT NULL] AS genres,\n"
         "       head([x IN collect(DISTINCT bc.name) WHERE x IS NOT NULL]) AS city\n"
         "ORDER BY a.name_norm STARTS WITH $q_norm DESC, a.name\n"
@@ -423,7 +425,8 @@ def build_venues_by_uid(uids: list[str]) -> tuple[str, dict]:
         "WHERE v.uid IN $uids\n"
         "RETURN v.uid AS uid, v.name AS name, v.venue_type AS venue_type,\n"
         "       v.address AS address, c.name AS city,\n"
-        "       v.capacity AS capacity, v.description AS description"
+        "       v.capacity AS capacity, v.description AS description,\n"
+        "       v.image_url AS image_url"
     )
     return cypher, {"uids": uids}
 
@@ -436,6 +439,7 @@ def build_artists_by_uid(uids: list[str]) -> tuple[str, dict]:
         "OPTIONAL MATCH (a)-[:HAS_GENRE]->(g:Genre)\n"
         "OPTIONAL MATCH (a)-[:BASED_IN]->(bc:City)\n"
         "RETURN a.uid AS uid, a.name AS name, a.description AS description,\n"
+        "       a.image_url AS image_url,\n"
         "       [x IN collect(DISTINCT g.name) WHERE x IS NOT NULL] AS genres,\n"
         "       head([x IN collect(DISTINCT bc.name) WHERE x IS NOT NULL]) AS city"
     )
@@ -478,8 +482,16 @@ def rows_to_cards(rows: list[dict]) -> list[EventCard]:
         # not sent at all. Nearby already refuses to match on one, but the
         # template and vector legs have no location predicate, so this is where
         # the guarantee has to hold: the card keeps its event and loses its map.
+        # A city-centroid pin goes the same way, and so does a "venue" that is
+        # only the city's own name (owner, 2026-10-15): drawn, every such night
+        # stacks on one spot in the middle of town and reads as a venue with
+        # twenty gigs. The card keeps its precision, so it can still say the
+        # address was not stated.
         precision = row.get("geocode_precision")
-        suspect = precision == "suspect"
+        venue, city = row.get("venue"), row.get("city")
+        unplaced = precision in ("suspect", "city_centroid") or (
+            bool(venue) and bool(city) and norm(venue) == norm(city)
+        )
         cards.append(
             EventCard(
                 uid=row.get("uid") or "",
@@ -506,8 +518,8 @@ def rows_to_cards(rows: list[dict]) -> list[EventCard]:
                 price_currency=row.get("price_currency"),
                 description=row.get("description"),
                 ticket_url=row.get("ticket_url"),
-                lat=None if suspect else row.get("lat"),
-                lng=None if suspect else row.get("lng"),
+                lat=None if unplaced else row.get("lat"),
+                lng=None if unplaced else row.get("lng"),
                 geocode_precision=precision,
                 source=row.get("source") or "unknown",
                 source_url=row.get("source_url"),

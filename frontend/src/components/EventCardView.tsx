@@ -6,7 +6,7 @@ import { Icon } from "@/components/Icon";
 import { liveAccent } from "@/components/LiveAccent";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
-import { excerpt, formatDay, formatTime, placeOf, titleCase } from "@/lib/eventText";
+import { excerpt, formatDay, formatTime, hasPlace, placeOf, titleCase } from "@/lib/eventText";
 import { SocialIcon } from "./SocialIcon";
 
 /** "sáb 15 nov, 21:00" in the user's language, or null when the date is absent. */
@@ -87,14 +87,19 @@ export function shareMessage(card: EventCard, place: string, when: string | null
 /**
  * The action row (owner, 2026-10-15): every control is 44px tall, a pill for
  * the worded ones and a 44px circle for the icons (save and share are icons,
- * not words, owner 2026-10-13; the label is aria-label). Tickets come first
- * in the pink primary style; the rest is the filled secondary.
+ * not words, owner 2026-10-13; the label is aria-label), all in the filled
+ * secondary. The tickets pill went the same day: the night's page is a link
+ * in the read-more text instead.
  */
 const ACTION =
   "inline-flex h-11 items-center justify-center gap-1.5 rounded-pill px-4 text-sm font-medium " +
   "leading-none transition-colors";
-const PRIMARY = "bg-pink text-ground hover:brightness-110";
 const SECONDARY = "bg-pill text-text hover:bg-muted";
+/** The way there and the night's page: icon, then words, one per line, in the brand colour. */
+// The two ways out of a read-more: directions in lime, the night's page in
+// white (owner, 2026-10-16; both were fuchsia before). The colour is added
+// where each is used.
+const WAY = "flex min-h-11 items-center gap-1 font-medium hover:brightness-125";
 const CIRCLE = "inline-flex h-11 w-11 flex-none items-center justify-center rounded-full transition-colors";
 
 /** A share target. Icon-only, so the circle is itself the 44px touch target. */
@@ -104,7 +109,6 @@ export function EventCardView({
   card,
   language,
   saved,
-  selected = false,
   onToggleSave,
   claimTo,
 }: {
@@ -113,8 +117,9 @@ export function EventCardView({
   saved?: boolean;
   /**
    * The card the reader picked: opened from a map marker, in the sheet under
-   * it. Pink edge; every other card has the neutral one (owner, 2026-10-15).
-   * Expanding a card selects it too.
+   * it. It wore the one pink edge from 2026-10-15; since 2026-10-16 every
+   * card's edge is pink, so this changes nothing on screen. Still accepted,
+   * so the chat keeps saying which card it is.
    */
   selected?: boolean;
   /**
@@ -173,13 +178,16 @@ export function EventCardView({
     .join(" - ");
   const price = formatPrice(card, t.cards.free);
   const isFree = price === t.cards.free;
-  const hasCoordinates =
-    typeof card.lat === "number" && typeof card.lng === "number";
-  // The pin would be the city's centre, not the venue's door: the directions
-  // link goes to the venue's name instead of to coordinates we know are only
-  // approximately right.
-  const approximate = card.geocode_precision === "city_centroid";
+  // Somewhere to go is a venue the listing named, not just the town (owner,
+  // 2026-10-15). The directions go to its door when the pin is the venue's
+  // own, else to its name: a centroid's pin is the middle of town. No place,
+  // no link; a note says so where the link would be.
   const place = placeOf(card.venue, card.city);
+  const somewhere = hasPlace(card.venue, card.city);
+  const exact =
+    typeof card.lat === "number" &&
+    typeof card.lng === "number" &&
+    card.geocode_precision !== "city_centroid";
   // Only a promoter submission is a claim by someone who can actually make it
   // true. Seed rows are ours: real, but nobody at the door vouched for them,
   // so they get neither mark rather than borrowing the promoter's. `claimed`
@@ -198,9 +206,12 @@ export function EventCardView({
     card.price_min === null || card.price_min === undefined ? t.cards.fieldPrice : null,
     card.geocode_precision === "city_centroid" && t.cards.fieldLocation,
   ].filter(Boolean) as string[];
-  const mapsQuery = approximate
-    ? encodeURIComponent(place || card.name)
-    : `${card.lat},${card.lng}`;
+  const mapsQuery = exact ? `${card.lat},${card.lng}` : encodeURIComponent(place);
+  // The night's page on the web, under the directions (owner, 2026-10-15; it
+  // was a tickets pill in the action row): the ticket link when there is one,
+  // since a listing's ticket link is very often the page it was read off,
+  // else that page itself. A promoter's night has only the former.
+  const page = card.ticket_url || card.source_url;
 
   const meta = [
     genres,
@@ -210,9 +221,10 @@ export function EventCardView({
   ]
     .filter(Boolean)
     .join(" · ");
-  // The description, cut on a boundary until read more shows it whole.
+  // The description, cut on a boundary until read more shows it whole. Every
+  // card has a read-more: the way there, or the note that there is none,
+  // lives in it.
   const preview = card.description ? excerpt(card.description) : "";
-  const hasMore = (card.description && preview !== card.description.trim()) || hasCoordinates;
 
   // Built from `place` and `when`, not from `meta`: the distance in `meta` is
   // the reader's, and it means nothing to whoever receives the message.
@@ -242,15 +254,15 @@ export function EventCardView({
     navigator.share(data).catch(() => {});
   };
 
-  // Neutral by default, pink only for the card in hand (owner, 2026-10-15).
-  const active = selected || expanded;
-
+  // Magenta on every card, in hand or not (owner, 2026-10-16, after a day of
+  // lime at rest; before that a neutral hairline with pink for the card in
+  // hand). `selected` and `expanded` no longer move the edge. 2px, not 0.8
+  // or 1.5: a browser floors a border to whole device pixels, so on a 125%
+  // screen both of those drew one device pixel, a hairline that made a full
+  // colour read as 80%. Two pixels is the first width that shows it.
   return (
     <article
-      className={cn(
-        "rounded-lg border-[0.8px] bg-card px-[15px] py-[13px] transition-colors",
-        active ? "border-pink" : "border-[#2C2121]",
-      )}
+      className="rounded-lg border-2 border-pink bg-card px-[15px] py-[13px] transition-colors"
     >
       <header className="flex items-baseline justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
@@ -354,41 +366,36 @@ export function EventCardView({
       {expanded && (
         <div className="pt-2 text-md leading-[1.5] text-text-muted">
           {card.description && <p className="whitespace-pre-wrap">{card.description}</p>}
-          {hasCoordinates && (
+          {somewhere ? (
             <a
               href={`https://www.google.com/maps/search/?api=1&query=${mapsQuery}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-1 font-medium text-primary hover:brightness-125"
+              className={cn(WAY, "text-lime")}
             >
+              <Icon name="map" className="h-3.5 w-3.5" />
               {t.cards.openMaps}
+            </a>
+          ) : (
+            <p className="pt-1">{t.cards.noDirections}</p>
+          )}
+          {page && (
+            <a href={page} target="_blank" rel="noopener noreferrer" className={cn(WAY, "text-text")}>
               <Icon name="share" className="h-3.5 w-3.5" />
+              {t.cards.source}
             </a>
           )}
         </div>
       )}
 
       <footer className="flex flex-wrap items-center gap-2 pt-2.5">
-        {card.ticket_url && (
-          <a
-            href={card.ticket_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(ACTION, PRIMARY)}
-          >
-            <Icon name="tickets" className="h-[15px] w-[15px]" />
-            {t.cards.tickets}
-          </a>
-        )}
-        {hasMore && (
-          <button
-            type="button"
-            onClick={() => setExpanded(!expanded)}
-            className={cn(ACTION, SECONDARY)}
-          >
-            {expanded ? t.cards.less : t.cards.readMore}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => setExpanded(!expanded)}
+          className={cn(ACTION, SECONDARY)}
+        >
+          {expanded ? t.cards.less : t.cards.readMore}
+        </button>
         {onToggleSave && (
           <button
             type="button"

@@ -25,15 +25,36 @@ const data = vi.hoisted(() => ({
   requested: [] as string[],
   promoter: null as unknown,
   invitations: [] as unknown[],
+  /** What the graph answers for the managed venue or artist being edited. */
+  entities: [] as unknown[],
+  /** People asking to join, as the roster lists them. */
+  joinRequests: [] as unknown[],
   create: vi.fn(),
   setRelation: vi.fn(),
   invite: vi.fn(),
   revoke: vi.fn(),
+  editEntity: vi.fn(),
+  upload: vi.fn(),
+  match: vi.fn(),
+  decide: vi.fn(),
+  setRole: vi.fn(),
+  leave: vi.fn(),
+  remove: vi.fn(),
 }));
 
 vi.mock("@/api/organizations", () => ({
   useMyOrgs: () => ({ data: data.orgs, isLoading: false }),
   useOrgClaims: () => ({ data: data.claims }),
+  useEntitiesByUid: () => ({ data: data.entities }),
+  usePendingJoinRequests: () => ({ data: data.joinRequests }),
+  useDecideJoinRequest: () => ({ mutate: data.decide, isPending: false }),
+  useSetRole: () => ({ mutate: data.setRole, isPending: false }),
+  useLeaveOrg: () => ({ mutate: data.leave, isPending: false }),
+  useRemoveMember: () => ({ mutate: data.remove, isPending: false }),
+  // The identity step on the empty state.
+  useOrgMatch: () => ({ mutateAsync: data.match, isPending: false }),
+  useRequestJoin: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useMyJoinRequests: () => ({ data: [] }),
   useOrgEvents: (_orgId: string, uids: string[]) => {
     // Record the window: what the page chose to ask for is the behaviour under
     // test, and a mock that ignores its argument would pass either way.
@@ -45,7 +66,7 @@ vi.mock("@/api/organizations", () => ({
   useCreateOrg: () => ({ mutateAsync: data.create, isPending: false }),
   useUpdateOrg: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useSetRelation: () => ({ mutateAsync: data.setRelation, isPending: false }),
-  useCreateClaim: () => ({ mutate: vi.fn(), isPending: false }),
+  useCreateClaim: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
   useWithdrawClaim: () => ({ mutate: vi.fn() }),
   usePendingInvitations: () => ({ data: data.invitations }),
   useInvite: () => ({ mutate: data.invite, isPending: false }),
@@ -53,6 +74,12 @@ vi.mock("@/api/organizations", () => ({
 }));
 vi.mock("@/api/profile", () => ({
   usePromoterProfile: () => ({ data: data.promoter }),
+}));
+vi.mock("@/api/push", () => ({ editEntity: data.editEntity }));
+vi.mock("@/api/media", () => ({
+  IMAGE_ACCEPT: "image/jpeg,image/png,image/webp",
+  IMAGE_MAX_BYTES: 2 * 1024 * 1024,
+  uploadEntityImage: data.upload,
 }));
 // The identity step is the pro grant too; the founding itself is covered in
 // OrgIdentity.test.tsx. Here it only has to not dial out.
@@ -70,6 +97,19 @@ const OWNED = {
   relation: null,
 };
 
+/** A venue the organisation claimed, as the managed list shows it. */
+const CLAIMED_VENUE = {
+  id: "c1",
+  org_id: "org-1",
+  entity_type: "venue",
+  entity_uid: "v1",
+  entity_name: "Razzmatazz",
+  basis: "claimed",
+  verified: false,
+  status: "active",
+  created_at: "2026-09-01T00:00:00Z",
+};
+
 function renderPage() {
   return renderWith(<ProOrg />);
 }
@@ -84,17 +124,28 @@ beforeEach(() => {
   data.requested = [];
   data.promoter = null;
   data.invitations = [];
+  data.entities = [];
+  data.joinRequests = [];
   data.create.mockReset().mockResolvedValue("org-1");
   data.setRelation.mockReset().mockResolvedValue(undefined);
   data.invite.mockReset();
   data.revoke.mockReset();
+  data.match.mockReset().mockResolvedValue({ orgs: [], hits: [] });
+  data.decide.mockReset();
+  data.setRole.mockReset();
+  data.leave.mockReset();
+  data.remove.mockReset();
+  data.editEntity
+    .mockReset()
+    .mockResolvedValue({ status: "updated", uid: "v1", changed: {}, warnings: [], message: "" });
+  data.upload.mockReset().mockResolvedValue("https://x/media/venue/v1/r.png");
 });
 
 describe("/pro/org", () => {
-  it("opens on the create form when the promoter belongs to nothing", () => {
+  it("opens on the three questions when the promoter belongs to nothing", () => {
     renderPage();
     expect(screen.getByText(en.org.noneTitle)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: en.org.create })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: en.org.next })).toBeInTheDocument();
     // Nothing to claim for yet, so the picker is not offered.
     expect(screen.queryByText(en.org.searchTitle)).not.toBeInTheDocument();
   });
@@ -115,30 +166,33 @@ describe("/pro/org", () => {
     const field = screen.getByPlaceholderText(en.org.namePlaceholder);
     await userEvent.clear(field);
     expect(field).toHaveValue("");
-    expect(screen.getByRole("button", { name: en.org.create })).toBeDisabled();
+    expect(screen.getByRole("button", { name: en.org.next })).toBeDisabled();
   });
 
-  it("founds the organisation with its kind and your part in it", async () => {
+  it("founds the organisation with its kind, from the three answers", async () => {
     // kind was never asked before: orgs.ts filed every first publish as a
-    // promoter, so a band that published first was a promoter for good.
+    // promoter, so a band that published first was a promoter for good. The
+    // relation is no longer asked here; the roster edits it later.
     renderPage();
-    await userEvent.click(screen.getByRole("button", { name: en.org.kindArtist }));
+    await userEvent.click(screen.getByRole("button", { name: en.org.askArtist }));
     await userEvent.type(screen.getByPlaceholderText(en.org.namePlaceholder), "Ana Beck Quartet");
-    await userEvent.selectOptions(screen.getByLabelText(en.org.relation), "member");
-    await userEvent.click(screen.getByRole("button", { name: en.org.create }));
+    await userEvent.type(screen.getByPlaceholderText(en.org.cityPlaceholder), "Barcelona");
+    await userEvent.click(screen.getByRole("button", { name: en.org.next }));
+    await userEvent.click(await screen.findByRole("button", { name: en.org.create }));
 
     expect(data.create).toHaveBeenCalledWith({
       kind: "artist",
       display_name: "Ana Beck Quartet",
-      relation: "member",
       website: null,
+      phone: null,
+      contact_email: null,
     });
   });
 
-  it("will not found an organisation nobody has a part in", async () => {
+  it("will not continue without what you are and where you are", async () => {
     renderPage();
     await userEvent.type(screen.getByPlaceholderText(en.org.namePlaceholder), "Razzmatazz");
-    expect(screen.getByRole("button", { name: en.org.create })).toBeDisabled();
+    expect(screen.getByRole("button", { name: en.org.next })).toBeDisabled();
   });
 
   it("shows your seat and lets you describe it", async () => {
@@ -158,6 +212,76 @@ describe("/pro/org", () => {
     expect(screen.getByText("u3")).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByLabelText(en.org.relation), "freelance");
     expect(data.setRelation).toHaveBeenCalledWith({ orgId: "org-1", relation: "freelance" });
+  });
+
+  it("lets an owner set every seat but their own, and decides who is asking in", async () => {
+    data.orgs = [OWNED];
+    data.roster = [
+      { user_id: "u1", role: "owner", relation: null, created_at: "2026-09-01", display_name: "Oscar" },
+      { user_id: "u2", role: "member", relation: null, created_at: "2026-09-02", display_name: "Ada" },
+    ];
+    data.joinRequests = [
+      {
+        id: "jr-1",
+        user_id: "u9",
+        message: "I book the Tuesdays",
+        created_at: "2026-10-16T00:00:00Z",
+        display_name: "Ana",
+      },
+    ];
+    renderPage();
+
+    // One seat picker: Ada's. Your own role is never yours to set.
+    const pickers = screen.getAllByRole("combobox", { name: en.org.role });
+    expect(pickers).toHaveLength(1);
+    await userEvent.selectOptions(pickers[0]!, "admin");
+    expect(data.setRole).toHaveBeenCalledWith({ userId: "u2", role: "admin" }, expect.anything());
+
+    expect(screen.getByText(en.org.joinRequestsTitle)).toBeInTheDocument();
+    expect(screen.getByText("Ana")).toBeInTheDocument();
+    expect(screen.getByText("I book the Tuesdays")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: en.org.joinAccept }));
+    expect(data.decide).toHaveBeenCalledWith({ id: "jr-1", verb: "accept" }, expect.anything());
+  });
+
+  it("keeps the only owner from leaving, and nudges them to add a second", () => {
+    data.orgs = [OWNED];
+    data.roster = [
+      { user_id: "u1", role: "owner", relation: null, created_at: "2026-09-01", display_name: "Oscar" },
+      { user_id: "u2", role: "member", relation: null, created_at: "2026-09-02", display_name: "Ada" },
+    ];
+    renderPage();
+    expect(screen.getByRole("button", { name: en.org.leave })).toBeDisabled();
+    expect(screen.getByText(en.org.secondOwnerNudge)).toBeInTheDocument();
+  });
+
+  it("lets a member leave, and offers them no seat controls", async () => {
+    data.orgs = [{ ...OWNED, role: "member" }];
+    data.roster = [
+      { user_id: "u1", role: "member", relation: null, created_at: "2026-09-02", display_name: "Oscar" },
+      { user_id: "u2", role: "owner", relation: null, created_at: "2026-09-01", display_name: "Ada" },
+    ];
+    renderPage();
+
+    expect(screen.queryByRole("combobox", { name: en.org.role })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: en.org.remove })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: en.org.leave }));
+    expect(data.leave).toHaveBeenCalledWith("org-1", expect.anything());
+  });
+
+  it("lets an admin seat remove members but not the owner", async () => {
+    data.orgs = [{ ...OWNED, role: "admin" }];
+    data.roster = [
+      { user_id: "u1", role: "admin", relation: null, created_at: "2026-09-02", display_name: "Oscar" },
+      { user_id: "u2", role: "owner", relation: null, created_at: "2026-09-01", display_name: "Ada" },
+      { user_id: "u3", role: "member", relation: null, created_at: "2026-09-03", display_name: "Bo" },
+    ];
+    renderPage();
+
+    const removes = screen.getAllByRole("button", { name: en.org.remove });
+    expect(removes).toHaveLength(1);
+    await userEvent.click(removes[0]!);
+    expect(data.remove).toHaveBeenCalledWith("u3", expect.anything());
   });
 
   it("opens on the recent events and keeps the rest one click away", async () => {
@@ -201,23 +325,13 @@ describe("/pro/org", () => {
     expect(screen.getByText(en.org.rosterTitle)).toBeInTheDocument();
   });
 
-  it("keeps published events out of the list you manage", () => {
+  it("keeps published events out of the list you manage", async () => {
     // The two are different relationships: a venue is claimed and reviewed, an
     // event is yours because you published it. Rendering them in one list put a
     // "stop managing" button next to an event, which reads as unpublishing it.
     data.orgs = [OWNED];
     data.claims = [
-      {
-        id: "c1",
-        org_id: "org-1",
-        entity_type: "venue",
-        entity_uid: "v1",
-        entity_name: "Razzmatazz",
-        basis: "claimed",
-        verified: true,
-        status: "active",
-        created_at: "2026-09-01T00:00:00Z",
-      },
+      { ...CLAIMED_VENUE, verified: true },
       {
         id: "c2",
         org_id: "org-1",
@@ -245,27 +359,19 @@ describe("/pro/org", () => {
     renderPage();
 
     // The event is on the page as a card, and exactly once - not also as a row
-    // in the manage list, where it would carry a withdraw button.
+    // in the manage list. Both rows carry an edit pill; "stop managing" only
+    // appears inside the venue's opened form, never on a row.
     expect(screen.getByText("Techno Night")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: en.org.editEvent })).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: en.org.withdraw })).not.toBeInTheDocument();
+    await userEvent.click(screen.getAllByRole("button", { name: en.org.editEvent })[0]!);
     expect(screen.getAllByRole("button", { name: en.org.withdraw })).toHaveLength(1);
     expect(screen.getByText(en.org.eventsTitle)).toBeInTheDocument();
   });
 
-  it("shows the org, its claims and the picker to an owner", () => {
+  it("shows the org, its claims and the picker to an owner", async () => {
     data.orgs = [OWNED];
-    data.claims = [
-      {
-        id: "c1",
-        org_id: "org-1",
-        entity_type: "venue",
-        entity_uid: "v1",
-        entity_name: "Razzmatazz",
-        basis: "claimed",
-        verified: false,
-        status: "active",
-        created_at: "2026-09-01T00:00:00Z",
-      },
-    ];
+    data.claims = [CLAIMED_VENUE];
     renderPage();
 
     expect(screen.getByText("Razzmatazz", { selector: "span.font-bebas" })).toBeInTheDocument();
@@ -273,7 +379,140 @@ describe("/pro/org", () => {
     // An unverified claim reads as in review, never as verified.
     expect(screen.getByText(en.org.pending)).toBeInTheDocument();
     expect(screen.queryByText(en.org.verified)).not.toBeInTheDocument();
+    // Withdrawing is the last thing in the opened form, not a button on the row.
+    expect(screen.queryByRole("button", { name: en.org.withdraw })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: en.org.editEvent }));
     expect(screen.getByRole("button", { name: en.org.withdraw })).toBeInTheDocument();
+  });
+
+  it("lets a member open a managed venue and sends only what changed", async () => {
+    // The server lets any seat of the holding organisation edit, and the event
+    // rows already offered it to everyone; the venue rows had no door at all.
+    data.orgs = [{ ...OWNED, role: "member" }];
+    data.claims = [CLAIMED_VENUE];
+    data.entities = [
+      {
+        uid: "v1",
+        name: "Razzmatazz",
+        venue_type: "club",
+        address: "Carrer dels Almogàvers 122",
+        city: "Barcelona",
+        capacity: 2000,
+        description: null,
+      },
+    ];
+    renderPage();
+
+    await userEvent.click(screen.getByRole("button", { name: en.org.editEvent }));
+    const capacity = screen.getByLabelText(en.org.capacityField);
+    expect(capacity).toHaveValue(2000);
+    expect(screen.getByLabelText(en.org.address)).toHaveValue("Carrer dels Almogàvers 122");
+
+    await userEvent.clear(capacity);
+    await userEvent.type(capacity, "1500");
+    await userEvent.click(screen.getByRole("button", { name: en.org.save }));
+
+    expect(data.editEntity).toHaveBeenCalledWith("venues", "v1", { capacity: 1500 });
+  });
+
+  it("sends an artist's genres up as a list", async () => {
+    data.orgs = [{ ...OWNED, role: "member" }];
+    data.claims = [
+      { ...CLAIMED_VENUE, entity_type: "artist", entity_uid: "a1", entity_name: "Ana Beck Quartet" },
+    ];
+    data.entities = [
+      { uid: "a1", name: "Ana Beck Quartet", genres: ["jazz"], city: null, description: null },
+    ];
+    renderPage();
+
+    await userEvent.click(screen.getByRole("button", { name: en.org.editEvent }));
+    await userEvent.type(screen.getByLabelText(en.org.genres), ", funk");
+    await userEvent.click(screen.getByRole("button", { name: en.org.save }));
+
+    expect(data.editEntity).toHaveBeenCalledWith("artists", "a1", { genres: ["jazz", "funk"] });
+  });
+
+  it("uploads a picked photo on save and sends its url with the edit", async () => {
+    data.orgs = [{ ...OWNED, role: "member" }];
+    data.claims = [CLAIMED_VENUE];
+    data.entities = [{ uid: "v1", name: "Razzmatazz", capacity: 2000 }];
+    renderPage();
+
+    await userEvent.click(screen.getByRole("button", { name: en.org.editEvent }));
+    await userEvent.upload(
+      screen.getByLabelText(en.org.photo),
+      new File(["x"], "a.png", { type: "image/png" }),
+    );
+    // Nothing is sent on pick alone: the photo rides the save like any field.
+    expect(data.upload).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: en.org.save }));
+
+    expect(data.upload).toHaveBeenCalledWith("venue", "v1", expect.any(File));
+    expect(data.editEntity).toHaveBeenCalledWith("venues", "v1", {
+      image_url: "https://x/media/venue/v1/r.png",
+    });
+  });
+
+  it("refuses a photo over the bucket's cap before uploading anything", async () => {
+    data.orgs = [{ ...OWNED, role: "member" }];
+    data.claims = [CLAIMED_VENUE];
+    data.entities = [{ uid: "v1", name: "Razzmatazz", capacity: 2000 }];
+    renderPage();
+
+    await userEvent.click(screen.getByRole("button", { name: en.org.editEvent }));
+    await userEvent.upload(
+      screen.getByLabelText(en.org.photo),
+      new File([new Uint8Array(3 * 1024 * 1024)], "big.png", { type: "image/png" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: en.org.save }));
+
+    expect(data.upload).not.toHaveBeenCalled();
+    expect(data.editEntity).not.toHaveBeenCalled();
+  });
+
+  it("removes a photo with a null, and shows none meanwhile", async () => {
+    data.orgs = [{ ...OWNED, role: "member" }];
+    data.claims = [CLAIMED_VENUE];
+    data.entities = [{ uid: "v1", name: "Razzmatazz", image_url: "https://x/old.jpg" }];
+    const { container } = renderPage();
+
+    await userEvent.click(screen.getByRole("button", { name: en.org.editEvent }));
+    expect(container.querySelector("img[src='https://x/old.jpg']")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: en.org.photoRemove }));
+    // The logo in the header is an <img> too: ask for the photo by its url.
+    expect(container.querySelector("img[src='https://x/old.jpg']")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: en.org.save }));
+
+    expect(data.upload).not.toHaveBeenCalled();
+    expect(data.editEntity).toHaveBeenCalledWith("venues", "v1", { image_url: null });
+  });
+
+  it("closes without a call when nothing changed", async () => {
+    data.orgs = [{ ...OWNED, role: "member" }];
+    data.claims = [CLAIMED_VENUE];
+    data.entities = [{ uid: "v1", name: "Razzmatazz", capacity: 2000 }];
+    renderPage();
+
+    await userEvent.click(screen.getByRole("button", { name: en.org.editEvent }));
+    await userEvent.click(screen.getByRole("button", { name: en.org.save }));
+
+    expect(data.editEntity).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText(en.org.capacityField)).not.toBeInTheDocument();
+  });
+
+  it("shows the details of the organisation whose tab is open", async () => {
+    // The fields are copied into state on mount; without the key on the
+    // details panel, switching tabs kept the first organisation's address on
+    // screen and saved it into the second.
+    data.orgs = [
+      { ...OWNED, address: "Carrer dels Almogàvers 122" },
+      { ...OWNED, id: "org-2", display_name: "Sala Apolo", address: "Carrer Nou de la Rambla 113" },
+    ];
+    renderPage();
+
+    expect(screen.getByDisplayValue("Carrer dels Almogàvers 122")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Sala Apolo" }));
+    expect(screen.getByDisplayValue("Carrer Nou de la Rambla 113")).toBeInTheDocument();
   });
 
   it("shows a verified claim as verified", () => {
@@ -296,29 +535,21 @@ describe("/pro/org", () => {
     expect(screen.queryByText(en.org.pending)).not.toBeInTheDocument();
   });
 
-  it("gives a plain member no way to claim or withdraw", () => {
+  it("gives a plain member no way to claim or withdraw", async () => {
     // The gateway refuses a member seat anyway; the screen should not offer
-    // a button whose only outcome is a 403.
+    // a button whose only outcome is a 403. Editing is the one thing it may do.
     data.orgs = [{ ...OWNED, role: "member" }];
-    data.claims = [
-      {
-        id: "c1",
-        org_id: "org-1",
-        entity_type: "venue",
-        entity_uid: "v1",
-        entity_name: "Razzmatazz",
-        basis: "claimed",
-        verified: false,
-        status: "active",
-        created_at: "2026-09-01T00:00:00Z",
-      },
-    ];
+    data.claims = [CLAIMED_VENUE];
+    data.entities = [{ uid: "v1", name: "Razzmatazz", capacity: 2000 }];
     renderPage();
 
     expect(screen.getByText(en.org.readOnlyNote)).toBeInTheDocument();
     expect(screen.queryByText(en.org.searchTitle)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: en.org.withdraw })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: en.org.save })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: en.org.editEvent }));
+    expect(screen.getByLabelText(en.org.capacityField)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: en.org.withdraw })).not.toBeInTheDocument();
   });
 
   it("does not show the old free-text names at all any more", () => {

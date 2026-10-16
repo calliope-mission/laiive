@@ -20,6 +20,12 @@ const data = vi.hoisted(() => ({ orgs: [] as unknown[] }));
 vi.mock("@/api/organizations", () => ({
   useMyOrgs: () => ({ data: data.orgs, isLoading: false }),
   useCreateOrg: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  // The identity step's other hooks; it only has to mount here.
+  useUpdateOrg: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCreateClaim: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useOrgMatch: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useRequestJoin: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useMyJoinRequests: () => ({ data: [] }),
 }));
 vi.mock("@/api/profile", () => ({
   usePromoterProfile: () => ({ data: null }),

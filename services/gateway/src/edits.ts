@@ -71,6 +71,18 @@ export function registerEdits(app: FastifyInstance, config: GatewayConfig): void
         return reply.code(400).send({ error: "body must carry a fields object" });
       }
 
+      // A photo must be one uploaded for this very record: our bucket's
+      // public URL, this entity's own folder (migration 30 keys the upload
+      // policy on that path). Anything else is a hotlink or a sibling's photo,
+      // refused here where refusing is still free. Null clears.
+      const image = (fields as { image_url?: unknown }).image_url;
+      const ours = `${config.supabaseUrl}/storage/v1/object/public/media/${entityType}/${uid}/`;
+      if (image != null && !(typeof image === "string" && image.startsWith(ours))) {
+        return reply
+          .code(400)
+          .send({ error: `image_url must be a photo uploaded for this ${entityType}` });
+      }
+
       // The one authorization question, asked before the graph write. The
       // function takes the uid as a parameter and is granted to service_role
       // expressly for this caller — plain rpc(), never rpcAsUser (that flow

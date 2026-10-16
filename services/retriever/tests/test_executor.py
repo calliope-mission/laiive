@@ -442,11 +442,19 @@ class TestBboxQuery:
 class TestPrecisionOnTheCard:
     """The card has to say how much its pin is worth, or the map overstates it."""
 
-    def test_precision_travels_to_the_card(self):
+    def test_a_city_centroid_keeps_its_precision_and_loses_its_pin(self):
+        """Twenty nights on the centroid read as a venue (owner, 2026-10-15)."""
         row = {**STANDARD_ROW, "geocode_precision": "city_centroid"}
         card = rows_to_cards([row])[0]
-        assert card.geocode_precision == "city_centroid"
-        assert (card.lat, card.lng) == (52.5111, 13.4433)  # still plotted
+        assert card.geocode_precision == "city_centroid"  # the card still says so
+        assert card.lat is None and card.lng is None
+
+    def test_a_venue_named_after_its_city_is_not_a_place(self):
+        """The listing gave only the town; its pin is the town's own point."""
+        row = {**STANDARD_ROW, "venue": "Berlin", "geocode_precision": "venue"}
+        card = rows_to_cards([row])[0]
+        assert card.venue == "Berlin"  # the card is honest about what it has
+        assert card.lat is None and card.lng is None
 
     def test_a_suspect_pin_loses_its_coordinates(self):
         """Known-wrong is not the same as imprecise: it is not drawn at all."""

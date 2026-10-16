@@ -12,11 +12,11 @@
   --popover: 0 14% 12%;
   --popover-foreground: 37 45% 92%;
 
-  --primary: 325 100% 57%;        /* #FF2AA0  brand, "free", the card and chip edge at 80%, a card's directions link. Nothing else. */
+  --primary: 325 100% 57%;        /* #FF2AA0  brand, "free", the card and chip edge at 80%, a card's directions and source links. Nothing else. */
   --primary-foreground: 0 9% 4%;  /* dark ink on fuchsia — never white below 18px */
   --secondary: 42 100% 50%;       /* #FFB100  a live mic */
   --secondary-foreground: 0 9% 4%;
-  --lime: 74 88% 59%;             /* #C6F23A  the tickets pill, "other" on the map; dark ink on it */
+  --lime: 74 88% 59%;             /* #C6F23A  "other" on the map; dark ink on it */
 
   /* Live accents (live-accents/live-accents.css). These three exist ONLY
      inside the live-accent world gradient — never as flat UI colours.

@@ -327,7 +327,7 @@ def write_event(
     precision = None
     already_pinned = ident.lat is not None
     if geocoder is not None and not already_pinned:
-        city_geo = geocoder.geocode(city)
+        city_geo = geocoder.geocode_city(city)
         if city_geo is not None and ident.uid is None:
             # The geocoder answers in the local language, so this collapses the
             # exonym split before the name becomes a MERGE key: one Torino
@@ -646,17 +646,23 @@ def write_event(
 # sweep. Venue/artist renames are excluded: name_norm IS the MERGE identity,
 # and a rename is a node-merge design of its own, not a SET.
 
-_EVENT_TEXT_FIELDS = {"name", "start_at", "description", "genre"}
+_EVENT_TEXT_FIELDS = {"name", "start_at", "description", "genre", "venue"}
 _EVENT_EDITABLE = _EVENT_TEXT_FIELDS | {
     "price_min",
     "price_max",
     "price_currency",
     "ticket_url",
     "status",
+    # Only beside `venue`: the street of the door the night moves to.
+    "address",
 }
 _VENUE_TEXT_FIELDS = {"venue_type", "address", "description"}
-_VENUE_EDITABLE = _VENUE_TEXT_FIELDS | {"capacity"}
-_ARTIST_EDITABLE = {"description", "genres"}
+# image_url is a plain string property, not text: it never re-embeds. The
+# gateway has already refused anything outside our own bucket and the
+# entity's folder by the time it reaches here.
+_VENUE_EDITABLE = _VENUE_TEXT_FIELDS | {"capacity", "image_url"}
+_ARTIST_TEXT_FIELDS = {"description", "genres"}
+_ARTIST_EDITABLE = _ARTIST_TEXT_FIELDS | {"image_url"}
 
 
 class UpdateResult(BaseModel):
@@ -810,17 +816,24 @@ def update_event(
     uid: str,
     fields: dict,
     *,
+    geocoder: NominatimGeocoder | None = None,
+    address_resolver: AddressResolver | None = None,
     embed_texts: EmbedFn | None = None,
     embedding_model: str = "",
 ) -> UpdateResult:
     """Edit an event in place, PATCH-style.
 
-    Editable: name, start_at, description, genre, prices, ticket_url, and
-    status — the last whitelisted to scheduled/cancelled and only ever an
+    Editable: name, start_at, description, genre, prices, ticket_url, status
+    and venue. Status is whitelisted to scheduled/cancelled and only ever an
     explicit field, so a cancel is an intent and never a draft round-trip's
-    side effect. Venue and artists are not editable here (relinking deferred).
-    A name or date change re-runs the dedup probe excluding this uid: an edit
-    must not silently land on another night's key.
+    side effect. A venue is a move to another door in the same city (owner,
+    2026-10-15: a sweep reads "Bergamo" off a listing page and the night sits
+    on the town's point): the venue is MERGEd by name in the event's city with
+    the writer's own geocode chain, `address` may travel with it, the
+    HOSTED_AT edge moves, and the venue node left behind is not deleted.
+    Artists are not editable here. A name, date or venue change re-runs the
+    dedup probe excluding this uid: an edit must not silently land on another
+    night's key.
     """
     unknown = set(fields) - _EVENT_EDITABLE
     if unknown:
@@ -835,6 +848,9 @@ def update_event(
             """
             MATCH (e:Event {uid: $uid})
             OPTIONAL MATCH (e)-[:HOSTED_AT]->(v:Venue)
+            OPTIONAL MATCH (v)-[:LOCATED_IN]->(c:City)
+            // One row however many LOCATED_IN edges the venue has grown.
+            WITH e, v, c LIMIT 1
             OPTIONAL MATCH (e)-[:HAS_GENRE]->(g:Genre)
             RETURN e.name AS cur_name, toString(e.start_at) AS cur_start_at,
                    e.timezone AS cur_timezone,
@@ -842,9 +858,10 @@ def update_event(
                    e.price_currency AS cur_price_currency,
                    e.description AS cur_description,
                    e.ticket_url AS cur_ticket_url, e.status AS cur_status,
-                   v.name_norm AS cur_venue_norm,
+                   v.name_norm AS cur_venue_norm, v.name AS cur_venue_name,
                    v.location.latitude AS cur_venue_lat,
                    v.location.longitude AS cur_venue_lng,
+                   c.name AS cur_city,
                    collect(DISTINCT g.slug) AS cur_genres
             """,
             uid=uid,
@@ -966,8 +983,98 @@ def update_event(
         if ([new_genre] if new_genre else []) != old_genres:
             changed["genre"] = {"old": ", ".join(old_genres), "new": new_genre}
 
+    # ── Venue: the night moves to another door in its city ──────────────────
+    relink_clause = ""
+    if "address" in fields and "venue" not in fields:
+        return UpdateResult(
+            status="invalid",
+            uid=uid,
+            message="address only travels with venue — edit the venue to change its own.",
+        )
+    if "venue" in fields:
+        try:
+            venue = _parse_str(fields["venue"], clear_to=None)
+            address = _parse_str(fields.get("address"), clear_to=None)
+        except TypeError:
+            return UpdateResult(
+                status="invalid", uid=uid, message="Invalid value for venue."
+            )
+        if venue is None:
+            return UpdateResult(
+                status="invalid",
+                uid=uid,
+                message="An event needs a venue — it cannot be cleared.",
+            )
+        if not current["cur_venue_norm"]:
+            return UpdateResult(
+                status="invalid",
+                uid=uid,
+                message="This event has no venue, so no city to put the new one in.",
+            )
+        if norm(venue) == current["cur_venue_norm"]:
+            if address is not None:
+                warnings.append(
+                    "The venue is unchanged; edit the venue to change its address."
+                )
+        else:
+            # The same chain as write_event: the city first, as the
+            # plausibility reference, then the venue, falling back to the
+            # city centroid, which the retriever knows not to draw.
+            city = current["cur_city"] or ""
+            venue_geo = city_geo = None
+            precision = None
+            if geocoder is not None and city:
+                city_geo = geocoder.geocode_city(city)
+                venue_geo = geocoder.geocode_venue(
+                    venue,
+                    address,
+                    city,
+                    near=city_geo,
+                    address_resolver=address_resolver,
+                )
+                if venue_geo is not None:
+                    precision = "venue"
+                elif city_geo is not None:
+                    venue_geo = city_geo
+                    precision = "city_centroid"
+                    warnings.append("Venue could not be geocoded; using city centroid.")
+            else:
+                warnings.append(
+                    "No venue location — the repair sweep will look for one."
+                )
+            changed["venue"] = {"old": current["cur_venue_name"], "new": venue}
+            params.update(
+                venue=venue,
+                venue_norm=norm(venue),
+                new_venue_uid=str(uuid.uuid4()),
+                address=address,
+                venue_lat=venue_geo.lat if venue_geo else None,
+                venue_lng=venue_geo.lng if venue_geo else None,
+                geocode_precision=precision,
+            )
+            # MERGEd by name in the event's own city, like write_event, so a
+            # move to a door the graph already knows reuses that node, and
+            # only ever completes its empty address. The old venue node stays:
+            # other nights may be at it.
+            relink_clause = """
+        WITH e
+        MATCH (e)-[old:HOSTED_AT]->(:Venue)-[:LOCATED_IN]->(c:City)
+        WITH e, old, c LIMIT 1
+        MERGE (v:Venue {name_norm: $venue_norm})-[:LOCATED_IN]->(c)
+        ON CREATE SET v.uid = $new_venue_uid, v.name = $venue, v.address = $address,
+                      v.location = CASE WHEN $venue_lat IS NULL THEN NULL
+                          ELSE point({latitude: $venue_lat, longitude: $venue_lng}) END,
+                      v.geocode_precision = $geocode_precision,
+                      v.source = e.source, v.created_at = datetime()
+        ON MATCH SET v.address = coalesce(v.address, $address)
+        DELETE old
+        MERGE (e)-[:HOSTED_AT]->(v)
+        """
+
     # ── Dedup re-probe: a moved key must not land on another night ──────────
-    if ("name" in changed or "start_at" in changed) and current["cur_venue_norm"]:
+    if ("name" in changed or "start_at" in changed or "venue" in changed) and (
+        params.get("venue_norm") or current["cur_venue_norm"]
+    ):
         try:
             clash = session.run(
                 """
@@ -976,7 +1083,7 @@ def update_event(
                 RETURN e.uid AS uid, e.name AS name, e.owner_id AS owner_id LIMIT 1
                 """,
                 name_norm=params.get("name_norm") or norm(current["cur_name"]),
-                venue_norm=current["cur_venue_norm"],
+                venue_norm=params.get("venue_norm") or current["cur_venue_norm"],
                 start_at=params.get("start_at") or current["cur_start_at"],
                 uid=uid,
             ).single()
@@ -1016,7 +1123,9 @@ def update_event(
     if "genre" in changed:
         params["genre"] = new_genre
         params["genre_name"] = (fields.get("genre") or "").strip().title()
-    if failed := _commit(session, "Event", "e", uid, sets, params, genre_clause):
+    if failed := _commit(
+        session, "Event", "e", uid, sets, params, genre_clause + relink_clause
+    ):
         return failed
 
     if _EVENT_TEXT_FIELDS & set(changed):
@@ -1070,7 +1179,8 @@ def update_venue(
             WITH v, c LIMIT 1
             RETURN v.name AS cur_name, v.venue_type AS cur_venue_type,
                    v.address AS cur_address, v.description AS cur_description,
-                   v.capacity AS cur_capacity, c.name AS cur_city,
+                   v.capacity AS cur_capacity, v.image_url AS cur_image_url,
+                   c.name AS cur_city,
                    v.location.latitude AS cur_lat,
                    v.location.longitude AS cur_lng,
                    v.geocode_precision AS cur_precision
@@ -1093,6 +1203,7 @@ def update_venue(
         "description": ("cur_description", _parse_str),
         "capacity": ("cur_capacity", _parse_capacity),
         "address": ("cur_address", lambda v: _parse_str(v, clear_to=None)),
+        "image_url": ("cur_image_url", lambda v: _parse_str(v, clear_to=None)),
     }
     if bad := _apply_scalars(fields, current, scalars, "v", changed, sets, params):
         return UpdateResult(
@@ -1104,7 +1215,7 @@ def update_venue(
         new_address = params["address"]
         if new_address and geocoder is not None:
             city = current["cur_city"] or ""
-            city_geo = geocoder.geocode(city) if city else None
+            city_geo = geocoder.geocode_city(city) if city else None
             venue_geo = geocoder.geocode_venue(
                 current["cur_name"],
                 new_address,
@@ -1182,9 +1293,9 @@ def update_artist(
 ) -> UpdateResult:
     """Edit an artist in place, PATCH-style.
 
-    Editable: description, and genres — which REPLACE the artist's HAS_GENRE
-    edges: this is the owner speaking about their own act, and their word
-    replaces whatever a sweep guessed. No rename: name_norm is the MERGE
+    Editable: description, image_url, and genres — which REPLACE the artist's
+    HAS_GENRE edges: this is the owner speaking about their own act, and their
+    word replaces whatever a sweep guessed. No rename: name_norm is the MERGE
     identity.
     """
     unknown = set(fields) - _ARTIST_EDITABLE
@@ -1201,6 +1312,7 @@ def update_artist(
             MATCH (a:Artist {uid: $uid})
             OPTIONAL MATCH (a)-[:HAS_GENRE]->(g:Genre)
             RETURN a.name AS cur_name, a.description AS cur_description,
+                   a.image_url AS cur_image_url,
                    collect(DISTINCT g.slug) AS cur_genres
             """,
             uid=uid,
@@ -1212,20 +1324,18 @@ def update_artist(
         return UpdateResult(status="not_found", uid=uid, message="No such artist.")
 
     changed: dict[str, dict] = {}
+    sets: list[str] = []
+    params: dict = {"uid": uid}
     warnings: list[str] = []
-    new_desc = None
-    if "description" in fields:
-        try:
-            new_desc = _parse_str(fields["description"])
-        except TypeError:
-            return UpdateResult(
-                status="invalid", uid=uid, message="Invalid value for description."
-            )
-        if not _same_text(new_desc, current["cur_description"]):
-            changed["description"] = {
-                "old": current["cur_description"],
-                "new": new_desc,
-            }
+
+    scalars: dict[str, tuple[str, Callable]] = {
+        "description": ("cur_description", _parse_str),
+        "image_url": ("cur_image_url", lambda v: _parse_str(v, clear_to=None)),
+    }
+    if bad := _apply_scalars(fields, current, scalars, "a", changed, sets, params):
+        return UpdateResult(
+            status="invalid", uid=uid, message=f"Invalid value for {bad}."
+        )
 
     genre_rows: list[dict] = []
     if "genres" in fields:
@@ -1270,8 +1380,8 @@ def update_artist(
             status="updated", uid=uid, warnings=warnings, message="Nothing changed."
         )
 
-    # One query, one transaction — same reasoning as update_event.
-    desc_set = "a.description = $description, " if "description" in changed else ""
+    # One query, one transaction — same reasoning as update_event: the genre
+    # re-link rides the SET through _commit's extra clause.
     genre_clause = (
         """
         WITH a
@@ -1287,23 +1397,21 @@ def update_artist(
         if "genres" in changed
         else ""
     )
-    try:
-        record = session.run(
-            f"MATCH (a:Artist {{uid: $uid}}) "
-            f"SET {desc_set}a.updated_at = datetime()"
-            f"{genre_clause}"
-            " RETURN a.uid AS updated_uid",
-            uid=uid,
-            description=new_desc,
-            genres=genre_rows,
-        ).single()
-        if record is None:
-            return UpdateResult(status="not_found", uid=uid, message="No such artist.")
-    except Exception as e:
-        logger.error("Artist update failed: %s", e)
-        return UpdateResult(status="error", uid=uid, message=str(e))
+    if failed := _commit(
+        session,
+        "Artist",
+        "a",
+        uid,
+        sets,
+        {**params, "genres": genre_rows},
+        extra_clause=genre_clause,
+    ):
+        return failed
 
-    warnings += _refresh_embedding(session, "Artist", uid, embed_texts, embedding_model)
+    if _ARTIST_TEXT_FIELDS & set(changed):
+        warnings += _refresh_embedding(
+            session, "Artist", uid, embed_texts, embedding_model
+        )
     return UpdateResult(
         status="updated",
         uid=uid,

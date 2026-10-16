@@ -44,6 +44,19 @@ CENTROID_COLLAPSE_M = 100.0
 # correct answer in the cached corpus sat within 12.5 km of its city centroid.
 VENUE_OUTLIER_KM = 12.5
 
+# What a city lookup may answer with. Nominatim ranks the province of Bergamo
+# above the city of Bergamo for the bare word, and the province's point is a
+# road above Nembro, ten kilometres from town: every centroid fallback and
+# every plausibility reference for Bergamo sat there (owner, 2026-10-15).
+SETTLEMENT_TYPES = frozenset({"city", "town", "village", "hamlet"})
+
+# The address fields that name the town an answer is in, in the order
+# Nominatim fills them for a street or a door. Not `municipality`: in France
+# it is the arrondissement (Istres' covers Vitrolles and Marignane) and in
+# Italy the "Comunità Montana", and a venue asked for in Istres was accepted
+# 21 km away on it (2026-10-15).
+LOCALITY_FIELDS = ("city", "town", "village", "hamlet")
+
 # (venue, city) -> street address, or None. Injected by the caller so this
 # module stays free of search/LLM clients; see services/search/agent/address_lookup.py.
 AddressResolver = Callable[[str, str | None], str | None]
@@ -67,6 +80,17 @@ class GeocodeResult:
     # but it is a few metres across. None for cache entries written before this
     # field existed, and for providers that return no extent.
     bbox: tuple[float, float, float, float] | None = None
+    # The normalised names of the town the answer is in (LOCALITY_FIELDS), so
+    # a venue asked for in Bergamo can be refused when the answer is a street
+    # of the same name in Laxolo. None for cache entries written before this
+    # field existed; an empty tuple is an answer with no town at all.
+    localities: tuple[str, ...] | None = None
+
+    def in_town(self, city: str) -> bool | None:
+        """Whether the answer is in `city`; None when it cannot say (old cache)."""
+        if self.localities is None:
+            return None
+        return norm(city) in self.localities
 
     def bbox_diagonal_km(self) -> float | None:
         if self.bbox is None:
@@ -101,6 +125,21 @@ class NominatimGeocoder:
             return self._from_cached(value)
 
         raw = self._request(query)
+        self._store.set(key, raw)
+        return self._from_cached(raw)
+
+    def geocode_city(self, city: str) -> GeocodeResult | None:
+        """Resolve a city to the settlement itself, never its province.
+
+        Its own cache key: the plain lookup for "bergamo" has the province
+        stored, and that entry is right for what it was asked.
+        """
+        key = f"city:{norm(city)}"
+        cached, value = self._store.get(key)
+        if cached:
+            return self._from_cached(value)
+
+        raw = self._request(city, settlement=True)
         self._store.set(key, raw)
         return self._from_cached(raw)
 
@@ -157,7 +196,7 @@ class NominatimGeocoder:
 
         def consider(query: str) -> GeocodeResult | None:
             """A form's answer, unless it is far enough out to want a second one."""
-            result = self._try_form(query, seen, near, max_km)
+            result = self._try_form(query, seen, near, max_km, city)
             if result is None or near is None:
                 return result
             off_km = haversine_km(result.lat, result.lng, near.lat, near.lng)
@@ -204,8 +243,16 @@ class NominatimGeocoder:
         seen: set[str],
         near: GeocodeResult | None,
         max_km: float,
+        city: str | None = None,
     ) -> GeocodeResult | None:
-        """One candidate query: skip duplicates, reject implausible answers."""
+        """One candidate query: skip duplicates, reject implausible answers.
+
+        Implausible is far from the city, or in another town altogether: "Via
+        G. Quarenghi 42, Bergamo" answers a street of that name in Laxolo, 16 km
+        out and inside the distance guard, and a venue pinned there is worse
+        than one with no pin (owner, 2026-10-15). An answer that cannot say
+        its town (a cache entry from before) keeps the distance guard alone.
+        """
         if not query or norm(query) in seen:
             return None
         seen.add(norm(query))
@@ -222,6 +269,14 @@ class NominatimGeocoder:
                     result.display_name,
                 )
                 return None
+        if city and result.in_town(city) is False:
+            logger.warning(
+                "Geocode for %r is not in %s (%r) — rejected",
+                query,
+                city,
+                result.display_name,
+            )
+            return None
         return result
 
     def _resolved_address(
@@ -244,7 +299,10 @@ class NominatimGeocoder:
         self._store.set(key, {"address": address} if address else None)
         return address
 
-    def _request(self, query: str) -> dict | None:
+    def _request(self, query: str, *, settlement: bool = False) -> dict | None:
+        """One Nominatim call. `settlement` takes the first city, town or
+        village among the top answers rather than the first answer, which for
+        a bare name is often the province or the county of the same name."""
         self._store.acquire_slot()
         try:
             resp = httpx.get(
@@ -253,7 +311,7 @@ class NominatimGeocoder:
                     "q": query,
                     "format": "jsonv2",
                     "addressdetails": 1,
-                    "limit": 1,
+                    "limit": 5 if settlement else 1,
                 },
                 headers={"User-Agent": USER_AGENT},
                 timeout=self._timeout_s,
@@ -263,16 +321,20 @@ class NominatimGeocoder:
         except (httpx.HTTPError, json.JSONDecodeError) as e:
             logger.warning("Geocoding failed for %r: %s", query, e)
             return None
+        if settlement:
+            hits = [h for h in hits if h.get("addresstype") in SETTLEMENT_TYPES]
         if not hits:
             return None
         hit = hits[0]
         box = hit.get("boundingbox")
+        address = hit.get("address", {})
         return {
             "lat": float(hit["lat"]),
             "lng": float(hit["lon"]),
-            "country_code": (hit.get("address", {}).get("country_code") or "").upper(),
+            "country_code": (address.get("country_code") or "").upper(),
             "display_name": hit.get("display_name", ""),
             "bbox": [float(x) for x in box] if box and len(box) == 4 else None,
+            "localities": [norm(address[f]) for f in LOCALITY_FIELDS if address.get(f)],
         }
 
     @staticmethod
@@ -291,4 +353,6 @@ class NominatimGeocoder:
         kwargs = {k: v for k, v in raw.items() if k in known}
         if isinstance(kwargs.get("bbox"), list):
             kwargs["bbox"] = tuple(kwargs["bbox"])
+        if isinstance(kwargs.get("localities"), list):
+            kwargs["localities"] = tuple(kwargs["localities"])
         return GeocodeResult(**kwargs)

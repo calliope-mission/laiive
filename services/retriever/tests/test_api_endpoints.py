@@ -332,15 +332,22 @@ class TestEntityLookup:
                     "venue_type": "club",
                     "address": "Carrer dels Almogavers 122",
                     "city": "Barcelona",
+                    "image_url": "https://x/media/venue/v1/a.jpg",
                 }
             ]
             response = client.get("/venues?uids=v1,v2,v1")
         assert response.status_code == 200
         assert response.json()["venues"][0]["name"] == "Razzmatazz"
+        # The owner's photo rides the lookup, so the edit form can show it.
+        assert (
+            response.json()["venues"][0]["image_url"]
+            == "https://x/media/venue/v1/a.jpg"
+        )
         cypher, params = neo4j.execute_read_once.call_args[0]
         # De-duplicated, order preserved, and asked by uid rather than fragment.
         assert params == {"uids": ["v1", "v2"]}
         assert "v.uid IN $uids" in cypher
+        assert "v.image_url AS image_url" in cypher
         assert "name_norm" not in cypher
 
     def test_uids_win_over_q_and_skip_the_fragment_floor(self, client):
@@ -376,8 +383,10 @@ class TestEntityLookup:
             ]
             response = client.get("/artists?uids=a1")
         assert response.json()["artists"][0]["genres"] == ["Jazz"]
+        assert response.json()["artists"][0]["image_url"] is None
         cypher, _ = neo4j.execute_read_once.call_args[0]
         assert "a.uid IN $uids" in cypher
+        assert "a.image_url AS image_url" in cypher
 
     def test_a_one_character_fragment_is_refused_before_the_graph(self, client):
         with patch.object(api_module, "neo4j_client") as neo4j:

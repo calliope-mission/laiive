@@ -75,6 +75,8 @@ class VenueHit(BaseModel):
     # the org page's entity rows and pickers.
     capacity: int | None = None
     description: str | None = None
+    # The owner's photo: a public URL in our storage bucket, or None.
+    image_url: str | None = None
 
 
 class VenueLookupResult(BaseModel):
@@ -88,6 +90,7 @@ class ArtistHit(BaseModel):
     # BASED_IN city and the owner-written description (Phase E).
     city: str | None = None
     description: str | None = None
+    image_url: str | None = None
 
 
 class ArtistLookupResult(BaseModel):

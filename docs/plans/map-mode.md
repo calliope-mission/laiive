@@ -211,6 +211,20 @@ the map. Tune on the phone, not the monitor.
   `index.css`, 2 s, held as a halo under reduced motion), no pointer events so a tap
   under it still reaches the points. A marker rather than animated layer paint: the
   compositor runs it and the map does not repaint sixty times a second.
+- Placeless nights (owner, 2026-10-15, `docs/plans/placeless-events.md`): a city-centre
+  point is no longer drawn at all, hollow or not. Twenty of them on one spot read as a
+  venue with twenty gigs. The retriever sends no coordinates for a centroid pin or for a
+  venue named after its town; `placeable` filters `city_centroid` too; such nights are
+  counted in the sheet's "without a place" line. The `approximate` feature property and
+  its paint are gone.
+- Fifth look (owner, 2026-10-15, on `fix/placeless-events`): no tickets pill in the
+  action row. The night's page on the web is a "source" link (share icon, then the
+  word) under the directions in the read-more, the ticket link when there is one, since
+  a listing's ticket link is very often the page it was read off, else the listing
+  itself. The map icon sits before "directions on Google Maps" (the brand sprite has no
+  directions glyph; the map icon is the one that says it, swap when the brand ships
+  one). Both links in the brand fuchsia; the brand rules and token comments carry it.
+  The lime now exists only on the map. The `cards.tickets` string stays, unused.
 - Fourth look (owner, 2026-10-15, same day), five asks: the edge at 80% (50% read too
   faint); a tap on a ring closes in three zoom levels (`ZOOM_STEP`) instead of jumping
   to where it splits, so the city closes in rather than teleports, and a ring may take

@@ -42,7 +42,11 @@ Windows. `bun` is NOT installed — npm/node. Port 8080 is EnterpriseDB's.
 - **DNS here flaps.** `getaddrinfo` failed intermittently for the Aura host, `docs.claude.com`
   and `operations.osmfoundation.org` in one session while a tight probe loop resolved 10/10. It
   killed three `run_backfill` runs at driver construction. Pre-warm with
-  `socket.gethostbyname` and retry in process — the sweep is idempotent by uid.
+  `socket.gethostbyname` and retry in process — the sweep is idempotent by uid. When the
+  flap outlasts the retries (2026-10-15: `getaddrinfo` failed for minutes while
+  `Resolve-DnsName` answered at once), hand the driver a `resolver=` that returns
+  `ResolvedAddress((ip, port), host_name=host)` from `neo4j._addressing`; a plain
+  `Address` loses the host name and Aura resets the TLS handshake.
 - The **Aura free instance auto-pauses**. Paused, its DNS record disappears; resuming, reads
   route to a follower while writes fail with "No write service currently available". Seen
   too (2026-10-15): the search container's driver answered every write with "Failed to obtain
@@ -57,7 +61,11 @@ Windows. `bun` is NOT installed — npm/node. Port 8080 is EnterpriseDB's.
 - Re-checking one venue after a geocoder fix: the repair sweep only selects venues that are
   unstamped, non-`venue`, or checked over 7 days ago — exactly not the one a fix would correct.
   `cd services/search && uv run --no-sync python scripts/recheck_venue.py "<venue>"` clears the
-  stamp and re-runs it (an Aura write).
+  stamp and re-runs it (an Aura write). The re-run is bounded to twice the names cleared and
+  ordered misplaced-first, then arbitrarily, so with a backlog of unstamped or centroid venues
+  the cleared one may not be reached (2026-10-15: three of four were not). Then run the
+  backfill itself with a bound above the backlog: `POST /api/admin/search/backfill
+  {"max_venues": N}` through the local gateway as admin, and poll its report.
 - Maintenance scripts open a **read-only** session unless `--write` is passed.
 
 **Tooling limits**

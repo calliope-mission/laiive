@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { requireRole } from "./auth.js";
 import type { GatewayConfig } from "./config.js";
 import { createSupabaseAdmin, PostgrestError } from "./supabaseAdmin.js";
+import type { AuthUser } from "./types.js";
 
 /**
  * Claiming, gateway-native (phase D2).
@@ -21,6 +22,15 @@ import { createSupabaseAdmin, PostgrestError } from "./supabaseAdmin.js";
  */
 
 const ENTITY_TYPES = new Set(["venue", "artist", "event"]);
+const ORG_KINDS = new Set(["venue", "artist", "promoter", "agency"]);
+
+/** A newcomer asking an organization to seat them — the invitation, reversed. */
+interface JoinRequestRow {
+  id: string;
+  org_id: string;
+  user_id: string;
+  status: string;
+}
 
 interface OwnershipRow {
   id: string;
@@ -96,6 +106,34 @@ export function registerOrgs(app: FastifyInstance, config: GatewayConfig): void 
   }
 
   /**
+   * Seat somebody, idempotently. Answers whether they were already in: the
+   * read first, then the insert, and the composite primary key catching the
+   * race between the two (23505 is "somebody else seated them meanwhile", not
+   * a failure). Redeeming an invitation and accepting a join request are the
+   * same act on this table, so they share it.
+   */
+  async function seatMember(orgId: string, userId: string, role: string): Promise<boolean> {
+    const seats = await seatsOf(userId);
+    if (seats.some((row) => row.org_id === orgId)) return true;
+    try {
+      await db.insert("organization_members", { org_id: orgId, user_id: userId, role });
+      return false;
+    } catch (error) {
+      if (error instanceof PostgrestError && error.isUniqueViolation) return true;
+      throw error;
+    }
+  }
+
+  /** One retriever read with the internal key; throws on anything but 2xx. */
+  async function retrieverJson<T>(pathAndQuery: string): Promise<T> {
+    const headers: Record<string, string> = {};
+    if (config.internalApiKey) headers["x-internal-key"] = config.internalApiKey;
+    const response = await fetch(`${config.retrieverUrl}/${pathAndQuery}`, { headers });
+    if (!response.ok) throw new Error(`retriever answered ${response.status}`);
+    return (await response.json()) as T;
+  }
+
+  /**
    * The entity's name as the graph spells it, or null when no such uid exists.
    *
    * Both questions in one call: existence, and the display name that gets
@@ -110,16 +148,13 @@ export function registerOrgs(app: FastifyInstance, config: GatewayConfig): void 
     // ENTITY_TYPES validated `type` upstream, and every lookup route is the
     // plural of it: venue -> /venues, artist -> /artists, event -> /events.
     const path = `${type}s`;
-    const url = `${config.retrieverUrl}/${path}?uids=${encodeURIComponent(uid)}`;
-    const headers: Record<string, string> = {};
-    if (config.internalApiKey) headers["x-internal-key"] = config.internalApiKey;
-
-    const response = await fetch(url, { headers });
-    if (!response.ok) {
-      request.log.error({ status: response.status, type }, "entity lookup failed");
+    let body: Record<string, { name?: string }[]>;
+    try {
+      body = await retrieverJson(`${path}?uids=${encodeURIComponent(uid)}`);
+    } catch (error) {
+      request.log.error({ err: error, type }, "entity lookup failed");
       throw new Error("entity lookup failed");
     }
-    const body = (await response.json()) as Record<string, { name?: string }[]>;
     const hits = body[path] ?? [];
     return hits[0]?.name ?? null;
   }
@@ -454,23 +489,16 @@ export function registerOrgs(app: FastifyInstance, config: GatewayConfig): void 
     }
 
     // Seat first, stamp second. A stamp that fails leaves a live invitation and
-    // a real seat, and re-accepting is idempotent below; the reverse order
-    // burns the invitation and leaves the person outside the organization with
-    // no way back in. Same argument as recording ownership after the graph
+    // a real seat, and re-accepting is idempotent (seatMember); the reverse
+    // order burns the invitation and leaves the person outside the organization
+    // with no way back in. Same argument as recording ownership after the graph
     // write in /api/publish.
-    const seats = await seatsOf(user.id);
-    const already = seats.some((row) => row.org_id === invitation.org_id);
-    if (!already) {
-      try {
-        await db.insert("organization_members", {
-          org_id: invitation.org_id,
-          user_id: user.id,
-          role: invitation.role,
-        });
-      } catch (error) {
-        request.log.error({ err: error }, "membership insert failed");
-        return reply.code(502).send({ error: "could not add you to the organization" });
-      }
+    let already: boolean;
+    try {
+      already = await seatMember(invitation.org_id, user.id, invitation.role);
+    } catch (error) {
+      request.log.error({ err: error }, "membership insert failed");
+      return reply.code(502).send({ error: "could not add you to the organization" });
     }
 
     try {
@@ -487,6 +515,256 @@ export function registerOrgs(app: FastifyInstance, config: GatewayConfig): void 
 
     return reply.send({ org_id: invitation.org_id, role: invitation.role, already });
   });
+
+  // ── GET /api/orgs/match ───────────────────────────────────────────────────
+
+  /**
+   * What the 3-question start asks before founding anything: is this name
+   * already on laiive, as an organization or as a venue or artist in the graph,
+   * and who manages it? Open to a plain `user` — the newcomer is not a promoter
+   * yet, and the answer decides whether they found an organization or ask to
+   * join one. It reveals an organization's name and kind and nothing else.
+   */
+  app.get("/api/orgs/match", { preHandler: requireRole("user") }, async (request, reply) => {
+    const query = request.query as { kind?: unknown; name?: unknown; city?: unknown };
+    const kind = query.kind;
+    const name = typeof query.name === "string" ? query.name.trim() : "";
+    const city = typeof query.city === "string" ? query.city.trim() : "";
+    if (typeof kind !== "string" || !ORG_KINDS.has(kind)) {
+      return reply.code(400).send({ error: "kind must be venue, artist, promoter or agency" });
+    }
+    if (name.length < 2 || name.length > 100) {
+      return reply.code(400).send({ error: "name must be 2 to 100 characters" });
+    }
+
+    // PostgREST's ilike takes `*` for `%`; the three characters a pattern
+    // gives meaning to must mean themselves when they are typed in a name.
+    const pattern = `*${name.replace(/[\\%_]/g, "\\$&")}*`;
+    let orgs: { id: string; display_name: string; kind: string }[];
+    try {
+      orgs = await db.select(
+        "organizations",
+        `select=id,display_name,kind&kind=eq.${kind}` +
+          `&display_name=ilike.${encodeURIComponent(pattern)}` +
+          `&order=display_name.asc&limit=10`,
+      );
+    } catch (error) {
+      request.log.error({ err: error }, "organization match failed");
+      return reply.code(502).send({ error: "could not check the name" });
+    }
+
+    // Only a venue or an artist is a thing in the graph to be claimed; a
+    // promoter or an agency is only ever an organization.
+    if (kind !== "venue" && kind !== "artist") return reply.send({ orgs, hits: [] });
+
+    const path = `${kind}s`;
+    let found: { uid: string; name: string }[];
+    try {
+      const search =
+        `${path}?q=${encodeURIComponent(name)}` +
+        (kind === "venue" && city ? `&city=${encodeURIComponent(city)}` : "");
+      const body = await retrieverJson<Record<string, { uid: string; name: string }[]>>(search);
+      found = body[path] ?? [];
+    } catch (error) {
+      // The organizations still answer: a graph outage must not block
+      // somebody from founding theirs.
+      request.log.error({ err: error }, "match lookup failed");
+      return reply.send({ orgs, hits: [] });
+    }
+    if (!found.length) return reply.send({ orgs, hits: [] });
+
+    // Who already speaks for each hit, the verified claim first. The name
+    // rides on the embedded organization so this is one read, not one per hit.
+    type Managed = {
+      org_id: string;
+      entity_uid: string;
+      verified: boolean;
+      organizations: { display_name: string } | null;
+    };
+    const managedBy = new Map<string, { org_id: string; display_name: string; verified: boolean }>();
+    try {
+      const uids = found.map((hit) => encodeURIComponent(hit.uid)).join(",");
+      const rows = await db.select<Managed>(
+        "entity_ownership",
+        `select=org_id,entity_uid,verified,organizations(display_name)` +
+          `&entity_type=eq.${kind}&entity_uid=in.(${uids})&status=eq.active` +
+          `&order=created_at.asc`,
+      );
+      for (const row of rows) {
+        const current = managedBy.get(row.entity_uid);
+        if (current && (current.verified || !row.verified)) continue;
+        managedBy.set(row.entity_uid, {
+          org_id: row.org_id,
+          display_name: row.organizations?.display_name ?? "",
+          verified: row.verified,
+        });
+      }
+    } catch (error) {
+      // The hits still answer, as unmanaged: a newcomer who claims one will be
+      // seen beside the existing holder when review arrives.
+      request.log.error({ err: error }, "managed lookup failed");
+    }
+    const hits = found.map((hit) => {
+      const holder = managedBy.get(hit.uid);
+      return {
+        ...hit,
+        managed_by: holder ? { org_id: holder.org_id, display_name: holder.display_name } : null,
+      };
+    });
+    return reply.send({ orgs, hits });
+  });
+
+  // ── POST /api/orgs/:orgId/join-requests ───────────────────────────────────
+
+  /**
+   * Asking in. Open to any signed-in account for the same reason accepting an
+   * invitation is: the person is usually not a promoter yet, and being seated
+   * is what makes them one.
+   */
+  app.post<{ Params: { orgId: string } }>(
+    "/api/orgs/:orgId/join-requests",
+    { preHandler: requireRole("user") },
+    async (request, reply) => {
+      const user = request.user!;
+      const { orgId } = request.params;
+      const body = request.body as { message?: unknown } | null;
+      const message = body?.message ?? null;
+      if (message !== null && (typeof message !== "string" || message.length > 500)) {
+        return reply.code(400).send({ error: "message must be text of at most 500 characters" });
+      }
+
+      // The organization must exist. Not left to the foreign key: PostgREST
+      // answers a broken reference with a 409 as well, which isUniqueViolation
+      // would read as "you already asked".
+      let orgs: { id: string }[];
+      try {
+        orgs = await db.select<{ id: string }>(
+          "organizations",
+          `select=id&id=eq.${encodeURIComponent(orgId)}`,
+        );
+      } catch (error) {
+        request.log.error({ err: error }, "organization read failed");
+        return reply.code(502).send({ error: "could not check the organization" });
+      }
+      if (!orgs[0]) return reply.code(404).send({ error: "no such organization" });
+
+      const seats = await seatsOf(user.id);
+      if (seats.some((row) => row.org_id === orgId)) {
+        return reply.code(409).send({ error: "you are already in that organization" });
+      }
+
+      try {
+        const row = await db.insert<JoinRequestRow>("organization_join_requests", {
+          org_id: orgId,
+          user_id: user.id,
+          message: typeof message === "string" ? message.trim() || null : null,
+          status: "pending",
+        });
+        return reply.code(201).send(row);
+      } catch (error) {
+        if (error instanceof PostgrestError && error.isUniqueViolation) {
+          // The partial unique index covers pending rows only: precisely "you
+          // already have a request waiting here".
+          return reply.code(409).send({ error: "you already asked to join that organization" });
+        }
+        request.log.error({ err: error }, "join request insert failed");
+        return reply.code(502).send({ error: "request not recorded" });
+      }
+    },
+  );
+
+  // ── POST /api/join-requests/:id/accept|decline ────────────────────────────
+
+  /**
+   * The open request a decision names. 404 rather than 403 for one the caller
+   * may not decide on, as every route here does: whether a uuid names somebody
+   * else's request is not theirs to learn. A platform admin may decide any,
+   * which is the recovery path for an organization with no reachable owner.
+   */
+  async function openJoinRequest(
+    id: string,
+    user: AuthUser,
+  ): Promise<{ row: JoinRequestRow } | { status: number; error: string }> {
+    let rows: JoinRequestRow[];
+    try {
+      rows = await db.select<JoinRequestRow>(
+        "organization_join_requests",
+        `select=id,org_id,user_id,status&id=eq.${encodeURIComponent(id)}`,
+      );
+    } catch {
+      return { status: 502, error: "could not read the request" };
+    }
+    const row = rows[0];
+    if (!row || (user.role !== "admin" && !(await administers(user.id, row.org_id)))) {
+      return { status: 404, error: "no such request" };
+    }
+    if (row.status !== "pending") {
+      return { status: 409, error: "that request was already decided" };
+    }
+    return { row };
+  }
+
+  app.post<{ Params: { id: string } }>(
+    "/api/join-requests/:id/accept",
+    pro,
+    async (request, reply) => {
+      const user = request.user!;
+      const body = request.body as { role?: unknown } | null;
+      const role = body?.role ?? "member";
+      // `owner` is not a seat an organization hands out this way, the line
+      // invitations draw. A platform admin seating a new owner is how an
+      // organization whose owners are all gone is recovered, and the decided
+      // request row is the audit of it.
+      const grantable =
+        typeof role === "string" &&
+        (INVITABLE_ROLES.has(role) || (role === "owner" && user.role === "admin"));
+      if (!grantable) return reply.code(400).send({ error: "role must be admin or member" });
+
+      const found = await openJoinRequest(request.params.id, user);
+      if (!("row" in found)) return reply.code(found.status).send({ error: found.error });
+      const { row } = found;
+
+      // Seat first, stamp second — the invitation route's argument.
+      let already: boolean;
+      try {
+        already = await seatMember(row.org_id, row.user_id, role);
+      } catch (error) {
+        request.log.error({ err: error }, "membership insert failed");
+        return reply.code(502).send({ error: "could not add them to the organization" });
+      }
+      try {
+        await db.patch("organization_join_requests", `id=eq.${encodeURIComponent(row.id)}`, {
+          status: "accepted",
+          decided_by: user.id,
+          decided_at: new Date().toISOString(),
+        });
+      } catch (error) {
+        request.log.error({ err: error }, "join request not stamped accepted");
+      }
+      return reply.send({ org_id: row.org_id, user_id: row.user_id, role, already });
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    "/api/join-requests/:id/decline",
+    pro,
+    async (request, reply) => {
+      const user = request.user!;
+      const found = await openJoinRequest(request.params.id, user);
+      if (!("row" in found)) return reply.code(found.status).send({ error: found.error });
+      try {
+        await db.patch("organization_join_requests", `id=eq.${encodeURIComponent(found.row.id)}`, {
+          status: "declined",
+          decided_by: user.id,
+          decided_at: new Date().toISOString(),
+        });
+      } catch (error) {
+        request.log.error({ err: error }, "join request decline failed");
+        return reply.code(502).send({ error: "request not declined" });
+      }
+      return reply.code(204).send();
+    },
+  );
 
   // ── POST /api/publish ─────────────────────────────────────────────────────
 
@@ -535,13 +813,14 @@ export function registerOrgs(app: FastifyInstance, config: GatewayConfig): void 
   /** Names for the artists this write created, as the graph spells them. */
   async function artistNames(uids: string[]): Promise<Record<string, string>> {
     if (!uids.length) return {};
-    const headers: Record<string, string> = {};
-    if (config.internalApiKey) headers["x-internal-key"] = config.internalApiKey;
-    const url = `${config.retrieverUrl}/artists?uids=${encodeURIComponent(uids.join(","))}`;
-    const response = await fetch(url, { headers });
-    if (!response.ok) return {};
-    const body = (await response.json()) as { artists?: { uid: string; name: string }[] };
-    return Object.fromEntries((body.artists ?? []).map((a) => [a.uid, a.name]));
+    try {
+      const body = await retrieverJson<{ artists?: { uid: string; name: string }[] }>(
+        `artists?uids=${encodeURIComponent(uids.join(","))}`,
+      );
+      return Object.fromEntries((body.artists ?? []).map((a) => [a.uid, a.name]));
+    } catch {
+      return {};
+    }
   }
 
   app.post("/api/publish", pro, async (request, reply) => {

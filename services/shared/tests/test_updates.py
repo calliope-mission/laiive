@@ -23,8 +23,10 @@ EVENT_NODE = {
     "cur_ticket_url": "https://tix.example/1",
     "cur_status": "scheduled",
     "cur_venue_norm": "quasimodo",
+    "cur_venue_name": "Quasimodo",
     "cur_venue_lat": 52.52,
     "cur_venue_lng": 13.405,
+    "cur_city": "Berlin",
     "cur_genres": ["jazz"],
 }
 
@@ -34,6 +36,7 @@ VENUE_NODE = {
     "cur_address": "Kantstrasse 12a",
     "cur_description": None,
     "cur_capacity": None,
+    "cur_image_url": None,
     "cur_city": "Berlin",
     "cur_lat": 52.52,
     "cur_lng": 13.405,
@@ -43,8 +46,11 @@ VENUE_NODE = {
 ARTIST_NODE = {
     "cur_name": "Ana Beck Quartet",
     "cur_description": None,
+    "cur_image_url": None,
     "cur_genres": ["jazz"],
 }
+
+PHOTO = "https://x.supabase.co/storage/v1/object/public/media/venue/v-1/a.jpg"
 
 
 class GoneOnWrite(FakeSession):
@@ -70,12 +76,19 @@ class _EditGeocoder:
     def geocode(self, query):
         return self._city
 
+    geocode_city = geocode
+
     def geocode_venue(self, name, address, city, near=None, address_resolver=None):
         self.calls.append((name, address, city, near))
         return self._venue
 
 
 class TestUpdateEvent:
+    def test_a_photo_is_not_an_event_field(self):
+        # Photos belong to venues and artists; a card borrows theirs.
+        result = update_event(FakeSession(), "e-1", {"image_url": PHOTO})
+        assert result.status == "invalid"
+
     def _session(self, **kw):
         return FakeSession(update_node=dict(EVENT_NODE), **kw)
 
@@ -244,6 +257,97 @@ class TestUpdateEvent:
         assert result.status == "error"
 
 
+class TestMoveEventToAnotherVenue:
+    """A sweep read "Bergamo" off a listing page; the night moves to its door."""
+
+    def _session(self, **kw):
+        return FakeSession(update_node=dict(EVENT_NODE), **kw)
+
+    def test_the_venue_is_merged_in_the_city_and_the_edge_moves(self):
+        session = self._session()
+        door = GeocodeResult(lat=52.49, lng=13.42, country_code="DE", display_name="x")
+        geocoder = _EditGeocoder(venue_result=door)
+        result = update_event(
+            session,
+            "e-1",
+            {"venue": "Le Petit Duc", "address": "35 rue Emile Tavan"},
+            geocoder=geocoder,
+        )
+        assert result.status == "updated", result.message
+        assert result.changed == {"venue": {"old": "Quasimodo", "new": "Le Petit Duc"}}
+        assert geocoder.calls == [
+            ("Le Petit Duc", "35 rue Emile Tavan", "Berlin", geocoder._city)
+        ]
+        query, params = next(
+            (q, p) for q, p in session.queries if "AS updated_uid" in q
+        )
+        # One query: the SET, the merge in the event's own city, the edge move.
+        assert "MERGE (v:Venue {name_norm: $venue_norm})-[:LOCATED_IN]->(c)" in query
+        assert "DELETE old" in query and "MERGE (e)-[:HOSTED_AT]->(v)" in query
+        assert params["venue_norm"] == "le petit duc"
+        assert (params["venue_lat"], params["venue_lng"]) == (52.49, 13.42)
+        assert params["geocode_precision"] == "venue"
+        assert params["address"] == "35 rue Emile Tavan"
+        # The venue is in the event's text, so the vector is invalidated.
+        assert any("embedding = NULL" in q for q, _ in session.queries)
+
+    def test_a_door_the_geocoder_misses_lands_on_the_centroid_and_says_so(self):
+        session = self._session()
+        geocoder = _EditGeocoder(venue_result=None)
+        result = update_event(
+            session, "e-1", {"venue": "Sala Piatti"}, geocoder=geocoder
+        )
+        assert result.status == "updated"
+        _, params = next((q, p) for q, p in session.queries if "AS updated_uid" in q)
+        assert params["geocode_precision"] == "city_centroid"
+        assert (params["venue_lat"], params["venue_lng"]) == (52.5, 13.4)
+        assert params["address"] is None
+        assert any("centroid" in w for w in result.warnings)
+
+    def test_the_move_reprobes_on_the_new_door(self):
+        session = self._session(
+            dedup_hit={"uid": "other", "name": "Jazz Night", "owner_id": None}
+        )
+        result = update_event(session, "e-1", {"venue": "Sala Piatti"})
+        assert result.status == "duplicate"
+        probe, params = next((q, p) for q, p in session.queries if "e.uid <> $uid" in q)
+        assert params["venue_norm"] == "sala piatti"
+        assert not any("AS updated_uid" in q for q, _ in session.queries)
+
+    def test_the_same_door_is_a_noop_that_points_at_the_venue_edit(self):
+        session = self._session()
+        result = update_event(
+            session, "e-1", {"venue": "QUASIMODO", "address": "Kantstr. 12a"}
+        )
+        assert result.status == "updated" and result.changed == {}
+        assert any("edit the venue" in w for w in result.warnings)
+        assert not any("AS updated_uid" in q for q, _ in session.queries)
+
+    @pytest.mark.parametrize(
+        "fields",
+        [
+            {"venue": None},
+            {"venue": "   "},
+            {"venue": 7},
+            {"address": "Somewhere 1"},  # an address needs a venue to belong to
+        ],
+    )
+    def test_bad_moves_are_invalid_not_a_raise(self, fields):
+        assert update_event(self._session(), "e-1", fields).status == "invalid"
+
+    def test_a_night_without_a_venue_has_no_city_to_move_within(self):
+        node = {
+            **EVENT_NODE,
+            "cur_venue_norm": None,
+            "cur_venue_name": None,
+            "cur_city": None,
+        }
+        result = update_event(
+            FakeSession(update_node=node), "e-1", {"venue": "Sala Piatti"}
+        )
+        assert result.status == "invalid"
+
+
 class TestUpdateVenue:
     def test_address_change_regeocodes_and_restamps(self):
         session = FakeSession(update_node=dict(VENUE_NODE))
@@ -302,6 +406,22 @@ class TestUpdateVenue:
         assert result.changed == {"capacity": {"old": None, "new": 350}}
         assert not any("embedding = NULL" in q for q, _ in session.queries)
 
+    def test_image_url_is_a_plain_property_too(self):
+        # A photo is a URL the gateway already vetted; it never re-embeds.
+        session = FakeSession(update_node=dict(VENUE_NODE))
+        result = update_venue(session, "v-1", {"image_url": PHOTO})
+        assert result.changed == {"image_url": {"old": None, "new": PHOTO}}
+        assert not any("embedding = NULL" in q for q, _ in session.queries)
+        params = next(p for q, p in session.queries if "AS updated_uid" in q)
+        assert params["image_url"] == PHOTO
+
+    def test_clearing_image_url_stores_null(self):
+        session = FakeSession(update_node={**VENUE_NODE, "cur_image_url": PHOTO})
+        result = update_venue(session, "v-1", {"image_url": None})
+        assert result.changed["image_url"] == {"old": PHOTO, "new": None}
+        params = next(p for q, p in session.queries if "AS updated_uid" in q)
+        assert params["image_url"] is None
+
     def test_empty_description_on_a_null_node_is_a_noop(self):
         # write_event never sets venue descriptions, so they read back NULL;
         # an untouched empty form field must not file a phantom delta.
@@ -313,7 +433,13 @@ class TestUpdateVenue:
 
     @pytest.mark.parametrize(
         "fields",
-        [{"address": 123}, {"capacity": "many"}, {"capacity": True}, {"venue_type": 1}],
+        [
+            {"address": 123},
+            {"capacity": "many"},
+            {"capacity": True},
+            {"venue_type": 1},
+            {"image_url": 5},
+        ],
     )
     def test_bad_types_are_invalid_not_a_raise(self, fields):
         session = FakeSession(update_node=dict(VENUE_NODE))
@@ -373,8 +499,37 @@ class TestUpdateArtist:
         result = update_artist(session, "a-1", {"description": "Berlin quartet."})
         assert result.status == "updated"
         assert result.changed["description"]["new"] == "Berlin quartet."
+        write = next(q for q, _ in session.queries if "AS updated_uid" in q)
+        assert "a.description = $description" in write
+        assert any("embedding = NULL" in q for q, _ in session.queries)
 
-    @pytest.mark.parametrize("fields", [{"genres": [123]}, {"description": 5}])
+    def test_image_url_rides_the_same_query_as_the_genres(self):
+        session = FakeSession(update_node=dict(ARTIST_NODE))
+        result = update_artist(session, "a-1", {"image_url": PHOTO, "genres": ["Funk"]})
+        assert result.status == "updated"
+        assert result.changed["image_url"] == {"old": None, "new": PHOTO}
+        write, params = next(
+            (q, p) for q, p in session.queries if "AS updated_uid" in q
+        )
+        assert "a.image_url = $image_url" in write
+        assert "FOREACH (tag IN $genres" in write
+        assert params["image_url"] == PHOTO
+        assert params["genres"] == [{"slug": "funk", "name": "Funk"}]
+
+    def test_a_photo_alone_does_not_re_embed(self):
+        session = FakeSession(update_node=dict(ARTIST_NODE))
+        result = update_artist(session, "a-1", {"image_url": PHOTO})
+        assert result.status == "updated"
+        assert not any("embedding = NULL" in q for q, _ in session.queries)
+
+    def test_clearing_image_url_stores_null(self):
+        session = FakeSession(update_node={**ARTIST_NODE, "cur_image_url": PHOTO})
+        result = update_artist(session, "a-1", {"image_url": None})
+        assert result.changed["image_url"] == {"old": PHOTO, "new": None}
+
+    @pytest.mark.parametrize(
+        "fields", [{"genres": [123]}, {"description": 5}, {"image_url": 5}]
+    )
     def test_bad_types_are_invalid_not_a_raise(self, fields):
         session = FakeSession(update_node=dict(ARTIST_NODE))
         assert update_artist(session, "a-1", fields).status == "invalid"

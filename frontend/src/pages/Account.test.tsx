@@ -48,8 +48,6 @@ describe("/account and the promoter", () => {
     expect(screen.getByText(en.org.seatOwner)).toBeInTheDocument();
     expect(screen.getByText(en.org.seatMember)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /pro\/org/ })).not.toBeInTheDocument();
-    // The old free-text form asked identity a third time; it is gone.
-    expect(screen.queryByPlaceholderText(en.auth.orgPlaceholder)).not.toBeInTheDocument();
   });
 
   it("sends a plain user to /pro, where the question is asked once", () => {

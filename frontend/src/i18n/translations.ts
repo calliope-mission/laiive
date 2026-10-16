@@ -35,6 +35,9 @@ export interface Translations {
     statusSearching: string;
     /** Sent verbatim, so these are queries in the reader's language, not labels. */
     examples: string[];
+    /** Under the chips, for a reader who is not a promoter: the ask, then the link to /promote. */
+    promoteAsk: string;
+    promoteCta: string;
     statusWriting: string;
     rateLimited: string;
     rateLimitedAnon: string; // markdown, links to /auth
@@ -87,9 +90,6 @@ export interface Translations {
     /** The OAuth waiting room. */
     finishing: string;
     /** The promoter door only. */
-    orgPlaceholder: string;
-    orgRequired: string;
-    promoterSetupFailed: string;
     /** The row landed, the token did not — see becomePromoter. */
     promoterSessionStale: string;
     failed: string;
@@ -157,6 +157,17 @@ export interface Translations {
     editEvent: string;
     editCancel: string;
     capacity: (n: number) => string;
+    /** The venue and artist edit form's fields. */
+    venueType: string;
+    capacityField: string;
+    description: string;
+    genres: string;
+    genresPlaceholder: string;
+    entitySaved: string;
+    /** The photo row of the venue and artist form. */
+    photo: string;
+    photoRemove: string;
+    photoTooLarge: string;
     pending: string;
     verified: string;
     withdraw: string;
@@ -195,6 +206,47 @@ export interface Translations {
     inviteFailed: string;
     inviteConflict: string;
     legacySearch: string;
+    /** The 3-question start: what you are, what it is called, where. */
+    askArtist: string;
+    askPromoter: string;
+    askVenue: string;
+    askOther: string;
+    nameAny: string;
+    nameArtist: string;
+    namePromoter: string;
+    nameVenue: string;
+    nameAgency: string;
+    cityQuestion: string;
+    cityPlaceholder: string;
+    next: string;
+    /** What the name match found, and the way to ask in. */
+    matchTitle: string;
+    orgExists: (name: string) => string;
+    askJoin: string;
+    isThisYou: string;
+    thatsMe: string;
+    runBy: (org: string) => string;
+    askJoinThem: string;
+    noneOfThese: string;
+    joinSent: string;
+    joinWaiting: string;
+    joinOwnInstead: string;
+    joinFailed: string;
+    /** The roster's side: requests waiting, roles, leaving. */
+    joinRequestsTitle: string;
+    joinAccept: string;
+    joinDecline: string;
+    joinAccepted: string;
+    joinDeclined: string;
+    joinDecideFailed: string;
+    role: string;
+    roleSaved: string;
+    leave: string;
+    left: string;
+    remove: string;
+    removed: string;
+    lastOwnerNote: string;
+    secondOwnerNudge: string;
   };
   /** The page an invitation link lands on. */
   invite: {
@@ -261,7 +313,12 @@ export interface Translations {
     less: string;
     /** The way there, in the read-more text; the card has no map of its own. */
     openMaps: string;
+    /** In its place when the listing named no venue, or only the town. */
+    noDirections: string;
     tickets: string;
+    /** The night's page on the web, under the directions in the read-more:
+     * the ticket link when there is one, else the listing it was read off. */
+    source: string;
     save: string;
     saved: string;
     webTitle: string;
@@ -319,6 +376,16 @@ export interface Translations {
   notFound: {
     back: string;
   };
+  /** /promote: how an event gets on laiive, in three steps, for a reader who is not a promoter yet. */
+  promote: {
+    title: string;
+    step1: string;
+    photo: string;
+    audio: string;
+    text: string;
+    step2: string;
+    step3: string;
+  };
 }
 
 export const translations: Record<Language, Translations> = {
@@ -335,13 +402,16 @@ export const translations: Record<Language, Translations> = {
       placeholder: "search your event here…",
       statusReading: "reading your question…",
       statusSearching: "searching for events…",
-      // Wide on purpose: a genre plus a narrow week matched nothing on the live
-      // graph (2026-10-08). Tied to cities that have events; revisit as they pass.
+      // The owner's three (2026-10-16), one per city with events: a genre and
+      // a weekend, a week, and an open one. The city names are the graph's own
+      // in every language, because the chips are sent verbatim.
       examples: [
-        "live music this weekend",
-        "concerts in Torino this month",
+        "electronic music this weekend in Marseille",
+        "concerts in Torino next week",
         "what's on in Bergamo?",
       ],
+      promoteAsk: "do you promote live music? are you a musician?",
+      promoteCta: "click here",
       statusWriting: "writing…",
       rateLimited: "You are sending requests a little fast — give it a minute.",
       rateLimitedAnon: "That's the free quota for now. [Sign in →](/auth) for a higher limit.",
@@ -382,14 +452,11 @@ export const translations: Record<Language, Translations> = {
       withoutAccount: "continue without an account →",
       checkInbox: "Check your inbox to confirm the address, then sign in.",
       finishing: "finishing sign-in…",
-      orgPlaceholder: "organisation — venue, label, collective…",
-      orgRequired: "the organisation name is required",
-      promoterSetupFailed: "Account created, but promoter setup did not finish — add it in your account.",
       promoterSessionStale: "You're a promoter now, but this session is still the old one — sign in again to open pro.",
       failed: "Authentication failed",
       googleFailed: "Google sign-in failed",
       proInvite: "promoter, musician, venue owner?",
-      proCta: "sign up as a pro — free, and your nights go straight on laiive →",
+      proCta: "sign up free as a pro: your concerts go straight on laiive and show up first →",
     },
     account: {
       back: "back",
@@ -412,9 +479,9 @@ export const translations: Record<Language, Translations> = {
     org: {
       back: 'back',
       title: 'your organisation',
-      noneTitle: 'no organisation yet',
+      noneTitle: 'tell us who you are',
       noneNote:
-        'An organisation is what owns a venue, an act or an event. Make one and you can add the rooms and artists you actually run.',
+        'An organisation is the venue, band, promoter or agency you act for. It owns what you publish and decides who can edit it.',
       kind: 'kind',
       kindVenue: 'venue',
       kindArtist: 'artist',
@@ -440,26 +507,35 @@ export const translations: Record<Language, Translations> = {
       saveFailed: 'could not save that',
       detailsTitle: 'details',
       readOnlyNote: 'only owners and admins can change these.',
-      claimsTitle: 'venues and artists you manage',
+      claimsTitle: 'your venues and artists',
       claimsNone: 'nothing yet.',
       eventsTitle: 'events you published',
       eventsNone: 'nothing published yet.',
       editEvent: 'edit',
       editCancel: 'cancel',
       capacity: (n: number) => `capacity ${n}`,
+      venueType: 'type of venue',
+      capacityField: 'capacity',
+      description: 'description',
+      genres: 'genres',
+      genresPlaceholder: 'jazz, funk, …',
+      entitySaved: 'saved',
+      photo: 'photo',
+      photoRemove: 'remove photo',
+      photoTooLarge: 'that photo is over 2 MB',
       pending: 'in review',
       verified: 'verified',
       withdraw: 'stop managing',
       withdrawn: 'no longer managing that',
-      searchTitle: 'manage a venue or an artist',
-      searchNote: 'Saying you manage it says you speak for it. We review that before the card shows the mark.',
+      searchTitle: 'add a venue or an artist',
+      searchNote: 'Adding one says you speak for it. We check that before it shows as verified.',
       searchPlaceholder: 'search by name…',
       searchNone: 'nothing by that name.',
-      claim: 'manage',
-      claimDone: (name: string) => `now managing ${name}`,
+      claim: 'add',
+      claimDone: (name: string) => `${name} added`,
       claimFailed: 'could not record that',
-      claimConflict: 'you already manage that one',
-      claimMissing: 'we could not find that in the graph',
+      claimConflict: 'that one is already yours',
+      claimMissing: 'we could not find that one',
       rosterTitle: 'who is in it',
       seatOwner: 'owner',
       seatAdmin: 'admin',
@@ -482,6 +558,44 @@ export const translations: Record<Language, Translations> = {
       inviteFailed: 'could not create that invitation',
       inviteConflict: 'that address already has an invitation waiting',
       legacySearch: 'find it',
+      askArtist: 'a musician',
+      askPromoter: 'a promoter',
+      askVenue: 'a venue',
+      askOther: 'other (agency, label, collective…)',
+      nameAny: 'what is it called?',
+      nameArtist: 'your band is called',
+      namePromoter: 'your company is called',
+      nameVenue: 'your venue is called',
+      nameAgency: 'your organisation is called',
+      cityQuestion: 'where are you based?',
+      cityPlaceholder: 'Barcelona',
+      next: 'continue',
+      matchTitle: 'already on laiive?',
+      orgExists: (name: string) => `«${name}» is already an organisation on laiive`,
+      askJoin: 'ask to join it',
+      isThisYou: 'is this you?',
+      thatsMe: "that's me",
+      runBy: (org: string) => `already run by «${org}»`,
+      askJoinThem: 'ask to join them',
+      noneOfThese: 'none of these, mine is new',
+      joinSent: 'request sent',
+      joinWaiting: 'Your request to join is waiting for their answer. You are in as soon as they accept.',
+      joinOwnInstead: 'create your own instead',
+      joinFailed: 'could not send that request',
+      joinRequestsTitle: 'asking to join',
+      joinAccept: 'accept',
+      joinDecline: 'decline',
+      joinAccepted: 'they are in',
+      joinDeclined: 'request declined',
+      joinDecideFailed: 'could not record that',
+      role: 'role',
+      roleSaved: 'role saved',
+      leave: 'leave',
+      left: 'you left the organisation',
+      remove: 'remove',
+      removed: 'seat removed',
+      lastOwnerNote: 'Make somebody else an owner before you leave.',
+      secondOwnerNudge: 'Add a second owner so the organisation is never locked.',
     },
     invite: {
       joining: 'joining',
@@ -559,7 +673,9 @@ export const translations: Record<Language, Translations> = {
       readMore: "+ read more",
       less: "− less",
       openMaps: "directions on Google Maps",
+      noDirections: "no directions found",
       tickets: "tickets",
+      source: "source",
       save: "save",
       saved: "saved",
       webAria: "Where did this come from?",
@@ -615,6 +731,15 @@ export const translations: Record<Language, Translations> = {
     notFound: {
       back: "back to the chat →",
     },
+    promote: {
+      title: "publish an event in 3 steps",
+      step1: "upload your event",
+      photo: "a photo of your poster",
+      audio: "a voice note",
+      text: "a written text",
+      step2: "complete the form and check it",
+      step3: "press publish",
+    },
   },
   es: {
     map: {
@@ -629,10 +754,12 @@ export const translations: Record<Language, Translations> = {
       statusReading: "leyendo tu pregunta…",
       statusSearching: "buscando eventos…",
       examples: [
-        "música en directo este fin de semana",
-        "conciertos en Barcelona este mes",
-        "próximos conciertos en Madrid",
+        "música electrónica este fin de semana en Marseille",
+        "conciertos en Torino la semana que viene",
+        "¿qué hay en Bergamo?",
       ],
+      promoteAsk: "¿promueves música en directo? ¿eres músico?",
+      promoteCta: "pulsa aquí",
       statusWriting: "escribiendo…",
       rateLimited: "Estás enviando mensajes muy rápido — dale un minuto.",
       rateLimitedAnon: "Ese es el límite gratuito por ahora. [Inicia sesión →](/auth) para un límite mayor.",
@@ -673,14 +800,11 @@ export const translations: Record<Language, Translations> = {
       withoutAccount: "continúa sin cuenta →",
       checkInbox: "Revisa tu correo para confirmar la dirección y luego inicia sesión.",
       finishing: "completando el inicio de sesión…",
-      orgPlaceholder: "organización — sala, sello, colectivo…",
-      orgRequired: "el nombre de la organización es obligatorio",
-      promoterSetupFailed: "Cuenta creada, pero no se completó el alta de promotor — añádelo en tu cuenta.",
       promoterSessionStale: "Ya eres promotor, pero esta sesión sigue siendo la anterior — vuelve a iniciar sesión para abrir pro.",
       failed: "No se pudo iniciar sesión",
       googleFailed: "No se pudo iniciar sesión con Google",
       proInvite: "¿promotor, músico, dueño de una sala?",
-      proCta: "regístrate como pro — gratis, y tus noches entran directas en laiive →",
+      proCta: "regístrate gratis como pro y tus conciertos entran directos en laiive y se muestran en primera línea →",
     },
     account: {
       back: "atrás",
@@ -703,9 +827,9 @@ export const translations: Record<Language, Translations> = {
     org: {
       back: 'atrás',
       title: 'tu organización',
-      noneTitle: 'aún no tienes organización',
+      noneTitle: 'dinos quién eres',
       noneNote:
-        'Una organización es lo que posee una sala, un artista o un evento. Crea una y podrás añadir las salas y artistas que llevas de verdad.',
+        'Una organización es la sala, la banda, la promotora o la agencia por la que actúas. Es dueña de lo que publicas y decide quién puede editarlo.',
       kind: 'tipo',
       kindVenue: 'sala',
       kindArtist: 'artista',
@@ -731,27 +855,36 @@ export const translations: Record<Language, Translations> = {
       saveFailed: 'no se pudo guardar',
       detailsTitle: 'datos',
       readOnlyNote: 'solo propietarios y administradores pueden cambiarlos.',
-      claimsTitle: 'salas y artistas que gestionas',
+      claimsTitle: 'tus salas y artistas',
       claimsNone: 'todavía nada.',
       eventsTitle: 'eventos que has publicado',
       eventsNone: 'aún no has publicado nada.',
       editEvent: 'editar',
       editCancel: 'cancelar',
       capacity: (n: number) => `aforo ${n}`,
+      venueType: 'tipo de sala',
+      capacityField: 'aforo',
+      description: 'descripción',
+      genres: 'géneros',
+      genresPlaceholder: 'jazz, funk, …',
+      entitySaved: 'guardado',
+      photo: 'foto',
+      photoRemove: 'quitar la foto',
+      photoTooLarge: 'esa foto pasa de 2 MB',
       pending: 'en revisión',
       verified: 'verificado',
       withdraw: 'dejar de gestionar',
       withdrawn: 'ya no lo gestionas',
-      searchTitle: 'gestiona una sala o un artista',
+      searchTitle: 'añade una sala o un artista',
       searchNote:
-        'Decir que lo gestionas significa que hablas por ello. Lo revisamos antes de que la ficha muestre la marca.',
+        'Añadirlo significa que hablas por ello. Lo comprobamos antes de que aparezca como verificado.',
       searchPlaceholder: 'busca por nombre…',
       searchNone: 'nada con ese nombre.',
-      claim: 'gestionar',
-      claimDone: (name: string) => `ahora gestionas ${name}`,
+      claim: 'añadir',
+      claimDone: (name: string) => `añadido: ${name}`,
       claimFailed: 'no se pudo registrar',
-      claimConflict: 'ya gestionas eso',
-      claimMissing: 'no lo encontramos en el grafo',
+      claimConflict: 'ya es tuyo',
+      claimMissing: 'no lo hemos encontrado',
       rosterTitle: 'quién está dentro',
       seatOwner: 'propietario',
       seatAdmin: 'administrador',
@@ -775,6 +908,44 @@ export const translations: Record<Language, Translations> = {
       inviteFailed: 'no se pudo crear la invitación',
       inviteConflict: 'esa dirección ya tiene una invitación pendiente',
       legacySearch: 'buscarlo',
+      askArtist: 'músico/a',
+      askPromoter: 'promotor/a',
+      askVenue: 'una sala',
+      askOther: 'otra cosa (agencia, sello, colectivo…)',
+      nameAny: '¿cómo se llama?',
+      nameArtist: 'tu banda se llama',
+      namePromoter: 'tu empresa se llama',
+      nameVenue: 'tu sala se llama',
+      nameAgency: 'tu organización se llama',
+      cityQuestion: '¿dónde estáis?',
+      cityPlaceholder: 'Barcelona',
+      next: 'continuar',
+      matchTitle: '¿ya está en laiive?',
+      orgExists: (name: string) => `«${name}» ya es una organización en laiive`,
+      askJoin: 'pedir unirme',
+      isThisYou: '¿eres tú?',
+      thatsMe: 'soy yo',
+      runBy: (org: string) => `ya lo lleva «${org}»`,
+      askJoinThem: 'pedir unirme a ellos',
+      noneOfThese: 'ninguna de estas, la mía es nueva',
+      joinSent: 'solicitud enviada',
+      joinWaiting: 'Tu solicitud para unirte espera su respuesta. Estarás dentro en cuanto acepten.',
+      joinOwnInstead: 'crear la mía en su lugar',
+      joinFailed: 'no se pudo enviar la solicitud',
+      joinRequestsTitle: 'piden unirse',
+      joinAccept: 'aceptar',
+      joinDecline: 'rechazar',
+      joinAccepted: 'ya está dentro',
+      joinDeclined: 'solicitud rechazada',
+      joinDecideFailed: 'no se pudo registrar',
+      role: 'rol',
+      roleSaved: 'rol guardado',
+      leave: 'salir',
+      left: 'has salido de la organización',
+      remove: 'quitar',
+      removed: 'asiento retirado',
+      lastOwnerNote: 'Nombra a otra persona propietaria antes de salir.',
+      secondOwnerNudge: 'Añade una segunda persona propietaria para que la organización nunca quede bloqueada.',
     },
     invite: {
       joining: 'entrando',
@@ -852,7 +1023,9 @@ export const translations: Record<Language, Translations> = {
       readMore: "+ leer más",
       less: "− menos",
       openMaps: "cómo llegar en Google Maps",
+      noDirections: "no hemos encontrado cómo llegar",
       tickets: "entradas",
+      source: "fuente",
       save: "guardar",
       saved: "guardado",
       webAria: "¿De dónde sale esto?",
@@ -908,6 +1081,15 @@ export const translations: Record<Language, Translations> = {
     notFound: {
       back: "volver al chat →",
     },
+    promote: {
+      title: "publica un evento en 3 fases",
+      step1: "sube tu evento",
+      photo: "una foto de tu cartel",
+      audio: "una nota de voz",
+      text: "un texto escrito",
+      step2: "completa el formulario y revísalo",
+      step3: "pulsa publicar",
+    },
   },
   it: {
     map: {
@@ -922,10 +1104,12 @@ export const translations: Record<Language, Translations> = {
       statusReading: "leggo la tua domanda…",
       statusSearching: "cerco eventi…",
       examples: [
-        "musica dal vivo questo fine settimana",
-        "concerti a Torino questo mese",
+        "musica elettronica questo fine settimana a Marseille",
+        "concerti a Torino la settimana prossima",
         "cosa c'è a Bergamo?",
       ],
+      promoteAsk: "promuovi musica dal vivo? sei un musicista?",
+      promoteCta: "clicca qui",
       statusWriting: "scrivo…",
       rateLimited: "Stai inviando richieste un po' troppo in fretta — aspetta un minuto.",
       rateLimitedAnon: "Questo è il limite gratuito per ora. [Accedi →](/auth) per un limite più alto.",
@@ -966,14 +1150,11 @@ export const translations: Record<Language, Translations> = {
       withoutAccount: "continua senza account →",
       checkInbox: "Controlla la tua casella per confermare l'indirizzo, poi accedi.",
       finishing: "completamento dell'accesso…",
-      orgPlaceholder: "organizzazione — locale, etichetta, collettivo…",
-      orgRequired: "il nome dell'organizzazione è obbligatorio",
-      promoterSetupFailed: "Account creato, ma la configurazione da promoter non è andata a buon fine — completala nel tuo account.",
       promoterSessionStale: "Ora sei un promoter, ma questa sessione è ancora quella vecchia — accedi di nuovo per aprire pro.",
       failed: "Autenticazione non riuscita",
       googleFailed: "Accesso con Google non riuscito",
       proInvite: "promoter, musicista, gestore di un locale?",
-      proCta: "registrati come pro — gratis, e le tue serate entrano dritte su laiive →",
+      proCta: "registrati gratis come pro: i tuoi concerti entrano dritti su laiive e si vedono in prima fila →",
     },
     account: {
       back: "indietro",
@@ -996,9 +1177,9 @@ export const translations: Record<Language, Translations> = {
     org: {
       back: 'indietro',
       title: 'la tua organizzazione',
-      noneTitle: 'ancora nessuna organizzazione',
+      noneTitle: 'dicci chi sei',
       noneNote:
-        "Un'organizzazione è ciò che possiede un locale, un artista o un evento. Creane una e potrai aggiungere i locali e gli artisti che gestisci davvero.",
+        "Un'organizzazione è il locale, la band, il promoter o l'agenzia per cui agisci. Possiede ciò che pubblichi e decide chi può modificarlo.",
       kind: 'tipo',
       kindVenue: 'locale',
       kindArtist: 'artista',
@@ -1024,27 +1205,36 @@ export const translations: Record<Language, Translations> = {
       saveFailed: 'non è stato possibile salvare',
       detailsTitle: 'dati',
       readOnlyNote: 'solo proprietari e amministratori possono modificarli.',
-      claimsTitle: 'locali e artisti che gestisci',
+      claimsTitle: 'i tuoi locali e artisti',
       claimsNone: 'ancora niente.',
       eventsTitle: 'eventi che hai pubblicato',
       eventsNone: 'non hai ancora pubblicato niente.',
       editEvent: 'modifica',
       editCancel: 'annulla',
       capacity: (n: number) => `capienza ${n}`,
+      venueType: 'tipo di locale',
+      capacityField: 'capienza',
+      description: 'descrizione',
+      genres: 'generi',
+      genresPlaceholder: 'jazz, funk, …',
+      entitySaved: 'salvato',
+      photo: 'foto',
+      photoRemove: 'rimuovi la foto',
+      photoTooLarge: 'quella foto supera i 2 MB',
       pending: 'in revisione',
       verified: 'verificato',
       withdraw: 'non gestire più',
       withdrawn: 'non lo gestisci più',
-      searchTitle: 'gestisci un locale o un artista',
+      searchTitle: 'aggiungi un locale o un artista',
       searchNote:
-        'Dire che lo gestisci significa che parli tu per quel nome. Lo controlliamo prima che la scheda mostri il segno.',
+        'Aggiungerlo significa che parli tu per quel nome. Lo controlliamo prima che risulti verificato.',
       searchPlaceholder: 'cerca per nome…',
       searchNone: 'niente con quel nome.',
-      claim: 'gestisci',
-      claimDone: (name: string) => `ora gestisci ${name}`,
+      claim: 'aggiungi',
+      claimDone: (name: string) => `aggiunto: ${name}`,
       claimFailed: 'non è stato possibile registrare',
-      claimConflict: 'lo gestisci già',
-      claimMissing: 'non lo troviamo nel grafo',
+      claimConflict: 'è già tuo',
+      claimMissing: 'non lo abbiamo trovato',
       rosterTitle: 'chi ne fa parte',
       seatOwner: 'proprietario',
       seatAdmin: 'amministratore',
@@ -1068,6 +1258,44 @@ export const translations: Record<Language, Translations> = {
       inviteFailed: 'non si è potuto creare l’invito',
       inviteConflict: 'quell’indirizzo ha già un invito in attesa',
       legacySearch: 'trovalo',
+      askArtist: 'musicista',
+      askPromoter: 'promoter',
+      askVenue: 'un locale',
+      askOther: 'altro (agenzia, etichetta, collettivo…)',
+      nameAny: 'come si chiama?',
+      nameArtist: 'la tua band si chiama',
+      namePromoter: 'la tua società si chiama',
+      nameVenue: 'il tuo locale si chiama',
+      nameAgency: 'la tua organizzazione si chiama',
+      cityQuestion: 'dove siete?',
+      cityPlaceholder: 'Torino',
+      next: 'continua',
+      matchTitle: 'già su laiive?',
+      orgExists: (name: string) => `«${name}» è già un’organizzazione su laiive`,
+      askJoin: 'chiedi di entrare',
+      isThisYou: 'sei tu?',
+      thatsMe: 'sono io',
+      runBy: (org: string) => `già gestito da «${org}»`,
+      askJoinThem: 'chiedi di entrare con loro',
+      noneOfThese: 'nessuna di queste, la mia è nuova',
+      joinSent: 'richiesta inviata',
+      joinWaiting: 'La tua richiesta di entrare aspetta la loro risposta. Sei dentro appena accettano.',
+      joinOwnInstead: 'crea la tua invece',
+      joinFailed: 'non si è potuto inviare la richiesta',
+      joinRequestsTitle: 'chiedono di entrare',
+      joinAccept: 'accetta',
+      joinDecline: 'rifiuta',
+      joinAccepted: 'è dentro',
+      joinDeclined: 'richiesta rifiutata',
+      joinDecideFailed: 'non si è potuto registrare',
+      role: 'ruolo',
+      roleSaved: 'ruolo salvato',
+      leave: 'esci',
+      left: 'sei uscito dall’organizzazione',
+      remove: 'rimuovi',
+      removed: 'posto rimosso',
+      lastOwnerNote: 'Nomina un altro proprietario prima di uscire.',
+      secondOwnerNudge: 'Aggiungi un secondo proprietario, così l’organizzazione non resta mai bloccata.',
     },
     invite: {
       joining: 'entrando',
@@ -1145,7 +1373,9 @@ export const translations: Record<Language, Translations> = {
       readMore: "+ leggi di più",
       less: "− meno",
       openMaps: "indicazioni su Google Maps",
+      noDirections: "indicazioni non trovate",
       tickets: "biglietti",
+      source: "fonte",
       save: "salva",
       saved: "salvato",
       webAria: "Da dove arriva?",
@@ -1201,6 +1431,15 @@ export const translations: Record<Language, Translations> = {
     notFound: {
       back: "torna alla chat →",
     },
+    promote: {
+      title: "pubblica un evento in 3 fasi",
+      step1: "carica il tuo evento",
+      photo: "una foto della tua locandina",
+      audio: "un messaggio vocale",
+      text: "un testo scritto",
+      step2: "completa il modulo e controllalo",
+      step3: "premi pubblica",
+    },
   },
   ca: {
     map: {
@@ -1215,10 +1454,12 @@ export const translations: Record<Language, Translations> = {
       statusReading: "llegint la teva pregunta…",
       statusSearching: "cercant esdeveniments…",
       examples: [
-        "música en directe aquest cap de setmana",
-        "què hi ha a Barcelona aquest mes?",
-        "propers concerts a Madrid",
+        "música electrònica aquest cap de setmana a Marseille",
+        "concerts a Torino la setmana que ve",
+        "què hi ha a Bergamo?",
       ],
+      promoteAsk: "promous música en directe? ets músic?",
+      promoteCta: "fes clic aquí",
       statusWriting: "escrivint…",
       rateLimited: "Estàs enviant missatges molt ràpid — espera un minut.",
       rateLimitedAnon: "Aquest és el límit gratuït per ara. [Inicia sessió →](/auth) per a un límit més alt.",
@@ -1259,14 +1500,11 @@ export const translations: Record<Language, Translations> = {
       withoutAccount: "continua sense compte →",
       checkInbox: "Revisa el correu per confirmar l'adreça i després inicia sessió.",
       finishing: "completant l'inici de sessió…",
-      orgPlaceholder: "organització — sala, segell, col·lectiu…",
-      orgRequired: "el nom de l'organització és obligatori",
-      promoterSetupFailed: "Compte creat, però l'alta de promotor no s'ha completat — afegeix-la al teu compte.",
       promoterSessionStale: "Ja ets promotor, però aquesta sessió encara és l'anterior — torna a iniciar sessió per obrir pro.",
       failed: "No s'ha pogut iniciar la sessió",
       googleFailed: "No s'ha pogut iniciar la sessió amb Google",
       proInvite: "promotor, músic, propietari d'una sala?",
-      proCta: "registra't com a pro — gratis, i les teves nits entren directes a laiive →",
+      proCta: "registra't gratis com a pro i els teus concerts entren directes a laiive i es mostren a primera línia →",
     },
     account: {
       back: "enrere",
@@ -1289,9 +1527,9 @@ export const translations: Record<Language, Translations> = {
     org: {
       back: 'enrere',
       title: 'la teva organització',
-      noneTitle: 'encara no tens organització',
+      noneTitle: 'digues-nos qui ets',
       noneNote:
-        'Una organització és el que posseeix una sala, un artista o un esdeveniment. Crea’n una i podràs afegir les sales i els artistes que portes de debò.',
+        'Una organització és la sala, la banda, la promotora o l’agència per a la qual actues. És propietària del que publiques i decideix qui ho pot editar.',
       kind: 'tipus',
       kindVenue: 'sala',
       kindArtist: 'artista',
@@ -1317,27 +1555,36 @@ export const translations: Record<Language, Translations> = {
       saveFailed: 'no s’ha pogut desar',
       detailsTitle: 'dades',
       readOnlyNote: 'només els propietaris i administradors poden canviar-les.',
-      claimsTitle: 'sales i artistes que gestiones',
+      claimsTitle: 'les teves sales i artistes',
       claimsNone: 'encara res.',
       eventsTitle: 'esdeveniments que has publicat',
       eventsNone: 'encara no has publicat res.',
       editEvent: 'edita',
       editCancel: 'cancel·la',
       capacity: (n: number) => `aforament ${n}`,
+      venueType: 'tipus de sala',
+      capacityField: 'aforament',
+      description: 'descripció',
+      genres: 'gèneres',
+      genresPlaceholder: 'jazz, funk, …',
+      entitySaved: 'desat',
+      photo: 'foto',
+      photoRemove: 'treu la foto',
+      photoTooLarge: 'aquesta foto passa de 2 MB',
       pending: 'en revisió',
       verified: 'verificat',
       withdraw: 'deixa de gestionar',
       withdrawn: 'ja no ho gestiones',
-      searchTitle: 'gestiona una sala o un artista',
+      searchTitle: 'afegeix una sala o un artista',
       searchNote:
-        'Dir que ho gestiones vol dir que parles per ell. Ho revisem abans que la fitxa mostri la marca.',
+        'Afegir-ho vol dir que parles per ell. Ho comprovem abans que aparegui com a verificat.',
       searchPlaceholder: 'cerca per nom…',
       searchNone: 'res amb aquest nom.',
-      claim: 'gestiona',
-      claimDone: (name: string) => `ara gestiones ${name}`,
+      claim: 'afegeix',
+      claimDone: (name: string) => `afegit: ${name}`,
       claimFailed: 'no s’ha pogut registrar',
-      claimConflict: 'ja ho gestiones',
-      claimMissing: 'no ho hem trobat al graf',
+      claimConflict: 'ja és teu',
+      claimMissing: 'no ho hem trobat',
       rosterTitle: 'qui hi és',
       seatOwner: 'propietari',
       seatAdmin: 'administrador',
@@ -1361,6 +1608,44 @@ export const translations: Record<Language, Translations> = {
       inviteFailed: 'no s’ha pogut crear la invitació',
       inviteConflict: 'aquella adreça ja té una invitació pendent',
       legacySearch: 'troba’l',
+      askArtist: 'músic/a',
+      askPromoter: 'promotor/a',
+      askVenue: 'una sala',
+      askOther: 'una altra cosa (agència, segell, col·lectiu…)',
+      nameAny: 'com es diu?',
+      nameArtist: 'la teva banda es diu',
+      namePromoter: 'la teva empresa es diu',
+      nameVenue: 'la teva sala es diu',
+      nameAgency: 'la teva organització es diu',
+      cityQuestion: 'on sou?',
+      cityPlaceholder: 'Barcelona',
+      next: 'continua',
+      matchTitle: 'ja és a laiive?',
+      orgExists: (name: string) => `«${name}» ja és una organització a laiive`,
+      askJoin: 'demana unir-t’hi',
+      isThisYou: 'ets tu?',
+      thatsMe: 'soc jo',
+      runBy: (org: string) => `ja ho porta «${org}»`,
+      askJoinThem: 'demana unir-te a ells',
+      noneOfThese: 'cap d’aquestes, la meva és nova',
+      joinSent: 'sol·licitud enviada',
+      joinWaiting: 'La teva sol·licitud per unir-te espera la seva resposta. Seràs dins tan bon punt acceptin.',
+      joinOwnInstead: 'crea la teva en lloc d’això',
+      joinFailed: 'no s’ha pogut enviar la sol·licitud',
+      joinRequestsTitle: 'demanen unir-se',
+      joinAccept: 'accepta',
+      joinDecline: 'rebutja',
+      joinAccepted: 'ja és dins',
+      joinDeclined: 'sol·licitud rebutjada',
+      joinDecideFailed: 'no s’ha pogut registrar',
+      role: 'rol',
+      roleSaved: 'rol desat',
+      leave: 'surt',
+      left: 'has sortit de l’organització',
+      remove: 'treu',
+      removed: 'seient retirat',
+      lastOwnerNote: 'Nomena algú altre propietari abans de sortir.',
+      secondOwnerNudge: 'Afegeix un segon propietari perquè l’organització no quedi mai bloquejada.',
     },
     invite: {
       joining: 'entrant',
@@ -1438,7 +1723,9 @@ export const translations: Record<Language, Translations> = {
       readMore: "+ llegeix més",
       less: "− menys",
       openMaps: "com arribar-hi a Google Maps",
+      noDirections: "no hem trobat com arribar-hi",
       tickets: "entrades",
+      source: "font",
       save: "desa",
       saved: "desat",
       webAria: "D'on surt això?",
@@ -1494,6 +1781,15 @@ export const translations: Record<Language, Translations> = {
     notFound: {
       back: "torna al xat →",
     },
+    promote: {
+      title: "publica un esdeveniment en 3 fases",
+      step1: "puja el teu esdeveniment",
+      photo: "una foto del teu cartell",
+      audio: "una nota de veu",
+      text: "un text escrit",
+      step2: "completa el formulari i revisa'l",
+      step3: "prem publicar",
+    },
   },
   fr: {
     map: {
@@ -1507,12 +1803,13 @@ export const translations: Record<Language, Translations> = {
       placeholder: "cherche ton événement ici…",
       statusReading: "je lis ta question…",
       statusSearching: "je cherche des événements…",
-      // Marseille: the French-speaking city with events in the graph (2026-10-13).
       examples: [
-        "concerts à Marseille ce week-end",
-        "que faire à Marseille ce soir ?",
-        "soirées techno à Marseille ce mois-ci",
+        "musique électronique ce week-end à Marseille",
+        "concerts à Torino la semaine prochaine",
+        "que faire à Bergamo ?",
       ],
+      promoteAsk: "tu organises des concerts ? tu es musicien ?",
+      promoteCta: "clique ici",
       statusWriting: "j'écris…",
       rateLimited: "Tu envoies des messages un peu vite — attends une minute.",
       rateLimitedAnon: "C'est la limite gratuite pour l'instant. [Connecte-toi →](/auth) pour une limite plus haute.",
@@ -1553,14 +1850,11 @@ export const translations: Record<Language, Translations> = {
       withoutAccount: "continuer sans compte →",
       checkInbox: "Vérifie ta boîte mail pour confirmer ton adresse, puis connecte-toi.",
       finishing: "connexion en cours…",
-      orgPlaceholder: "organisation — salle, label, collectif…",
-      orgRequired: "le nom de l'organisation est obligatoire",
-      promoterSetupFailed: "Compte créé, mais l'inscription promoteur n'a pas abouti — ajoute-la depuis ton compte.",
       promoterSessionStale: "Tu es promoteur, mais cette session est encore l'ancienne — reconnecte-toi pour ouvrir pro.",
       failed: "Connexion impossible",
       googleFailed: "Connexion avec Google impossible",
       proInvite: "promoteur, musicien, propriétaire d'une salle ?",
-      proCta: "inscris-toi en pro — gratuit, et tes soirées arrivent directement sur laiive →",
+      proCta: "inscris-toi gratuitement en pro : tes concerts arrivent directement sur laiive et s'affichent en première ligne →",
     },
     account: {
       back: "retour",
@@ -1583,9 +1877,9 @@ export const translations: Record<Language, Translations> = {
     org: {
       back: 'retour',
       title: 'ton organisation',
-      noneTitle: 'pas encore d’organisation',
+      noneTitle: 'dis-nous qui tu es',
       noneNote:
-        'Une organisation, c’est ce qui possède une salle, un artiste ou un événement. Crée-en une et tu pourras ajouter les salles et les artistes que tu gères vraiment.',
+        'Une organisation, c’est la salle, le groupe, le promoteur ou l’agence pour qui tu agis. Elle possède ce que tu publies et décide qui peut le modifier.',
       kind: 'type',
       kindVenue: 'salle',
       kindArtist: 'artiste',
@@ -1611,27 +1905,36 @@ export const translations: Record<Language, Translations> = {
       saveFailed: 'enregistrement impossible',
       detailsTitle: 'informations',
       readOnlyNote: 'seuls les propriétaires et les administrateurs peuvent les modifier.',
-      claimsTitle: 'salles et artistes que tu gères',
+      claimsTitle: 'tes salles et artistes',
       claimsNone: 'rien pour l’instant.',
       eventsTitle: 'événements que tu as publiés',
       eventsNone: 'tu n’as encore rien publié.',
       editEvent: 'modifier',
       editCancel: 'annuler',
       capacity: (n: number) => `capacité ${n}`,
+      venueType: 'type de salle',
+      capacityField: 'capacité',
+      description: 'description',
+      genres: 'genres',
+      genresPlaceholder: 'jazz, funk, …',
+      entitySaved: 'enregistré',
+      photo: 'photo',
+      photoRemove: 'retirer la photo',
+      photoTooLarge: 'cette photo dépasse 2 Mo',
       pending: 'en cours de vérification',
       verified: 'vérifié',
       withdraw: 'ne plus gérer',
       withdrawn: 'tu ne le gères plus',
-      searchTitle: 'gérer une salle ou un artiste',
+      searchTitle: 'ajouter une salle ou un artiste',
       searchNote:
-        'Dire que tu le gères, c’est parler en son nom. Nous vérifions avant que la fiche affiche la marque.',
+        'L’ajouter, c’est parler en son nom. Nous vérifions avant qu’il apparaisse comme vérifié.',
       searchPlaceholder: 'chercher par nom…',
       searchNone: 'rien à ce nom.',
-      claim: 'gérer',
-      claimDone: (name: string) => `tu gères maintenant ${name}`,
+      claim: 'ajouter',
+      claimDone: (name: string) => `${name} ajouté`,
       claimFailed: 'enregistrement impossible',
-      claimConflict: 'tu le gères déjà',
-      claimMissing: 'introuvable dans le graphe',
+      claimConflict: 'c’est déjà à toi',
+      claimMissing: 'introuvable',
       rosterTitle: 'qui en fait partie',
       seatOwner: 'propriétaire',
       seatAdmin: 'administrateur',
@@ -1655,6 +1958,44 @@ export const translations: Record<Language, Translations> = {
       inviteFailed: 'impossible de créer l’invitation',
       inviteConflict: 'cette adresse a déjà une invitation en attente',
       legacySearch: 'le trouver',
+      askArtist: 'musicien·ne',
+      askPromoter: 'promoteur·rice',
+      askVenue: 'une salle',
+      askOther: 'autre (agence, label, collectif…)',
+      nameAny: 'comment ça s’appelle ?',
+      nameArtist: 'ton groupe s’appelle',
+      namePromoter: 'ta société s’appelle',
+      nameVenue: 'ta salle s’appelle',
+      nameAgency: 'ton organisation s’appelle',
+      cityQuestion: 'où êtes-vous ?',
+      cityPlaceholder: 'Marseille',
+      next: 'continuer',
+      matchTitle: 'déjà sur laiive ?',
+      orgExists: (name: string) => `« ${name} » est déjà une organisation sur laiive`,
+      askJoin: 'demander à la rejoindre',
+      isThisYou: 'c’est toi ?',
+      thatsMe: 'c’est moi',
+      runBy: (org: string) => `déjà géré par « ${org} »`,
+      askJoinThem: 'demander à les rejoindre',
+      noneOfThese: 'aucune de celles-ci, la mienne est nouvelle',
+      joinSent: 'demande envoyée',
+      joinWaiting: 'Ta demande attend leur réponse. Tu seras dedans dès qu’ils acceptent.',
+      joinOwnInstead: 'créer la mienne à la place',
+      joinFailed: 'impossible d’envoyer la demande',
+      joinRequestsTitle: 'demandent à rejoindre',
+      joinAccept: 'accepter',
+      joinDecline: 'refuser',
+      joinAccepted: 'c’est fait, la personne est dedans',
+      joinDeclined: 'demande refusée',
+      joinDecideFailed: 'enregistrement impossible',
+      role: 'rôle',
+      roleSaved: 'rôle enregistré',
+      leave: 'quitter',
+      left: 'tu as quitté l’organisation',
+      remove: 'retirer',
+      removed: 'siège retiré',
+      lastOwnerNote: 'Nomme quelqu’un d’autre propriétaire avant de partir.',
+      secondOwnerNudge: 'Ajoute un second propriétaire pour que l’organisation ne soit jamais bloquée.',
     },
     invite: {
       joining: 'connexion à l’organisation',
@@ -1732,7 +2073,9 @@ export const translations: Record<Language, Translations> = {
       readMore: "+ lire la suite",
       less: "− moins",
       openMaps: "itinéraire sur Google Maps",
+      noDirections: "itinéraire introuvable",
       tickets: "billets",
+      source: "source",
       save: "enregistrer",
       saved: "enregistré",
       webAria: "D'où ça vient ?",
@@ -1787,6 +2130,15 @@ export const translations: Record<Language, Translations> = {
     },
     notFound: {
       back: "retour au chat →",
+    },
+    promote: {
+      title: "publie un événement en 3 étapes",
+      step1: "envoie ton événement",
+      photo: "une photo de ton affiche",
+      audio: "un message vocal",
+      text: "un texte écrit",
+      step2: "complète le formulaire et vérifie-le",
+      step3: "appuie sur publier",
     },
   },
 };

@@ -106,11 +106,10 @@ describe("the time a card prints", () => {
     );
     const names = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"));
     expect(names).toEqual(expect.arrayContaining([en.cards.save, en.cards.share]));
-    // Tickets open the row, in the pink primary style; the rest is the filled
-    // secondary, 44px tall, the share a 44px circle (owner, 2026-10-15).
-    const tickets = screen.getByRole("link", { name: en.cards.tickets });
-    expect(tickets.previousElementSibling).toBeNull();
-    expect(tickets.className).toContain("bg-pink");
+    // No tickets pill (owner, 2026-10-15): the night's page is a link in the
+    // read-more. The row is the filled secondary, 44px tall, the share a 44px
+    // circle.
+    expect(screen.queryByRole("link", { name: en.cards.tickets })).toBeNull();
     const share = screen.getByRole("button", { name: en.cards.share });
     expect(share.className).toContain("h-11 w-11");
     expect(share.className).toContain("bg-pill");
@@ -137,20 +136,23 @@ describe("the time a card prints", () => {
     expect(screen.getByText(description)).toBeInTheDocument();
   });
 
-  it("wears the neutral edge until it is the card in hand", async () => {
+  it("wears the magenta edge at rest, in hand and when picked alike", async () => {
     // Coordinates give the card a read-more (the directions live there).
     const { rerender } = renderCard({ ...BERGAMO, lat: 45.7, lng: 9.67 });
     const card = () => screen.getByRole("article");
-    expect(card().className).toContain("border-[#2C2121]");
+    // Every card (owner, 2026-10-16): a day of lime at rest before, and a
+    // neutral hairline with pink for the card in hand before that.
+    expect(card().className).toContain("border-pink");
     await userEvent.click(screen.getByRole("button", { name: en.cards.readMore }));
     expect(card().className).toContain("border-pink");
     rerender(
       <EventCardView card={BERGAMO} language="en" claimTo="/auth?kind=pro" selected />,
     );
     expect(card().className).toContain("border-pink");
+    expect(card().className).not.toContain("border-lime");
   });
 
-  it("puts the way there in the read-more text, in the brand colour, with no map of its own", async () => {
+  it("puts the way there in the read-more text, in lime, with no map of its own", async () => {
     const user = userEvent.setup();
     renderCard({ ...BERGAMO, lat: 45.7, lng: 9.67 });
     // The card's map went (owner, 2026-10-15); so did its button.
@@ -159,7 +161,29 @@ describe("the time a card prints", () => {
     await user.click(screen.getByRole("button", { name: en.cards.readMore }));
     const way = screen.getByRole("link", { name: en.cards.openMaps });
     expect(way.getAttribute("href")).toContain("query=45.7,9.67");
-    expect(way.className).toContain("text-primary");
+    // Lime, not the brand pink (owner, 2026-10-16).
+    expect(way.className).toContain("text-lime");
+    // The map icon comes before the words (owner, 2026-10-15).
+    expect(way.firstElementChild?.querySelector("use")?.getAttribute("href")).toBe("#map");
+  });
+
+  it("links the night's page under the directions: the ticket link, else the listing", async () => {
+    const user = userEvent.setup();
+    const listing = "https://www.ecodibergamo.it/agenda/bobsin";
+    const both = { ...BERGAMO, ticket_url: "https://dice.fm/event/bobsin", source_url: listing };
+    const { rerender } = renderCard(both);
+    await user.click(screen.getByRole("button", { name: en.cards.readMore }));
+    const page = () => screen.getByRole("link", { name: en.cards.source });
+    expect(page().getAttribute("href")).toBe("https://dice.fm/event/bobsin");
+    expect(page().firstElementChild?.querySelector("use")?.getAttribute("href")).toBe("#share");
+    // White, so the directions above it are the one lime line (owner, 2026-10-16).
+    expect(page().className).toContain("text-text");
+    rerender(
+      <EventCardView card={{ ...both, ticket_url: null }} language="en" claimTo="/auth?kind=pro" />,
+    );
+    expect(page().getAttribute("href")).toBe(listing);
+    rerender(<EventCardView card={BERGAMO} language="en" claimTo="/auth?kind=pro" />);
+    expect(screen.queryByRole("link", { name: en.cards.source })).toBeNull();
   });
 
   it("sends an approximate card's directions to the venue's name, not the city's centre", async () => {
@@ -169,6 +193,33 @@ describe("the time a card prints", () => {
     expect(screen.getByRole("link", { name: en.cards.openMaps }).getAttribute("href")).toContain(
       `query=${encodeURIComponent("train station square, Bergamo")}`,
     );
+  });
+
+  it("sends a venue without a pin to its name", async () => {
+    const user = userEvent.setup();
+    renderCard(BERGAMO);
+    await user.click(screen.getByRole("button", { name: en.cards.readMore }));
+    expect(screen.getByRole("link", { name: en.cards.openMaps }).getAttribute("href")).toContain(
+      `query=${encodeURIComponent("train station square, Bergamo")}`,
+    );
+  });
+
+  it("has no directions when the listing named only the town, and says so", async () => {
+    // The pin is the town's own point; a link there would send the reader to
+    // the middle of Bergamo (owner, 2026-10-15).
+    const user = userEvent.setup();
+    renderCard({ ...BERGAMO, venue: "Bergamo", lat: 45.69, lng: 9.67 });
+    await user.click(screen.getByRole("button", { name: en.cards.readMore }));
+    expect(screen.queryByRole("link", { name: en.cards.openMaps })).toBeNull();
+    expect(screen.getByText(en.cards.noDirections)).toBeInTheDocument();
+  });
+
+  it("has no directions without a venue at all", async () => {
+    const user = userEvent.setup();
+    renderCard({ ...BERGAMO, venue: null });
+    await user.click(screen.getByRole("button", { name: en.cards.readMore }));
+    expect(screen.queryByRole("link", { name: en.cards.openMaps })).toBeNull();
+    expect(screen.getByText(en.cards.noDirections)).toBeInTheDocument();
   });
 
   it("hides the hour when the listing never stated one", () => {

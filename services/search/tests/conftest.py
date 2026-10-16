@@ -222,6 +222,7 @@ def mock_geocoder():
         lat=52.5111, lng=13.4433, country_code="DE", display_name="Berghain, Berlin"
     )
     geocoder.geocode.return_value = city
+    geocoder.geocode_city.return_value = city
     geocoder.geocode_venue.return_value = venue
     with patch("agent.graph._geocoder", geocoder):
         yield geocoder
