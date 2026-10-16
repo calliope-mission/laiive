@@ -3,6 +3,7 @@ import { useId, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { toast } from "sonner";
 import { ApiError } from "@/api/client";
+import { IMAGE_ACCEPT, IMAGE_MAX_BYTES, uploadEntityImage } from "@/api/media";
 import { editEntity } from "@/api/push";
 import {
   useCreateClaim,
@@ -716,6 +717,20 @@ function EntityFields({
   const [seed] = useState<EntityDraft>(() => seedDraft(type, hit));
   const [draft, setDraft] = useState<EntityDraft>(seed);
   const [saving, setSaving] = useState(false);
+  // The photo rides the same save: a picked file is uploaded then, and its
+  // URL joins the PATCH; "remove" sends null. Nothing happens on pick alone.
+  const [photo, setPhoto] = useState<File | "remove" | null>(null);
+  const currentPhoto = photo === "remove" ? null : (hit.image_url ?? null);
+
+  const pickPhoto = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null;
+    if (file && file.size > IMAGE_MAX_BYTES) {
+      toast.error(t.org.photoTooLarge);
+      event.target.value = "";
+      return;
+    }
+    setPhoto(file);
+  };
   const label: Record<EntityField, string> = {
     venue_type: t.org.venueType,
     address: t.org.address,
@@ -730,13 +745,17 @@ function EntityFields({
 
   const save = async () => {
     const entries = Object.entries(diffEditable(seed, draft, keys)) as [EntityField, string][];
-    if (!entries.length) {
+    if (!entries.length && !photo) {
       onCancel();
       return;
     }
-    const fields = Object.fromEntries(entries.map(([key, value]) => [key, toField(key, value)]));
+    const fields: Record<string, unknown> = Object.fromEntries(
+      entries.map(([key, value]) => [key, toField(key, value)]),
+    );
     setSaving(true);
     try {
+      if (photo === "remove") fields["image_url"] = null;
+      else if (photo) fields["image_url"] = await uploadEntityImage(type, hit.uid, photo);
       const result = await editEntity(type === "venue" ? "venues" : "artists", hit.uid, fields);
       for (const warning of result.warnings) toast.warning(warning);
       toast.success(t.org.entitySaved);
@@ -750,6 +769,30 @@ function EntityFields({
 
   return (
     <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        {currentPhoto && (
+          <img src={currentPhoto} alt="" className="h-20 w-20 rounded-[14px] object-cover" />
+        )}
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <Label htmlFor={`${id}-photo`}>{t.org.photo}</Label>
+          <input
+            id={`${id}-photo`}
+            type="file"
+            accept={IMAGE_ACCEPT}
+            onChange={pickPhoto}
+            className="text-sm text-pro-muted file:mr-3 file:rounded-full file:border file:border-pro-border file:bg-pro-control file:px-3 file:py-1 file:text-sm file:text-pro-fg"
+          />
+        </div>
+        {currentPhoto && (
+          <Button
+            variant="proNeutral"
+            className="h-8 flex-none px-3 text-sm"
+            onClick={() => setPhoto("remove")}
+          >
+            {t.org.photoRemove}
+          </Button>
+        )}
+      </div>
       <div className="grid gap-x-5 gap-y-3 sm:grid-cols-2">
         {keys.map((key) => (
           <div

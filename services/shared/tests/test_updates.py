@@ -36,6 +36,7 @@ VENUE_NODE = {
     "cur_address": "Kantstrasse 12a",
     "cur_description": None,
     "cur_capacity": None,
+    "cur_image_url": None,
     "cur_city": "Berlin",
     "cur_lat": 52.52,
     "cur_lng": 13.405,
@@ -45,8 +46,11 @@ VENUE_NODE = {
 ARTIST_NODE = {
     "cur_name": "Ana Beck Quartet",
     "cur_description": None,
+    "cur_image_url": None,
     "cur_genres": ["jazz"],
 }
+
+PHOTO = "https://x.supabase.co/storage/v1/object/public/media/venue/v-1/a.jpg"
 
 
 class GoneOnWrite(FakeSession):
@@ -80,6 +84,11 @@ class _EditGeocoder:
 
 
 class TestUpdateEvent:
+    def test_a_photo_is_not_an_event_field(self):
+        # Photos belong to venues and artists; a card borrows theirs.
+        result = update_event(FakeSession(), "e-1", {"image_url": PHOTO})
+        assert result.status == "invalid"
+
     def _session(self, **kw):
         return FakeSession(update_node=dict(EVENT_NODE), **kw)
 
@@ -397,6 +406,22 @@ class TestUpdateVenue:
         assert result.changed == {"capacity": {"old": None, "new": 350}}
         assert not any("embedding = NULL" in q for q, _ in session.queries)
 
+    def test_image_url_is_a_plain_property_too(self):
+        # A photo is a URL the gateway already vetted; it never re-embeds.
+        session = FakeSession(update_node=dict(VENUE_NODE))
+        result = update_venue(session, "v-1", {"image_url": PHOTO})
+        assert result.changed == {"image_url": {"old": None, "new": PHOTO}}
+        assert not any("embedding = NULL" in q for q, _ in session.queries)
+        params = next(p for q, p in session.queries if "AS updated_uid" in q)
+        assert params["image_url"] == PHOTO
+
+    def test_clearing_image_url_stores_null(self):
+        session = FakeSession(update_node={**VENUE_NODE, "cur_image_url": PHOTO})
+        result = update_venue(session, "v-1", {"image_url": None})
+        assert result.changed["image_url"] == {"old": PHOTO, "new": None}
+        params = next(p for q, p in session.queries if "AS updated_uid" in q)
+        assert params["image_url"] is None
+
     def test_empty_description_on_a_null_node_is_a_noop(self):
         # write_event never sets venue descriptions, so they read back NULL;
         # an untouched empty form field must not file a phantom delta.
@@ -408,7 +433,13 @@ class TestUpdateVenue:
 
     @pytest.mark.parametrize(
         "fields",
-        [{"address": 123}, {"capacity": "many"}, {"capacity": True}, {"venue_type": 1}],
+        [
+            {"address": 123},
+            {"capacity": "many"},
+            {"capacity": True},
+            {"venue_type": 1},
+            {"image_url": 5},
+        ],
     )
     def test_bad_types_are_invalid_not_a_raise(self, fields):
         session = FakeSession(update_node=dict(VENUE_NODE))
@@ -468,8 +499,37 @@ class TestUpdateArtist:
         result = update_artist(session, "a-1", {"description": "Berlin quartet."})
         assert result.status == "updated"
         assert result.changed["description"]["new"] == "Berlin quartet."
+        write = next(q for q, _ in session.queries if "AS updated_uid" in q)
+        assert "a.description = $description" in write
+        assert any("embedding = NULL" in q for q, _ in session.queries)
 
-    @pytest.mark.parametrize("fields", [{"genres": [123]}, {"description": 5}])
+    def test_image_url_rides_the_same_query_as_the_genres(self):
+        session = FakeSession(update_node=dict(ARTIST_NODE))
+        result = update_artist(session, "a-1", {"image_url": PHOTO, "genres": ["Funk"]})
+        assert result.status == "updated"
+        assert result.changed["image_url"] == {"old": None, "new": PHOTO}
+        write, params = next(
+            (q, p) for q, p in session.queries if "AS updated_uid" in q
+        )
+        assert "a.image_url = $image_url" in write
+        assert "FOREACH (tag IN $genres" in write
+        assert params["image_url"] == PHOTO
+        assert params["genres"] == [{"slug": "funk", "name": "Funk"}]
+
+    def test_a_photo_alone_does_not_re_embed(self):
+        session = FakeSession(update_node=dict(ARTIST_NODE))
+        result = update_artist(session, "a-1", {"image_url": PHOTO})
+        assert result.status == "updated"
+        assert not any("embedding = NULL" in q for q, _ in session.queries)
+
+    def test_clearing_image_url_stores_null(self):
+        session = FakeSession(update_node={**ARTIST_NODE, "cur_image_url": PHOTO})
+        result = update_artist(session, "a-1", {"image_url": None})
+        assert result.changed["image_url"] == {"old": PHOTO, "new": None}
+
+    @pytest.mark.parametrize(
+        "fields", [{"genres": [123]}, {"description": 5}, {"image_url": 5}]
+    )
     def test_bad_types_are_invalid_not_a_raise(self, fields):
         session = FakeSession(update_node=dict(ARTIST_NODE))
         assert update_artist(session, "a-1", fields).status == "invalid"

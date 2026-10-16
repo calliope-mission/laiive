@@ -34,6 +34,7 @@ const data = vi.hoisted(() => ({
   invite: vi.fn(),
   revoke: vi.fn(),
   editEntity: vi.fn(),
+  upload: vi.fn(),
   match: vi.fn(),
   decide: vi.fn(),
   setRole: vi.fn(),
@@ -75,6 +76,11 @@ vi.mock("@/api/profile", () => ({
   usePromoterProfile: () => ({ data: data.promoter }),
 }));
 vi.mock("@/api/push", () => ({ editEntity: data.editEntity }));
+vi.mock("@/api/media", () => ({
+  IMAGE_ACCEPT: "image/jpeg,image/png,image/webp",
+  IMAGE_MAX_BYTES: 2 * 1024 * 1024,
+  uploadEntityImage: data.upload,
+}));
 // The identity step is the pro grant too; the founding itself is covered in
 // OrgIdentity.test.tsx. Here it only has to not dial out.
 vi.mock("@/auth/becomePromoter", () => ({ becomePromoter: vi.fn() }));
@@ -132,6 +138,7 @@ beforeEach(() => {
   data.editEntity
     .mockReset()
     .mockResolvedValue({ status: "updated", uid: "v1", changed: {}, warnings: [], message: "" });
+  data.upload.mockReset().mockResolvedValue("https://x/media/venue/v1/r.png");
 });
 
 describe("/pro/org", () => {
@@ -423,6 +430,61 @@ describe("/pro/org", () => {
     await userEvent.click(screen.getByRole("button", { name: en.org.save }));
 
     expect(data.editEntity).toHaveBeenCalledWith("artists", "a1", { genres: ["jazz", "funk"] });
+  });
+
+  it("uploads a picked photo on save and sends its url with the edit", async () => {
+    data.orgs = [{ ...OWNED, role: "member" }];
+    data.claims = [CLAIMED_VENUE];
+    data.entities = [{ uid: "v1", name: "Razzmatazz", capacity: 2000 }];
+    renderPage();
+
+    await userEvent.click(screen.getByRole("button", { name: en.org.editEvent }));
+    await userEvent.upload(
+      screen.getByLabelText(en.org.photo),
+      new File(["x"], "a.png", { type: "image/png" }),
+    );
+    // Nothing is sent on pick alone: the photo rides the save like any field.
+    expect(data.upload).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: en.org.save }));
+
+    expect(data.upload).toHaveBeenCalledWith("venue", "v1", expect.any(File));
+    expect(data.editEntity).toHaveBeenCalledWith("venues", "v1", {
+      image_url: "https://x/media/venue/v1/r.png",
+    });
+  });
+
+  it("refuses a photo over the bucket's cap before uploading anything", async () => {
+    data.orgs = [{ ...OWNED, role: "member" }];
+    data.claims = [CLAIMED_VENUE];
+    data.entities = [{ uid: "v1", name: "Razzmatazz", capacity: 2000 }];
+    renderPage();
+
+    await userEvent.click(screen.getByRole("button", { name: en.org.editEvent }));
+    await userEvent.upload(
+      screen.getByLabelText(en.org.photo),
+      new File([new Uint8Array(3 * 1024 * 1024)], "big.png", { type: "image/png" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: en.org.save }));
+
+    expect(data.upload).not.toHaveBeenCalled();
+    expect(data.editEntity).not.toHaveBeenCalled();
+  });
+
+  it("removes a photo with a null, and shows none meanwhile", async () => {
+    data.orgs = [{ ...OWNED, role: "member" }];
+    data.claims = [CLAIMED_VENUE];
+    data.entities = [{ uid: "v1", name: "Razzmatazz", image_url: "https://x/old.jpg" }];
+    const { container } = renderPage();
+
+    await userEvent.click(screen.getByRole("button", { name: en.org.editEvent }));
+    expect(container.querySelector("img[src='https://x/old.jpg']")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: en.org.photoRemove }));
+    // The logo in the header is an <img> too: ask for the photo by its url.
+    expect(container.querySelector("img[src='https://x/old.jpg']")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: en.org.save }));
+
+    expect(data.upload).not.toHaveBeenCalled();
+    expect(data.editEntity).toHaveBeenCalledWith("venues", "v1", { image_url: null });
   });
 
   it("closes without a call when nothing changed", async () => {

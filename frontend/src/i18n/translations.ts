@@ -164,6 +164,10 @@ export interface Translations {
     genres: string;
     genresPlaceholder: string;
     entitySaved: string;
+    /** The photo row of the venue and artist form. */
+    photo: string;
+    photoRemove: string;
+    photoTooLarge: string;
     pending: string;
     verified: string;
     withdraw: string;
@@ -516,6 +520,9 @@ export const translations: Record<Language, Translations> = {
       genres: 'genres',
       genresPlaceholder: 'jazz, funk, …',
       entitySaved: 'saved',
+      photo: 'photo',
+      photoRemove: 'remove photo',
+      photoTooLarge: 'that photo is over 2 MB',
       pending: 'in review',
       verified: 'verified',
       withdraw: 'stop managing',
@@ -861,6 +868,9 @@ export const translations: Record<Language, Translations> = {
       genres: 'géneros',
       genresPlaceholder: 'jazz, funk, …',
       entitySaved: 'guardado',
+      photo: 'foto',
+      photoRemove: 'quitar la foto',
+      photoTooLarge: 'esa foto pasa de 2 MB',
       pending: 'en revisión',
       verified: 'verificado',
       withdraw: 'dejar de gestionar',
@@ -1208,6 +1218,9 @@ export const translations: Record<Language, Translations> = {
       genres: 'generi',
       genresPlaceholder: 'jazz, funk, …',
       entitySaved: 'salvato',
+      photo: 'foto',
+      photoRemove: 'rimuovi la foto',
+      photoTooLarge: 'quella foto supera i 2 MB',
       pending: 'in revisione',
       verified: 'verificato',
       withdraw: 'non gestire più',
@@ -1555,6 +1568,9 @@ export const translations: Record<Language, Translations> = {
       genres: 'gèneres',
       genresPlaceholder: 'jazz, funk, …',
       entitySaved: 'desat',
+      photo: 'foto',
+      photoRemove: 'treu la foto',
+      photoTooLarge: 'aquesta foto passa de 2 MB',
       pending: 'en revisió',
       verified: 'verificat',
       withdraw: 'deixa de gestionar',
@@ -1902,6 +1918,9 @@ export const translations: Record<Language, Translations> = {
       genres: 'genres',
       genresPlaceholder: 'jazz, funk, …',
       entitySaved: 'enregistré',
+      photo: 'photo',
+      photoRemove: 'retirer la photo',
+      photoTooLarge: 'cette photo dépasse 2 Mo',
       pending: 'en cours de vérification',
       verified: 'vérifié',
       withdraw: 'ne plus gérer',
