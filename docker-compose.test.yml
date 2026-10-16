@@ -32,6 +32,9 @@ services:
     healthcheck:
       test: ["CMD", "cypher-shell", "-u", "neo4j", "-p", "laiive-test-graph", "RETURN 1"]
       interval: 5s
-      timeout: 5s
+      # cypher-shell is a JVM of its own: on a laptop already running the app
+      # stack it took over 5s to answer and `--wait` called a started database
+      # unhealthy, which aborted `make test-graph-up` and `make evals`.
+      timeout: 15s
       retries: 20
       start_period: 10s
