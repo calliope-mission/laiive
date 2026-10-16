@@ -6,16 +6,21 @@ import { ApiError } from "@/api/client";
 import { editEntity } from "@/api/push";
 import {
   useCreateClaim,
+  useDecideJoinRequest,
   useEntitiesByUid,
   useEntitySearch,
   useInvite,
+  useLeaveOrg,
   useMyOrgs,
   useOrgClaims,
   useOrgEvents,
   usePendingInvitations,
+  usePendingJoinRequests,
+  useRemoveMember,
   useRevokeInvitation,
   useRoster,
   useSetRelation,
+  useSetRole,
   useUpdateOrg,
   useWithdrawClaim,
   type Claim,
@@ -925,12 +930,21 @@ function Roster({
   const { user } = useAuth();
   const { t } = useTranslation();
   const { data: seats } = useRoster(org.id);
+  const setRole = useSetRole(org.id);
+  const leave = useLeaveOrg(user?.id);
+  const remove = useRemoveMember(org.id);
+  const isOwner = org.role === "owner";
+  // The one state the database refuses outright: the only owner's seat going.
+  const lastOwner = isOwner && (seats ?? []).filter((seat) => seat.role === "owner").length === 1;
   const relationLabel: Record<MemberRelation, string> = {
     owner: t.org.relationOwner,
     employee: t.org.relationEmployee,
     freelance: t.org.relationFreelance,
     member: t.org.relationMember,
   };
+  // A refused seat write carries the trigger's own sentence ("an organization
+  // keeps at least one owner"), which is the right thing to show.
+  const failed = (error: Error) => toast.error(error.message);
 
   return (
     <div className="flex flex-col gap-2.5 rounded-[14px] border border-pro-border bg-pro-elevated px-3.5 py-3">
@@ -959,7 +973,7 @@ function Roster({
               </span>
               {/* Your part in the organisation is editable in place; everyone
                   else's is a label. It is description, never permission — the
-                  Badge beside it is the seat that actually decides anything. */}
+                  seat beside it is what actually decides anything. */}
               {mine ? (
                 <span className="w-36 flex-none">
                   <RelationSelect
@@ -973,12 +987,162 @@ function Roster({
                   <span className="text-sm text-pro-dim">{relationLabel[seat.relation]}</span>
                 )
               )}
-              <Badge>{seatLabel(seat.role, t)}</Badge>
+              {/* The seat: a select for an owner looking at somebody else, a
+                  badge otherwise. Your own role is never yours to set — the
+                  trigger would refuse it, and a control that always fails is
+                  worse than none. */}
+              {isOwner && !mine ? (
+                <RoleSelect
+                  value={seat.role}
+                  disabled={setRole.isPending}
+                  onChange={(role) =>
+                    setRole.mutate(
+                      { userId: seat.user_id, role },
+                      { onSuccess: () => toast.success(t.org.roleSaved), onError: failed },
+                    )
+                  }
+                />
+              ) : (
+                <Badge>{seatLabel(seat.role, t)}</Badge>
+              )}
+              {mine ? (
+                <Button
+                  variant="proNeutral"
+                  className="h-8 flex-none px-3 text-sm"
+                  disabled={lastOwner || leave.isPending}
+                  title={lastOwner ? t.org.lastOwnerNote : undefined}
+                  onClick={() =>
+                    leave.mutate(org.id, {
+                      onSuccess: () => toast.success(t.org.left),
+                      onError: failed,
+                    })
+                  }
+                >
+                  {t.org.leave}
+                </Button>
+              ) : (
+                // An admin seat may remove members, not owners: the trigger
+                // refuses it, so the control is not offered.
+                mayEdit &&
+                (isOwner || seat.role !== "owner") && (
+                  <Button
+                    variant="proNeutral"
+                    className="h-8 flex-none px-3 text-sm"
+                    disabled={remove.isPending}
+                    onClick={() =>
+                      remove.mutate(seat.user_id, {
+                        onSuccess: () => toast.success(t.org.removed),
+                        onError: failed,
+                      })
+                    }
+                  >
+                    {t.org.remove}
+                  </Button>
+                )
+              )}
             </li>
           );
         })}
       </ul>
+      {/* One owner and company: the nudge, so a departure never locks the
+          organisation. Alone, there is nobody to promote and nothing to say. */}
+      {lastOwner && (seats ?? []).length > 1 && (
+        <p className="text-sm leading-[1.45] text-pro-dim">{t.org.secondOwnerNudge}</p>
+      )}
+      {mayEdit && <JoinRequests org={org} />}
       {mayEdit && <Invitations org={org} />}
+    </div>
+  );
+}
+
+/** The seat picker an owner gets on every other row: the same three seats the badge names. */
+function RoleSelect({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: OrgRole;
+  onChange: (next: OrgRole) => void;
+  disabled?: boolean;
+}) {
+  const { t } = useTranslation();
+  return (
+    <select
+      value={value}
+      disabled={disabled}
+      onChange={(event) => onChange(event.target.value as OrgRole)}
+      aria-label={t.org.role}
+      className={cn(
+        "h-8 flex-none rounded-full border px-3 text-sm [color-scheme:dark]",
+        "focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50",
+        PRO_FIELD,
+      )}
+    >
+      {(["owner", "admin", "member"] as const).map((option) => (
+        <option key={option} value={option}>
+          {seatLabel(option, t)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/**
+ * People asking to join, for whoever may decide. The request came through
+ * the 3-question start when the name typed was already this organisation's;
+ * accepting seats them as a member, the way an invitation would.
+ */
+function JoinRequests({ org }: { org: OrgMembership }) {
+  const { t } = useTranslation();
+  const { data: asking } = usePendingJoinRequests(org.id);
+  const decide = useDecideJoinRequest(org.id);
+  if (!asking?.length) return null;
+
+  const act = (id: string, verb: "accept" | "decline") =>
+    decide.mutate(
+      { id, verb },
+      {
+        onSuccess: () => toast.success(verb === "accept" ? t.org.joinAccepted : t.org.joinDeclined),
+        onError: () => toast.error(t.org.joinDecideFailed),
+      },
+    );
+
+  return (
+    <div className="flex flex-col gap-2.5 border-t border-pro-border pt-3">
+      <Label>{t.org.joinRequestsTitle}</Label>
+      <ul className="flex flex-col gap-2">
+        {asking.map((request) => (
+          <li key={request.id} className="flex flex-wrap items-center gap-2">
+            <span
+              className={cn(
+                "min-w-0 flex-1 truncate text-sm text-pro-muted",
+                !request.display_name && "font-mono",
+              )}
+            >
+              {request.display_name || request.user_id}
+            </span>
+            <Button
+              variant="cyan"
+              className="h-8 flex-none px-3 text-sm"
+              disabled={decide.isPending}
+              onClick={() => act(request.id, "accept")}
+            >
+              {t.org.joinAccept}
+            </Button>
+            <Button
+              variant="proNeutral"
+              className="h-8 flex-none px-3 text-sm"
+              disabled={decide.isPending}
+              onClick={() => act(request.id, "decline")}
+            >
+              {t.org.joinDecline}
+            </Button>
+            {request.message && (
+              <span className="basis-full text-xs leading-[1.45] text-pro-dim">{request.message}</span>
+            )}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

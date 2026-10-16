@@ -74,6 +74,8 @@ export const orgKeys = {
   invitations: (orgId: string) => ["org-invitations", orgId] as const,
   entitySearch: (type: EntityType, q: string) => ["entity-search", type, q] as const,
   entities: (type: EntityType, uids: string[]) => ["org-entities", type, uids] as const,
+  myJoinRequests: (userId: string) => ["my-join-requests", userId] as const,
+  joinRequests: (orgId: string) => ["org-join-requests", orgId] as const,
 };
 
 /**
@@ -457,4 +459,207 @@ export async function acceptInvitation(token: string): Promise<AcceptedInvitatio
     body: JSON.stringify({ token }),
   });
   return (await response.json()) as AcceptedInvitation;
+}
+
+// ── The 3-question start: the name match, and asking to join ───────────────
+
+/** A venue or artist the graph knows by that name, and who speaks for it. */
+export interface MatchHit {
+  uid: string;
+  name: string;
+  city?: string | null;
+  managed_by: { org_id: string; display_name: string } | null;
+}
+
+export interface OrgMatch {
+  orgs: Pick<Organization, "id" | "display_name" | "kind">[];
+  hits: MatchHit[];
+}
+
+/**
+ * Is this name already on laiive? Asked once, on the way from the questions to
+ * the form, which is why it is a mutation rather than a query: the answer is
+ * acted on, not watched.
+ */
+export function useOrgMatch() {
+  return useMutation({
+    mutationFn: async (input: { kind: OrgKind; name: string; city: string }): Promise<OrgMatch> => {
+      const query =
+        `kind=${input.kind}&name=${encodeURIComponent(input.name)}` +
+        `&city=${encodeURIComponent(input.city)}`;
+      const response = await apiFetch(`/api/orgs/match?${query}`);
+      return (await response.json()) as OrgMatch;
+    },
+  });
+}
+
+export interface JoinRequest {
+  id: string;
+  org_id: string;
+  status: "pending" | "accepted" | "declined";
+}
+
+/** The requests this account has waiting, read under its own policy. */
+export function useMyJoinRequests(userId: string | undefined) {
+  return useQuery({
+    queryKey: orgKeys.myJoinRequests(userId ?? "anonymous"),
+    enabled: Boolean(userId),
+    queryFn: async (): Promise<JoinRequest[]> => {
+      const { data, error } = await supabase
+        .from("organization_join_requests")
+        .select("id, org_id, status")
+        .eq("user_id", userId!)
+        .eq("status", "pending");
+      if (error) throw new Error(error.message);
+      return (data ?? []) as JoinRequest[];
+    },
+  });
+}
+
+export function useRequestJoin(userId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (orgId: string): Promise<JoinRequest> => {
+      const response = await apiFetch(`/api/orgs/${encodeURIComponent(orgId)}/join-requests`, {
+        method: "POST",
+        body: "{}",
+      });
+      return (await response.json()) as JoinRequest;
+    },
+    onSuccess: () => {
+      if (userId) void queryClient.invalidateQueries({ queryKey: orgKeys.myJoinRequests(userId) });
+    },
+  });
+}
+
+// ── The roster's side: requests waiting, roles, leaving ─────────────────────
+
+export interface PendingJoinRequest {
+  id: string;
+  user_id: string;
+  message: string | null;
+  created_at: string;
+  /** null when the profile is unreadable, as on the roster. */
+  display_name: string | null;
+}
+
+/**
+ * Who is asking to join, with their names. Same two statements as useRoster,
+ * for the same reason: user_id references auth.users, not profiles.
+ */
+export function usePendingJoinRequests(orgId: string | undefined) {
+  return useQuery({
+    queryKey: orgKeys.joinRequests(orgId ?? "none"),
+    enabled: Boolean(orgId),
+    queryFn: async (): Promise<PendingJoinRequest[]> => {
+      const { data, error } = await supabase
+        .from("organization_join_requests")
+        .select("id, user_id, message, created_at")
+        .eq("org_id", orgId!)
+        .eq("status", "pending")
+        .order("created_at", { ascending: true });
+      if (error) throw new Error(error.message);
+      const rows = (data ?? []) as Omit<PendingJoinRequest, "display_name">[];
+      if (!rows.length) return [];
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, display_name")
+        .in(
+          "id",
+          rows.map((row) => row.user_id),
+        );
+      const named = new Map(
+        ((profiles ?? []) as { id: string; display_name: string | null }[]).map((row) => [
+          row.id,
+          row.display_name,
+        ]),
+      );
+      return rows.map((row) => ({ ...row, display_name: named.get(row.user_id) ?? null }));
+    },
+  });
+}
+
+export function useDecideJoinRequest(orgId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, verb }: { id: string; verb: "accept" | "decline" }) => {
+      await apiFetch(`/api/join-requests/${encodeURIComponent(id)}/${verb}`, {
+        method: "POST",
+        body: "{}",
+      });
+    },
+    onSuccess: () => {
+      if (!orgId) return;
+      void queryClient.invalidateQueries({ queryKey: orgKeys.joinRequests(orgId) });
+      void queryClient.invalidateQueries({ queryKey: orgKeys.roster(orgId) });
+    },
+  });
+}
+
+/**
+ * A seat write under the user's own JWT. Migration 29 grants `role`, and its
+ * policies and trigger decide: a refused write is either a silent zero rows
+ * (a policy) or an error with the trigger's own sentence ("an organization
+ * keeps at least one owner"), which the toast shows as is.
+ */
+function refusedUnless(count: number | null, error: { message: string } | null) {
+  if (error) throw new Error(error.message);
+  if (!count) throw new Error("not allowed");
+}
+
+/** An owner setting somebody's role. */
+export function useSetRole(orgId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ userId, role }: { userId: string; role: OrgRole }) => {
+      const { data, error } = await supabase
+        .from("organization_members")
+        .update({ role })
+        .eq("org_id", orgId!)
+        .eq("user_id", userId)
+        .select("user_id");
+      refusedUnless(data?.length ?? 0, error);
+    },
+    onSuccess: () => {
+      if (orgId) void queryClient.invalidateQueries({ queryKey: orgKeys.roster(orgId) });
+    },
+  });
+}
+
+/** Your own seat, given up. The organisation drops out of useMyOrgs. */
+export function useLeaveOrg(userId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (orgId: string) => {
+      const { data, error } = await supabase
+        .from("organization_members")
+        .delete()
+        .eq("org_id", orgId)
+        .eq("user_id", userId!)
+        .select("user_id");
+      refusedUnless(data?.length ?? 0, error);
+    },
+    onSuccess: () => {
+      if (userId) void queryClient.invalidateQueries({ queryKey: orgKeys.mine(userId) });
+    },
+  });
+}
+
+/** An owner or admin removing somebody else's seat. */
+export function useRemoveMember(orgId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      const { data, error } = await supabase
+        .from("organization_members")
+        .delete()
+        .eq("org_id", orgId!)
+        .eq("user_id", userId)
+        .select("user_id");
+      refusedUnless(data?.length ?? 0, error);
+    },
+    onSuccess: () => {
+      if (orgId) void queryClient.invalidateQueries({ queryKey: orgKeys.roster(orgId) });
+    },
+  });
 }
