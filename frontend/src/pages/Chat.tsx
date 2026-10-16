@@ -350,8 +350,9 @@ export default function Chat() {
 
   /* Three real queries, sent verbatim. An empty chat gives no clue what it
      will understand, and a promoter's event is only found if somebody asks
-     in a shape that reaches it. Question chips: the pink outline, lowercase
-     (owner, 2026-10-15). */
+     in a shape that reaches it. Filled pills like the action chips, so they
+     read as buttons, and no `lowercase`: the city names keep their capitals
+     (owner, 2026-10-16; the pink outline, lowercase, before). */
   const examples = (
     <div className="flex max-w-md flex-wrap justify-center gap-2">
       {t.chat.examples.map((example) => (
@@ -359,7 +360,7 @@ export default function Chat() {
           key={example}
           type="button"
           onClick={() => void send(example)}
-          className={cn(ASK, "min-h-11 px-3.5 text-md leading-tight")}
+          className="inline-flex min-h-11 items-center rounded-pill bg-pill px-4 text-md leading-tight text-text transition-colors hover:bg-muted"
         >
           {example}
         </button>
@@ -545,9 +546,11 @@ const RESULTS_PAGE = 10;
  */
 /**
  * Two kinds of chip (owner, 2026-10-15). A question chip asks something and
- * wears the pink outline: the example questions, "look further". An action
- * chip does something and is a filled secondary pill, 44px tall: show more,
- * use my location. Both lowercase.
+ * wears the pink outline: "look further". An action chip does something and
+ * is a filled secondary pill, 44px tall: show more, use my location. Both
+ * lowercase. The welcome's example questions wore the outline until
+ * 2026-10-16; they are filled pills now, with their city names capitalised
+ * (see `examples` in Chat).
  */
 const ASK = cn("rounded-pill lowercase text-text transition-colors hover:bg-muted", EDGE);
 const ACT =
