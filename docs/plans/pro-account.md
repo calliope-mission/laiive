@@ -1,7 +1,7 @@
 ---
 status: active
 step: ownership
-next: owner runs `supabase db push` for migration 029; PR 3, the 3-question start (frontend)
+next: owner runs `supabase db push` for migration 029; PR 4, photos (migration 030, writer, form)
 ---
 # Pro account: edit what you manage, a 3-question start, join requests, photos
 
@@ -177,14 +177,20 @@ ran in Docker, 18 of 18. `db push` is the owner's.
 
 ## PR 3 `feat/pro-start`: personal sign-up, the 3 questions, roster controls (frontend)
 
-- [ ] `Auth.tsx`: delete `orgName` state, the org input, both `orgRequired` guards, the
+Done 2026-10-16. Decisions: the three questions sit on one screen (the name's label
+follows the first answer); one "none of these, mine is new" button covers both the
+org and the hit lists; "create your own instead" from the waiting note goes back to
+the questions, since a request restored from an earlier visit has no answers in
+hand; a failed name check falls through to the form rather than blocking.
+
+- [x] `Auth.tsx`: delete `orgName` state, the org input, both `orgRequired` guards, the
       `becomePromoter` block and `rememberPromoterOrg`; `rememberPendingPromoter(email)`.
       `postAuth.ts`: drop the org stash; the pending stash keeps `{email, at}` and
       `takePendingPromoter(email) → boolean`. `PostAuthLanding.tsx`: no grant, no
       toast; target = destination ?? (wantedPro ? "/pro" : callback ? "/" : null).
       `becomePromoter.ts` unchanged (the wizard calls it with the typed name).
       Delete strings `auth.orgPlaceholder`, `orgRequired`, `promoterSetupFailed`.
-- [ ] `OrgIdentity.tsx` as a stepped flow, `step: ask | match | waiting | form`:
+- [x] `OrgIdentity.tsx` as a stepped flow, `step: ask | match | waiting | form`:
       - `ask`: Q1 pills musician / promoter / venue / other → kind artist / promoter /
         venue / agency; Q2 input whose label follows the pill ("your band is called",
         "your company is called", "your venue is called", "your organisation is
@@ -204,7 +210,7 @@ ran in Docker, 18 of 18. `db push` is the owner's.
         pro → `create_organization` (no relation) → `useUpdateOrg` for address →
         `useCreateClaim` if `claimHit` (failure = toast, not fatal) → `navigate("/pro/org")`.
         `PromoterRefreshError` → `t.auth.promoterSessionStale`.
-- [ ] Roster (`ProOrg.tsx`): pending join requests (`usePendingJoinRequests(orgId)`,
+- [x] Roster (`ProOrg.tsx`): pending join requests (`usePendingJoinRequests(orgId)`,
       direct select; names via the new profiles policy) with accept / decline
       (`useDecideJoinRequest`, gateway); owner sees a role select per other seat
       (`useSetRole`, direct update of `role`); "leave" on your own seat (`useLeaveOrg`,
@@ -212,7 +218,7 @@ ran in Docker, 18 of 18. `db push` is the owner's.
       (`useRemoveMember`). A denied RLS write is a silent 0-row result: check `count`.
       Nudge when the org has one owner and two or more seats: "add a second owner so
       the organisation is never locked".
-- [ ] Strings (interface + 5 blocks): `org.askTitle`, `askArtist`, `askPromoter`,
+- [x] Strings (interface + 5 blocks): `org.askTitle`, `askArtist`, `askPromoter`,
       `askVenue`, `askOther`, `nameArtist`, `namePromoter`, `nameVenue`, `nameAgency`,
       `cityQuestion`, `continue`, `orgExists(n)`, `askJoin`, `notMine`, `isThisYou`,
       `thatsMe`, `noneOfThese`, `runBy(o)`, `askJoinThem`, `joinSent`, `joinWaiting`,
@@ -220,7 +226,7 @@ ran in Docker, 18 of 18. `db push` is the owner's.
       `role`, `leave`, `remove`, `lastOwnerNote`, `secondOwnerNudge`. Reword
       `noneNote`: "An organisation is the venue, band, promoter or agency you act for.
       It owns what you publish and decides who can edit it."
-- [ ] Tests: `Auth.test.tsx` (no org arg, no grant, confirm-mail stash is `true`),
+- [x] Tests: `Auth.test.tsx` (no org arg, no grant, confirm-mail stash is `true`),
       `postAuth.test.ts`, `PostAuthLanding.test.tsx` (forwards a pro sign-up to `/pro`),
       `OrgIdentity.test.tsx` (pill → name → city → continue → create without relation,
       contact email seeded, address patched, same-name org → join → waiting → own

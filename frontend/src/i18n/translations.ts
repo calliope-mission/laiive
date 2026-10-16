@@ -90,9 +90,6 @@ export interface Translations {
     /** The OAuth waiting room. */
     finishing: string;
     /** The promoter door only. */
-    orgPlaceholder: string;
-    orgRequired: string;
-    promoterSetupFailed: string;
     /** The row landed, the token did not — see becomePromoter. */
     promoterSessionStale: string;
     failed: string;
@@ -205,6 +202,47 @@ export interface Translations {
     inviteFailed: string;
     inviteConflict: string;
     legacySearch: string;
+    /** The 3-question start: what you are, what it is called, where. */
+    askArtist: string;
+    askPromoter: string;
+    askVenue: string;
+    askOther: string;
+    nameAny: string;
+    nameArtist: string;
+    namePromoter: string;
+    nameVenue: string;
+    nameAgency: string;
+    cityQuestion: string;
+    cityPlaceholder: string;
+    next: string;
+    /** What the name match found, and the way to ask in. */
+    matchTitle: string;
+    orgExists: (name: string) => string;
+    askJoin: string;
+    isThisYou: string;
+    thatsMe: string;
+    runBy: (org: string) => string;
+    askJoinThem: string;
+    noneOfThese: string;
+    joinSent: string;
+    joinWaiting: string;
+    joinOwnInstead: string;
+    joinFailed: string;
+    /** The roster's side: requests waiting, roles, leaving. */
+    joinRequestsTitle: string;
+    joinAccept: string;
+    joinDecline: string;
+    joinAccepted: string;
+    joinDeclined: string;
+    joinDecideFailed: string;
+    role: string;
+    roleSaved: string;
+    leave: string;
+    left: string;
+    remove: string;
+    removed: string;
+    lastOwnerNote: string;
+    secondOwnerNudge: string;
   };
   /** The page an invitation link lands on. */
   invite: {
@@ -410,9 +448,6 @@ export const translations: Record<Language, Translations> = {
       withoutAccount: "continue without an account →",
       checkInbox: "Check your inbox to confirm the address, then sign in.",
       finishing: "finishing sign-in…",
-      orgPlaceholder: "organisation — venue, label, collective…",
-      orgRequired: "the organisation name is required",
-      promoterSetupFailed: "Account created, but promoter setup did not finish — add it in your account.",
       promoterSessionStale: "You're a promoter now, but this session is still the old one — sign in again to open pro.",
       failed: "Authentication failed",
       googleFailed: "Google sign-in failed",
@@ -440,9 +475,9 @@ export const translations: Record<Language, Translations> = {
     org: {
       back: 'back',
       title: 'your organisation',
-      noneTitle: 'no organisation yet',
+      noneTitle: 'tell us who you are',
       noneNote:
-        'An organisation is what owns a venue, an act or an event. Make one and you can add the rooms and artists you actually run.',
+        'An organisation is the venue, band, promoter or agency you act for. It owns what you publish and decides who can edit it.',
       kind: 'kind',
       kindVenue: 'venue',
       kindArtist: 'artist',
@@ -516,6 +551,44 @@ export const translations: Record<Language, Translations> = {
       inviteFailed: 'could not create that invitation',
       inviteConflict: 'that address already has an invitation waiting',
       legacySearch: 'find it',
+      askArtist: 'a musician',
+      askPromoter: 'a promoter',
+      askVenue: 'a venue',
+      askOther: 'other (agency, label, collective…)',
+      nameAny: 'what is it called?',
+      nameArtist: 'your band is called',
+      namePromoter: 'your company is called',
+      nameVenue: 'your venue is called',
+      nameAgency: 'your organisation is called',
+      cityQuestion: 'where are you based?',
+      cityPlaceholder: 'Barcelona',
+      next: 'continue',
+      matchTitle: 'already on laiive?',
+      orgExists: (name: string) => `«${name}» is already an organisation on laiive`,
+      askJoin: 'ask to join it',
+      isThisYou: 'is this you?',
+      thatsMe: "that's me",
+      runBy: (org: string) => `already run by «${org}»`,
+      askJoinThem: 'ask to join them',
+      noneOfThese: 'none of these, mine is new',
+      joinSent: 'request sent',
+      joinWaiting: 'Your request to join is waiting for their answer. You are in as soon as they accept.',
+      joinOwnInstead: 'create your own instead',
+      joinFailed: 'could not send that request',
+      joinRequestsTitle: 'asking to join',
+      joinAccept: 'accept',
+      joinDecline: 'decline',
+      joinAccepted: 'they are in',
+      joinDeclined: 'request declined',
+      joinDecideFailed: 'could not record that',
+      role: 'role',
+      roleSaved: 'role saved',
+      leave: 'leave',
+      left: 'you left the organisation',
+      remove: 'remove',
+      removed: 'seat removed',
+      lastOwnerNote: 'Make somebody else an owner before you leave.',
+      secondOwnerNudge: 'Add a second owner so the organisation is never locked.',
     },
     invite: {
       joining: 'joining',
@@ -720,9 +793,6 @@ export const translations: Record<Language, Translations> = {
       withoutAccount: "continúa sin cuenta →",
       checkInbox: "Revisa tu correo para confirmar la dirección y luego inicia sesión.",
       finishing: "completando el inicio de sesión…",
-      orgPlaceholder: "organización — sala, sello, colectivo…",
-      orgRequired: "el nombre de la organización es obligatorio",
-      promoterSetupFailed: "Cuenta creada, pero no se completó el alta de promotor — añádelo en tu cuenta.",
       promoterSessionStale: "Ya eres promotor, pero esta sesión sigue siendo la anterior — vuelve a iniciar sesión para abrir pro.",
       failed: "No se pudo iniciar sesión",
       googleFailed: "No se pudo iniciar sesión con Google",
@@ -750,9 +820,9 @@ export const translations: Record<Language, Translations> = {
     org: {
       back: 'atrás',
       title: 'tu organización',
-      noneTitle: 'aún no tienes organización',
+      noneTitle: 'dinos quién eres',
       noneNote:
-        'Una organización es lo que posee una sala, un artista o un evento. Crea una y podrás añadir las salas y artistas que llevas de verdad.',
+        'Una organización es la sala, la banda, la promotora o la agencia por la que actúas. Es dueña de lo que publicas y decide quién puede editarlo.',
       kind: 'tipo',
       kindVenue: 'sala',
       kindArtist: 'artista',
@@ -828,6 +898,44 @@ export const translations: Record<Language, Translations> = {
       inviteFailed: 'no se pudo crear la invitación',
       inviteConflict: 'esa dirección ya tiene una invitación pendiente',
       legacySearch: 'buscarlo',
+      askArtist: 'músico/a',
+      askPromoter: 'promotor/a',
+      askVenue: 'una sala',
+      askOther: 'otra cosa (agencia, sello, colectivo…)',
+      nameAny: '¿cómo se llama?',
+      nameArtist: 'tu banda se llama',
+      namePromoter: 'tu empresa se llama',
+      nameVenue: 'tu sala se llama',
+      nameAgency: 'tu organización se llama',
+      cityQuestion: '¿dónde estáis?',
+      cityPlaceholder: 'Barcelona',
+      next: 'continuar',
+      matchTitle: '¿ya está en laiive?',
+      orgExists: (name: string) => `«${name}» ya es una organización en laiive`,
+      askJoin: 'pedir unirme',
+      isThisYou: '¿eres tú?',
+      thatsMe: 'soy yo',
+      runBy: (org: string) => `ya lo lleva «${org}»`,
+      askJoinThem: 'pedir unirme a ellos',
+      noneOfThese: 'ninguna de estas, la mía es nueva',
+      joinSent: 'solicitud enviada',
+      joinWaiting: 'Tu solicitud para unirte espera su respuesta. Estarás dentro en cuanto acepten.',
+      joinOwnInstead: 'crear la mía en su lugar',
+      joinFailed: 'no se pudo enviar la solicitud',
+      joinRequestsTitle: 'piden unirse',
+      joinAccept: 'aceptar',
+      joinDecline: 'rechazar',
+      joinAccepted: 'ya está dentro',
+      joinDeclined: 'solicitud rechazada',
+      joinDecideFailed: 'no se pudo registrar',
+      role: 'rol',
+      roleSaved: 'rol guardado',
+      leave: 'salir',
+      left: 'has salido de la organización',
+      remove: 'quitar',
+      removed: 'asiento retirado',
+      lastOwnerNote: 'Nombra a otra persona propietaria antes de salir.',
+      secondOwnerNudge: 'Añade una segunda persona propietaria para que la organización nunca quede bloqueada.',
     },
     invite: {
       joining: 'entrando',
@@ -1032,9 +1140,6 @@ export const translations: Record<Language, Translations> = {
       withoutAccount: "continua senza account →",
       checkInbox: "Controlla la tua casella per confermare l'indirizzo, poi accedi.",
       finishing: "completamento dell'accesso…",
-      orgPlaceholder: "organizzazione — locale, etichetta, collettivo…",
-      orgRequired: "il nome dell'organizzazione è obbligatorio",
-      promoterSetupFailed: "Account creato, ma la configurazione da promoter non è andata a buon fine — completala nel tuo account.",
       promoterSessionStale: "Ora sei un promoter, ma questa sessione è ancora quella vecchia — accedi di nuovo per aprire pro.",
       failed: "Autenticazione non riuscita",
       googleFailed: "Accesso con Google non riuscito",
@@ -1062,9 +1167,9 @@ export const translations: Record<Language, Translations> = {
     org: {
       back: 'indietro',
       title: 'la tua organizzazione',
-      noneTitle: 'ancora nessuna organizzazione',
+      noneTitle: 'dicci chi sei',
       noneNote:
-        "Un'organizzazione è ciò che possiede un locale, un artista o un evento. Creane una e potrai aggiungere i locali e gli artisti che gestisci davvero.",
+        "Un'organizzazione è il locale, la band, il promoter o l'agenzia per cui agisci. Possiede ciò che pubblichi e decide chi può modificarlo.",
       kind: 'tipo',
       kindVenue: 'locale',
       kindArtist: 'artista',
@@ -1140,6 +1245,44 @@ export const translations: Record<Language, Translations> = {
       inviteFailed: 'non si è potuto creare l’invito',
       inviteConflict: 'quell’indirizzo ha già un invito in attesa',
       legacySearch: 'trovalo',
+      askArtist: 'musicista',
+      askPromoter: 'promoter',
+      askVenue: 'un locale',
+      askOther: 'altro (agenzia, etichetta, collettivo…)',
+      nameAny: 'come si chiama?',
+      nameArtist: 'la tua band si chiama',
+      namePromoter: 'la tua società si chiama',
+      nameVenue: 'il tuo locale si chiama',
+      nameAgency: 'la tua organizzazione si chiama',
+      cityQuestion: 'dove siete?',
+      cityPlaceholder: 'Torino',
+      next: 'continua',
+      matchTitle: 'già su laiive?',
+      orgExists: (name: string) => `«${name}» è già un’organizzazione su laiive`,
+      askJoin: 'chiedi di entrare',
+      isThisYou: 'sei tu?',
+      thatsMe: 'sono io',
+      runBy: (org: string) => `già gestito da «${org}»`,
+      askJoinThem: 'chiedi di entrare con loro',
+      noneOfThese: 'nessuna di queste, la mia è nuova',
+      joinSent: 'richiesta inviata',
+      joinWaiting: 'La tua richiesta di entrare aspetta la loro risposta. Sei dentro appena accettano.',
+      joinOwnInstead: 'crea la tua invece',
+      joinFailed: 'non si è potuto inviare la richiesta',
+      joinRequestsTitle: 'chiedono di entrare',
+      joinAccept: 'accetta',
+      joinDecline: 'rifiuta',
+      joinAccepted: 'è dentro',
+      joinDeclined: 'richiesta rifiutata',
+      joinDecideFailed: 'non si è potuto registrare',
+      role: 'ruolo',
+      roleSaved: 'ruolo salvato',
+      leave: 'esci',
+      left: 'sei uscito dall’organizzazione',
+      remove: 'rimuovi',
+      removed: 'posto rimosso',
+      lastOwnerNote: 'Nomina un altro proprietario prima di uscire.',
+      secondOwnerNudge: 'Aggiungi un secondo proprietario, così l’organizzazione non resta mai bloccata.',
     },
     invite: {
       joining: 'entrando',
@@ -1344,9 +1487,6 @@ export const translations: Record<Language, Translations> = {
       withoutAccount: "continua sense compte →",
       checkInbox: "Revisa el correu per confirmar l'adreça i després inicia sessió.",
       finishing: "completant l'inici de sessió…",
-      orgPlaceholder: "organització — sala, segell, col·lectiu…",
-      orgRequired: "el nom de l'organització és obligatori",
-      promoterSetupFailed: "Compte creat, però l'alta de promotor no s'ha completat — afegeix-la al teu compte.",
       promoterSessionStale: "Ja ets promotor, però aquesta sessió encara és l'anterior — torna a iniciar sessió per obrir pro.",
       failed: "No s'ha pogut iniciar la sessió",
       googleFailed: "No s'ha pogut iniciar la sessió amb Google",
@@ -1374,9 +1514,9 @@ export const translations: Record<Language, Translations> = {
     org: {
       back: 'enrere',
       title: 'la teva organització',
-      noneTitle: 'encara no tens organització',
+      noneTitle: 'digues-nos qui ets',
       noneNote:
-        'Una organització és el que posseeix una sala, un artista o un esdeveniment. Crea’n una i podràs afegir les sales i els artistes que portes de debò.',
+        'Una organització és la sala, la banda, la promotora o l’agència per a la qual actues. És propietària del que publiques i decideix qui ho pot editar.',
       kind: 'tipus',
       kindVenue: 'sala',
       kindArtist: 'artista',
@@ -1452,6 +1592,44 @@ export const translations: Record<Language, Translations> = {
       inviteFailed: 'no s’ha pogut crear la invitació',
       inviteConflict: 'aquella adreça ja té una invitació pendent',
       legacySearch: 'troba’l',
+      askArtist: 'músic/a',
+      askPromoter: 'promotor/a',
+      askVenue: 'una sala',
+      askOther: 'una altra cosa (agència, segell, col·lectiu…)',
+      nameAny: 'com es diu?',
+      nameArtist: 'la teva banda es diu',
+      namePromoter: 'la teva empresa es diu',
+      nameVenue: 'la teva sala es diu',
+      nameAgency: 'la teva organització es diu',
+      cityQuestion: 'on sou?',
+      cityPlaceholder: 'Barcelona',
+      next: 'continua',
+      matchTitle: 'ja és a laiive?',
+      orgExists: (name: string) => `«${name}» ja és una organització a laiive`,
+      askJoin: 'demana unir-t’hi',
+      isThisYou: 'ets tu?',
+      thatsMe: 'soc jo',
+      runBy: (org: string) => `ja ho porta «${org}»`,
+      askJoinThem: 'demana unir-te a ells',
+      noneOfThese: 'cap d’aquestes, la meva és nova',
+      joinSent: 'sol·licitud enviada',
+      joinWaiting: 'La teva sol·licitud per unir-te espera la seva resposta. Seràs dins tan bon punt acceptin.',
+      joinOwnInstead: 'crea la teva en lloc d’això',
+      joinFailed: 'no s’ha pogut enviar la sol·licitud',
+      joinRequestsTitle: 'demanen unir-se',
+      joinAccept: 'accepta',
+      joinDecline: 'rebutja',
+      joinAccepted: 'ja és dins',
+      joinDeclined: 'sol·licitud rebutjada',
+      joinDecideFailed: 'no s’ha pogut registrar',
+      role: 'rol',
+      roleSaved: 'rol desat',
+      leave: 'surt',
+      left: 'has sortit de l’organització',
+      remove: 'treu',
+      removed: 'seient retirat',
+      lastOwnerNote: 'Nomena algú altre propietari abans de sortir.',
+      secondOwnerNudge: 'Afegeix un segon propietari perquè l’organització no quedi mai bloquejada.',
     },
     invite: {
       joining: 'entrant',
@@ -1656,9 +1834,6 @@ export const translations: Record<Language, Translations> = {
       withoutAccount: "continuer sans compte →",
       checkInbox: "Vérifie ta boîte mail pour confirmer ton adresse, puis connecte-toi.",
       finishing: "connexion en cours…",
-      orgPlaceholder: "organisation — salle, label, collectif…",
-      orgRequired: "le nom de l'organisation est obligatoire",
-      promoterSetupFailed: "Compte créé, mais l'inscription promoteur n'a pas abouti — ajoute-la depuis ton compte.",
       promoterSessionStale: "Tu es promoteur, mais cette session est encore l'ancienne — reconnecte-toi pour ouvrir pro.",
       failed: "Connexion impossible",
       googleFailed: "Connexion avec Google impossible",
@@ -1686,9 +1861,9 @@ export const translations: Record<Language, Translations> = {
     org: {
       back: 'retour',
       title: 'ton organisation',
-      noneTitle: 'pas encore d’organisation',
+      noneTitle: 'dis-nous qui tu es',
       noneNote:
-        'Une organisation, c’est ce qui possède une salle, un artiste ou un événement. Crée-en une et tu pourras ajouter les salles et les artistes que tu gères vraiment.',
+        'Une organisation, c’est la salle, le groupe, le promoteur ou l’agence pour qui tu agis. Elle possède ce que tu publies et décide qui peut le modifier.',
       kind: 'type',
       kindVenue: 'salle',
       kindArtist: 'artiste',
@@ -1764,6 +1939,44 @@ export const translations: Record<Language, Translations> = {
       inviteFailed: 'impossible de créer l’invitation',
       inviteConflict: 'cette adresse a déjà une invitation en attente',
       legacySearch: 'le trouver',
+      askArtist: 'musicien·ne',
+      askPromoter: 'promoteur·rice',
+      askVenue: 'une salle',
+      askOther: 'autre (agence, label, collectif…)',
+      nameAny: 'comment ça s’appelle ?',
+      nameArtist: 'ton groupe s’appelle',
+      namePromoter: 'ta société s’appelle',
+      nameVenue: 'ta salle s’appelle',
+      nameAgency: 'ton organisation s’appelle',
+      cityQuestion: 'où êtes-vous ?',
+      cityPlaceholder: 'Marseille',
+      next: 'continuer',
+      matchTitle: 'déjà sur laiive ?',
+      orgExists: (name: string) => `« ${name} » est déjà une organisation sur laiive`,
+      askJoin: 'demander à la rejoindre',
+      isThisYou: 'c’est toi ?',
+      thatsMe: 'c’est moi',
+      runBy: (org: string) => `déjà géré par « ${org} »`,
+      askJoinThem: 'demander à les rejoindre',
+      noneOfThese: 'aucune de celles-ci, la mienne est nouvelle',
+      joinSent: 'demande envoyée',
+      joinWaiting: 'Ta demande attend leur réponse. Tu seras dedans dès qu’ils acceptent.',
+      joinOwnInstead: 'créer la mienne à la place',
+      joinFailed: 'impossible d’envoyer la demande',
+      joinRequestsTitle: 'demandent à rejoindre',
+      joinAccept: 'accepter',
+      joinDecline: 'refuser',
+      joinAccepted: 'c’est fait, la personne est dedans',
+      joinDeclined: 'demande refusée',
+      joinDecideFailed: 'enregistrement impossible',
+      role: 'rôle',
+      roleSaved: 'rôle enregistré',
+      leave: 'quitter',
+      left: 'tu as quitté l’organisation',
+      remove: 'retirer',
+      removed: 'siège retiré',
+      lastOwnerNote: 'Nomme quelqu’un d’autre propriétaire avant de partir.',
+      secondOwnerNudge: 'Ajoute un second propriétaire pour que l’organisation ne soit jamais bloquée.',
     },
     invite: {
       joining: 'connexion à l’organisation',

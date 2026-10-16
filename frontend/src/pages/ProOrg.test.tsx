@@ -27,17 +27,33 @@ const data = vi.hoisted(() => ({
   invitations: [] as unknown[],
   /** What the graph answers for the managed venue or artist being edited. */
   entities: [] as unknown[],
+  /** People asking to join, as the roster lists them. */
+  joinRequests: [] as unknown[],
   create: vi.fn(),
   setRelation: vi.fn(),
   invite: vi.fn(),
   revoke: vi.fn(),
   editEntity: vi.fn(),
+  match: vi.fn(),
+  decide: vi.fn(),
+  setRole: vi.fn(),
+  leave: vi.fn(),
+  remove: vi.fn(),
 }));
 
 vi.mock("@/api/organizations", () => ({
   useMyOrgs: () => ({ data: data.orgs, isLoading: false }),
   useOrgClaims: () => ({ data: data.claims }),
   useEntitiesByUid: () => ({ data: data.entities }),
+  usePendingJoinRequests: () => ({ data: data.joinRequests }),
+  useDecideJoinRequest: () => ({ mutate: data.decide, isPending: false }),
+  useSetRole: () => ({ mutate: data.setRole, isPending: false }),
+  useLeaveOrg: () => ({ mutate: data.leave, isPending: false }),
+  useRemoveMember: () => ({ mutate: data.remove, isPending: false }),
+  // The identity step on the empty state.
+  useOrgMatch: () => ({ mutateAsync: data.match, isPending: false }),
+  useRequestJoin: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useMyJoinRequests: () => ({ data: [] }),
   useOrgEvents: (_orgId: string, uids: string[]) => {
     // Record the window: what the page chose to ask for is the behaviour under
     // test, and a mock that ignores its argument would pass either way.
@@ -49,7 +65,7 @@ vi.mock("@/api/organizations", () => ({
   useCreateOrg: () => ({ mutateAsync: data.create, isPending: false }),
   useUpdateOrg: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useSetRelation: () => ({ mutateAsync: data.setRelation, isPending: false }),
-  useCreateClaim: () => ({ mutate: vi.fn(), isPending: false }),
+  useCreateClaim: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
   useWithdrawClaim: () => ({ mutate: vi.fn() }),
   usePendingInvitations: () => ({ data: data.invitations }),
   useInvite: () => ({ mutate: data.invite, isPending: false }),
@@ -103,20 +119,26 @@ beforeEach(() => {
   data.promoter = null;
   data.invitations = [];
   data.entities = [];
+  data.joinRequests = [];
   data.create.mockReset().mockResolvedValue("org-1");
   data.setRelation.mockReset().mockResolvedValue(undefined);
   data.invite.mockReset();
   data.revoke.mockReset();
+  data.match.mockReset().mockResolvedValue({ orgs: [], hits: [] });
+  data.decide.mockReset();
+  data.setRole.mockReset();
+  data.leave.mockReset();
+  data.remove.mockReset();
   data.editEntity
     .mockReset()
     .mockResolvedValue({ status: "updated", uid: "v1", changed: {}, warnings: [], message: "" });
 });
 
 describe("/pro/org", () => {
-  it("opens on the create form when the promoter belongs to nothing", () => {
+  it("opens on the three questions when the promoter belongs to nothing", () => {
     renderPage();
     expect(screen.getByText(en.org.noneTitle)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: en.org.create })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: en.org.next })).toBeInTheDocument();
     // Nothing to claim for yet, so the picker is not offered.
     expect(screen.queryByText(en.org.searchTitle)).not.toBeInTheDocument();
   });
@@ -137,30 +159,33 @@ describe("/pro/org", () => {
     const field = screen.getByPlaceholderText(en.org.namePlaceholder);
     await userEvent.clear(field);
     expect(field).toHaveValue("");
-    expect(screen.getByRole("button", { name: en.org.create })).toBeDisabled();
+    expect(screen.getByRole("button", { name: en.org.next })).toBeDisabled();
   });
 
-  it("founds the organisation with its kind and your part in it", async () => {
+  it("founds the organisation with its kind, from the three answers", async () => {
     // kind was never asked before: orgs.ts filed every first publish as a
-    // promoter, so a band that published first was a promoter for good.
+    // promoter, so a band that published first was a promoter for good. The
+    // relation is no longer asked here; the roster edits it later.
     renderPage();
-    await userEvent.click(screen.getByRole("button", { name: en.org.kindArtist }));
+    await userEvent.click(screen.getByRole("button", { name: en.org.askArtist }));
     await userEvent.type(screen.getByPlaceholderText(en.org.namePlaceholder), "Ana Beck Quartet");
-    await userEvent.selectOptions(screen.getByLabelText(en.org.relation), "member");
-    await userEvent.click(screen.getByRole("button", { name: en.org.create }));
+    await userEvent.type(screen.getByPlaceholderText(en.org.cityPlaceholder), "Barcelona");
+    await userEvent.click(screen.getByRole("button", { name: en.org.next }));
+    await userEvent.click(await screen.findByRole("button", { name: en.org.create }));
 
     expect(data.create).toHaveBeenCalledWith({
       kind: "artist",
       display_name: "Ana Beck Quartet",
-      relation: "member",
       website: null,
+      phone: null,
+      contact_email: null,
     });
   });
 
-  it("will not found an organisation nobody has a part in", async () => {
+  it("will not continue without what you are and where you are", async () => {
     renderPage();
     await userEvent.type(screen.getByPlaceholderText(en.org.namePlaceholder), "Razzmatazz");
-    expect(screen.getByRole("button", { name: en.org.create })).toBeDisabled();
+    expect(screen.getByRole("button", { name: en.org.next })).toBeDisabled();
   });
 
   it("shows your seat and lets you describe it", async () => {
@@ -180,6 +205,76 @@ describe("/pro/org", () => {
     expect(screen.getByText("u3")).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByLabelText(en.org.relation), "freelance");
     expect(data.setRelation).toHaveBeenCalledWith({ orgId: "org-1", relation: "freelance" });
+  });
+
+  it("lets an owner set every seat but their own, and decides who is asking in", async () => {
+    data.orgs = [OWNED];
+    data.roster = [
+      { user_id: "u1", role: "owner", relation: null, created_at: "2026-09-01", display_name: "Oscar" },
+      { user_id: "u2", role: "member", relation: null, created_at: "2026-09-02", display_name: "Ada" },
+    ];
+    data.joinRequests = [
+      {
+        id: "jr-1",
+        user_id: "u9",
+        message: "I book the Tuesdays",
+        created_at: "2026-10-16T00:00:00Z",
+        display_name: "Ana",
+      },
+    ];
+    renderPage();
+
+    // One seat picker: Ada's. Your own role is never yours to set.
+    const pickers = screen.getAllByRole("combobox", { name: en.org.role });
+    expect(pickers).toHaveLength(1);
+    await userEvent.selectOptions(pickers[0]!, "admin");
+    expect(data.setRole).toHaveBeenCalledWith({ userId: "u2", role: "admin" }, expect.anything());
+
+    expect(screen.getByText(en.org.joinRequestsTitle)).toBeInTheDocument();
+    expect(screen.getByText("Ana")).toBeInTheDocument();
+    expect(screen.getByText("I book the Tuesdays")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: en.org.joinAccept }));
+    expect(data.decide).toHaveBeenCalledWith({ id: "jr-1", verb: "accept" }, expect.anything());
+  });
+
+  it("keeps the only owner from leaving, and nudges them to add a second", () => {
+    data.orgs = [OWNED];
+    data.roster = [
+      { user_id: "u1", role: "owner", relation: null, created_at: "2026-09-01", display_name: "Oscar" },
+      { user_id: "u2", role: "member", relation: null, created_at: "2026-09-02", display_name: "Ada" },
+    ];
+    renderPage();
+    expect(screen.getByRole("button", { name: en.org.leave })).toBeDisabled();
+    expect(screen.getByText(en.org.secondOwnerNudge)).toBeInTheDocument();
+  });
+
+  it("lets a member leave, and offers them no seat controls", async () => {
+    data.orgs = [{ ...OWNED, role: "member" }];
+    data.roster = [
+      { user_id: "u1", role: "member", relation: null, created_at: "2026-09-02", display_name: "Oscar" },
+      { user_id: "u2", role: "owner", relation: null, created_at: "2026-09-01", display_name: "Ada" },
+    ];
+    renderPage();
+
+    expect(screen.queryByRole("combobox", { name: en.org.role })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: en.org.remove })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: en.org.leave }));
+    expect(data.leave).toHaveBeenCalledWith("org-1", expect.anything());
+  });
+
+  it("lets an admin seat remove members but not the owner", async () => {
+    data.orgs = [{ ...OWNED, role: "admin" }];
+    data.roster = [
+      { user_id: "u1", role: "admin", relation: null, created_at: "2026-09-02", display_name: "Oscar" },
+      { user_id: "u2", role: "owner", relation: null, created_at: "2026-09-01", display_name: "Ada" },
+      { user_id: "u3", role: "member", relation: null, created_at: "2026-09-03", display_name: "Bo" },
+    ];
+    renderPage();
+
+    const removes = screen.getAllByRole("button", { name: en.org.remove });
+    expect(removes).toHaveLength(1);
+    await userEvent.click(removes[0]!);
+    expect(data.remove).toHaveBeenCalledWith("u3", expect.anything());
   });
 
   it("opens on the recent events and keeps the rest one click away", async () => {
