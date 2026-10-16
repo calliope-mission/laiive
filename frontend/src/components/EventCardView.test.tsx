@@ -136,11 +136,12 @@ describe("the time a card prints", () => {
     expect(screen.getByText(description)).toBeInTheDocument();
   });
 
-  it("wears the neutral edge until it is the card in hand", async () => {
+  it("wears the lime edge until it is the card in hand, then pink", async () => {
     // Coordinates give the card a read-more (the directions live there).
     const { rerender } = renderCard({ ...BERGAMO, lat: 45.7, lng: 9.67 });
     const card = () => screen.getByRole("article");
-    expect(card().className).toContain("border-[#2C2121]");
+    // Lime at rest (owner, 2026-10-16); it was a neutral hairline before.
+    expect(card().className).toContain("border-lime");
     await userEvent.click(screen.getByRole("button", { name: en.cards.readMore }));
     expect(card().className).toContain("border-pink");
     rerender(
@@ -149,7 +150,7 @@ describe("the time a card prints", () => {
     expect(card().className).toContain("border-pink");
   });
 
-  it("puts the way there in the read-more text, in the brand colour, with no map of its own", async () => {
+  it("puts the way there in the read-more text, in lime, with no map of its own", async () => {
     const user = userEvent.setup();
     renderCard({ ...BERGAMO, lat: 45.7, lng: 9.67 });
     // The card's map went (owner, 2026-10-15); so did its button.
@@ -158,7 +159,8 @@ describe("the time a card prints", () => {
     await user.click(screen.getByRole("button", { name: en.cards.readMore }));
     const way = screen.getByRole("link", { name: en.cards.openMaps });
     expect(way.getAttribute("href")).toContain("query=45.7,9.67");
-    expect(way.className).toContain("text-primary");
+    // Lime, not the brand pink (owner, 2026-10-16).
+    expect(way.className).toContain("text-lime");
     // The map icon comes before the words (owner, 2026-10-15).
     expect(way.firstElementChild?.querySelector("use")?.getAttribute("href")).toBe("#map");
   });
@@ -172,6 +174,8 @@ describe("the time a card prints", () => {
     const page = () => screen.getByRole("link", { name: en.cards.source });
     expect(page().getAttribute("href")).toBe("https://dice.fm/event/bobsin");
     expect(page().firstElementChild?.querySelector("use")?.getAttribute("href")).toBe("#share");
+    // White, so the directions above it are the one lime line (owner, 2026-10-16).
+    expect(page().className).toContain("text-text");
     rerender(
       <EventCardView card={{ ...both, ticket_url: null }} language="en" claimTo="/auth?kind=pro" />,
     );

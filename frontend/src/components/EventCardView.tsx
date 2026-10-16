@@ -96,7 +96,10 @@ const ACTION =
   "leading-none transition-colors";
 const SECONDARY = "bg-pill text-text hover:bg-muted";
 /** The way there and the night's page: icon, then words, one per line, in the brand colour. */
-const WAY = "flex min-h-11 items-center gap-1 font-medium text-primary hover:brightness-125";
+// The two ways out of a read-more: directions in lime, the night's page in
+// white (owner, 2026-10-16; both were fuchsia before). The colour is added
+// where each is used.
+const WAY = "flex min-h-11 items-center gap-1 font-medium hover:brightness-125";
 const CIRCLE = "inline-flex h-11 w-11 flex-none items-center justify-center rounded-full transition-colors";
 
 /** A share target. Icon-only, so the circle is itself the 44px touch target. */
@@ -251,14 +254,15 @@ export function EventCardView({
     navigator.share(data).catch(() => {});
   };
 
-  // Neutral by default, pink only for the card in hand (owner, 2026-10-15).
+  // Lime by default (owner, 2026-10-16; a neutral hairline before), pink only
+  // for the card in hand (owner, 2026-10-15).
   const active = selected || expanded;
 
   return (
     <article
       className={cn(
         "rounded-lg border-[0.8px] bg-card px-[15px] py-[13px] transition-colors",
-        active ? "border-pink" : "border-[#2C2121]",
+        active ? "border-pink" : "border-lime",
       )}
     >
       <header className="flex items-baseline justify-between gap-2">
@@ -368,7 +372,7 @@ export function EventCardView({
               href={`https://www.google.com/maps/search/?api=1&query=${mapsQuery}`}
               target="_blank"
               rel="noopener noreferrer"
-              className={WAY}
+              className={cn(WAY, "text-lime")}
             >
               <Icon name="map" className="h-3.5 w-3.5" />
               {t.cards.openMaps}
@@ -377,7 +381,7 @@ export function EventCardView({
             <p className="pt-1">{t.cards.noDirections}</p>
           )}
           {page && (
-            <a href={page} target="_blank" rel="noopener noreferrer" className={WAY}>
+            <a href={page} target="_blank" rel="noopener noreferrer" className={cn(WAY, "text-text")}>
               <Icon name="share" className="h-3.5 w-3.5" />
               {t.cards.source}
             </a>
