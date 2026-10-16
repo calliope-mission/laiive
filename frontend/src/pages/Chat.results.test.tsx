@@ -34,4 +34,17 @@ describe("ResultCards", () => {
     renderWith(<ResultCards events={cards(3)} capped={false} render={render} />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
+
+  it("hands the renderer the card and nothing else", () => {
+    // `.map(render)` passed the index second, and the chat's renderer reads
+    // its second argument as `selected`: every card but the first wore the
+    // in-hand edge (found 2026-10-16).
+    const extra: unknown[][] = [];
+    const spy = (card: EventCard, ...rest: unknown[]) => {
+      extra.push(rest);
+      return render(card);
+    };
+    renderWith(<ResultCards events={cards(3)} capped={false} render={spy} />);
+    expect(extra).toEqual([[], [], []]);
+  });
 });

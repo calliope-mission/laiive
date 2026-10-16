@@ -571,7 +571,10 @@ export function ResultCards({
   // No rail beside the cards (owner, 2026-10-15): their edges group them.
   return (
     <div className="flex flex-col gap-2">
-      {events.slice(0, shown).map(render)}
+      {/* Not `.map(render)`: map passes the index second, and eventCard's
+          second argument is `selected`, so every card but the first wore the
+          in-hand edge (found 2026-10-16, there since the pink edge). */}
+      {events.slice(0, shown).map((card) => render(card))}
       {events.length > 2 * RESULTS_PAGE && (
         <p className="text-sm text-ink-dim">{t.chat.manyResults(total)}</p>
       )}
