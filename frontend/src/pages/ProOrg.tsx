@@ -1,11 +1,12 @@
 import type { ArtistHit, EventCard, EventDraft, VenueHit } from "@shared/protocol";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { toast } from "sonner";
 import { ApiError } from "@/api/client";
-import { editEvent } from "@/api/push";
+import { editEntity } from "@/api/push";
 import {
   useCreateClaim,
+  useEntitiesByUid,
   useEntitySearch,
   useInvite,
   useMyOrgs,
@@ -17,6 +18,8 @@ import {
   useSetRelation,
   useUpdateOrg,
   useWithdrawClaim,
+  type Claim,
+  type EntityType,
   type IssuedInvitation,
   type MemberRelation,
   type OrgKind,
@@ -35,7 +38,7 @@ import { Icon } from "@/components/Icon";
 import { Mark } from "@/components/Mark";
 import { OrgIdentity, RelationSelect } from "@/components/OrgIdentity";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
+import { FIELD, Input, PRO_FIELD } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
@@ -81,7 +84,11 @@ export default function ProOrg() {
               <OrgTabs orgs={orgs} currentId={org.id} onPick={setSelectedId} />
             )}
             <Group label={t.org.detailsTitle}>
-              <OrgDetails org={org} mayEdit={mayEdit} />
+              {/* Keyed on the organisation: the fields are copied into state
+                  once on mount, so without this a switch of tab kept showing
+                  the previous organisation's details and saved them into the
+                  one now selected. */}
+              <OrgDetails key={org.id} org={org} mayEdit={mayEdit} />
             </Group>
             <Group label={t.org.claimsTitle}>
               <ManagedEntities org={org} mayEdit={mayEdit} />
@@ -321,16 +328,18 @@ const EDITABLE_EVENT_FIELDS = [
   "ticket_url",
 ] as const;
 
-/** Only what changed: the writer is PATCH-semantics (an explicit null
- * clears), and every field sent lands in the audit log. */
-function diffEditable(
-  before: EventDraft,
-  after: EventDraft,
+/** Only what changed, over the given keys: the writer is PATCH-semantics (an
+ * explicit null clears), and every field sent lands in the audit log. Shared
+ * by the event form and the venue/artist form below. */
+function diffEditable<T extends object>(
+  before: T,
+  after: T,
+  keys: readonly (keyof T & string)[],
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const key of EDITABLE_EVENT_FIELDS) {
-    const prev = before[key] ?? null;
-    const next = after[key] ?? null;
+  for (const key of keys) {
+    const prev = (before[key] as unknown) ?? null;
+    const next = (after[key] as unknown) ?? null;
     if (prev !== next) out[key] = next;
   }
   return out;
@@ -349,14 +358,14 @@ function PublishedEvents({ org }: { org: OrgMembership }) {
 
   const saveEdit = async (draft: EventDraft) => {
     if (!editing || !editDraft) return;
-    const fields = diffEditable(editDraft, draft);
+    const fields = diffEditable(editDraft, draft, EDITABLE_EVENT_FIELDS);
     if (!Object.keys(fields).length) {
       setEditing(null);
       return;
     }
     setSavingEdit(true);
     try {
-      const result = await editEvent(editing.uid, fields);
+      const result = await editEntity("events", editing.uid, fields);
       for (const warning of result.warnings) toast.warning(warning);
       setEditing(null);
       // refetch, not invalidateQueries: this component renders in tests with
@@ -469,21 +478,29 @@ function EventRow({
     <div className="flex flex-col gap-0.5">
       <div className="flex items-center gap-3">
         <p className="min-w-0 flex-1 truncate text-sm text-pro-fg">{card.name}</p>
-        {/* Edit lives on the event row — never beside "stop managing" in the
-            entities panel, where it would read as destroying the thing
-            (ProOrg.tsx:209-219's lesson). A 26px control with the pills' 44px
-            overlay under it: the row is an index, and a full-height button on
-            every line would double the page. */}
-        <button
-          type="button"
-          onClick={onEdit}
-          className="relative flex-none rounded-full border border-pro-border px-3 py-1 font-mono text-2xs uppercase tracking-[0.11em] text-pro-muted transition-colors after:absolute after:inset-x-0 after:-top-[9px] after:h-11 after:content-[''] hover:text-pro-fg"
-        >
-          {t.org.editEvent}
-        </button>
+        <EditPill label={t.org.editEvent} onClick={onEdit} />
       </div>
       <p className="truncate text-xs text-pro-dim">{line || "—"}</p>
     </div>
+  );
+}
+
+/**
+ * The 26px "edit" control on an index row, with the pills' 44px tap overlay
+ * under it: the rows are an index, and a full-height button on every line
+ * would double the page. Same pill on an event row and on a managed venue or
+ * artist; "stop managing" never sits beside it on a row, where the pair read
+ * as destroying the thing — it lives inside the opened form instead.
+ */
+function EditPill({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="relative flex-none rounded-full border border-pro-border px-3 py-1 font-mono text-2xs uppercase tracking-[0.11em] text-pro-muted transition-colors after:absolute after:inset-x-0 after:-top-[9px] after:h-11 after:content-[''] hover:text-pro-fg"
+    >
+      {label}
+    </button>
   );
 }
 
@@ -512,9 +529,19 @@ function Claims({ org, mayEdit }: { org: OrgMembership; mayEdit: boolean }) {
   const { t } = useTranslation();
   const { data: claims } = useOrgClaims(org.id);
   const withdraw = useWithdrawClaim(org.id);
+  const [editing, setEditing] = useState<string | null>(null);
   // Events live in their own panel above: they arrive by publishing, and the
-  // withdraw button below does not apply to them.
+  // withdraw button in the form below does not apply to them.
   const managed = (claims ?? []).filter((claim) => claim.entity_type !== "event");
+
+  const stopManaging = (claim: Claim) =>
+    withdraw.mutate(claim.id, {
+      onSuccess: () => {
+        setEditing(null);
+        toast.success(t.org.withdrawn);
+      },
+      onError: () => toast.error(t.org.claimFailed),
+    });
 
   return (
     <div className="flex flex-col gap-3">
@@ -523,36 +550,240 @@ function Claims({ org, mayEdit }: { org: OrgMembership; mayEdit: boolean }) {
       ) : (
         <ul className="flex flex-col gap-2">
           {managed.map((claim) => (
-            <li
-              key={claim.id}
-              className="flex flex-wrap items-center gap-2 rounded-[14px] bg-pro-elevated px-3 py-2.5"
-            >
-              <span className="min-w-0 flex-1 truncate text-md text-pro-fg">
-                {claim.entity_name ?? claim.entity_uid}
-              </span>
-              <Badge>{claim.entity_type}</Badge>
-              {/* A claim's two review states. `created` rows are verified by
-                  construction. */}
-              <Badge tone={claim.verified ? "good" : "waiting"}>
-                {claim.verified ? t.org.verified : t.org.pending}
-              </Badge>
-              {mayEdit && (
-                <Button
-                  variant="proNeutral"
-                  onClick={() => {
-                    withdraw.mutate(claim.id, {
-                      onSuccess: () => toast.success(t.org.withdrawn),
-                      onError: () => toast.error(t.org.claimFailed),
-                    });
-                  }}
-                >
-                  {t.org.withdraw}
-                </Button>
+            <li key={claim.id} className="rounded-[14px] bg-pro-elevated px-3 py-2.5">
+              {editing === claim.id ? (
+                <EntityEditForm
+                  claim={claim}
+                  onClose={() => setEditing(null)}
+                  onWithdraw={mayEdit ? () => stopManaging(claim) : undefined}
+                />
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <ClaimHead claim={claim} />
+                  {/* Every seat: the server lets any member of an organisation
+                      holding the claim edit, and the event rows already do. */}
+                  <EditPill label={t.org.editEvent} onClick={() => setEditing(claim.id)} />
+                </div>
               )}
             </li>
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** Name, kind and review state of one managed row; the same line heads its open form. */
+function ClaimHead({ claim }: { claim: Claim }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <span className="min-w-0 flex-1 truncate text-md text-pro-fg">
+        {claim.entity_name ?? claim.entity_uid}
+      </span>
+      <Badge>{claim.entity_type === "venue" ? t.org.kindVenue : t.org.kindArtist}</Badge>
+      {/* A claim's two review states. `created` rows are verified by construction. */}
+      <Badge tone={claim.verified ? "good" : "waiting"}>
+        {claim.verified ? t.org.verified : t.org.pending}
+      </Badge>
+    </>
+  );
+}
+
+/** What the form edits, per kind: the writer's whitelists. No name — it is the node's identity. */
+const VENUE_FIELDS = ["venue_type", "address", "capacity", "description"] as const;
+const ARTIST_FIELDS = ["description", "genres"] as const;
+type EntityField = (typeof VENUE_FIELDS)[number] | (typeof ARTIST_FIELDS)[number];
+/** Every box as its text; the number and the list are parsed on save. */
+type EntityDraft = Partial<Record<EntityField, string>>;
+
+function seedDraft(type: Exclude<EntityType, "event">, hit: VenueHit | ArtistHit): EntityDraft {
+  if (type === "venue") {
+    const venue = hit as VenueHit;
+    return {
+      venue_type: venue.venue_type ?? "",
+      address: venue.address ?? "",
+      capacity: venue.capacity != null ? String(venue.capacity) : "",
+      description: venue.description ?? "",
+    };
+  }
+  const artist = hit as ArtistHit;
+  return { description: artist.description ?? "", genres: (artist.genres ?? []).join(", ") };
+}
+
+/** One changed box as the wire wants it: an emptied box clears (null); genres
+ * are a comma-separated list, which the writer checks against the genre tree
+ * and warns about rather than refuses. */
+function toField(key: EntityField, value: string): unknown {
+  const text = value.trim();
+  if (key === "capacity") return text ? Number(text) : null;
+  if (key === "genres") {
+    return text.split(",").map((genre) => genre.trim()).filter(Boolean);
+  }
+  return text || null;
+}
+
+/**
+ * The inline editor for one managed venue or artist, opened from its row the
+ * way an event row opens EventForm. The record is read from the graph by uid
+ * so the boxes start from what is stored, not from the claim's copied name.
+ *
+ * "stop managing" sits in this footer and nowhere else: on the row, beside
+ * "edit", it read as destroying the thing (the events panel's lesson). Under
+ * the fields it is the last thing on the list, which is what it is.
+ */
+function EntityEditForm({
+  claim,
+  onClose,
+  onWithdraw,
+}: {
+  claim: Claim;
+  onClose: () => void;
+  /** Absent for a member seat: the gateway refuses the withdraw anyway. */
+  onWithdraw?: () => void;
+}) {
+  const { t } = useTranslation();
+  const type = claim.entity_type === "venue" ? "venue" : "artist";
+  const { data: hits, refetch } = useEntitiesByUid(type, [claim.entity_uid]);
+  const hit = hits?.[0];
+
+  const footer = onWithdraw && (
+    <Button variant="proNeutral" className="ml-auto" onClick={onWithdraw}>
+      {t.org.withdraw}
+    </Button>
+  );
+
+  return (
+    <div className="flex flex-col gap-3 py-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <ClaimHead claim={claim} />
+      </div>
+      {hit ? (
+        <EntityFields
+          key={hit.uid}
+          type={type}
+          hit={hit}
+          onSaved={async () => {
+            // refetch, not invalidateQueries: this renders in tests with the
+            // hooks module mocked (same reason as PublishedEvents).
+            await refetch?.();
+            onClose();
+          }}
+          onCancel={onClose}
+        >
+          {footer}
+        </EntityFields>
+      ) : (
+        <>
+          {/* Loaded and empty: the graph no longer knows the uid the claim points at. */}
+          {hits && <p className="text-sm text-pro-muted">{t.org.claimMissing}</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="proNeutral" onClick={onClose}>
+              {t.org.editCancel}
+            </Button>
+            {footer}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function EntityFields({
+  type,
+  hit,
+  onSaved,
+  onCancel,
+  children,
+}: {
+  type: Exclude<EntityType, "event">;
+  hit: VenueHit | ArtistHit;
+  onSaved: () => Promise<void>;
+  onCancel: () => void;
+  /** The footer's far end — "stop managing", when the seat may. */
+  children?: React.ReactNode;
+}) {
+  const { t } = useTranslation();
+  const id = useId();
+  const keys: readonly EntityField[] = type === "venue" ? VENUE_FIELDS : ARTIST_FIELDS;
+  // Seeded once per hit (the parent keys this on the uid), so the refetch
+  // after a save cannot wipe a box someone is already typing into.
+  const [seed] = useState<EntityDraft>(() => seedDraft(type, hit));
+  const [draft, setDraft] = useState<EntityDraft>(seed);
+  const [saving, setSaving] = useState(false);
+  const label: Record<EntityField, string> = {
+    venue_type: t.org.venueType,
+    address: t.org.address,
+    capacity: t.org.capacityField,
+    description: t.org.description,
+    genres: t.org.genres,
+  };
+  const set =
+    (key: EntityField) =>
+    (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setDraft((current) => ({ ...current, [key]: event.target.value }));
+
+  const save = async () => {
+    const entries = Object.entries(diffEditable(seed, draft, keys)) as [EntityField, string][];
+    if (!entries.length) {
+      onCancel();
+      return;
+    }
+    const fields = Object.fromEntries(entries.map(([key, value]) => [key, toField(key, value)]));
+    setSaving(true);
+    try {
+      const result = await editEntity(type === "venue" ? "venues" : "artists", hit.uid, fields);
+      for (const warning of result.warnings) toast.warning(warning);
+      toast.success(t.org.entitySaved);
+      await onSaved();
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.message : String(error));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid gap-x-5 gap-y-3 sm:grid-cols-2">
+        {keys.map((key) => (
+          <div
+            key={key}
+            className={cn("flex flex-col gap-1.5", key === "description" && "sm:col-span-2")}
+          >
+            <Label htmlFor={`${id}-${key}`}>{label[key]}</Label>
+            {key === "description" ? (
+              <textarea
+                id={`${id}-${key}`}
+                rows={3}
+                value={draft[key] ?? ""}
+                onChange={set(key)}
+                className={cn(FIELD, PRO_FIELD, "rounded-[14px] px-4 py-2.5")}
+              />
+            ) : (
+              <Input
+                id={`${id}-${key}`}
+                tone="pro"
+                value={draft[key] ?? ""}
+                onChange={set(key)}
+                type={key === "capacity" ? "number" : "text"}
+                min={key === "capacity" ? 0 : undefined}
+                step={key === "capacity" ? 1 : undefined}
+                placeholder={key === "genres" ? t.org.genresPlaceholder : undefined}
+              />
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="cream" onClick={() => void save()} disabled={saving}>
+          {t.org.save}
+        </Button>
+        <Button variant="proNeutral" onClick={onCancel} disabled={saving}>
+          {t.org.editCancel}
+        </Button>
+        {children}
+      </div>
     </div>
   );
 }

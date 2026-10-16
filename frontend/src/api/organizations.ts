@@ -73,6 +73,7 @@ export const orgKeys = {
   roster: (orgId: string) => ["org-roster", orgId] as const,
   invitations: (orgId: string) => ["org-invitations", orgId] as const,
   entitySearch: (type: EntityType, q: string) => ["entity-search", type, q] as const,
+  entities: (type: EntityType, uids: string[]) => ["org-entities", type, uids] as const,
 };
 
 /**
@@ -292,6 +293,28 @@ export function useEntitySearch(type: Exclude<EntityType, "event">, query: strin
     queryFn: async (): Promise<(VenueHit | ArtistHit)[]> => {
       const path = type === "venue" ? "venues" : "artists";
       const response = await apiFetch(`/api/${path}?q=${encodeURIComponent(fragment)}`);
+      const body = (await response.json()) as Record<string, (VenueHit | ArtistHit)[]>;
+      return body[path] ?? [];
+    },
+  });
+}
+
+/**
+ * The venues or artists behind a list of claims, by uid — what the edit form
+ * seeds from. The same gateway proxies as the search, asked with `uids=`
+ * instead of `q=`, so the answer carries the owner-editable facts.
+ *
+ * ponytail: one form is open at a time, so this is asked for one uid and the
+ * retriever's 50-uid cap never comes up. Chunk like useOrgEvents if it does.
+ */
+export function useEntitiesByUid(type: Exclude<EntityType, "event">, uids: string[]) {
+  return useQuery({
+    queryKey: orgKeys.entities(type, uids),
+    enabled: uids.length > 0,
+    queryFn: async (): Promise<(VenueHit | ArtistHit)[]> => {
+      const path = type === "venue" ? "venues" : "artists";
+      const query = uids.map((uid) => encodeURIComponent(uid)).join(",");
+      const response = await apiFetch(`/api/${path}?uids=${query}`);
       const body = (await response.json()) as Record<string, (VenueHit | ArtistHit)[]>;
       return body[path] ?? [];
     },

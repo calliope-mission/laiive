@@ -121,7 +121,7 @@ export async function saveEvent(
 }
 
 /** What the gateway answers an edit with — the writer's UpdateResult. */
-export interface EventEditResult {
+export interface EditResult {
   status: string;
   uid: string | null;
   /** Per-field {old, new} delta — only what actually changed. */
@@ -130,18 +130,23 @@ export interface EventEditResult {
   message: string;
 }
 
+/** The three records an organisation can hold, as the gateway's route plurals. */
+export type EditablePlural = "events" | "venues" | "artists";
+
 /**
- * PATCH one published event. `fields` carries ONLY what changed — the writer
- * is PATCH-semantics (an explicit null clears), so sending untouched fields
- * would file phantom deltas into the audit log.
+ * PATCH one record the organisation holds. `fields` carries ONLY what changed —
+ * the writer is PATCH-semantics (an explicit null clears), so sending untouched
+ * fields would file phantom deltas into the audit log. One function for the
+ * three kinds: the gateway's edit routes differ only in the plural.
  */
-export async function editEvent(
+export async function editEntity(
+  plural: EditablePlural,
   uid: string,
   fields: Record<string, unknown>,
-): Promise<EventEditResult> {
-  const response = await apiFetch(`/api/events/${encodeURIComponent(uid)}`, {
+): Promise<EditResult> {
+  const response = await apiFetch(`/api/${plural}/${encodeURIComponent(uid)}`, {
     method: "PATCH",
     body: JSON.stringify({ fields }),
   });
-  return (await response.json()) as EventEditResult;
+  return (await response.json()) as EditResult;
 }
