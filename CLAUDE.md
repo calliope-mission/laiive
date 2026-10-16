@@ -76,6 +76,10 @@
 - The names in an ask (city, venue, artist) are checked against the graph in code
   (`retriever/agent/resolver.py`, difflib + Nominatim), never by an extra model call
   (2026-10-14). Code owns every radius and date; the model only names things.
+- Traces stay local (2026-10-16): the Fly apps carry no `PHOENIX_*` secrets on purpose, so
+  production never traces. To see a retriever trace, run the retriever locally (run-stack) and
+  chat through the local gateway; the pusher's local runs already land in `localhost:6006`.
+  The retriever's `LANGFUSE_*` Fly secrets are leftovers from before Phoenix.
 - Earlier decisions (D1-D19): `docs/plans/done/foundation-refactor.md`.
 
 ## How to write final responses
