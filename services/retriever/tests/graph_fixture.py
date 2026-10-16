@@ -89,7 +89,12 @@ def frozen_embeddings():
 
 
 class _FrozenGeocoder:
-    """The fixture's own coordinates, with the real geocoder's two methods.
+    """The fixture's own coordinates, with the real geocoder's three methods.
+
+    `geocode_city` is `geocode` under the writer's name for it (31c375c): the
+    fixture's cities are keyed by the name the writer asks with, so the city
+    lookup and the plain lookup are the same table. The shared tests' stubs
+    alias it the same way.
 
     Country codes go out upper-case because that is what `NominatimGeocoder`
     does (geocode.py:273) before the writer stores them unchanged, and the
@@ -109,6 +114,8 @@ class _FrozenGeocoder:
             country_code=city["country_code"].upper(),
             display_name=query,
         )
+
+    geocode_city = geocode
 
     def geocode_venue(self, venue, address=None, city=None, **kwargs):
         row = GRAPH["venues"].get(venue)
