@@ -195,6 +195,61 @@ describe("verdicts and plumbing", () => {
   });
 });
 
+/**
+ * /api/venues and /api/artists also carry a read proxy that accepts every
+ * method, so a PATCH landing on the edit route rather than the proxy is route
+ * precedence doing its job. The refusal proves which one answered: a proxy
+ * would have forwarded blindly.
+ */
+describe.each([
+  ["venues", "venue"],
+  ["artists", "artist"],
+] as const)("PATCH /api/%s/:uid", (plural, entityType) => {
+  const patchOne = (token: string) =>
+    app.inject({
+      method: "PATCH",
+      url: `/api/${plural}/v-1`,
+      headers: { authorization: `Bearer ${token}` },
+      payload: { fields: { description: "x" } },
+    });
+
+  it("is the edit route, not the proxy: refuses before the pusher sees anything", async () => {
+    supabase.userMayEdit.value = false;
+    const response = await patchOne(await supabase.signToken({ sub: PRO, role: "pro" }));
+    expect(response.statusCode).toBe(403);
+    expect(supabase.rpcCalls.find((call) => call.fn === "user_may_edit")?.args).toEqual({
+      p_entity_type: entityType,
+      p_entity_uid: "v-1",
+      p_uid: PRO,
+    });
+    expect(pusher.seen).toHaveLength(0);
+  });
+
+  it("forwards a held claim's edit and audits it under its own type", async () => {
+    supabase.members.push({ org_id: ORG, user_id: PRO, role: "member" });
+    supabase.ownership.push({
+      org_id: ORG,
+      entity_type: entityType,
+      entity_uid: "v-1",
+      status: "active",
+    });
+    pusher.edit.current = {
+      status: 200,
+      body: {
+        status: "updated",
+        uid: "v-1",
+        changed: { description: { old: null, new: "x" } },
+        warnings: [],
+      },
+    };
+    const response = await patchOne(await supabase.signToken({ sub: PRO, role: "pro" }));
+    expect(response.statusCode).toBe(200);
+    expect(pusher.seen.find((r) => r.method === "PATCH")?.url).toBe(`/${plural}/v-1`);
+    const [rows] = supabase.editInserts as Record<string, unknown>[][];
+    expect(rows[0]).toMatchObject({ entity_type: entityType, entity_uid: "v-1", org_id: ORG });
+  });
+});
+
 describe("the kill switch", () => {
   it("503s edit PATCHes while writes are disabled", async () => {
     const paused = await buildServer(
