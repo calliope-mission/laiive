@@ -410,7 +410,7 @@ export const translations: Record<Language, Translations> = {
       failed: "Authentication failed",
       googleFailed: "Google sign-in failed",
       proInvite: "promoter, musician, venue owner?",
-      proCta: "sign up as a pro — free, and your nights go straight on laiive →",
+      proCta: "sign up free as a pro: your concerts go straight on laiive and show up first →",
     },
     account: {
       back: "back",
@@ -639,8 +639,8 @@ export const translations: Record<Language, Translations> = {
       back: "back to the chat →",
     },
     promote: {
-      title: "publish an event in three steps",
-      step1: "hand over your event",
+      title: "publish an event in 3 steps",
+      step1: "upload your event",
       photo: "a photo of your poster",
       audio: "a voice note",
       text: "a written text",
@@ -714,7 +714,7 @@ export const translations: Record<Language, Translations> = {
       failed: "No se pudo iniciar sesión",
       googleFailed: "No se pudo iniciar sesión con Google",
       proInvite: "¿promotor, músico, dueño de una sala?",
-      proCta: "regístrate como pro — gratis, y tus noches entran directas en laiive →",
+      proCta: "regístrate gratis como pro y tus conciertos entran directos en laiive y se muestran en primera línea →",
     },
     account: {
       back: "atrás",
@@ -945,8 +945,8 @@ export const translations: Record<Language, Translations> = {
       back: "volver al chat →",
     },
     promote: {
-      title: "publica un evento en tres pasos",
-      step1: "entrega tu evento",
+      title: "publica un evento en 3 fases",
+      step1: "sube tu evento",
       photo: "una foto de tu cartel",
       audio: "una nota de voz",
       text: "un texto escrito",
@@ -1020,7 +1020,7 @@ export const translations: Record<Language, Translations> = {
       failed: "Autenticazione non riuscita",
       googleFailed: "Accesso con Google non riuscito",
       proInvite: "promoter, musicista, gestore di un locale?",
-      proCta: "registrati come pro — gratis, e le tue serate entrano dritte su laiive →",
+      proCta: "registrati gratis come pro: i tuoi concerti entrano dritti su laiive e si vedono in prima fila →",
     },
     account: {
       back: "indietro",
@@ -1251,8 +1251,8 @@ export const translations: Record<Language, Translations> = {
       back: "torna alla chat →",
     },
     promote: {
-      title: "pubblica un evento in tre passaggi",
-      step1: "consegna il tuo evento",
+      title: "pubblica un evento in 3 fasi",
+      step1: "carica il tuo evento",
       photo: "una foto della tua locandina",
       audio: "un messaggio vocale",
       text: "un testo scritto",
@@ -1326,7 +1326,7 @@ export const translations: Record<Language, Translations> = {
       failed: "No s'ha pogut iniciar la sessió",
       googleFailed: "No s'ha pogut iniciar la sessió amb Google",
       proInvite: "promotor, músic, propietari d'una sala?",
-      proCta: "registra't com a pro — gratis, i les teves nits entren directes a laiive →",
+      proCta: "registra't gratis com a pro i els teus concerts entren directes a laiive i es mostren a primera línia →",
     },
     account: {
       back: "enrere",
@@ -1557,8 +1557,8 @@ export const translations: Record<Language, Translations> = {
       back: "torna al xat →",
     },
     promote: {
-      title: "publica un esdeveniment en tres passos",
-      step1: "lliura el teu esdeveniment",
+      title: "publica un esdeveniment en 3 fases",
+      step1: "puja el teu esdeveniment",
       photo: "una foto del teu cartell",
       audio: "una nota de veu",
       text: "un text escrit",
@@ -1632,7 +1632,7 @@ export const translations: Record<Language, Translations> = {
       failed: "Connexion impossible",
       googleFailed: "Connexion avec Google impossible",
       proInvite: "promoteur, musicien, propriétaire d'une salle ?",
-      proCta: "inscris-toi en pro — gratuit, et tes soirées arrivent directement sur laiive →",
+      proCta: "inscris-toi gratuitement en pro : tes concerts arrivent directement sur laiive et s'affichent en première ligne →",
     },
     account: {
       back: "retour",
@@ -1863,8 +1863,8 @@ export const translations: Record<Language, Translations> = {
       back: "retour au chat →",
     },
     promote: {
-      title: "publie un événement en trois étapes",
-      step1: "confie-nous ton événement",
+      title: "publie un événement en 3 étapes",
+      step1: "envoie ton événement",
       photo: "une photo de ton affiche",
       audio: "un message vocal",
       text: "un texte écrit",
