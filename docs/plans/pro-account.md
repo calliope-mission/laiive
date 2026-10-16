@@ -1,7 +1,7 @@
 ---
 status: active
 step: ownership
-next: PR 2, migration 029 (join requests, lifecycle, conflict rule) and the gateway routes
+next: owner runs `supabase db push` for migration 029; PR 3, the 3-question start (frontend)
 ---
 # Pro account: edit what you manage, a 3-question start, join requests, photos
 
@@ -115,7 +115,11 @@ the same word as the raw `entity_type`, so no test asserts it.
 
 ## PR 2 `feat/org-join-requests`: migration 029 + gateway routes
 
-- [ ] `supabase/migrations/20261016000029_org_lifecycle_join_requests.sql`:
+Done 2026-10-16. One addition: the trigger also refuses an admin seat removing an
+owner (the follow-up listed below), since it was one more clause. The behaviour test
+ran in Docker, 18 of 18. `db push` is the owner's.
+
+- [x] `supabase/migrations/20261016000029_org_lifecycle_join_requests.sql`:
       1. `is_org_owner(org, uid)` (shape of `is_org_admin`, migration 11:126).
       2. `grant update (role) on organization_members to authenticated`; policy
          "owners set roles" (update, `is_org_owner`); policy "members leave" (delete,
@@ -138,7 +142,7 @@ the same word as the raw `entity_type`, so no test asserts it.
          become nullable). Header comment documents the recovery statement (run as
          `postgres`): `insert into organization_members (org_id, user_id, role) values
          (…, 'owner') on conflict (org_id, user_id) do update set role = 'owner'`.
-- [ ] `services/gateway/src/orgs.ts`: helpers `retrieverJson(path)` (replaces the three
+- [x] `services/gateway/src/orgs.ts`: helpers `retrieverJson(path)` (replaces the three
       internal-key fetch copies at 113-116 and 538-541) and `seatMember(orgId, userId,
       role) → already` (used by `/api/invitations/accept` 461-474 and by accept below).
       Routes:
@@ -155,18 +159,19 @@ the same word as the raw `entity_type`, so no test asserts it.
         bypasses): body `{role?}` default member, `owner` only for platform admin (the
         recovery path); seat first, stamp `status, decided_by, decided_at` second.
       - `POST /api/join-requests/:id/decline` (`pro`, administers): 204; 409 if decided.
-- [ ] `services/gateway/test/helpers.ts`: filters `eq.`, `in.(…)`, `ilike.`; arrays for
+- [x] `services/gateway/test/helpers.ts`: filters `eq.`, `in.(…)`, `ilike.`; arrays for
       `organizations` and `organization_join_requests` (23505 on a second pending);
       embedded `organizations(display_name)` on `entity_ownership` selects; upstream
       stub answers `q=` from seeded `entities`.
-- [ ] `services/gateway/test/join-requests.test.ts`: match (401, 400, case-insensitive
+- [x] `services/gateway/test/join-requests.test.ts`: match (401, 400, case-insensitive
       with escaping, `managed_by` prefers verified, promoter kind sends no retriever
       call); join (201, 409 member, 409 duplicate, 404 org); accept (seat + stamp,
       404 stranger, 409 decided, owner role 400 from org owner / 200 from platform
       admin, `already`); decline (204, 409 twice). `invitations.test.ts` still green.
-- [ ] `supabase/tests/ownership_claims.test.sql`: cases 13-17 (last owner cannot
+- [x] `supabase/tests/ownership_claims.test.sql`: cases 13-18 (last owner cannot
       leave/demote as `authenticated`, passes as service; non-owner role change
-      refused; conflict rule; founder/inviter/claimer account deletable).
+      refused; conflict rule; founder/inviter/claimer account deletable; join
+      request visibility and the one-open-request index).
 - [ ] Owner: `npx supabase db push` (or the `--db-url` form in `DEPLOY.md:23`). No new
       auth hook.
 
@@ -270,8 +275,7 @@ the same word as the raw `entity_type`, so no test asserts it.
 - Cheap auto-verify: contact email or website domain equal to the entity's site.
 - Warn at claim time when another org already holds the entity (`GET /api/claims`
   exists, unused). Email delivery for join requests. Genre autocomplete in the
-  artist form (the writer warns on unknown names for now). Tighten "admins remove
-  members" so an admin cannot remove an owner (one `and role <> 'owner'`).
+  artist form (the writer warns on unknown names for now).
 
 ## Ownership: how it should work (for the owner, 2026-10-16)
 

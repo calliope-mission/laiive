@@ -31,6 +31,11 @@ export async function startSupabaseStub() {
   const invitations: Record<string, unknown>[] = [];
   const memberQueries: string[] = [];
   const promoterProfiles: Record<string, unknown>[] = [];
+  // The name match reads organizations and files join requests. `orgQueries`
+  // keeps the raw url so a test can see the escaped ilike pattern.
+  const organizations: Record<string, unknown>[] = [];
+  const joinRequests: Record<string, unknown>[] = [];
+  const orgQueries: string[] = [];
   // Every create_organization call, and what it was asked as. The route has to
   // send the *user's* token, not the service key, or auth.uid() is null in the
   // function and it refuses - so the test needs to see which was used.
@@ -39,16 +44,36 @@ export async function startSupabaseStub() {
   const userMayEdit = { value: true };
   const editInserts: unknown[] = [];
 
-  /** `col=eq.value` pairs out of a PostgREST query string. */
+  /** The filters out of a PostgREST query string, raw: `eq.x`, `in.(a,b)`, `ilike.*x*`. */
+  const RESERVED = new Set(["select", "order", "limit", "offset"]);
   const filtersOf = (url: string): Record<string, string> => {
     const out: Record<string, string> = {};
     for (const [key, value] of new URL(url, "http://x").searchParams) {
-      if (key !== "select" && value.startsWith("eq.")) out[key] = value.slice(3);
+      if (!RESERVED.has(key)) out[key] = value;
     }
     return out;
   };
+  const selectOf = (url: string) => new URL(url, "http://x").searchParams.get("select") ?? "";
   const matches = (row: Record<string, unknown>, f: Record<string, string>) =>
-    Object.entries(f).every(([key, value]) => String(row[key]) === value);
+    Object.entries(f).every(([key, filter]) => {
+      const cell = String(row[key]);
+      if (filter.startsWith("eq.")) return cell === filter.slice(3);
+      if (filter.startsWith("in.(") && filter.endsWith(")")) {
+        const wanted = filter
+          .slice(4, -1)
+          .split(",")
+          .map((value) => value.replace(/^"|"$/g, ""));
+        return wanted.includes(cell);
+      }
+      if (filter.startsWith("ilike.")) {
+        // `*` is PostgREST's `%`; a backslash makes the next character literal.
+        const needle = filter.slice(6).replace(/\*/g, "").replace(/\\(.)/g, "$1");
+        return cell.toLowerCase().includes(needle.toLowerCase());
+      }
+      // An operator this stub does not model: let the row through rather than
+      // silently filter everything out.
+      return true;
+    });
   const json = (res: ServerResponse, status: number, body: unknown) => {
     res.statusCode = status;
     res.setHeader("content-type", "application/json");
@@ -92,6 +117,54 @@ export async function startSupabaseStub() {
       const f = filtersOf(req.url);
       json(res, 200, promoterProfiles.filter((row) => matches(row, f)));
       return;
+    }
+    if (req.url?.startsWith("/rest/v1/organizations") && req.method === "GET") {
+      orgQueries.push(req.url);
+      const f = filtersOf(req.url);
+      json(res, 200, organizations.filter((row) => matches(row, f)));
+      return;
+    }
+    if (req.url?.startsWith("/rest/v1/organization_join_requests")) {
+      const f = filtersOf(req.url);
+      if (req.method === "GET") {
+        json(res, 200, joinRequests.filter((row) => matches(row, f)));
+        return;
+      }
+      if (req.method === "POST") {
+        void readBody(req).then((raw) => {
+          const row = JSON.parse(raw) as Record<string, unknown>;
+          // The partial unique index: one pending request per person per org.
+          const clash = joinRequests.some(
+            (existing) =>
+              existing["status"] === "pending" &&
+              existing["org_id"] === row["org_id"] &&
+              existing["user_id"] === row["user_id"],
+          );
+          if (clash) {
+            json(res, 409, { code: "23505", message: "duplicate key value" });
+            return;
+          }
+          const stored = {
+            id: `join-${joinRequests.length + 1}`,
+            status: "pending",
+            decided_by: null,
+            decided_at: null,
+            ...row,
+          };
+          joinRequests.push(stored);
+          json(res, 201, [stored]);
+        });
+        return;
+      }
+      if (req.method === "PATCH") {
+        void readBody(req).then((raw) => {
+          const changes = JSON.parse(raw) as Record<string, unknown>;
+          const hit = joinRequests.filter((row) => matches(row, f));
+          for (const row of hit) Object.assign(row, changes);
+          json(res, 200, hit);
+        });
+        return;
+      }
     }
     if (req.url?.startsWith("/rest/v1/rpc/") && req.method === "POST") {
       const fn = req.url.slice("/rest/v1/rpc/".length);
@@ -193,7 +266,20 @@ export async function startSupabaseStub() {
     if (req.url?.startsWith("/rest/v1/entity_ownership")) {
       const f = filtersOf(req.url);
       if (req.method === "GET") {
-        json(res, 200, ownership.filter((row) => matches(row, f)));
+        const rows = ownership.filter((row) => matches(row, f));
+        // `organizations(display_name)` in the select: PostgREST embeds the
+        // row behind the foreign key; here it is looked up by org_id.
+        const embed = selectOf(req.url).includes("organizations(");
+        json(
+          res,
+          200,
+          embed
+            ? rows.map((row) => ({
+                ...row,
+                organizations: organizations.find((org) => org["id"] === row["org_id"]) ?? null,
+              }))
+            : rows,
+        );
         return;
       }
       if (req.method === "POST") {
@@ -256,6 +342,9 @@ export async function startSupabaseStub() {
     ownership,
     invitations,
     promoterProfiles,
+    organizations,
+    joinRequests,
+    orgQueries,
     rpcCalls,
     signToken: (
       opts: { sub?: string; role?: string; expiresIn?: string; email?: string } = {},
@@ -322,18 +411,30 @@ export async function startUpstreamStub() {
       seen.push(record);
 
       // Answering a lookup is opt-in: only a table the test seeded is served
-      // here. Everything else - including a `q=` search and an unseeded
-      // `uids=` - falls through to the echo, which is what the proxy tests
+      // here, by uid or by name fragment. Everything else - an unseeded `q=`
+      // or `uids=` - falls through to the echo, which is what the proxy tests
       // assert the query string survived intact.
       const lookup = /^\/(venues|artists|events)\?/.exec(req.url ?? "");
       const table = lookup?.[1] as keyof typeof entities | undefined;
-      const asked = new URL(req.url ?? "", "http://x").searchParams.get("uids");
-      if (table && req.method === "GET" && asked !== null && entities[table].length > 0) {
+      const params = new URL(req.url ?? "", "http://x").searchParams;
+      const asked = params.get("uids");
+      const fragment = params.get("q");
+      if (table && req.method === "GET" && entities[table].length > 0 && asked !== null) {
         const wanted = new Set(asked.split(",").filter(Boolean));
         res.writeHead(200, { "content-type": "application/json" });
         res.end(
           JSON.stringify({
             [table]: entities[table].filter((row) => wanted.has(row.uid)),
+          }),
+        );
+        return;
+      }
+      if (table && req.method === "GET" && entities[table].length > 0 && fragment !== null) {
+        const needle = fragment.toLowerCase();
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(
+          JSON.stringify({
+            [table]: entities[table].filter((row) => row.name.toLowerCase().includes(needle)),
           }),
         );
         return;

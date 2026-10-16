@@ -18,8 +18,9 @@
 -- dropped below is the real one, then applies 22 and exercises it. Every
 -- PASS/FAIL is a raise notice; a failure aborts under ON_ERROR_STOP=1.
 --
--- Last run 2026-09-08: all twelve checks passed. That run was the first for
--- check 12 (migration 26); the run before it was the first for checks 10 and 11
+-- Last run 2026-10-16: all eighteen checks passed. That run was the first for
+-- checks 13-18 (migration 29); 2026-09-08 was the first for check 12
+-- (migration 26), and the run before it the first for checks 10 and 11
 -- (migrations 23 and 25).
 
 \set ON_ERROR_STOP on
@@ -825,3 +826,350 @@ select
    where user_id = '00000000-0000-0000-0000-00000000000f') as exactly_one_row;
 
 \echo '--- expected: pro, admin, pro, 1 ---'
+
+
+\echo '=== replaying 20261016000029_org_lifecycle_join_requests ==='
+-- Statements only, comments stripped -- the reasoning lives in the migration.
+-- auth.role() is Supabase's; here it is GUC-driven like auth.uid() above, so a
+-- check can speak as an end user ('authenticated') or as the service role ('').
+create function auth.role() returns text
+language sql stable as $$ select nullif(current_setting('test.role', true), '') $$;
+
+create function public.is_org_owner(org uuid, uid uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.organization_members m
+    where m.org_id = org and m.user_id = uid and m.role = 'owner'
+  );
+$$;
+revoke execute on function public.is_org_owner(uuid, uuid) from public, anon;
+grant execute on function public.is_org_owner(uuid, uuid) to authenticated;
+
+grant update (role) on public.organization_members to authenticated;
+create policy "owners set roles"
+on public.organization_members for update
+using (public.is_org_owner(org_id, auth.uid()))
+with check (public.is_org_owner(org_id, auth.uid()));
+create policy "members leave"
+on public.organization_members for delete
+using (user_id = auth.uid());
+
+create function public.guard_member_seat()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+    if auth.role() is distinct from 'authenticated' then
+        if tg_op = 'DELETE' then
+            return old;
+        end if;
+        return new;
+    end if;
+
+    if tg_op = 'UPDATE'
+       and new.role is distinct from old.role
+       and not public.is_org_owner(old.org_id, auth.uid()) then
+        raise exception 'only an owner may change a seat''s role'
+        using errcode = '42501';
+    end if;
+
+    if tg_op = 'DELETE'
+       and old.role = 'owner'
+       and old.user_id <> auth.uid()
+       and not public.is_org_owner(old.org_id, auth.uid()) then
+        raise exception 'only an owner may remove an owner'
+        using errcode = '42501';
+    end if;
+
+    if old.role = 'owner'
+       and (tg_op = 'DELETE' or new.role <> 'owner')
+       and not exists (
+           select 1 from public.organization_members m
+           where m.org_id = old.org_id
+             and m.role = 'owner'
+             and m.user_id <> old.user_id
+       ) then
+        raise exception 'an organization keeps at least one owner'
+        using errcode = '23514';
+    end if;
+
+    if tg_op = 'DELETE' then
+        return old;
+    end if;
+    return new;
+end;
+$$;
+create trigger guard_member_seat
+before update or delete on public.organization_members
+for each row execute function public.guard_member_seat();
+revoke execute on function public.guard_member_seat() from authenticated, anon, public;
+
+create table public.organization_join_requests (
+    id uuid primary key default gen_random_uuid(),
+    org_id uuid not null references public.organizations (id) on delete cascade,
+    user_id uuid not null references auth.users (id) on delete cascade,
+    message text check (length(message) <= 500),
+    status text not null default 'pending'
+    check (status in ('pending', 'accepted', 'declined')),
+    created_at timestamptz not null default now(),
+    decided_by uuid references auth.users (id) on delete set null,
+    decided_at timestamptz
+);
+create unique index organization_join_requests_pending_idx
+on public.organization_join_requests (org_id, user_id)
+where status = 'pending';
+create index organization_join_requests_org_idx
+on public.organization_join_requests (org_id);
+alter table public.organization_join_requests enable row level security;
+create policy "requesters and admins read join requests"
+on public.organization_join_requests for select
+using (user_id = auth.uid() or public.is_org_admin(org_id, auth.uid()));
+create function public.awaits_decision_by(requester uuid, uid uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.organization_join_requests r
+    inner join public.organization_members m on r.org_id = m.org_id
+    where r.user_id = requester
+      and r.status = 'pending'
+      and m.user_id = uid
+      and m.role in ('owner', 'admin')
+  );
+$$;
+revoke execute on function public.awaits_decision_by(uuid, uuid) from public, anon;
+grant execute on function public.awaits_decision_by(uuid, uuid) to authenticated;
+create policy "deciders read pending requesters' profiles"
+on public.profiles for select
+using (public.awaits_decision_by(id, auth.uid()));
+
+create or replace function public.user_may_edit(
+    p_entity_type text,
+    p_entity_uid text,
+    p_uid uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.entity_ownership o
+    inner join public.organization_members m on o.org_id = m.org_id
+    where
+      o.entity_type = p_entity_type
+      and o.entity_uid = p_entity_uid
+      and o.status = 'active'
+      and m.user_id = p_uid
+      and (
+        o.verified
+        or not exists (
+          select 1
+          from public.entity_ownership v
+          where
+            v.entity_type = o.entity_type
+            and v.entity_uid = o.entity_uid
+            and v.status = 'active'
+            and v.verified
+            and v.org_id <> o.org_id
+        )
+      )
+  );
+$$;
+
+alter table public.organizations alter column created_by drop not null;
+alter table public.organizations drop constraint organizations_created_by_fkey;
+alter table public.organizations
+add constraint organizations_created_by_fkey
+foreign key (created_by) references auth.users (id) on delete set null;
+alter table public.organization_invitations alter column invited_by drop not null;
+alter table public.organization_invitations
+drop constraint organization_invitations_invited_by_fkey;
+alter table public.organization_invitations
+add constraint organization_invitations_invited_by_fkey
+foreign key (invited_by) references auth.users (id) on delete set null;
+alter table public.organization_invitations
+drop constraint organization_invitations_accepted_by_fkey;
+alter table public.organization_invitations
+add constraint organization_invitations_accepted_by_fkey
+foreign key (accepted_by) references auth.users (id) on delete set null;
+alter table public.entity_ownership drop constraint entity_ownership_claimed_by_fkey;
+alter table public.entity_ownership
+add constraint entity_ownership_claimed_by_fkey
+foreign key (claimed_by) references auth.users (id) on delete set null;
+alter table public.entity_ownership drop constraint entity_ownership_reviewed_by_fkey;
+alter table public.entity_ownership
+add constraint entity_ownership_reviewed_by_fkey
+foreign key (reviewed_by) references auth.users (id) on delete set null;
+alter table public.entity_ownership drop constraint entity_ownership_revoked_by_fkey;
+alter table public.entity_ownership
+add constraint entity_ownership_revoked_by_fkey
+foreign key (revoked_by) references auth.users (id) on delete set null;
+alter table public.entity_edits drop constraint entity_edits_user_id_fkey;
+alter table public.entity_edits
+add constraint entity_edits_user_id_fkey
+foreign key (user_id) references auth.users (id) on delete set null;
+alter table public.user_roles drop constraint user_roles_granted_by_fkey;
+alter table public.user_roles
+add constraint user_roles_granted_by_fkey
+foreign key (granted_by) references auth.users (id) on delete set null;
+
+\echo '--- 13. 29: the last owner can neither leave nor step down ---'
+-- :agency_id is check 10's org: c owns it, b/d/e/f are members. Speaking as c,
+-- an end user: both the delete and the demotion hit the invariant.
+set test.role = 'authenticated';
+set test.uid = '00000000-0000-0000-0000-00000000000c';
+do $$
+begin
+  delete from public.organization_members
+  where org_id = (select id from public.organizations where display_name = 'Various Mgmt')
+    and user_id = '00000000-0000-0000-0000-00000000000c';
+  raise exception 'FAIL: the last owner left';
+exception when check_violation then
+  raise notice 'PASS: leaving refused with %', sqlerrm;
+end $$;
+do $$
+begin
+  update public.organization_members set role = 'member'
+  where org_id = (select id from public.organizations where display_name = 'Various Mgmt')
+    and user_id = '00000000-0000-0000-0000-00000000000c';
+  raise exception 'FAIL: the last owner stepped down';
+exception when check_violation then
+  raise notice 'PASS: stepping down refused with %', sqlerrm;
+end $$;
+
+\echo '--- 14. 29: only an owner changes a role; a member cannot promote themselves ---'
+set test.uid = '00000000-0000-0000-0000-00000000000b';
+do $$
+begin
+  update public.organization_members set role = 'admin'
+  where org_id = (select id from public.organizations where display_name = 'Various Mgmt')
+    and user_id = '00000000-0000-0000-0000-00000000000d';
+  raise exception 'FAIL: a member changed somebody''s role';
+exception when insufficient_privilege then
+  raise notice 'PASS: refused with %', sqlerrm;
+end $$;
+do $$
+begin
+  update public.organization_members set role = 'owner'
+  where org_id = (select id from public.organizations where display_name = 'Various Mgmt')
+    and user_id = '00000000-0000-0000-0000-00000000000b';
+  raise exception 'FAIL: a member made themselves owner';
+exception when insufficient_privilege then
+  raise notice 'PASS: refused with %', sqlerrm;
+end $$;
+
+\echo '--- 15. 29: an owner promotes a second owner, then may step down; the service role passes ---'
+set test.uid = '00000000-0000-0000-0000-00000000000c';
+update public.organization_members set role = 'owner'
+where org_id = (select id from public.organizations where display_name = 'Various Mgmt')
+  and user_id = '00000000-0000-0000-0000-00000000000b';
+update public.organization_members set role = 'member'
+where org_id = (select id from public.organizations where display_name = 'Various Mgmt')
+  and user_id = '00000000-0000-0000-0000-00000000000c';
+-- No caller at all (a migration, the dashboard, the auth admin): the trigger
+-- steps aside, so the hand-run recovery statement from the header works.
+set test.role = '';
+set test.uid = '';
+update public.organization_members set role = 'owner'
+where org_id = (select id from public.organizations where display_name = 'Various Mgmt')
+  and user_id = '00000000-0000-0000-0000-00000000000c';
+select string_agg(user_id::text || '=' || role::text, ', ' order by user_id) as seats_after
+from public.organization_members
+where org_id = (select id from public.organizations where display_name = 'Various Mgmt')
+  and role = 'owner';
+
+\echo '--- expected: ...00b=owner, ...00c=owner ---'
+
+\echo '--- 16. 29: a pending claim yields to another org''s verified one ---'
+-- a founds a rival that is verified for venue-9 (created); c's agency claims
+-- the same venue, pending. c may not edit it; a may. Revoking the verified
+-- claim hands the door back to the pending one.
+set test.uid = '00000000-0000-0000-0000-00000000000a';
+select public.create_organization('promoter', 'Rival') as rival_id \gset
+insert into public.entity_ownership (org_id, entity_type, entity_uid, basis, verified, claimed_by)
+values (:'rival_id', 'venue', 'venue-9', 'created', true,
+        '00000000-0000-0000-0000-00000000000a');
+insert into public.entity_ownership (org_id, entity_type, entity_uid, basis, verified)
+values (:'agency_id', 'venue', 'venue-9', 'claimed', false);
+select
+  public.user_may_edit('venue', 'venue-9', '00000000-0000-0000-0000-00000000000c')
+    as pending_yields,
+  public.user_may_edit('venue', 'venue-9', '00000000-0000-0000-0000-00000000000a')
+    as verified_edits;
+update public.entity_ownership set status = 'revoked'
+where org_id = :'rival_id' and entity_uid = 'venue-9';
+select public.user_may_edit('venue', 'venue-9', '00000000-0000-0000-0000-00000000000c')
+  as pending_edits_once_uncontested;
+
+\echo '--- expected: false, true then true ---'
+
+\echo '--- 17. 29: a founder, inviter and claimant can be deleted; the rows stay ---'
+insert into public.organization_invitations (org_id, email, token_hash, invited_by)
+values (:'rival_id', 'x@y.z', 'hash', '00000000-0000-0000-0000-00000000000a');
+delete from auth.users where id = '00000000-0000-0000-0000-00000000000a';
+select
+  (select created_by is null from public.organizations where id = :'rival_id') as founder_cleared,
+  (select invited_by is null from public.organization_invitations where org_id = :'rival_id')
+    as inviter_cleared,
+  (select count(*) from public.entity_ownership where org_id = :'rival_id') as claim_kept,
+  (select claimed_by is null from public.entity_ownership where org_id = :'rival_id')
+    as claimant_cleared;
+
+\echo '--- expected: true, true, 1, true ---'
+
+\echo '--- 18. 29: a join request is readable by its author and the deciders; one open per person ---'
+-- g is a stranger with no seat anywhere. The request makes their name readable
+-- to the agency's owners and admins (c) and to nobody else (d is a member).
+insert into auth.users (id) values ('00000000-0000-0000-0000-000000000010');
+insert into public.user_roles (user_id, role) values ('00000000-0000-0000-0000-000000000010', 'user');
+insert into public.profiles (id, display_name) values ('00000000-0000-0000-0000-000000000010', 'Newcomer');
+insert into public.organization_join_requests (org_id, user_id, message)
+values (:'agency_id', '00000000-0000-0000-0000-000000000010', 'I book the Tuesdays');
+do $$
+begin
+  insert into public.organization_join_requests (org_id, user_id)
+  values ((select id from public.organizations where display_name = 'Various Mgmt'),
+          '00000000-0000-0000-0000-000000000010');
+  raise exception 'FAIL: a second open request was allowed';
+exception when unique_violation then
+  raise notice 'PASS: second open request rejected';
+end $$;
+
+-- Supabase grants these by default; the stub does not. FORCE belongs to this
+-- script only, as for profiles in check 11.
+grant select on public.organization_join_requests to authenticated;
+alter table public.organization_join_requests force row level security;
+
+set role authenticated;
+set test.role = 'authenticated';
+set test.uid = '00000000-0000-0000-0000-000000000010';
+select (select count(*) from public.organization_join_requests) as author_sees_own;
+set test.uid = '00000000-0000-0000-0000-00000000000c';
+select
+  (select count(*) from public.organization_join_requests) as owner_sees_it,
+  (select count(*) from public.profiles
+   where id = '00000000-0000-0000-0000-000000000010') as owner_reads_requester_name;
+set test.uid = '00000000-0000-0000-0000-00000000000d';
+select
+  (select count(*) from public.organization_join_requests) as member_sees_nothing,
+  (select count(*) from public.profiles
+   where id = '00000000-0000-0000-0000-000000000010') as member_reads_no_name;
+reset role;
+set test.role = '';
+set test.uid = '';
+
+\echo '--- expected: 1 then 1, 1 then 0, 0 ---'
