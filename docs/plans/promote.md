@@ -1,7 +1,7 @@
 ---
 status: active
 step: promote
-next: owner merges the PR; then the next job on the promoter's way in
+next: release; then the next job on the promoter's way in
 ---
 # Promote: the promoter's way in
 
@@ -20,7 +20,8 @@ sign-up at the foot. The `promote` step holds this and the later jobs on the sam
 - [x] 4. Owner's review (2026-10-16): the route is `/promote`, "press publish" stays, the line
   stays hidden from pro and admin, the exception goes into brand-rules.md, `promote` is a new
   roadmap step before `launch`.
-- [ ] 5. PR to develop, merge, release.
+- [x] 5. PR #189 to develop, merged 2026-10-16.
+- [ ] 6. Release.
 
 ## Decisions
 - City names stay native (Marseille, Torino, Bergamo) in every language: the chips are sent
