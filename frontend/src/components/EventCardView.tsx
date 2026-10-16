@@ -255,15 +255,16 @@ export function EventCardView({
   };
 
   // Lime by default (owner, 2026-10-16; a neutral hairline before), pink only
-  // for the card in hand (owner, 2026-10-15). 1.5px, not 0.8: a sub-pixel
-  // line is drawn thinner and lighter, and full lime read as lime at 80%
-  // (owner, 2026-10-16).
+  // for the card in hand (owner, 2026-10-15). 2px, not 0.8 or 1.5: a browser
+  // floors a border to whole device pixels, so on a 125% screen both of those
+  // drew one device pixel, a hairline that made full lime read as lime at 80%
+  // (owner, 2026-10-16). Two pixels is the first width that shows the colour.
   const active = selected || expanded;
 
   return (
     <article
       className={cn(
-        "rounded-lg border-[1.5px] bg-card px-[15px] py-[13px] transition-colors",
+        "rounded-lg border-2 bg-card px-[15px] py-[13px] transition-colors",
         active ? "border-pink" : "border-lime",
       )}
     >
