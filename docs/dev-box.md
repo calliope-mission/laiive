@@ -79,4 +79,5 @@ Windows. `bun` is NOT installed — npm/node. Port 8080 is EnterpriseDB's.
 
 **Flaky tests**
 
-- `Auth.test.tsx` times out on 1-2 specs under parallel load here; passes alone and on CI.
+- `Auth.test.tsx` times out on 1-2 specs under parallel load here; passes alone. The whole
+  frontend suite passes serially (`vitest run --no-file-parallelism`) when the box is busy.

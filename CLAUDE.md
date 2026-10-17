@@ -13,12 +13,12 @@
 ## Commands
 - Install: `cd services/<svc> && uv sync` / `cd frontend && npm install`
 - Run: `uv run --no-sync python -m uvicorn ...` (bare `uv run uvicorn` fails here). Vite: `npx vite --port 8081 --strictPort`.
-- Test: `uv run --no-sync python -m pytest -q` (retriever adds `-m "not integration"`; `--timeout=120` near an LLM). Gateway and frontend: `npm test`. `make test-all` mirrors CI.
+- Test: `uv run --no-sync python -m pytest -q` (retriever adds `-m "not integration"`; `--timeout=120` near an LLM). Gateway and frontend: `npm test`. `make check` is the whole gate (hooks over the tree, typecheck, lint, build, every unit suite, the graph tier); the pre-push hook runs it, run it by hand before a PR.
 - Lint/format: pre-commit (ruff, ruff-format, commitizen). Frontend: `npm run typecheck`.
 - Machine gotchas (ports, uv, DNS, commits): `docs/dev-box.md`. Read it when a command fails strangely.
 
 ## Rules
-- Run tests before saying a task is done.
+- Run tests before saying a task is done, and `make check` before opening a PR.
 - Keep changes small and focused on the current plan step.
 - Ask before deleting files, adding dependencies, or changing the roadmap order.
 - Propose a plan before implementing. Explain tradeoffs when there is a real design choice.
@@ -82,6 +82,11 @@
   `host.docker.internal`, set in `docker-compose.yml`. A container left on the `.env`
   default posts to its own localhost and its spans vanish without a word.
   The retriever's `LANGFUSE_*` Fly secrets are leftovers from before Phoenix.
+- No GitHub Actions (2026-10-17): the Free plan's 2,000 minutes went in two weeks of October on a
+  private repo and the owner does not pay GitHub. The workflows, the rulesets (a paid feature on a
+  private Free repo, they never applied) and the dependency-graph auto-submission are gone. The gate
+  runs here: pre-commit on commit, commitizen on the message, `make check` on push and before a PR.
+  Never propose a workflow, a schedule or a repo secret.
 - Earlier decisions (D1-D19): `docs/plans/done/foundation-refactor.md`.
 
 ## How to write final responses
