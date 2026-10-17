@@ -63,17 +63,20 @@ dev:
 # --------------- tests ---------------------------------------------------------------------------
 # One suite per package, integration tests deselected (they need a live Aura
 # and real keys - see the verify-retriever skill). `check` below is the gate.
+# `python -m pytest`, never `uv run pytest`: the bare script fails with
+# "Failed to canonicalize script path" on this box (CLAUDE.md, Commands), which
+# is how the gate died on its first run.
 test-shared:
-	cd services/shared && uv sync && uv run pytest -q
+	cd services/shared && uv sync && uv run --no-sync python -m pytest -q
 
 test-retriever:
-	cd services/retriever && uv sync && uv run pytest -q -m "not integration"
+	cd services/retriever && uv sync && uv run --no-sync python -m pytest -q -m "not integration"
 
 test-pusher:
-	cd services/pusher && uv sync && uv run pytest -q
+	cd services/pusher && uv sync && uv run --no-sync python -m pytest -q
 
 test-search:
-	cd services/search && uv sync && uv run pytest -q
+	cd services/search && uv sync && uv run --no-sync python -m pytest -q
 
 test-gateway:
 	cd services/gateway && npm test
@@ -94,7 +97,7 @@ test-graph-down:
 
 # The graph tier: needs the container, needs no OpenAI key.
 test-graph:
-	cd services/retriever && uv run --no-sync pytest -q -m "graph and not integration"
+	cd services/retriever && uv run --no-sync python -m pytest -q -m "graph and not integration"
 
 test-all: test-shared test-retriever test-pusher test-search test-gateway test-frontend
 
