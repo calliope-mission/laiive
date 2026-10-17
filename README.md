@@ -76,7 +76,7 @@ What the code actually enforces today:
 | AI writing to the graph unchecked | One write path for the whole system, gated by a human action; duplicates are rejected | `shared/laiive_shared/neo4j_writer.py` |
 | Web data taken on trust | Web sweeps are dry runs until an admin approves each report | `services/search` |
 | Unauthorised access | Signed login tokens with the role inside, per-role rate limits, and an internal key so no service is reachable except through the gateway | `services/gateway` |
-| Silent regressions | Labelled eval cases for the safety guard and query shapes run in CI; a duplicate-detection set is under review | `retriever/evals`, `pusher/evals` |
+| Silent regressions | Labelled eval cases for the safety guard and query shapes run locally (`make check`, `make evals`); a duplicate-detection set is under review | `retriever/evals`, `pusher/evals` |
 | Opaque behaviour | Every model call in every service can be traced (Arize Phoenix) | `shared/laiive_shared/tracing.py` |
 
 Known gaps, in the open: organiser verification is designed but not live, and duplicate detection
@@ -189,7 +189,8 @@ make start-pusher      # :8003
 make start-search      # :8004
 cd frontend && npm install && npm run dev
 
-make test-all          # mirrors CI: ruff + pytest per service, vitest for the gateway
+make test-all          # every unit suite: pytest per service, vitest for the gateway and the app
+make check             # the whole gate, what CI used to run; the pre-push hook runs it too
 ```
 
 Integration tests need a live graph and real keys; they are skipped by default.
@@ -207,7 +208,7 @@ under the licence below, and that the copyright holder may use it without restri
 
 | branch | what it is |
 | --- | --- |
-| `main` | **Production.** Only `develop` merges into it, through a release PR. Protected: PR required, every check green, no force-push, no deletion. |
+| `main` | **Production.** Only `develop` merges into it, through a release PR, as a merge commit. Nothing on GitHub enforces that: branch protection is a paid feature on a private repo. |
 | `develop` | **The trunk.** Default branch; all work lands here. |
 | `<type>/<kebab-desc>` | Short-lived work — `feat/…`, `fix/…`, `docs/…`, `chore/…`, `refactor/…`. Branch from `develop`, PR into `develop`. |
 
@@ -238,14 +239,15 @@ Refs: #156
 ```
 
 Code comments explain non-obvious decisions and known limits, not what the code already says. No
-commented-out code, no TODO without context. Pre-commit hooks must pass.
+commented-out code, no TODO without context. Pre-commit hooks must pass, and `make check` before
+a PR: there is no CI on GitHub, the gate runs on your machine.
 
 ### Releasing
 
 1. **Deploy the services first, from `develop`** — `make fly-deploy-*` per `DEPLOY.md`. Fly
    deploys are manual and Cloudflare Pages builds `main` the moment the PR lands, so merging first
    would ship an app calling routes the old services do not have.
-2. Open a PR `develop` → `main` titled `release: vX.Y.Z`. CI must be green.
+2. Open a PR `develop` → `main` titled `release: vX.Y.Z`, with `make check` green on `develop`.
 3. Merge it with a merge commit.
 4. On `main`, run `make release`: `cz bump` reads the commits since the last tag, picks the version,
    writes `CHANGELOG.md`, commits and tags. Push the commit and the tag.

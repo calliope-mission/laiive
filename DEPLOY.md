@@ -140,7 +140,7 @@ pass and the edit button vanish from `laiive.com`.
    make fly-deploy-gateway && make fly-deploy-pusher      && make fly-deploy-retriever
    ```
 
-2. Release PR `develop` -> `main` titled `release: vX.Y.Z`, CI green, merge it
+2. Release PR `develop` -> `main` titled `release: vX.Y.Z`, `make check` green, merge it
    as a merge commit.
 3. On `main`, `make release`, then push the commit **and** the tag:
    `git push --follow-tags` and `git push origin <tag>`.
