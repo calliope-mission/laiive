@@ -4,7 +4,7 @@ The roadmap's `retrieval` suite (docs/roadmap/01-program.md §3). What separates
 it from `test_executor.py` is the thing underneath: those tests hand the
 executor a `Mock` whose `execute_read` returns whatever it was told to, which
 can say that a row maps to a card but nothing at all about whether the query
-finds the event. Here the query runs against eighteen real events in a real
+finds the event. Here the query runs against thirty-three real events in a real
 Neo4j, and the case says which ones must come back.
 
 Marked `graph`, not `integration`: it needs a database but no OpenAI key and no
@@ -29,6 +29,19 @@ from tests.graph_fixture import DATASET, _FrozenGeocoder
 
 CASES = json.loads((DATASET / "test_cases.json").read_text(encoding="utf-8"))[
     "test_cases"
+]
+# A `known_gap` case keeps the label a reader expects and is xfailed, as in the
+# classifier set: the weekly run then reports a regression, not a known hole,
+# and the fix turns it green (XPASS) without a dataset edit in the same commit.
+PARAMS = [
+    pytest.param(
+        case,
+        id=case["id"],
+        marks=pytest.mark.xfail(reason=case["known_gap"], strict=False)
+        if "known_gap" in case
+        else (),
+    )
+    for case in CASES
 ]
 LEGS = {"template": PlanKind.TEMPLATE, "nearby": PlanKind.NEARBY}
 
@@ -68,7 +81,7 @@ def executor(frozen_graph):
     )
 
 
-@pytest.mark.parametrize("case", CASES, ids=[c["id"] for c in CASES])
+@pytest.mark.parametrize("case", PARAMS)
 def test_recall_case(case, executor, frozen_graph):
     _, uids = frozen_graph
     hint_of = {uid: hint for hint, uid in uids.items()}
@@ -118,4 +131,6 @@ def test_the_cancelled_and_past_events_are_unreachable(executor, frozen_graph):
 def test_the_corpus_covers_both_legs():
     legs = {case["leg"] for case in CASES}
     assert legs == {"template", "nearby"}, legs
-    assert len(CASES) == 12
+    assert len(CASES) == 24
+    gaps = [case["id"] for case in CASES if case.get("known_gap")]
+    assert gaps == ["venue-after-midnight"], gaps

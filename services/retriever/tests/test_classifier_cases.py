@@ -73,7 +73,7 @@ def test_the_corpus_matches_the_live_prompt_version():
 
 def test_every_case_asserts_something():
     """A case with an empty `expect` passes by doing nothing."""
-    assert len(CASES) == 53
+    assert len(CASES) == 99
     ids = [case["id"] for case in CASES]
     assert len(set(ids)) == len(ids), "duplicate case id"
     for case in CASES:
@@ -87,7 +87,35 @@ def test_the_known_gaps_are_counted_and_explained():
     closed the two from the 2026-10-10 feedback. Pinned so that xfailing a case
     is a decision somebody makes here rather than a quiet way to go green."""
     gaps = [case["id"] for case in CASES if case.get("known_gap")]
-    assert gaps == ["near-me-has-no-radius-of-its-own"], gaps
+    # 2026-10-18: the venue/artist/festival set (plans/venue-artist-evals.md)
+    # pre-registered twenty, each red in repeated live runs with its label kept.
+    # Lines: a bare venue name read as a city, a Saturday read as the weekend,
+    # a follow-up day that keeps the previous window, "before an hour" with no
+    # field to land in, the previous place re-emitted next to a new one, an
+    # unknown artist name dropped, and a named festival with no field at all.
+    assert gaps == [
+        "near-me-has-no-radius-of-its-own",
+        "venue-with-an-elided-article-it",
+        "venue-ca",
+        "artist-near-me",
+        "artist-es",
+        "venue-in-another-city-after-a-city-search",
+        "venue-after-a-two-city-search",
+        "follow-up-day-replaces-the-week",
+        "switching-to-the-other-usual-city",
+        "artist-after-midnight-it",
+        "before-an-hour-is-not-after-it",
+        "avant-20h-fr",
+        "two-venues-one-message",
+        "venue-price-day-it",
+        "follow-up-switches-city-drops-venue-it",
+        "festivals-as-a-format",
+        "a-named-festival",
+        "a-named-festival-acronym-it",
+        "festival-night-at-a-venue",
+        "festival-follow-up-adds-a-day",
+        "a-saturday-is-a-day-not-the-weekend",
+    ], gaps
     for case in CASES:
         if "known_gap" in case:
             assert len(case["known_gap"]) > 40, case["id"]
