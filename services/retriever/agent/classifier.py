@@ -9,7 +9,7 @@ refinement `merge_previous` keeps whatever this turn left out, so refinements
 
 import json
 import re
-from datetime import datetime, timedelta, timezone as utc_timezone
+from datetime import datetime, time, timedelta, timezone as utc_timezone
 from typing import Literal, Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -293,6 +293,95 @@ WEEKDAYS = [
 # A night out ends at 06:00 the next morning, so a 01:00 DJ set is "tonight".
 NIGHT_END = 6
 
+# The day words in the five UI languages, read in code like the around words:
+# the model files "sabato", "dissabte" and "saturday" as this_weekend (3 of 3
+# probes, 2026-10-18; owner: Saturday is Saturday, not the weekend) and a
+# follow-up day re-emits the previous window. Short forms only where the token
+# is no word in any of the five languages ("mon", "mar", "mer", "ven", "sun",
+# "dim", "sam", "jeu", "vie", "tue" are, so they are left out).
+_WEEKDAY_WORDS = {
+    "monday": ("monday", "lunes", "lunedi", "lunedì", "dilluns", "lundi", "lun"),
+    "tuesday": ("tuesday", "tues", "martes", "martedi", "martedì", "dimarts", "mardi"),
+    "wednesday": (
+        "wednesday",
+        "wed",
+        "miercoles",
+        "miércoles",
+        "mié",
+        "mercoledi",
+        "mercoledì",
+        "dimecres",
+        "mercredi",
+    ),
+    "thursday": (
+        "thursday",
+        "thu",
+        "thur",
+        "thurs",
+        "jueves",
+        "jue",
+        "giovedi",
+        "giovedì",
+        "gio",
+        "dijous",
+        "jeudi",
+    ),
+    "friday": (
+        "friday",
+        "fri",
+        "viernes",
+        "venerdi",
+        "venerdì",
+        "divendres",
+        "vendredi",
+    ),
+    "saturday": (
+        "saturday",
+        "sabado",
+        "sábado",
+        "sáb",
+        "sabato",
+        "sab",
+        "dissabte",
+        "samedi",
+    ),
+    "sunday": ("sunday", "domingo", "domenica", "dom", "diumenge", "dimanche"),
+}
+_WORD_TO_WEEKDAY = {
+    word: day for day, words in _WEEKDAY_WORDS.items() for word in words
+}
+WEEKDAY_WORDS = re.compile(
+    r"\b(" + "|".join(sorted(_WORD_TO_WEEKDAY, key=len, reverse=True)) + r")s?\b",
+    re.IGNORECASE,
+)
+WEEKEND_WORDS = re.compile(
+    r"\b(week-?ends?|finde|fin de semana|fi de setmana|cap de setmana|"
+    r"fine settimana|fin de semaine)\b",
+    re.IGNORECASE,
+)
+
+
+def weekday_words(message: str, q: "Constraints") -> str | None:
+    """The `when` the day words in the message name, or None to keep the model's.
+
+    One word is that day; two or more are a range from the first to the last
+    ("from friday to sunday", "sabato o domenica"). Left to the model when the
+    message also says weekend, when its `when` carries digits (a calendar date
+    or a month the user typed; the weekday beside it is decoration), and for a
+    word inside a name it placed ("Blue Monday" is a band).
+    """
+    if WEEKEND_WORDS.search(message) or re.search(r"\d", q.when or ""):
+        return None
+    names = " ".join(filter(None, (q.artist, q.venue, q.free_text))).lower()
+    days = [
+        _WORD_TO_WEEKDAY[m.group(1).lower()]
+        for m in WEEKDAY_WORDS.finditer(message)
+        if m.group(1).lower() not in names
+    ]
+    if not days:
+        return None
+    return days[0] if len(set(days)) == 1 else f"{days[0]}..{days[-1]}"
+
 
 def _span(start: datetime, last_day: datetime) -> tuple[datetime, datetime]:
     """From `start` to 06:00 after `last_day`. The executor's end is exclusive."""
@@ -313,7 +402,10 @@ def _month_start(d: datetime, months_ahead: int = 0) -> datetime:
     )
 
 
-def _resolve(when: str, now: datetime) -> tuple[datetime, datetime] | None:
+def _resolve(
+    when: str, now: datetime, anchor: datetime | None = None
+) -> tuple[datetime, datetime] | None:
+    """`anchor`: the day a weekday counts from, today when None."""
     today = now.replace(hour=0, minute=0, second=0, microsecond=0)
     # Before 06:00 the night before is still going: "tonight" at 01:00 is now.
     night = today - timedelta(days=1) if now.hour < NIGHT_END else today
@@ -345,7 +437,12 @@ def _resolve(when: str, now: datetime) -> tuple[datetime, datetime] | None:
     if when == "next_month":
         return _span(_month_start(today, 1), _month_start(today, 2) - timedelta(days=1))
     if when in WEEKDAYS:
-        day = today + timedelta(days=(WEEKDAYS.index(when) - today.weekday()) % 7)
+        base = (
+            anchor.replace(hour=0, minute=0, second=0, microsecond=0)
+            if anchor
+            else today
+        )
+        day = base + timedelta(days=(WEEKDAYS.index(when) - base.weekday()) % 7)
         return _span(day, day)
     try:
         day = datetime.strptime(when, "%Y-%m-%d").replace(tzinfo=now.tzinfo)
@@ -359,32 +456,105 @@ def _resolve(when: str, now: datetime) -> tuple[datetime, datetime] | None:
     return _span(max(first, today), _month_start(first, 1) - timedelta(days=1))
 
 
-def resolve_when(when: str, now: datetime) -> tuple[str, str] | None:
+def _iso(span: tuple[datetime, datetime]) -> tuple[str, str]:
+    return span[0].strftime("%Y-%m-%dT%H:%M:%S"), span[1].strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def resolve_when(
+    when: str, now: datetime, anchor: datetime | None = None
+) -> tuple[str, str] | None:
     """A named time ("this_weekend", "friday..sunday") as dates on the user's clock.
 
     The model names the interval and this does the calendar maths (owner,
     2026-10-10): "this weekend" asked on a Saturday once came back as
-    Wednesday to Friday. None for a name this does not know.
+    Wednesday to Friday. None for a name this does not know. A weekday counts
+    from `anchor` (today when None); the end of a range counts from its start,
+    so "sunday..tuesday" runs forward.
     """
     when = when.strip().lower().replace(" ", "_")
     first, _, last = when.partition("..")
-    a = _resolve(first, now)
-    b = _resolve(last, now) if last else a
-    if a is None or b is None:
+    a = _resolve(first, now, anchor)
+    if a is None:
         return None
-    return a[0].strftime("%Y-%m-%dT%H:%M:%S"), b[1].strftime("%Y-%m-%dT%H:%M:%S")
+    b = _resolve(last, now, anchor=a[0]) if last else a
+    if b is None:
+        return None
+    return _iso((a[0], b[1]))
 
 
-def resolve_dates(c: "Classification", now: datetime) -> "Classification":
-    """Fill each sub-query's dates from its `when`; an unknown name keeps the model's."""
-    for q in c.sub_queries:
-        if q.when:
+def _window_start(before: Constraints | None, now: datetime) -> datetime | None:
+    """The first day still to come of the previous search's window, or None."""
+    if before is None or not before.date_from:
+        return None
+    try:
+        start = datetime.fromisoformat(before.date_from).replace(tzinfo=now.tzinfo)
+    except ValueError:
+        return None
+    return max(start, now)
+
+
+def resolve_dates(
+    c: "Classification",
+    now: datetime,
+    message: str = "",
+    previous: list[Constraints] | None = None,
+) -> "Classification":
+    """Fill each sub-query's dates from its `when`; an unknown name keeps the model's.
+
+    A day word in the message is the day asked, whatever the model named
+    (owner, 2026-10-18: Saturday is Saturday). On a refinement a weekday is the
+    one inside the previous window ("and on friday?" after "Druso next week" is
+    that week's Friday); none inside, the next one from today.
+    """
+    previous = previous or []
+    for i, q in enumerate(c.sub_queries):
+        day = weekday_words(message, q)
+        if day:
+            q.when = day
+        if not q.when:
+            continue
+        before = None
+        if previous and c.moment == "refinement":
+            before = previous[min(i, len(previous) - 1)]
+        dates = resolve_when(q.when, now, anchor=_window_start(before, now))
+        if dates and before and before.date_to and dates[0] >= before.date_to:
             dates = resolve_when(q.when, now)
-            if dates:
-                q.date_from, q.date_to = dates
-            else:
-                logger.warning(f"Unknown when {q.when!r}; keeping the model's dates")
+        if dates:
+            q.date_from, q.date_to = dates
+        else:
+            logger.warning(f"Unknown when {q.when!r}; keeping the model's dates")
     return c
+
+
+def widen_day(date_from: str | None, date_to: str | None) -> list[tuple[str, str, str]]:
+    """The windows a one-day ask widens into, for the thin answer's counts.
+
+    Owner, 2026-10-18: when the day is thin, suggest the weekend or further. A
+    day from Friday to Sunday widens to its weekend (Friday to Monday 06:00),
+    then any day to its week (Monday to Monday 06:00). Each entry is a label
+    and the window; [] for anything that is not one day.
+    """
+    try:
+        start = datetime.fromisoformat(date_from or "")
+        end = datetime.fromisoformat(date_to or "")
+    except ValueError:
+        return []
+    if start.time() != time(0) or end - start != timedelta(hours=24 + NIGHT_END):
+        return []
+    monday = start - timedelta(days=start.weekday())
+    windows = []
+    if start.weekday() >= 4:
+        windows.append(
+            ("weekend", _span(monday + timedelta(days=4), monday + timedelta(days=6)))
+        )
+    windows.append(("week", _span(monday, monday + timedelta(days=6))))
+    return [
+        (
+            f"over the {name} ({a:%Y-%m-%d} to {b - timedelta(days=1):%Y-%m-%d})",
+            *_iso((a, b)),
+        )
+        for name, (a, b) in windows
+    ]
 
 
 def merge_previous(c: Classification, previous: list[Constraints]) -> Classification:
@@ -638,7 +808,9 @@ class Classifier:
                 # The model names things; each step here is code deciding
                 # what the names mean, in this order: dates, a typed radius,
                 # the carried search, a direction, the rules that always hold.
-                c = resolve_dates(Classification.model_validate_json(raw), now)
+                c = resolve_dates(
+                    Classification.model_validate_json(raw), now, user_message, previous
+                )
                 c = numbered_radius(c, user_message)
                 c = merge_previous(c, previous or [])
                 c = resolve_distance(c, previous or [], user_message)

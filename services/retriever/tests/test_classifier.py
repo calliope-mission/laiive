@@ -14,8 +14,11 @@ from agent.classifier import (
     now_in,
     numbered_radius,
     previous_searches,
+    resolve_dates,
     resolve_distance,
     resolve_when,
+    weekday_words,
+    widen_day,
 )
 
 
@@ -161,6 +164,50 @@ class TestResolveWhen:
         assert resolve_when("Friday", now)[0] == "2026-10-16T00:00:00"
         assert resolve_when("thursday", now)[0] == "2026-10-15T00:00:00"
 
+    def test_every_weekday_asked_on_a_monday_and_on_a_sunday(self):
+        """The whole table for the two ends of the week: a day is never the
+        weekend around it, and the asked day itself counts."""
+        days = [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday",
+        ]
+        for i, day in enumerate(days):
+            assert resolve_when(day, self._at(5)) == (
+                f"2026-10-{5 + i:02d}T00:00:00",
+                f"2026-10-{6 + i:02d}T06:00:00",
+            ), day
+            assert resolve_when(day, self._at(11)) == (
+                f"2026-10-{12 + i:02d}T00:00:00" if i < 6 else "2026-10-11T00:00:00",
+                f"2026-10-{13 + i:02d}T06:00:00" if i < 6 else "2026-10-12T06:00:00",
+            ), day
+
+    def test_a_range_of_weekdays_runs_forward_from_its_start(self):
+        # Monday the 5th: Sunday is the 11th, and the Tuesday after it the 13th,
+        # not tomorrow (which would end the range before it starts).
+        assert resolve_when("sunday..tuesday", self._at(5)) == (
+            "2026-10-11T00:00:00",
+            "2026-10-14T06:00:00",
+        )
+        assert resolve_when("2026-10-24..friday", self._at(5)) == (
+            "2026-10-24T00:00:00",
+            "2026-10-31T06:00:00",
+        )
+
+    def test_an_anchor_moves_a_weekday_into_that_week(self):
+        monday_after = self._at(12)
+        assert resolve_when("friday", self._at(5), anchor=monday_after)[0] == (
+            "2026-10-16T00:00:00"
+        )
+        # Only a weekday reads the anchor.
+        assert resolve_when("tomorrow", self._at(5), anchor=monday_after)[0] == (
+            "2026-10-06T00:00:00"
+        )
+
     def test_dates_months_and_ranges(self):
         now = self._at(10)
         assert resolve_when("2026-10-24", now) == (
@@ -198,6 +245,244 @@ class TestResolveWhen:
         c = Classifier(client).classify("this weekend in Bergamo", now=self._at(10))
         assert c.sub_queries[0].date_from == "2026-10-10T00:00:00"
         assert c.sub_queries[0].date_to == "2026-10-12T06:00:00"
+
+
+class TestWeekdayWords:
+    """A day word in the message is the day asked (owner, 2026-10-18: Saturday
+    is Saturday, not the weekend); the model only names what is left."""
+
+    MONDAY = datetime(2026, 11, 2, 10, 0, tzinfo=ZoneInfo("Europe/Madrid"))
+
+    def test_each_weekday_in_each_language(self):
+        table = {
+            "monday": [
+                "monday",
+                "lunes",
+                "lunedì",
+                "lunedi",
+                "dilluns",
+                "lundi",
+                "lun",
+            ],
+            "tuesday": ["tuesday", "tues", "martes", "martedì", "dimarts", "mardi"],
+            "wednesday": [
+                "wednesday",
+                "wed",
+                "miércoles",
+                "mercoledì",
+                "dimecres",
+                "mercredi",
+            ],
+            "thursday": [
+                "thursday",
+                "thurs",
+                "jueves",
+                "giovedì",
+                "gio",
+                "dijous",
+                "jeudi",
+            ],
+            "friday": [
+                "friday",
+                "fri",
+                "viernes",
+                "venerdì",
+                "venerdi",
+                "divendres",
+                "vendredi",
+            ],
+            "saturday": [
+                "saturday",
+                "sábado",
+                "sabado",
+                "sabato",
+                "sab",
+                "dissabte",
+                "samedi",
+            ],
+            "sunday": ["sunday", "domingo", "domenica", "dom", "diumenge", "dimanche"],
+        }
+        for day, words in table.items():
+            for word in words:
+                for message in (
+                    f"jazz {word} at Druso",
+                    f"Druso {word.upper()}?",
+                    f"{word}.",
+                ):
+                    assert weekday_words(message, Constraints()) == day, message
+        assert weekday_words("los sábados en el Sunset", Constraints()) == "saturday"
+
+    def test_two_words_make_a_range_in_their_order(self):
+        for message, want in [
+            ("from friday to sunday", "friday..sunday"),
+            ("sabato o domenica", "saturday..sunday"),
+            ("du dimanche au mardi", "sunday..tuesday"),
+            ("friday, friday only", "friday"),
+        ]:
+            assert weekday_words(message, Constraints()) == want, message
+
+    def test_the_model_keeps_the_weekend_a_calendar_date_and_a_name(self):
+        for message, q in [
+            ("saturday or the whole weekend", Constraints(when="this_weekend")),
+            ("este finde, mejor el sábado", Constraints(when="this_weekend")),
+            ("sabato 14 novembre", Constraints(when="2026-11-14")),
+            ("saturdays in november", Constraints(when="2026-11")),
+            ("Blue Monday at Druso", Constraints(artist="Blue Monday")),
+            ("jazz in Bergamo", Constraints()),
+            ("mon frère et sa bande", Constraints()),  # "mon" is not Monday
+            ("concerts al mar", Constraints()),  # "mar" is not Tuesday
+        ]:
+            assert weekday_words(message, q) is None, message
+        q = Constraints(artist="Blue Monday")
+        assert weekday_words("Blue Monday on friday", q) == "friday"
+
+    def _turn(self, when=None, moment="first_query") -> Classification:
+        return Classification(
+            query_type="event_search",
+            moment=moment,
+            sub_queries=[Constraints(venue="Druso", when=when)],
+        )
+
+    def test_the_word_wins_over_the_weekend_the_model_named(self):
+        q = resolve_dates(
+            self._turn("this_weekend"), self.MONDAY, "any jazz at Druso on saturday?"
+        ).sub_queries[0]
+        assert (q.date_from, q.date_to) == (
+            "2026-11-07T00:00:00",
+            "2026-11-08T06:00:00",
+        )
+        q = resolve_dates(
+            self._turn(), self.MONDAY, "all'Hiroshima sabato"
+        ).sub_queries[0]
+        assert q.date_from == "2026-11-07T00:00:00"
+
+    def test_a_follow_up_day_is_the_one_inside_the_previous_window(self):
+        next_week = [
+            Constraints(
+                venue="Druso",
+                date_from="2026-11-09T00:00:00",
+                date_to="2026-11-16T06:00:00",
+            )
+        ]
+        q = resolve_dates(
+            self._turn(moment="refinement"), self.MONDAY, "and on friday?", next_week
+        ).sub_queries[0]
+        assert (q.date_from, q.date_to) == (
+            "2026-11-13T00:00:00",
+            "2026-11-14T06:00:00",
+        )
+        # No previous window: the next Friday from today.
+        q = resolve_dates(
+            self._turn(moment="refinement"), self.MONDAY, "and on friday?", []
+        ).sub_queries[0]
+        assert q.date_from == "2026-11-06T00:00:00"
+        # A new topic does not read the previous window either.
+        q = resolve_dates(
+            self._turn(moment="new_topic"), self.MONDAY, "friday", next_week
+        ).sub_queries[0]
+        assert q.date_from == "2026-11-06T00:00:00"
+
+    def test_a_day_outside_the_window_is_the_next_from_today(self):
+        weekend = [
+            Constraints(date_from="2026-11-06T00:00:00", date_to="2026-11-09T06:00:00")
+        ]
+        q = resolve_dates(
+            self._turn(moment="refinement"), self.MONDAY, "and wednesday?", weekend
+        ).sub_queries[0]
+        assert q.date_from == "2026-11-04T00:00:00"
+        # The Monday after that weekend is still "the Monday": the night of
+        # Sunday runs to 06:00 Monday, inside the window.
+        q = resolve_dates(
+            self._turn(moment="refinement"), self.MONDAY, "and on monday?", weekend
+        ).sub_queries[0]
+        assert q.date_from == "2026-11-09T00:00:00"
+
+    def test_a_window_already_running_counts_from_today(self):
+        this_week = [
+            Constraints(date_from="2026-11-02T00:00:00", date_to="2026-11-09T06:00:00")
+        ]
+        wednesday = self.MONDAY.replace(day=4)
+        q = resolve_dates(
+            self._turn(moment="refinement"), wednesday, "e lunedì?", this_week
+        ).sub_queries[0]
+        assert q.date_from == "2026-11-09T00:00:00"
+        q = resolve_dates(
+            self._turn(moment="refinement"),
+            wednesday,
+            "anything on thursday?",
+            this_week,
+        ).sub_queries[0]
+        assert q.date_from == "2026-11-05T00:00:00"
+
+    def test_the_classifier_reads_the_day_from_the_message(self):
+        client = Mock()
+        client.chat.completions.create.return_value = Mock(
+            choices=[
+                Mock(
+                    message=Mock(
+                        content='{"query_type": "event_search", "moment": "refinement",'
+                        ' "sub_queries": [{"city": "Girona", "date_from": "2026-11-02T00:00:00",'
+                        ' "date_to": "2026-11-09T06:00:00"}]}'
+                    )
+                )
+            ]
+        )
+        c = Classifier(client).classify(
+            "anything on thursday?",
+            history=[{"role": "user", "content": "what's on in Girona this week?"}],
+            previous=[
+                Constraints(
+                    city="Girona",
+                    date_from="2026-11-02T00:00:00",
+                    date_to="2026-11-09T06:00:00",
+                )
+            ],
+            now=self.MONDAY,
+        )
+        q = c.sub_queries[0]
+        assert (q.city, q.date_from, q.date_to) == (
+            "Girona",
+            "2026-11-05T00:00:00",
+            "2026-11-06T06:00:00",
+        )
+
+
+class TestWidenDay:
+    """A thin day widens to its weekend and its week, for the counts the reply
+    suggests from (owner, 2026-10-18)."""
+
+    def test_a_weekend_day_widens_to_the_weekend_then_the_week(self):
+        assert widen_day("2026-11-07T00:00:00", "2026-11-08T06:00:00") == [
+            (
+                "over the weekend (2026-11-06 to 2026-11-08)",
+                "2026-11-06T00:00:00",
+                "2026-11-09T06:00:00",
+            ),
+            (
+                "over the week (2026-11-02 to 2026-11-08)",
+                "2026-11-02T00:00:00",
+                "2026-11-09T06:00:00",
+            ),
+        ]
+        # Sunday: the weekend is the one ending with it.
+        assert widen_day("2026-11-08T00:00:00", "2026-11-09T06:00:00")[0][1] == (
+            "2026-11-06T00:00:00"
+        )
+
+    def test_a_weekday_widens_to_its_week_only(self):
+        assert [
+            w[0] for w in widen_day("2026-11-04T00:00:00", "2026-11-05T06:00:00")
+        ] == ["over the week (2026-11-02 to 2026-11-08)"]
+
+    def test_anything_that_is_not_one_day_is_left_alone(self):
+        for date_from, date_to in [
+            ("2026-11-06T00:00:00", "2026-11-09T06:00:00"),  # a weekend
+            ("2026-11-07T18:00:00", "2026-11-08T06:00:00"),  # tonight
+            ("2026-11-07T00:00:00", None),
+            (None, None),
+            ("junk", "2026-11-08T06:00:00"),
+        ]:
+            assert widen_day(date_from, date_to) == [], (date_from, date_to)
 
 
 class TestEnforce:

@@ -1,7 +1,7 @@
 ---
-status: todo
+status: done
 step: retrieval
-next: first in the owner's order; the weekday rule in classifier.resolve_dates (step 1)
+next: none; start-before is next in the owner's order
 ---
 # A weekday is that day, in code
 
@@ -38,15 +38,32 @@ Owner, 2026-10-18, from the venue/artist evals (`done/venue-artist-evals.md`):
   the model reads weekend days as the weekend.
 
 ## Steps
-- [ ] 1. `weekday_words()` and the rule in `resolve_dates`; table test per language and per
-      weekday asked on each day (extend `TestResolveWhen`).
-- [ ] 2. The follow-up anchor; unit tests with and without a previous window.
-- [ ] 3. `alternatives()` rungs for a one-day window, a composer note, a frozen-graph case
-      (Hiroshima on the C2C closing day: 1; the weekend around it: 3).
-- [ ] 4. Live classifier: the five cases XPASS three runs in a row, then their `known_gap`
-      and pinned ids go. Prompt stays v10 unless a line is needed.
+- [x] 1. `weekday_words()` and the rule in `resolve_dates`; table test per language and per
+      weekday asked on each day (`TestWeekdayWords`, `TestResolveWhen`).
+- [x] 2. The follow-up anchor; unit tests with and without a previous window.
+- [x] 3. `alternatives()` rungs for a one-day window (`widen_day`), a frozen-graph case
+      (Hiroshima on the C2C closing night, counts read off the fixture rows). No composer
+      change: the alternatives note already carries the rungs with their counts.
+- [x] 4. Live classifier: the five cases XPASS three runs in a row (2026-10-18), their
+      `known_gap` and pinned ids are gone. Prompt stays v10.
 
 ## Decisions
 - 2026-10-18, owner: A and B as above. Step: retrieval (confirmed), as `date-ranges-in-code`.
   First of the five plans from the eval findings, then `start-before`, `name-clarifier`,
   `user-places`, `event-groups-and-scenarios`.
+- 2026-10-18: the day word wins over the model's `when` except when the message also says
+  weekend, when the model's `when` carries digits (a calendar date or a month the user
+  typed; the weekday beside it is decoration) or when the word sits inside a name the
+  model placed ("Blue Monday"). Two or more day words are a range in their order, and the
+  end of any range counts from its start, so "sunday..tuesday" runs forward.
+- 2026-10-18: short forms only where the token is no word in any UI language: "mon"
+  (French my), "mar"/"mer" (sea), "ven", "sun", "dim", "sam", "jeu", "vie", "tue" are
+  left out; "fri", "thu", "wed", "sab", "dom", "gio", "lun" and the like are in.
+- 2026-10-18: the follow-up anchor is the previous window's start or today, whichever is
+  later, so a window already running never lands on a past day; a day that falls outside
+  the window counts from today. The Monday after a weekend window is "the Monday" because
+  Sunday's night runs to 06:00 Monday, inside the window.
+- 2026-10-18: a one-day ask widens to its weekend (Friday to Sunday, only for a day from
+  Friday to Sunday) and then to its whole week, before the "after" rung. The frozen-graph
+  count is computed from the fixture rows for the same windows rather than pinned, since
+  the fixture is seeded relative to the run day and the weekday of a row changes with it.

@@ -18,14 +18,14 @@ That stays the Aura tier's question.
 """
 
 import json
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 
 import pytest
 
-from agent.classifier import Constraints
+from agent.classifier import Constraints, widen_day
 from agent.executor import Executor
 from agent.router import ExecutionPlan, PlanKind
-from tests.graph_fixture import DATASET, _FrozenGeocoder
+from tests.graph_fixture import DATASET, GRAPH, _FrozenGeocoder
 
 CASES = json.loads((DATASET / "test_cases.json").read_text(encoding="utf-8"))[
     "test_cases"
@@ -126,6 +126,44 @@ def test_the_cancelled_and_past_events_are_unreachable(executor, frozen_graph):
 
     assert "mad-cancelled-1" not in seen
     assert "mad-past-1" not in seen
+
+
+def test_a_thin_day_at_a_venue_is_counted_over_the_days_around_it(executor):
+    """Hiroshima on the C2C closing night (owner, 2026-10-18: a thin Saturday
+    suggests the weekend or further). The fixture is seeded relative to now,
+    so which weekday that night falls on changes with the run; the counts are
+    read off the fixture rows for the same windows instead of being pinned.
+    """
+    now = datetime.now()
+    closing = (now + timedelta(days=9)).date()
+    one_day = Constraints(
+        venue="Hiroshima Mon Amour",
+        city="Torino",
+        date_from=f"{closing.isoformat()}T00:00:00",
+        date_to=f"{(closing + timedelta(days=1)).isoformat()}T06:00:00",
+    )
+    rungs = widen_day(one_day.date_from, one_day.date_to)
+    assert rungs and rungs[-1][0].startswith("over the week")
+
+    def hiroshima_in(date_from: str, date_to: str) -> int:
+        start, end = datetime.fromisoformat(date_from), datetime.fromisoformat(date_to)
+        rows = [e for e in GRAPH["events"] if e["venue"] == "Hiroshima Mon Amour"]
+        return sum(
+            start
+            <= datetime.combine(
+                (now + timedelta(days=e["in_days"])).date(), time.fromisoformat(e["at"])
+            )
+            < end
+            for e in rows
+        )
+
+    found = executor.alternatives(one_day, PlanKind.TEMPLATE, None)
+    assert found[: len(rungs)] == [
+        f"{hiroshima_in(date_from, date_to)} {label}"
+        for label, date_from, date_to in rungs
+    ]
+    # The closing party itself is inside every widened window.
+    assert all(int(line.split()[0]) >= 1 for line in found[: len(rungs)])
 
 
 def test_the_corpus_covers_both_legs():

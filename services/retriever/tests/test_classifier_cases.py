@@ -89,32 +89,29 @@ def test_the_known_gaps_are_counted_and_explained():
     gaps = [case["id"] for case in CASES if case.get("known_gap")]
     # 2026-10-18: the venue/artist/festival set (plans/venue-artist-evals.md)
     # pre-registered twenty, each red in repeated live runs with its label kept.
-    # Lines: a bare venue name read as a city, a Saturday read as the weekend,
-    # a follow-up day that keeps the previous window, "before an hour" with no
-    # field to land in, the previous place re-emitted next to a new one, an
-    # unknown artist name dropped, and a named festival with no field at all.
+    # Lines: a bare venue name read as a city, "before an hour" with no field
+    # to land in, the previous place re-emitted next to a new one, an unknown
+    # artist name dropped, and a named festival with no field at all. The two
+    # date lines (a Saturday read as the weekend, a follow-up day that kept the
+    # previous window) closed the same day with the day words read in code
+    # (plans/done/weekday-in-code.md): five cases, three green runs each.
     assert gaps == [
         "near-me-has-no-radius-of-its-own",
         "venue-with-an-elided-article-it",
-        "venue-ca",
         "artist-near-me",
         "artist-es",
         "venue-in-another-city-after-a-city-search",
         "venue-after-a-two-city-search",
-        "follow-up-day-replaces-the-week",
         "switching-to-the-other-usual-city",
         "artist-after-midnight-it",
         "before-an-hour-is-not-after-it",
         "avant-20h-fr",
         "two-venues-one-message",
-        "venue-price-day-it",
         "follow-up-switches-city-drops-venue-it",
         "festivals-as-a-format",
         "a-named-festival",
         "a-named-festival-acronym-it",
         "festival-night-at-a-venue",
-        "festival-follow-up-adds-a-day",
-        "a-saturday-is-a-day-not-the-weekend",
     ], gaps
     for case in CASES:
         if "known_gap" in case:

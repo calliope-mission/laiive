@@ -20,7 +20,7 @@ from neo4j.exceptions import ServiceUnavailable, SessionExpired
 
 from config import settings
 
-from .classifier import NIGHT_END, Constraints, wider_ring
+from .classifier import NIGHT_END, Constraints, widen_day, wider_ring
 from .router import ExecutionPlan, PlanKind
 
 # From this hour an asked start is an evening one, and the small hours before
@@ -866,6 +866,15 @@ class Executor:
                 return []
             centre = (location["latitude"], location["longitude"])
         variants: list[tuple[str, Constraints]] = []
+        # A day is that day (owner, 2026-10-18: Saturday is not the weekend);
+        # thin, it is counted over its weekend and its week before "after".
+        for label, date_from, date_to in widen_day(c.date_from, c.date_to):
+            variants.append(
+                (
+                    label,
+                    c.model_copy(update={"date_from": date_from, "date_to": date_to}),
+                )
+            )
         if c.date_to:
             variants.append(
                 (

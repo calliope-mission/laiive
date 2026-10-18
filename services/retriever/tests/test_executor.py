@@ -741,6 +741,40 @@ class TestAlternatives:
             "genres" not in any_genre and any_genre["date_to"] == "2026-10-19T06:00:00"
         )
 
+    def test_a_thin_day_is_counted_over_its_weekend_and_its_week(self):
+        """Owner, 2026-10-18: Saturday is Saturday; when it is thin the reply
+        suggests the weekend or further, from a count."""
+        neo4j = Mock()
+        neo4j.execute_read.side_effect = [[{"n": 3}], [{"n": 5}], [{"n": 9}]]
+        ex = Executor(neo4j, Mock(), Mock())
+        saturday = Constraints(
+            venue="Druso",
+            date_from="2026-11-07T00:00:00",
+            date_to="2026-11-08T06:00:00",
+        )
+        assert ex.alternatives(saturday, PlanKind.TEMPLATE, None) == [
+            "3 over the weekend (2026-11-06 to 2026-11-08)",
+            "5 over the week (2026-11-02 to 2026-11-08)",
+            "9 after 2026-11-08",
+        ]
+        weekend = neo4j.execute_read.call_args_list[0][0][1]
+        assert (weekend["date_from"], weekend["date_to"]) == (
+            "2026-11-06T00:00:00",
+            "2026-11-09T06:00:00",
+        )
+        assert weekend["venue_norm"] == "druso"
+        neo4j.execute_read.side_effect = [[{"n": 2}], [{"n": 4}]]
+        wednesday = saturday.model_copy(
+            update={
+                "date_from": "2026-11-04T00:00:00",
+                "date_to": "2026-11-05T06:00:00",
+            }
+        )
+        assert ex.alternatives(wednesday, PlanKind.TEMPLATE, None) == [
+            "2 over the week (2026-11-02 to 2026-11-08)",
+            "4 after 2026-11-05",
+        ]
+
     def test_a_pinned_ring_is_widened_to_the_cap_only_near_me(self):
         neo4j = Mock()
         neo4j.execute_read.return_value = [{"n": 9}]
