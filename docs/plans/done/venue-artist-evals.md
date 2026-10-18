@@ -475,3 +475,17 @@ conversations, 30 turns, under $1.
   "Auditori de Girona" is "Palau de Congressos de Girona" (alias). La Mirona is not in the
   graph (Girona's second batch). One real "C2C Festival 2026" row exists at Lingotto Fiere
   (2026-10-29, no time) and is reachable only when the model writes `genre: festival`.
+
+## Owner's orders (2026-10-18, after reading Findings)
+
+- A, B: a weekday is that day; a follow-up day is that day inside the previous window; a
+  thin day suggests the weekend or further → `weekday-in-code.md`.
+- Before an hour means before the start, never after → `start-before.md`.
+- C, E, F: bare venue names, the re-emitted previous place and dropped unknown artists are
+  fixed in code first; a clarifier agent gets all the data for doubts and rare cases →
+  `name-clarifier.md`.
+- D, G: a group-of-events entity with a kind and a name (festival, town celebration,
+  convention, distributed festival...), and scenarios as a place finer than venues →
+  `event-groups-and-scenarios.md`.
+- User places: a main place, usual places and interests on the profile, used by the
+  retriever → `user-places.md`.
