@@ -693,7 +693,6 @@
       "id": "venue-ca",
       "message": "què fan a La Mirona aquest dissabte?",
       "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
-      "known_gap": "'aquest dissabte' is named 'this_weekend', so a Saturday becomes the whole weekend (the venue and the language are read right); 2 of 2 runs, 2026-10-18. Same line as a-saturday-is-a-day-not-the-weekend.",
       "now": "2026-11-02T10:00:00",
       "expect": {
         "query_type": "event_search",
@@ -838,7 +837,7 @@
       "id": "follow-up-day-replaces-the-week",
       "message": "anything on thursday?",
       "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
-      "known_gap": "A follow-up that names a day keeps the previous week window: the model re-emits the earlier dates instead of 'thursday' (5 of 8 runs, 2026-10-18). Live the same day: 'and on friday?' after 'Druso next week' kept the week, 'saturday only' kept the weekend. With no previous dates (follow-up-adds-a-day) the day lands.",
+      "label_note": "The day word is read in code and anchored inside the previous window (plans/done/weekday-in-code.md): the Thursday of the week asked, whatever dates the model re-emits.",
       "has_location": true,
       "now": "2026-11-02T10:00:00",
       "history": [
@@ -1019,7 +1018,6 @@
       "id": "venue-price-day-it",
       "message": "all'Hiroshima sabato sotto i 20 euro",
       "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
-      "known_gap": "'sabato' is named 'this_weekend', so the Saturday becomes the whole weekend (venue and price are read right); 2 of 2 runs, 2026-10-18. Same line as a-saturday-is-a-day-not-the-weekend.",
       "now": "2026-11-02T10:00:00",
       "expect": {
         "query_type": "event_search",
@@ -1235,7 +1233,6 @@
       "id": "festival-follow-up-adds-a-day",
       "message": "and on friday?",
       "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
-      "known_gap": "A day asked inside a festival conversation ('runs over three nights') comes back as the weekend window, for 'saturday' twice and 'friday' once (3 of 3 runs, 2026-10-18); the free_text carries over right.",
       "now": "2026-11-02T10:00:00",
       "history": [
         {"role": "user", "content": "what's on at Club to Club this year?"},
@@ -1253,8 +1250,7 @@
       "id": "a-saturday-is-a-day-not-the-weekend",
       "message": "any jazz at Druso on saturday?",
       "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
-      "label_note": "Found by the venue cases of 2026-10-18: six asks naming a Saturday (en, it, ca) came back with a weekend window. 'thursday' and 'friday' resolve right, so the line is Saturday and Sunday being weekend days.",
-      "known_gap": "'saturday' is named 'this_weekend' or 'next_weekend' (3 of 3 probes, 2026-10-18): code resolves the weekday right, the model never emits it for a Saturday.",
+      "label_note": "Found by the venue cases of 2026-10-18: six asks naming a Saturday (en, it, ca) came back with a weekend window, because the model named 'this_weekend' for a weekend day. Since plans/done/weekday-in-code.md the day words are read in code, so the model's `when` no longer decides this.",
       "now": "2026-11-02T10:00:00",
       "expect": {
         "query_type": "event_search",
