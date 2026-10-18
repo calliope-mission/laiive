@@ -1,7 +1,7 @@
 ---
 status: todo
 step: retrieval
-next: owner confirms the step; then Constraints.start_before and the executor clause (step 1)
+next: second in the owner's order, after weekday-in-code; Constraints.start_before and the executor clause (step 1)
 ---
 # "Before 9pm": the latest start time
 
@@ -37,4 +37,5 @@ time; never turn it into "after".
 - [ ] 4. One composer case: the reply names the hour window once, no list.
 
 ## Decisions
-- 2026-10-18, owner: before means before the start. Step proposed: retrieval.
+- 2026-10-18, owner: before means before the start. Step: retrieval (confirmed), second
+  of the five plans from the eval findings.

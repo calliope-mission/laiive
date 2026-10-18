@@ -1,7 +1,7 @@
 ---
 status: todo
-step: launch
-next: owner confirms the step; then the profile fields and the Supabase migration (owner runs it)
+step: retrieval
+next: fourth in the owner's order; the profile fields and the Supabase migration (owner runs it)
 ---
 # User places: a main place, usual places, interests
 
@@ -44,5 +44,5 @@ the responses.
 - [ ] 3. Rules 2, 4 and 5; live check from Bergamo with Torino and Girona as usual places.
 
 ## Decisions
-- 2026-10-18, owner: a product feature, not a retriever workaround. Step proposed: launch
-  (the open product questions of `launch-city.md`); ownership (profiles) is the other fit.
+- 2026-10-18, owner: a product feature, not a retriever workaround. Step: retrieval
+  (confirmed by the owner the same day), fourth of the five plans from the eval findings.

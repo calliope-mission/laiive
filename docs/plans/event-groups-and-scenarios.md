@@ -1,7 +1,7 @@
 ---
 status: todo
 step: supply
-next: owner confirms the step and the order; then the graph model (step 1) for the owner's OK
+next: fifth in the owner's order; the Scenario migration design and DDL (step 1) for the owner's OK
 ---
 # Event groups (festivals, celebrations, conventions) and scenarios
 
@@ -28,17 +28,21 @@ Graph:
   distributed_festival | season | other`; `(:Event)-[:PART_OF]->(:EventGroup)`;
   `(:EventGroup)-[:IN]->(:City)`, several for a distributed one. `PART_OF` is the dead
   relationship a test asserts today (`test_query_builder.py:117`); it comes back for this.
-- `(:Scenario {uid, name, name_norm, kind})`, kind one of `venue | stage | public_space |
-  park | square | street | hall | other`; `(:Event)-[:ON]->(:Scenario)`;
-  `(:Scenario)-[:AT]->(:Venue)` when it is inside one, else `(:Scenario)-[:LOCATED_IN]->
-  (:City)` with its own pin. Venue stays the place people name; a scenario is where the
-  stage is.
-- Tradeoff to decide: two place levels in every query (and in cards, pins, ownership
-  claims) against one honest node for a park concert that today needs a fake Venue. The
-  lighter alternative: `Venue.kind` (venue, public_space, park, square...) and no Scenario
-  node; a stage inside a venue stays a name on the event. Recommendation: start with
-  `Venue.kind` plus the group entity; add Scenario when a real page needs a stage inside a
-  venue (C2C at Lingotto has several).
+  Owner, 2026-10-18: the group reads like a tag or an umbrella name on the events, but it
+  is a group of events, so it is a node, not a string on each event; the card shows its
+  name as a tag.
+- Owner, 2026-10-18: **Scenario is the main place node**, with a `kind` (venue, park,
+  square, street, hall, stage, other). It puts order in the places: a public space is not a
+  venue. Every event happens at a Scenario; the ones we hold today are all of kind venue.
+  `(:Scenario {uid, name, name_norm, kind, address, location, ...})`,
+  `(:Event)-[:HOSTED_AT]->(:Scenario)-[:LOCATED_IN]->(:City)`, the same shape Venue has now.
+- Migration path (for the owner's OK at step 1): add the `Scenario` label and `kind: venue`
+  to every Venue node and keep `Venue` as a second label while the code moves over
+  (writer, retriever templates, cards, pins, `/venues`, ownership claims, the frozen
+  graph), then drop the `Venue` label. Two labels for a while cost nothing and nothing
+  breaks on the way; a one-shot rename would need every reader changed in one release.
+  A stage inside a venue (C2C at Lingotto has several) is a Scenario of kind stage with
+  `(:Scenario)-[:INSIDE]->(:Scenario)` to its building, when a page names it.
 Reading:
 - Classifier: a `group` field (a named festival, celebration, convention); resolver matches
   it against EventGroup names and aliases (C2C → Club to Club); executor filters `PART_OF`;
@@ -53,8 +57,9 @@ Writing:
 - Ownership: a group can be claimed like a venue (`owner_id`), later.
 
 ## Steps
-- [ ] 1. Owner picks the place model (Scenario node or `Venue.kind`) and the kinds; DDL in
-      `setup_schema`, the writer, the frozen graph (the C2C cluster as a group).
+- [ ] 1. Migration design for the owner's OK (two labels, then drop Venue); the kinds; DDL
+      in `setup_schema`, the writer, the frozen graph (the C2C cluster as a group, Lingotto
+      with its stages).
 - [ ] 2. Reading path: classifier field, resolver, executor, composer, card line; the four
       xfail cases turn green; frozen-graph cases by group name and by alias.
 - [ ] 3. Writing path: extraction and pusher; the first backfill on Aura (owner's OK).
@@ -62,6 +67,7 @@ Writing:
       month" answer from the group.
 
 ## Decisions
-- 2026-10-18, owner: a group entity with kind and name; scenarios as a finer place than
-  venues. Step proposed: supply (the entity has to be extracted and written), with the
-  reading path in the same plan.
+- 2026-10-18, owner: a group entity with kind and name; Scenario is the main place node,
+  with a kind (venue, park, square...), because public spaces are not venues. Step: supply
+  (confirmed), with the reading path in the same plan. Fifth of the five plans from the
+  eval findings.

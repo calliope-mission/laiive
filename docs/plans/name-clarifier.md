@@ -1,7 +1,7 @@
 ---
 status: todo
 step: retrieval
-next: owner confirms the step; then the resolver rules in code (step 1), the clarifier after
+next: third in the owner's order, after start-before; the resolver rules in code (step 1), the clarifier after
 ---
 # Names in doubt: code first, a clarifier for the rare cases
 
@@ -73,4 +73,5 @@ Code first (the 2026-10-14 rule); the model only when code is still in doubt.
 - 2026-10-18, owner: revises the 2026-10-14 decision ("names are checked in code, never
   by an extra model call"). Code stays first; a model call is allowed for doubts and rare
   cases, with all the data in front of it. CLAUDE.md Decisions get the line when it ships.
-- Step proposed: retrieval.
+- Step: retrieval (confirmed by the owner, 2026-10-18), third of the five plans from the
+  eval findings.

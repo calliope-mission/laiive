@@ -489,3 +489,6 @@ conversations, 30 turns, under $1.
   `event-groups-and-scenarios.md`.
 - User places: a main place, usual places and interests on the profile, used by the
   retriever → `user-places.md`.
+- Confirmed the same day: steps retrieval (weekday-in-code, start-before, name-clarifier,
+  user-places) and supply (event-groups-and-scenarios); order as listed; Scenario is the
+  main place node with a kind, and an event group is a node that reads like an umbrella name.

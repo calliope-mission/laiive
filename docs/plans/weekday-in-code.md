@@ -1,7 +1,7 @@
 ---
 status: todo
 step: retrieval
-next: owner confirms the step; then the weekday rule in classifier.resolve_dates (step 1)
+next: first in the owner's order; the weekday rule in classifier.resolve_dates (step 1)
 ---
 # A weekday is that day, in code
 
@@ -47,4 +47,6 @@ Owner, 2026-10-18, from the venue/artist evals (`done/venue-artist-evals.md`):
       and pinned ids go. Prompt stays v10 unless a line is needed.
 
 ## Decisions
-- 2026-10-18, owner: A and B as above. Step proposed: retrieval, as `date-ranges-in-code`.
+- 2026-10-18, owner: A and B as above. Step: retrieval (confirmed), as `date-ranges-in-code`.
+  First of the five plans from the eval findings, then `start-before`, `name-clarifier`,
+  `user-places`, `event-groups-and-scenarios`.
