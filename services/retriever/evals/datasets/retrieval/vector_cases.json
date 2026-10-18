@@ -33,6 +33,24 @@
       "forbidden": ["mad-jazz-1", "bcn-techno-2", "bgm-metal-1"],
       "min_recall": 1.0,
       "why": "nothing in the fixture is this, so the similarity threshold should return nothing rather than the nearest gig"
+    },
+    {
+      "id": "club-to-club-by-name",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "free_text": "Club to Club festival in Torino",
+      "k": 5,
+      "expect": ["tor-c2c-1", "tor-c2c-2", "tor-c2c-3"],
+      "min_recall": 0.67,
+      "why": "the only path a named festival has today: the name sits in every C2C event text, so two of the three nights should be in the top five"
+    },
+    {
+      "id": "club-to-club-by-acronym",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "free_text": "C2C Torino",
+      "k": 5,
+      "expect": ["tor-c2c-1", "tor-c2c-2", "tor-c2c-3"],
+      "min_recall": 0.34,
+      "why": "what locals type; the acronym is in every description, and whether two letters and a digit carry in the embedding is the question - a red here is the finding"
     }
   ]
 }

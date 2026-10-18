@@ -1,5 +1,5 @@
 {
-  "notes": "Recall cases over the frozen graph. Each names the leg it exercises, the constraints the router would have produced, and the events that must come back - by uid_hint, never by uid, because the writer mints uids at seed time. `expect` is exact for the template and nearby legs: those are filters, and a filter that returns a fourth event when three match is as wrong as one that misses one. The vector leg is scored as recall@k instead, since ranking by cosine similarity is not a set membership question. `forbidden` names events that must never appear in that case's answer.",
+  "notes": "Recall cases over the frozen graph. Each names the leg it exercises, the constraints the router would have produced, and the events that must come back - by uid_hint, never by uid, because the writer mints uids at seed time. `expect` is exact for the template and nearby legs: those are filters, and a filter that returns a fourth event when three match is as wrong as one that misses one. The vector leg is scored as recall@k instead, since ranking by cosine similarity is not a set membership question. `forbidden` names events that must never appear in that case's answer. A case with `known_gap` is labelled as a reader expects and xfailed: the code is known to answer otherwise, and a weekly run should report a regression, not re-report the hole.",
   "test_cases": [
     {
       "id": "jazz-in-madrid",
@@ -50,8 +50,9 @@
       "id": "a-whole-country",
       "leg": "template",
       "constraints": {"country_code": "IT"},
-      "expect": ["bgm-rock-1", "bgm-jazz-1", "bgm-metal-1"],
-      "why": "country is a filter of its own, not a city spelled differently"
+      "expect": ["bgm-rock-1", "bgm-jazz-1", "bgm-metal-1", "tor-rock-1", "tor-jazz-1", "tor-indie-1", "tor-c2c-1", "tor-c2c-2", "tor-c2c-3", "tor-late-1", "ven-rock-1"],
+      "forbidden": ["mrs-rock-1", "gro-jazz-1"],
+      "why": "country is a filter of its own, not a city spelled differently: Bergamo, Torino and Venaria Reale answer, Marseille and Girona do not"
     },
     {
       "id": "the-next-three-days",
@@ -97,6 +98,117 @@
       "expect": ["bcn-techno-1", "bcn-jazz-1", "bcn-acoustic-1"],
       "forbidden": ["bcn-techno-2", "bcn-indie-1"],
       "why": "an explicit radius pins the ladder to one rung: Razzmatazz is 3 km out and must not be pulled in"
+    },
+    {
+      "id": "everything-in-torino",
+      "leg": "template",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "constraints": {"city": "Torino"},
+      "expect": ["tor-rock-1", "tor-jazz-1", "tor-indie-1", "tor-c2c-1", "tor-c2c-2", "tor-c2c-3", "tor-late-1"],
+      "forbidden": ["ven-rock-1", "bgm-rock-1"],
+      "why": "city is an exact match: Venaria Reale, 8 km out, is its own City node; seven events is above the thin line, so no widening runs"
+    },
+    {
+      "id": "venue-one-word-reaches-the-article",
+      "leg": "template",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "constraints": {"city": "Marseille", "venue": "Molotov"},
+      "expect": ["mrs-rock-1", "mrs-metal-1"],
+      "forbidden": ["mrs-hiphop-1"],
+      "why": "CONTAINS on the normalised name reaches 'Le Molotov' from 'molotov'; the Espace Julien, 100 m away, does not answer"
+    },
+    {
+      "id": "venue-and-a-start-hour",
+      "leg": "template",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "constraints": {"venue": "Hiroshima", "start_after": "22:00"},
+      "expect": ["tor-c2c-3", "tor-late-1"],
+      "forbidden": ["tor-jazz-1"],
+      "why": "at one venue: 23:30 passes, the 00:30 set is the same night, 21:30 is out"
+    },
+    {
+      "id": "venue-after-midnight",
+      "leg": "template",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "known_gap": "start_after under 18:00 gets no night-end clause, so '00:00' reads as 'any time' and every timed Hiroshima night comes back; 'after midnight' means the small hours (00:00-06:00) only",
+      "constraints": {"venue": "Hiroshima", "start_after": "00:00"},
+      "expect": ["tor-late-1"],
+      "forbidden": ["tor-jazz-1", "tor-c2c-3"],
+      "why": "'dopo mezzanotte' at a club: only the set with doors after midnight; the 21:30 and 23:30 nights are before it"
+    },
+    {
+      "id": "venue-in-a-window",
+      "leg": "template",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "constraints": {"venue": "Hiroshima", "date_window_days": [3, 10]},
+      "expect": ["tor-jazz-1", "tor-c2c-3"],
+      "forbidden": ["tor-late-1"],
+      "why": "a venue's nights inside a window: day 4 and day 9 are in, day 12 is out, and the end is exclusive"
+    },
+    {
+      "id": "an-artist-in-two-cities",
+      "leg": "template",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "constraints": {"artist": "Fiume Lento"},
+      "expect": ["tor-indie-1", "gro-indie-1"],
+      "why": "an artist ask crosses cities: the Torino and the Girona dates both answer, from one Artist node"
+    },
+    {
+      "id": "the-artist-in-one-of-them",
+      "leg": "template",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "constraints": {"artist": "Fiume Lento", "city": "Girona"},
+      "expect": ["gro-indie-1"],
+      "forbidden": ["tor-indie-1"],
+      "why": "the city narrows the artist to one date"
+    },
+    {
+      "id": "festival-nights-in-torino",
+      "leg": "template",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "constraints": {"city": "Torino", "genre": "festival"},
+      "expect": ["tor-c2c-1", "tor-c2c-2", "tor-c2c-3"],
+      "forbidden": ["tor-jazz-1", "tor-late-1"],
+      "why": "'festival' is a format, not a genre: the executor filters on e.format, which the fixture now writes"
+    },
+    {
+      "id": "the-festival-night-at-one-venue",
+      "leg": "template",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "constraints": {"venue": "Hiroshima", "genre": "festival"},
+      "expect": ["tor-c2c-3"],
+      "forbidden": ["tor-jazz-1", "tor-late-1"],
+      "why": "the festival night inside a venue's own programme"
+    },
+    {
+      "id": "festival-nights-on-two-days",
+      "leg": "template",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "constraints": {"city": "Torino", "genre": "festival", "date_window_days": [7, 9]},
+      "expect": ["tor-c2c-1", "tor-c2c-2"],
+      "forbidden": ["tor-c2c-3"],
+      "why": "which nights of the festival fall in a two-day window; the closing party on day nine is past the exclusive end"
+    },
+    {
+      "id": "around-torino-reaches-venaria",
+      "leg": "template",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "constraints": {"city": "Torino", "radius_km": 30},
+      "expect": ["tor-rock-1", "tor-jazz-1", "tor-indie-1", "tor-c2c-1", "tor-c2c-2", "tor-c2c-3", "tor-late-1", "ven-rock-1"],
+      "forbidden": ["bgm-rock-1"],
+      "within_km": 30,
+      "why": "an explicit radius always searches around the city's own centre as one ring, so the theatre in Venaria Reale, 8 km out, joins; Bergamo, 170 km away, does not"
+    },
+    {
+      "id": "near-me-from-bergamo-stops-at-the-cap",
+      "leg": "nearby",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "constraints": {},
+      "location": {"latitude": 45.6983, "longitude": 9.6773},
+      "expect": ["bgm-rock-1", "bgm-jazz-1", "bgm-metal-1"],
+      "forbidden": ["tor-rock-1", "tor-c2c-1"],
+      "within_km": 50,
+      "why": "three events is under five at every ring, so the answer comes from the 50 km cap, and Torino, 170 km away, never enters: a Bergamo user's usual Torino is out of reach for 'near me', only a named place gets there"
     }
   ]
 }
