@@ -1,6 +1,6 @@
 {
   "notes": "Golden set for agent/classifier.py. Labels are what a reader of the message would expect, not a transcript of what the model currently answers - a case the model fails is a finding, not a broken test. Every case runs with timezone Europe/Madrid, so 'today' and 'tomorrow' are that clock's. Values: a string asserts equality (case-insensitive), null asserts the field is empty, 'any' asserts it is filled, 'today'/'tomorrow' assert that date. A case with 'now' runs on that fixed Madrid clock, so its dates are exact.",
-  "prompt_version": "v10",
+  "prompt_version": "v11",
   "test_cases": [
     {
       "id": "tonight-in-madrid",
@@ -944,8 +944,8 @@
       "id": "artist-after-midnight-it",
       "message": "DJ Marmo dopo mezzanotte?",
       "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
-      "known_gap": "'dopo mezzanotte' reached start_after 00:00 in 2 runs of 3 and came back empty in the third (model variance, 2026-10-18); the executor's side is the retrieval known gap venue-after-midnight.",
-      "label_note": "The classifier's half; the executor reads 00:00 as 'any time' (retrieval known gap venue-after-midnight).",
+      "known_gap": "'DJ Marmo' is dropped (artist None) in 3 of 3 runs on prompt v11, 2026-10-18; the hour half ('dopo mezzanotte' → start_after 00:00) lands every run since v11. The artist line is plans/name-clarifier.md (an unknown name, 'DJ X' read as a format).",
+      "label_note": "The executor's half closed with plans/done/start-before.md: a start hour under 06:00 is the small hours only (retrieval case venue-after-midnight).",
       "expect": {
         "query_type": "event_search",
         "language": "it",
@@ -957,26 +957,57 @@
       "id": "before-an-hour-is-not-after-it",
       "message": "concerts in Torino that start before 9pm on saturday",
       "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
-      "known_gap": "There is no end-hour field and the model files 'before 9pm' as start_after 21:00, which inverts the ask; 2 of 2 runs, 2026-10-18.",
-      "label_note": "There is no end-hour field, so the label can only pin that 'before 9pm' is not read as 'after 9pm'.",
+      "label_note": "Owner, 2026-10-18: before means before the start. First a known gap (no end-hour field; 'before 9pm' filed as start_after 21:00), relabelled to start_before with prompt v11 (plans/done/start-before.md) and green three runs in a row.",
       "now": "2026-11-02T10:00:00",
       "expect": {
         "query_type": "event_search",
         "sub_query_count": 1,
-        "constraints": {"city": "Torino", "start_after": null, "date_from": "2026-11-07T00:00:00"}
+        "constraints": {"city": "Torino", "start_before": "21:00", "start_after": null, "date_from": "2026-11-07T00:00:00"}
       }
     },
     {
       "id": "avant-20h-fr",
       "message": "des concerts à Marseille qui commencent avant 20h ?",
       "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
-      "known_gap": "'avant 20h' becomes start_after 20:00 (or a garbled 00:00): no end-hour field, and 'before' is read as 'after'; 2 of 2 runs, 2026-10-18.",
-      "label_note": "Same gap as before-an-hour-is-not-after-it, in French.",
+      "label_note": "Same line as before-an-hour-is-not-after-it, in French; relabelled to start_before with prompt v11 and green three runs in a row.",
       "expect": {
         "query_type": "event_search",
         "language": "fr",
         "sub_query_count": 1,
-        "constraints": {"city": "Marseille", "start_after": null}
+        "constraints": {"city": "Marseille", "start_before": "20:00", "start_after": null}
+      }
+    },
+    {
+      "id": "prima-delle-21-it",
+      "message": "concerti a Bergamo che iniziano prima delle 21",
+      "source": "owner, 2026-10-18 (plans/start-before.md)",
+      "expect": {
+        "query_type": "event_search",
+        "language": "it",
+        "sub_query_count": 1,
+        "constraints": {"city": "Bergamo", "start_before": "21:00", "start_after": null}
+      }
+    },
+    {
+      "id": "abans-de-les-22-ca",
+      "message": "concerts a Girona que comencin abans de les 22",
+      "source": "owner, 2026-10-18 (plans/start-before.md)",
+      "expect": {
+        "query_type": "event_search",
+        "language": "ca",
+        "sub_query_count": 1,
+        "constraints": {"city": "Girona", "start_before": "22:00", "start_after": null}
+      }
+    },
+    {
+      "id": "between-two-hours",
+      "message": "something in Torino between 8 and 10pm on friday",
+      "source": "owner, 2026-10-18 (plans/start-before.md)",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"city": "Torino", "start_after": "20:00", "start_before": "22:00", "date_from": "2026-11-06T00:00:00"}
       }
     },
     {

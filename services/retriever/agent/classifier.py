@@ -21,7 +21,7 @@ from config import settings
 
 from .utils.llm_utils import get_openai_client
 
-CLASSIFIER_PROMPT_VERSION = "v10"
+CLASSIFIER_PROMPT_VERSION = "v11"
 
 CLASSIFIER_SYSTEM_PROMPT = """You are the query classifier of a live music events assistant backed by a graph database.
 
@@ -51,6 +51,7 @@ Constraints object (every field optional, omit or null when not constrained):
   "time_words": string,        // FIRST copy the user's time words verbatim, e.g. "next friday night"
   "when": string,              // THEN name them (see the rule below); never compute a date
   "start_after": "HH:MM",      // the earliest start the user wants, 24 h: "after 10pm" → "22:00", "a partir de las 22" → "22:00", "dopo le 23" → "23:00", "après 22h" → "22:00"
+  "start_before": "HH:MM",     // the latest start the user wants, 24 h: "before 9pm" → "21:00", "avant 20h" → "20:00", "prima delle 21" → "21:00", "antes de las 22" → "22:00", "abans de les 22" → "22:00"
   "near_me": boolean,          // the user means their own position
   "radius_km": number,         // a distance the user typed ("within 5 km"); "near X" (a place) with none typed: 30; "near me": omit
   "distance": "wider" | "closer",  // a follow-up asking to look further out or closer in, with NO number
@@ -81,9 +82,14 @@ Rules:
   in `time_words` to its name, word for word; write "YYYY-MM-DD" only when the
   user typed a calendar date ("on the 24th", "24 ottobre"). Code does all the
   calendar maths. No time word → no `when`. Never invent one.
-- `start_after` is a clock time on a 24 h clock, never a date: "after 10pm"
-  → "22:00", "dopo le 23" → "23:00". It sits beside whatever `when` the
-  message has. A follow-up keeps it unless the user drops it ("any time").
+- `start_after` and `start_before` are clock times on a 24 h clock, never
+  dates: "after 10pm" → start_after "22:00", "dopo le 23" → "23:00", "after
+  midnight" / "dopo mezzanotte" → "00:00". Before, avant, prima, antes and
+  abans name the LATEST start and go in `start_before`, never in
+  `start_after`: "before 9pm" → start_before "21:00", "avant 20h" → "20:00".
+  "Between 8 and 10pm" → start_after "20:00" and start_before "22:00". They
+  sit beside whatever `when` the message has. A follow-up keeps them unless
+  the user drops them ("any time").
 - near_me is true only when the user means their OWN position ("near me",
   "nearby", "around here"). "near X", "around X", "towns near X", "X and its
   province" name a place: city X, near_me false, radius_km the distance they
@@ -138,8 +144,10 @@ class Constraints(BaseModel):
     when: Optional[str] = None
     date_from: Optional[str] = None
     date_to: Optional[str] = None
-    # The earliest start the user wants, "HH:MM" on the venue's clock.
+    # The earliest and the latest start the user wants, "HH:MM" on the venue's
+    # clock. Owner, 2026-10-18: "before 9" is about the start, never "after".
     start_after: Optional[str] = None
+    start_before: Optional[str] = None
     near_me: bool = False
     radius_km: Optional[float] = None
     # "further" / "closer" with no number; resolve_distance turns it into a
@@ -165,7 +173,7 @@ class Constraints(BaseModel):
     def _null_bool_is_false(cls, v):
         return False if v is None else v
 
-    @field_validator("start_after", mode="before")
+    @field_validator("start_after", "start_before", mode="before")
     @classmethod
     def _clock(cls, v):
         """HH:MM from what the model wrote: "22", "22h", "10pm", "9:30 pm".
@@ -207,6 +215,7 @@ class Constraints(BaseModel):
                 self.date_from,
                 self.date_to,
                 self.start_after,
+                self.start_before,
                 self.near_me,
                 self.free_text,
                 self.price_max is not None,
@@ -245,7 +254,8 @@ CARRIED_GROUPS = [
     ("city", "country_code", "venue", "near_me"),
     ("radius_km",),
     ("date_from", "date_to"),
-    ("start_after",),
+    # A new hour replaces both bounds; the model re-emits the one it keeps.
+    ("start_after", "start_before"),
     ("genre",),
     ("artist",),
     ("venue_type",),
@@ -367,10 +377,13 @@ def weekday_words(message: str, q: "Constraints") -> str | None:
     One word is that day; two or more are a range from the first to the last
     ("from friday to sunday", "sabato o domenica"). Left to the model when the
     message also says weekend, when its `when` carries digits (a calendar date
-    or a month the user typed; the weekday beside it is decoration), and for a
-    word inside a name it placed ("Blue Monday" is a band).
+    or a month the user typed; the weekday beside it is decoration), for a
+    word inside a name it placed ("Blue Monday" is a band), and for one day
+    word next to a range it named: "from tomorrow until sunday" is the model's
+    "tomorrow..sunday" (or "tomorrow..this_weekend"), not Sunday alone.
     """
-    if WEEKEND_WORDS.search(message) or re.search(r"\d", q.when or ""):
+    when = (q.when or "").lower()
+    if WEEKEND_WORDS.search(message) or re.search(r"\d", when):
         return None
     names = " ".join(filter(None, (q.artist, q.venue, q.free_text))).lower()
     days = [
@@ -378,7 +391,7 @@ def weekday_words(message: str, q: "Constraints") -> str | None:
         for m in WEEKDAY_WORDS.finditer(message)
         if m.group(1).lower() not in names
     ]
-    if not days:
+    if not days or (len(set(days)) == 1 and (".." in when or days[0] in when)):
         return None
     return days[0] if len(set(days)) == 1 else f"{days[0]}..{days[-1]}"
 

@@ -128,17 +128,12 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
     if c.date_to:
         where.append("localdatetime(e.start_at) < localdatetime($date_to)")
         params["date_to"] = c.date_to
-    if c.start_after:
-        # A wall-clock hour at the venue, read like the date window. A listing
+    if c.start_after or c.start_before:
+        # Wall-clock hours at the venue, read like the date window. A listing
         # stored with no time (midnight, start_time_known false) cannot say
         # when it starts, so it is left out; Executor.execute tells the reply.
-        after = "localtime(e.start_at) >= localtime($start_after)"
-        if int(c.start_after[:2]) >= EVENING_HOUR:
-            after = f"({after} OR localtime(e.start_at) < localtime($night_end))"
-            params["night_end"] = f"{NIGHT_END:02d}:00"
         where.append("coalesce(e.start_time_known, true)")
-        where.append(after)
-        params["start_after"] = c.start_after
+        where.extend(_hour_clauses(c, params))
     if c.price_max is not None:
         where.append("e.price_min <= $price_max")
         params["price_max"] = c.price_max
@@ -147,6 +142,45 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
         where.append("NOT e.uid IN $exclude_uids")
         params["exclude_uids"] = c.exclude_uids
     return where, params
+
+
+def _hour_clauses(c: Constraints, params: dict) -> list[str]:
+    """The start-hour window on the venue's clock, one clause per bound.
+
+    A night runs to NIGHT_END, so "after 10pm" takes the 00:30 set of the
+    same night, unless an evening end hour bounds it ("between 8 and 11pm" is
+    20:00 to 23:00 and no small hours); "after midnight" is the small hours
+    only. "Before 9pm" is the latest start (owner, 2026-10-18: before means
+    before the start, never after), from NIGHT_END to 21:00, so a 00:30 set
+    is not before nine; "before 2am" is the small hours up to two plus the
+    evening starts of the same night.
+    """
+    t = "localtime(e.start_at)"
+    night_end = f"{NIGHT_END:02d}:00"
+    before_hour = int(c.start_before[:2]) if c.start_before else None
+    out = []
+    if c.start_after:
+        hour = int(c.start_after[:2])
+        after = f"{t} >= localtime($start_after)"
+        if hour < NIGHT_END:
+            after = f"({after} AND {t} < localtime($night_end))"
+            params["night_end"] = night_end
+        elif hour >= EVENING_HOUR and (before_hour is None or before_hour < NIGHT_END):
+            after = f"({after} OR {t} < localtime($night_end))"
+            params["night_end"] = night_end
+        out.append(after)
+        params["start_after"] = c.start_after
+    if c.start_before:
+        before = f"{t} < localtime($start_before)"
+        if before_hour < NIGHT_END:
+            before = f"({before} OR {t} >= localtime($evening))"
+            params["evening"] = f"{EVENING_HOUR:02d}:00"
+        else:
+            before = f"({t} >= localtime($night_end) AND {before})"
+            params["night_end"] = night_end
+        out.append(before)
+        params["start_before"] = c.start_before
+    return out
 
 
 def build_template_query(c: Constraints) -> tuple[str, dict]:
@@ -623,13 +657,17 @@ class Executor:
         outcome = self._execute(plan, location, timezone)
         if plan.kind in (PlanKind.TEMPLATE, PlanKind.NEARBY):
             outcome = self._widen_genre(plan, outcome, location, timezone)
-        start_after = plan.constraints.start_after
-        if start_after and plan.kind != PlanKind.LLM_CYPHER and not outcome.error:
+        after, before = plan.constraints.start_after, plan.constraints.start_before
+        if (after or before) and plan.kind != PlanKind.LLM_CYPHER and not outcome.error:
             # The hour filter also drops every listing with no start time
             # (121 upcoming on 2026-10-14), which the reply has to own.
+            if after and before:
+                window = f"between {after} and {before}"
+            else:
+                window = f"at or after {after}" if after else f"before {before}"
             note = (
-                f"only events with a known start time at or after {start_after} "
-                f"are shown; listings with no time were left out"
+                f"only events with a known start time {window} are shown; "
+                f"listings with no time were left out"
             )
             outcome.note = f"{outcome.note}; {note}" if outcome.note else note
         return outcome
@@ -892,9 +930,12 @@ class Executor:
             variants.append(("any venue", c.model_copy(update={"venue": None})))
         if c.artist:
             variants.append(("any artist", c.model_copy(update={"artist": None})))
-        if c.start_after:
+        if c.start_after or c.start_before:
             variants.append(
-                ("any start time", c.model_copy(update={"start_after": None}))
+                (
+                    "any start time",
+                    c.model_copy(update={"start_after": None, "start_before": None}),
+                )
             )
         if c.price_max is not None:
             variants.append(("any price", c.model_copy(update={"price_max": None})))

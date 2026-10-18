@@ -73,7 +73,7 @@ def test_the_corpus_matches_the_live_prompt_version():
 
 def test_every_case_asserts_something():
     """A case with an empty `expect` passes by doing nothing."""
-    assert len(CASES) == 99
+    assert len(CASES) == 102
     ids = [case["id"] for case in CASES]
     assert len(set(ids)) == len(ids), "duplicate case id"
     for case in CASES:
@@ -89,12 +89,13 @@ def test_the_known_gaps_are_counted_and_explained():
     gaps = [case["id"] for case in CASES if case.get("known_gap")]
     # 2026-10-18: the venue/artist/festival set (plans/venue-artist-evals.md)
     # pre-registered twenty, each red in repeated live runs with its label kept.
-    # Lines: a bare venue name read as a city, "before an hour" with no field
-    # to land in, the previous place re-emitted next to a new one, an unknown
-    # artist name dropped, and a named festival with no field at all. The two
-    # date lines (a Saturday read as the weekend, a follow-up day that kept the
-    # previous window) closed the same day with the day words read in code
-    # (plans/done/weekday-in-code.md): five cases, three green runs each.
+    # Lines: a bare venue name read as a city, the previous place re-emitted
+    # next to a new one, an unknown artist name dropped, and a named festival
+    # with no field at all. Closed the same day: the two date lines (a Saturday
+    # read as the weekend, a follow-up day that kept the previous window) with
+    # the day words read in code (plans/done/weekday-in-code.md), and "before
+    # an hour" with the start_before field of prompt v11
+    # (plans/done/start-before.md); each case three green runs in a row.
     assert gaps == [
         "near-me-has-no-radius-of-its-own",
         "venue-with-an-elided-article-it",
@@ -104,8 +105,6 @@ def test_the_known_gaps_are_counted_and_explained():
         "venue-after-a-two-city-search",
         "switching-to-the-other-usual-city",
         "artist-after-midnight-it",
-        "before-an-hour-is-not-after-it",
-        "avant-20h-fr",
         "two-venues-one-message",
         "follow-up-switches-city-drops-venue-it",
         "festivals-as-a-format",
