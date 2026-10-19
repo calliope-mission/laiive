@@ -78,15 +78,74 @@ def test_a_festival_filed_as_a_venue_is_unknown(resolver):
     assert notes == ["no venue called 'Club to Club' is known in Torino; say so"]
 
 
-@pytest.mark.xfail(
-    strict=False,
-    reason="`_core` strips the article on both sides, so 'the molotov' is an "
-    "exact match for 'Le Molotov' and is left as typed; the executor's CONTAINS "
-    "on 'the molotov' then misses 'le molotov' (plans/venue-artist-evals.md)",
-)
 def test_a_venue_typed_with_another_article_gets_the_graphs_spelling(resolver):
-    q, _ = read(resolver, city="Marseille", venue="the Molotov")
+    """'the molotov' is an exact match for 'Le Molotov' through the article,
+    and the executor's CONTAINS on it would miss 'le molotov' as typed."""
+    q, notes = read(resolver, city="Marseille", venue="the Molotov")
     assert q.venue == "Le Molotov"
+    assert notes == [
+        "read the venue 'the Molotov' as 'Le Molotov', the graph's spelling; confirm it in passing"
+    ]
+
+
+def test_the_city_after_the_venue_is_not_the_name(resolver):
+    """ "Blah Blah Torino" scores "Blah Blah" 0.72, under the cutoff; the city
+    is the user's bearing (live, "OGR Torino" went to "CPG Torino")."""
+    q, notes = read(resolver, city="Torino", venue="Blah Blah Torino")
+    assert q.venue == "Blah Blah"
+    assert notes == [
+        "read the venue 'Blah Blah Torino' as 'Blah Blah', the graph's spelling; confirm it in passing"
+    ]
+
+
+def test_a_hit_on_the_shared_city_word_alone_is_refused(resolver):
+    """ "CPG Torino" scores the fixture's "OGR Torino" 0.80 on " torino"."""
+    q, notes = read(resolver, city="Torino", venue="CPG Torino")
+    assert q.venue == "CPG Torino"
+    assert notes == ["no venue called 'CPG Torino' is known in Torino; say so"]
+
+
+@pytest.mark.parametrize(
+    "asked, venue, city",
+    [
+        ("Hiroshima", "Hiroshima Mon Amour", "Torino"),  # "the hiroshima tonight"
+        ("the Hiroshima", "Hiroshima Mon Amour", "Torino"),
+        ("spazio 211", "sPAZIO211", "Torino"),
+        ("La Mirona", "La Mirona", "Girona"),
+        ("Molotov", "Le Molotov", "Marseille"),
+    ],
+)
+def test_a_bare_venue_name_filed_as_the_city_is_the_venue(resolver, asked, venue, city):
+    """The classifier files a venue it does not know as the city; read against
+    the venues before Nominatim, which knows a Hiroshima of its own."""
+    q, notes = read(resolver, city=asked)
+    assert (q.venue, q.city) == (venue, None)
+    assert notes == [
+        f"read {asked!r} as the venue {venue!r} in {city}; confirm it in passing"
+    ]
+
+
+def test_a_town_the_graph_does_not_hold_stays_a_town(resolver):
+    """Lecco is in no venue name; the named-place fallback keeps it."""
+    q, notes = read(resolver, city="Lecco")
+    assert (q.venue, q.city, notes) == (None, "Lecco", [])
+
+
+@pytest.mark.parametrize(
+    "filed, name, field, want",
+    [
+        ("venue", "Fiume Lento", "artist", "Fiume Lento"),
+        ("venue", "DJ Tramuntana", "artist", "DJ Tramuntana"),
+        ("artist", "Blah Blah", "venue", "Blah Blah"),
+        ("artist", "spazio 211", "venue", "sPAZIO211"),
+    ],
+)
+def test_a_name_filed_under_the_wrong_kind_is_moved(resolver, filed, name, field, want):
+    """The model guesses the kind of a name it does not know (prompt v12);
+    the graph knows it under the other one."""
+    q, notes = read(resolver, **{filed: name})
+    assert getattr(q, field) == want and getattr(q, filed) is None
+    assert notes == [f"read {name!r} as the {field} {want!r}; confirm it in passing"]
 
 
 def test_a_misspelled_city_and_artist(resolver):

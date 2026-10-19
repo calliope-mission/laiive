@@ -53,6 +53,25 @@ class FakeResolver:
         return []
 
 
+class DoubtingResolver:
+    NOTE = "no venue called 'Forge' is known; say so"
+
+    def resolve(self, classification):
+        classification.sub_queries[0].doubts = [
+            {"field": "venue", "asked": "Forge", "candidates": [], "note": self.NOTE}
+        ]
+        return [self.NOTE]
+
+
+class FakeClarifier:
+    READ = "read 'Forge' as the artist 'Forge'; confirm it in passing"
+
+    def clarify(self, message, history, classification, notes):
+        for q in classification.sub_queries:
+            q.doubts = []
+        return [n for n in notes if n != DoubtingResolver.NOTE] + [self.READ]
+
+
 class FakeComposer:
     def compose_stream(self, *args, **kwargs):
         yield "two "
@@ -90,6 +109,7 @@ def pipe(monkeypatch):
     p.safety = FakeSafety()
     p.executor = FakeExecutor()
     p.resolver = FakeResolver()
+    p.clarifier = FakeClarifier()
     monkeypatch.setattr(pipeline_module.settings, "enable_moderation", True)
     return p
 
@@ -137,6 +157,20 @@ def test_every_stage_is_a_child_of_the_one_turn_span(spans, pipe):
         assert (
             span.parent.span_id == turn.context.span_id
         ), f"{span.name} is not a child of the turn"
+
+
+def test_a_doubt_adds_the_clarify_stage_and_its_reading(spans, pipe):
+    """The clarifier runs only when the resolver left a doubt, as a stage of
+    its own under the turn, and its reading replaces the resolver's note."""
+    pipe.resolver = DoubtingResolver()
+    result = TurnResult()
+    drain_like_starlette(pipe.run_turn("Forge tonight", result=result))
+
+    named = by_name(spans)
+    assert named["clarify"].parent.span_id == named["turn"].context.span_id
+    assert "Forge" in named["clarify"].attributes["laiive.doubts"]
+    assert result.notes[0] == FakeClarifier.READ
+    assert DoubtingResolver.NOTE not in result.notes
 
 
 def test_the_turn_span_carries_the_request_id_and_the_answer(spans, pipe):

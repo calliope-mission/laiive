@@ -6,17 +6,22 @@ from unittest.mock import Mock
 from laiive_shared.geocode import GeocodeResult
 
 from agent.classifier import Classification, Constraints
-from agent.resolver import Resolver, closest
+from agent.resolver import Resolver, closest, same_name
 
-CITIES = ["Madrid", "Bergamo", "Lecce", "Marseille"]
-VENUES = [
-    "Razzmatazz",
-    "Sala Apolo",
-    "Sala Apolo 2",
-    "Chorus Life Arena",
-    "Café Central",
-]
-ARTISTS = ["Klangfeld", "Trio Nocturno"]
+CITIES = ["Madrid", "Bergamo", "Lecce", "Marseille", "Torino"]
+VENUES = {
+    "Razzmatazz": "Barcelona",
+    "Sala Apolo": "Barcelona",
+    "Sala Apolo 2": "Barcelona",
+    "Chorus Life Arena": "Bergamo",
+    "Café Central": "Madrid",
+    "Le Molotov": "Marseille",
+    "Hiroshima Mon Amour": "Torino",
+    "OGR": "Torino",
+    "CPG Torino": "Torino",
+    "Forge": "Bergamo",  # an act and a venue of one name
+}
+ARTISTS = ["Klangfeld", "Trio Nocturno", "Forge"]
 
 
 def graph():
@@ -24,12 +29,10 @@ def graph():
 
     def read(cypher, params=None):
         if "(c:City)" in cypher and "Venue" not in cypher:
-            names = CITIES
-        elif "Venue" in cypher:
-            names = VENUES
-        else:
-            names = ARTISTS
-        return [{"name": n} for n in names]
+            return [{"name": n} for n in CITIES]
+        if "Venue" in cypher:
+            return [{"name": n, "city": c} for n, c in VENUES.items()]
+        return [{"name": n} for n in ARTISTS]
 
     neo4j.execute_read.side_effect = read
     return neo4j
@@ -63,6 +66,21 @@ class TestClosest:
         assert closest("razmatazz", VENUES) == ("Razzmatazz", "close")
         assert closest("sala apollo", VENUES) == ("Sala Apolo", "close")
         assert closest("the cavern", VENUES) == (None, "none")
+
+    def test_the_same_name_is_a_form_of_the_first_word_or_a_near_exact_spelling(self):
+        assert same_name("Hiro Mon Amour", "Hiroshima Mon Amour")  # a shorter form
+        assert same_name("Molotov club", "Le Molotov")  # a longer one, article aside
+        assert same_name("the Molotov", "Le Molotov")
+        assert same_name("Hirochima Mon Amour", "Hiroshima Mon Amour")  # a typo
+        assert not same_name("Velluto Nero", "Vetro Nero")  # a different word
+        assert not same_name("OGR Torino", "CPG Torino")
+        assert not same_name("Forge", "")
+
+    def test_a_hit_carried_by_the_shared_city_word_alone_is_refused(self):
+        """Live, 2026-10-18: "OGR Torino" was fuzzed to "CPG Torino" at 0.80."""
+        assert closest("ogr torino", ["CPG Torino"]) == (None, "none")
+        # A misspelling in the first word is still a misspelling.
+        assert closest("hirosima mon amour", VENUES) == ("Hiroshima Mon Amour", "close")
 
 
 class TestCity:
@@ -102,6 +120,129 @@ class TestCity:
         assert q.city == "Lecce"  # the known ceiling without Nominatim
 
 
+class TestVenueAsPlace:
+    """A bare venue name the model filed as the city (plans/name-clarifier.md)."""
+
+    def test_the_venue_is_read_before_nominatim_is_asked(self):
+        """Live, 2026-10-18: "the hiroshima tonight" searched Hiroshima, Japan."""
+        geocoder = Mock()
+        geocoder.geocode.return_value = GeocodeResult(
+            34.4, 132.5, "JP", "Hiroshima, Japan"
+        )
+        q, notes = resolve(geocoder, city="the Hiroshima")
+        assert (q.venue, q.city) == ("Hiroshima Mon Amour", None)
+        assert notes == [
+            "read 'the Hiroshima' as the venue 'Hiroshima Mon Amour' in Torino; confirm it in passing"
+        ]
+        geocoder.geocode.assert_not_called()
+
+    def test_a_misspelled_venue_yields_to_a_real_place_of_that_name(self):
+        geocoder = Mock()
+        geocoder.geocode.return_value = None
+        q, _ = resolve(geocoder, city="Razmatazz")
+        assert (q.venue, q.city) == ("Razzmatazz", None)
+        geocoder.geocode.return_value = GeocodeResult(
+            41.0, 2.0, "ES", "Razmatazz, España"
+        )
+        q, notes = resolve(geocoder, city="Razmatazz")
+        assert (q.venue, q.city, notes) == (None, "Razmatazz", [])
+
+    def test_a_city_the_graph_holds_or_a_venue_already_named_is_left_alone(self):
+        q, _ = resolve(city="Torino")
+        assert (q.venue, q.city) == (None, "Torino")
+        q, _ = resolve(city="Hiroshima", venue="Café Central")
+        assert (q.venue, q.city) == ("Café Central", "Hiroshima")
+
+
+class TestKind:
+    """A name the model filed under the wrong kind (prompt v12 says to guess
+    rather than drop) is moved to the one the graph knows it under."""
+
+    def test_an_act_filed_as_a_venue_and_a_venue_filed_as_an_act(self):
+        q, notes = resolve(venue="Klangfeldt")
+        assert (q.artist, q.venue) == ("Klangfeld", None)
+        assert notes == [
+            "read 'Klangfeldt' as the artist 'Klangfeld'; confirm it in passing"
+        ]
+        q, notes = resolve(city="Madrid", artist="cafe central")
+        assert (q.venue, q.artist) == ("Café Central", None)
+        assert notes == [
+            "read 'cafe central' as the venue 'Café Central'; confirm it in passing"
+        ]
+
+    def test_a_name_that_turns_out_a_venue_is_a_place_not_near_me(self):
+        """Replay, 2026-10-19: "the hiroshima tonight" came as an artist near
+        me and the search ran 50 km around the user, far from the club."""
+        q, _ = resolve(artist="the hiroshima", near_me=True)
+        assert (q.venue, q.artist, q.near_me) == ("Hiroshima Mon Amour", None, False)
+        q, _ = resolve(city="the Hiroshima", near_me=True)
+        assert (q.venue, q.city, q.near_me) == ("Hiroshima Mon Amour", None, False)
+
+    def test_a_name_the_graph_holds_under_both_kinds_stays_as_filed(self):
+        q, notes = resolve(venue="Forge")
+        assert (q.artist, q.venue, notes) == (None, "Forge", [])
+        q, notes = resolve(artist="Forge")
+        assert (q.artist, q.venue, notes) == ("Forge", None, [])
+
+    def test_the_other_kind_is_not_read_when_it_is_already_filled(self):
+        q, notes = resolve(venue="Klangfeldt", artist="Trio Nocturno")
+        assert (q.artist, q.venue) == ("Trio Nocturno", "Klangfeldt")
+        assert notes == ["no venue called 'Klangfeldt' is known; say so"]
+
+
+class TestDoubts:
+    """What code cannot settle goes to the clarifier with the nearest names."""
+
+    def test_a_name_under_both_kinds(self):
+        q, notes = resolve(venue="Forge")
+        assert notes == [] and q.venue == "Forge"
+        assert q.doubts == [
+            {
+                "field": "venue",
+                "asked": "Forge",
+                "candidates": [
+                    {"kind": "venue", "name": "Forge", "city": "Bergamo"},
+                    {"kind": "artist", "name": "Forge"},
+                ],
+                "note": None,
+            }
+        ]
+
+    def test_a_name_under_neither_kind_carries_its_note_and_the_nearest_names(self):
+        q, notes = resolve(city="Marseille", venue="Molotov club")
+        assert notes == ["no venue called 'Molotov club' is known in Marseille; say so"]
+        assert q.doubts == [
+            {
+                "field": "venue",
+                "asked": "Molotov club",
+                "candidates": [
+                    {"kind": "venue", "name": "Le Molotov", "city": "Marseille"}
+                ],
+                "note": notes[0],
+            }
+        ]
+        q, notes = resolve(artist="Nobody Here")
+        assert q.doubts[0]["field"] == "artist" and q.doubts[0]["note"] == notes[0]
+
+    def test_a_town_nobody_knows(self):
+        geocoder = Mock()
+        geocoder.geocode.return_value = None
+        q, notes = resolve(geocoder, city="Zxqv")
+        assert (q.city, notes) == ("Zxqv", [])
+        assert q.doubts == [
+            {"field": "city", "asked": "Zxqv", "candidates": [], "note": None}
+        ]
+
+    def test_a_settled_name_leaves_no_doubt(self):
+        for fields in (
+            {"venue": "razmatazz"},
+            {"city": "Bergamo"},
+            {"artist": "Forge"},
+        ):
+            q, _ = resolve(**fields)
+            assert q.doubts == [], fields
+
+
 class TestVenueAndArtist:
     def test_the_venue_takes_the_graphs_spelling_and_the_reply_is_told(self):
         q, notes = resolve(city="Madrid", venue="razmatazz")
@@ -113,6 +254,24 @@ class TestVenueAndArtist:
     def test_a_venue_the_executor_already_finds_is_left_alone(self):
         q, notes = resolve(venue="apolo")
         assert q.venue == "apolo" and notes == []
+
+    def test_an_article_the_graph_spells_otherwise_is_rewritten(self):
+        """The executor's CONTAINS on "the molotov" misses "le molotov"."""
+        q, notes = resolve(city="Marseille", venue="the Molotov")
+        assert q.venue == "Le Molotov"
+        assert notes == [
+            "read the venue 'the Molotov' as 'Le Molotov', the graph's spelling; confirm it in passing"
+        ]
+
+    def test_the_city_after_the_name_is_not_the_name(self):
+        """Live, 2026-10-18: "OGR Torino" was fuzzed to "CPG Torino"."""
+        q, notes = resolve(city="Torino", venue="OGR Torino")
+        assert q.venue == "OGR"
+        assert notes == [
+            "read the venue 'OGR Torino' as 'OGR', the graph's spelling; confirm it in passing"
+        ]
+        q, notes = resolve(city="Torino", venue="CPG Torino")
+        assert q.venue == "CPG Torino" and notes == []
 
     def test_an_unknown_venue_is_said_so(self):
         q, notes = resolve(city="Bergamo", venue="The Cavern")
@@ -128,7 +287,7 @@ class TestVenueAndArtist:
         )
         Resolver(neo4j).resolve(c)
         venue_read = [
-            c for c in neo4j.execute_read.call_args_list if "Venue" in c[0][0]
+            c for c in neo4j.execute_read.call_args_list if "$city_norm" in c[0][0]
         ]
         assert venue_read[0][0][1] == {"city_norm": "bergamo"}
 

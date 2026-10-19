@@ -73,9 +73,11 @@
 - Tag `legacy-main-2026-08-19` is wrong (six commits short of the old main); owner to delete it.
 - The pmctl project tracker is retired (2026-10-04). `docs/pm-log.jsonl` is history only.
 - Archive branches, never build on them: `legacy/pre-refactor`, `experiment/k3s`.
-- The names in an ask (city, venue, artist) are checked against the graph in code
-  (`retriever/agent/resolver.py`, difflib + Nominatim), never by an extra model call
-  (2026-10-14). Code owns every radius and date; the model only names things.
+- The names in an ask (city, venue, artist) are checked against the graph in code first
+  (`retriever/agent/resolver.py`, difflib + Nominatim, 2026-10-14). Only a doubt code cannot
+  settle (a name the graph holds as both an act and a venue, or under neither; a town nobody
+  knows) goes to one small model call, `retriever/agent/clarifier.py` (owner, 2026-10-18).
+  Code owns every radius and date; the model only names things.
 - Traces stay local (2026-10-16): the Fly apps carry no `PHOENIX_*` secrets on purpose, so
   production never traces. Phoenix runs on the host at `localhost:6006`; a service run on the
   host (uv) reaches it as is, and the compose services reach it through
@@ -91,6 +93,6 @@
 
 ## How to write final responses
 - Plain English. Short sentences. Bullet points.
-- Clear structure: what changed, what is next, what I must decide.
+- Clear structure: what changed, what is next, what is worth to put atention to, what I must decide.
 - Put in [brackets] what I should know or need to learn.
 - This applies to final responses only, not to code, commits, or plan files.

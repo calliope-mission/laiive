@@ -33,6 +33,7 @@ from .classifier import (
     previous_searches,
     wider_ring,
 )
+from .clarifier import CLARIFIER_PROMPT_VERSION, Clarifier
 from .composer import COMPOSER_PROMPT_VERSION, Composer
 from .executor import Executor
 from .resolver import Resolver
@@ -191,8 +192,10 @@ class Pipeline:
                 else None,
             ),
         )
-        # The names in the ask, checked against the graph before routing.
+        # The names in the ask, checked against the graph before routing; the
+        # clarifier only for what that leaves in doubt.
         self.resolver = Resolver(neo4j_client, geocoder=self.executor.geocoder)
+        self.clarifier = Clarifier(self.client)
 
     def _embed(self, text: str) -> list[float]:
         response = self.client.embeddings.create(
@@ -236,6 +239,7 @@ class Pipeline:
                 "laiive.model.query_builder": settings.query_builder_model,
                 "laiive.model.composer": settings.composer_model,
                 "laiive.prompt.classifier": CLASSIFIER_PROMPT_VERSION,
+                "laiive.prompt.clarifier": CLARIFIER_PROMPT_VERSION,
                 "laiive.prompt.query_builder": QUERY_BUILDER_PROMPT_VERSION,
                 "laiive.prompt.composer": COMPOSER_PROMPT_VERSION,
             },
@@ -313,6 +317,20 @@ class Pipeline:
                     read = self.resolver.resolve(result.classification)
                     span.set_attribute("laiive.resolved", read)
                 result.notes.extend(read)
+                doubts = [
+                    d for q in result.classification.sub_queries for d in q.doubts
+                ]
+                if doubts:
+                    # The names code could not settle: one small model call,
+                    # only now (owner, 2026-10-18).
+                    with stage(tracer, turn, "clarify") as span:
+                        span.set_attribute(
+                            "laiive.doubts", json.dumps(doubts, ensure_ascii=False)
+                        )
+                        result.notes[:] = self.clarifier.clarify(
+                            user_message, history, result.classification, result.notes
+                        )
+                        span.set_attribute("laiive.clarified", result.notes)
             uids = shown_uids(shown)
             if uids and any(q.others for q in result.classification.sub_queries):
                 # "Other ones?" leaves out what the last answer showed; the
