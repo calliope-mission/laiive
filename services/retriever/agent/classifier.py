@@ -14,6 +14,7 @@ from typing import Literal, Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from laiive_shared import DEFAULT_LANGUAGE, DETECTION_RULE, normalize_language
+from laiive_shared.normalize import norm
 from loguru import logger
 from pydantic import BaseModel, ValidationError, field_validator
 
@@ -21,7 +22,7 @@ from config import settings
 
 from .utils.llm_utils import get_openai_client
 
-CLASSIFIER_PROMPT_VERSION = "v11"
+CLASSIFIER_PROMPT_VERSION = "v12"
 
 CLASSIFIER_SYSTEM_PROMPT = """You are the query classifier of a live music events assistant backed by a graph database.
 
@@ -117,6 +118,13 @@ Rules:
   "jazz near me" is genre "jazz" + near_me true.
   Never drop it, and never leave it in `free_text` alone — `free_text` is for
   vibes that are not a genre ("intimate candle-lit", "something loud").
+- A name you do not know is still a name. "any Fiume Lento gigs near me?" is
+  artist "Fiume Lento"; "DJ Tramuntana" and "DJ Marmo" are artists, not a
+  format; a name after at / al / all' / au / chez is a venue even when you
+  have never heard of it, and so is a stray word next to a city ("molotof
+  marseille" is venue "molotof", city "Marseille"). When you cannot tell
+  whether a name is an act or a place, file it as the artist rather than
+  leaving it out: code checks every name against the database.
 - "free" / "gratis" / "gratuito" means price_max 0. Never drop it.
 - A message that is only a place name ("Granada") is a search in that place:
   one sub_query with that city, moment as usual.
@@ -167,6 +175,9 @@ class Constraints(BaseModel):
     # Set by the pipeline only, from the chat's `shown`: uids an "other ones?"
     # search leaves out.
     exclude_uids: list[str] = []
+    # Set by the resolver only: a name the graph could not settle, with the
+    # nearest names it holds, for the clarifier (plans/name-clarifier.md).
+    doubts: list[dict] = []
 
     @field_validator("near_me", "needs_custom_cypher", "others", mode="before")
     @classmethod
@@ -593,6 +604,99 @@ def merge_previous(c: Classification, previous: list[Constraints]) -> Classifica
     return c
 
 
+# "and also Girona?" adds a place to the search; without such a word a new
+# place next to the previous one replaces it.
+ALSO_WORDS = re.compile(
+    r"\b(also|too|as well|anche|tambi[eé]n|aussi|tamb[eé])\b", re.IGNORECASE
+)
+PLACE_GROUP = CARRIED_GROUPS[0]
+_ARTICLES = {"the", "le", "la", "les", "el", "los", "las", "il", "lo", "gli", "i"}
+
+
+def _carried(q: Constraints) -> dict:
+    """The carried fields of a search, strings lowercased, for a comparison."""
+    out = {}
+    for group in CARRIED_GROUPS:
+        for name in group:
+            value = getattr(q, name)
+            out[name] = value.lower() if isinstance(value, str) else value
+    return out
+
+
+def _named(value: str, message: str) -> bool:
+    """Whether the user typed this name this turn: its first word, article
+    aside, since the model writes the graph's full spelling ("Hiroshima Mon
+    Amour") for the "Hiroshima" the user typed."""
+    words = norm(value).split()
+    if len(words) > 1 and words[0] in _ARTICLES:
+        words = words[1:]
+    return (
+        bool(words)
+        and re.search(rf"\b{re.escape(words[0])}\b", norm(message)) is not None
+    )
+
+
+def _places(
+    q: Constraints, previous: list[Constraints], message: str
+) -> tuple[list[str], list[str]]:
+    """The place fields the model carried over from the previous search, and
+    the ones it read this turn."""
+    repeated, new = [], []
+    for name in PLACE_GROUP:
+        value = getattr(q, name)
+        if value in (None, False):
+            continue
+        before = {getattr(p, name) for p in previous}
+        if isinstance(value, str):
+            seen = value.lower() in {b.lower() for b in before if isinstance(b, str)}
+            if seen and not (name in ("city", "venue") and _named(value, message)):
+                repeated.append(name)
+                continue
+        elif value in before:
+            repeated.append(name)
+            continue
+        new.append(name)
+    return repeated, new
+
+
+def drop_repeated(
+    c: Classification, previous: list[Constraints], message: str = ""
+) -> Classification:
+    """On a refinement, the place the model repeated from the previous search
+    next to a new one is dropped.
+
+    "Re-emit the full state" makes the model keep the old place beside the new
+    one: "and at Hiroshima Mon Amour?" after Bergamo came back with both, so
+    the resolver looked for the venue in Bergamo; "and in Girona?" after a
+    Torino search came back as two legs (venue-artist-evals, 2026-10-18). A
+    place is repeated when the previous search had it and the user did not
+    type it this turn. A leg with only repeated places goes when another leg
+    has a new one, unless the message adds a place ("also"); inside a leg the
+    repeated places go next to a new one: the graph says where a venue is,
+    and a new city is a search of that city (owner, 2026-10-18,
+    plans/name-clarifier.md).
+    """
+    if c.moment != "refinement" or not previous:
+        return c
+    # The same leg twice ("and on friday?" came back as two, replay
+    # 2026-10-19) is one search run twice, with its notes doubled.
+    legs: list[Constraints] = []
+    for q in c.sub_queries:
+        if _carried(q) not in [_carried(kept) for kept in legs]:
+            legs.append(q)
+    c.sub_queries = legs
+    read = [(q, *_places(q, previous, message)) for q in c.sub_queries]
+    if not ALSO_WORDS.search(message):
+        fresh = [q for q, repeated, new in read if new or not repeated]
+        if fresh and len(fresh) < len(read):
+            c.sub_queries = fresh
+    for q, repeated, new in read:
+        if new:
+            for name in repeated:
+                setattr(q, name, False if name == "near_me" else None)
+    return c
+
+
 # A number with a unit: the one shape of message that may carry a radius.
 DISTANCE_GIVEN = re.compile(
     r"\d+([.,]\d+)?\s*(km|kil[oó]m|chilom|m[eè]t|miles?\b|mi\b)", re.IGNORECASE
@@ -820,11 +924,13 @@ class Classifier:
             try:
                 # The model names things; each step here is code deciding
                 # what the names mean, in this order: dates, a typed radius,
-                # the carried search, a direction, the rules that always hold.
+                # what was repeated next to something new, the carried search,
+                # a direction, the rules that always hold.
                 c = resolve_dates(
                     Classification.model_validate_json(raw), now, user_message, previous
                 )
                 c = numbered_radius(c, user_message)
+                c = drop_repeated(c, previous or [], user_message)
                 c = merge_previous(c, previous or [])
                 c = resolve_distance(c, previous or [], user_message)
                 return enforce(

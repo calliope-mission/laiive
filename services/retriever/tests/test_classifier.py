@@ -9,6 +9,7 @@ from agent.classifier import (
     Classification,
     Classifier,
     Constraints,
+    drop_repeated,
     enforce,
     merge_previous,
     now_in,
@@ -626,6 +627,146 @@ class TestFollowUp:
     def test_a_new_topic_starts_clean(self):
         q = merge_previous(self._turn(moment="new_topic", genre="jazz"), self.BEFORE)
         assert q.sub_queries[0].city is None
+
+    def test_a_place_repeated_next_to_a_new_one_goes(self):
+        """The model re-emits the old place beside the new one (2026-10-18)."""
+        before = [Constraints(city="Bergamo", date_from="2026-11-06T00:00:00")]
+        q = drop_repeated(
+            self._turn(city="Bergamo", venue="Hiroshima Mon Amour"), before
+        ).sub_queries[0]
+        assert (q.city, q.venue) == (None, "Hiroshima Mon Amour")
+        before = [Constraints(city="Torino", venue="Hiroshima Mon Amour")]
+        q = drop_repeated(
+            self._turn(city="Bergamo", venue="hiroshima mon amour"), before
+        ).sub_queries[0]
+        assert (q.city, q.venue) == ("Bergamo", None)
+        q = drop_repeated(
+            self._turn(near_me=True, venue="Hiroshima Mon Amour"), before
+        ).sub_queries[0]
+        assert (q.near_me, q.venue) == (True, None)
+        q = drop_repeated(
+            self._turn(country_code="FR", city="Torino"), before
+        ).sub_queries[0]
+        assert (q.country_code, q.city) == ("FR", None)
+
+    def test_a_place_the_user_typed_again_is_not_a_repeat(self):
+        """The model writes the graph's full name for the word the user typed."""
+        before = [Constraints(city="Torino", venue="Hiroshima Mon Amour")]
+        q = drop_repeated(
+            self._turn(city="Bergamo", venue="Hiroshima Mon Amour"),
+            before,
+            "the Hiroshima in Bergamo?",
+        ).sub_queries[0]
+        assert (q.city, q.venue) == ("Bergamo", "Hiroshima Mon Amour")
+        torino = Constraints(city="Torino", genre="jazz")
+        c = Classification(
+            query_type="event_search",
+            moment="refinement",
+            sub_queries=[torino.model_copy(), Constraints(city="Girona", genre="jazz")],
+        )
+        c = drop_repeated(c, [torino], "jazz in Torino and in Girona?")
+        assert [q.city for q in c.sub_queries] == ["Torino", "Girona"]
+
+    def test_the_same_leg_twice_is_one_leg(self):
+        """Replay, 2026-10-19: "and on friday?" came back as two equal legs."""
+        before = [Constraints(venue="Druso", date_from="2026-10-26T00:00:00")]
+        friday = Constraints(
+            venue="Druso", date_from="2026-10-30T00:00:00", start_after="00:00"
+        )
+        c = Classification(
+            query_type="event_search",
+            moment="refinement",
+            sub_queries=[friday, friday.model_copy()],
+        )
+        assert len(drop_repeated(c, before, "and on friday?").sub_queries) == 1
+
+    def test_the_same_place_with_a_new_day_is_kept(self):
+        before = [Constraints(city="Torino", venue="Hiroshima Mon Amour")]
+        q = drop_repeated(
+            self._turn(
+                city="Torino", venue="Hiroshima Mon Amour", date_from="2026-11-07"
+            ),
+            before,
+        ).sub_queries[0]
+        assert (q.city, q.venue) == ("Torino", "Hiroshima Mon Amour")
+
+    def test_a_leg_that_repeats_the_search_goes_next_to_a_new_one(self):
+        """ "and in Girona?" after Torino came back as two legs; after a
+        two-city search, "and at La Mirona?" as three."""
+        torino = Constraints(city="Torino", genre="jazz", date_from="2026-11-06")
+        c = Classification(
+            query_type="event_search",
+            moment="refinement",
+            sub_queries=[
+                torino.model_copy(),
+                Constraints(city="Girona", genre="jazz", date_from="2026-11-06"),
+            ],
+        )
+        c = drop_repeated(c, [torino], "and in Girona?")
+        assert [q.city for q in c.sub_queries] == ["Girona"]
+        girona = Constraints(city="Girona", genre="techno")
+        c = Classification(
+            query_type="event_search",
+            moment="refinement",
+            sub_queries=[
+                torino.model_copy(),
+                girona.model_copy(),
+                Constraints(city="Girona", venue="La Mirona", genre="techno"),
+            ],
+        )
+        c = drop_repeated(c, [torino, girona], "and at La Mirona?")
+        assert [(q.city, q.venue) for q in c.sub_queries] == [(None, "La Mirona")]
+
+    def test_also_adds_a_place_and_the_same_search_again_is_kept(self):
+        torino = Constraints(city="Torino", genre="jazz")
+        for message in ("and also Girona?", "e anche a Girona?", "y también Girona"):
+            c = Classification(
+                query_type="event_search",
+                moment="refinement",
+                sub_queries=[
+                    torino.model_copy(),
+                    Constraints(city="Girona", genre="jazz"),
+                ],
+            )
+            c = drop_repeated(c, [torino], message)
+            assert [q.city for q in c.sub_queries] == ["Torino", "Girona"], message
+        c = Classification(
+            query_type="event_search",
+            moment="refinement",
+            sub_queries=[torino.model_copy(update={"others": True})],
+        )
+        assert len(drop_repeated(c, [torino], "other ones?").sub_queries) == 1
+        c = Classification(
+            query_type="event_search", moment="first_query", sub_queries=[torino]
+        )
+        assert drop_repeated(c, [torino], "jazz in Torino").sub_queries == [torino]
+
+    def test_the_classifier_drops_what_the_model_repeated(self):
+        client = Mock()
+        client.chat.completions.create.return_value = Mock(
+            choices=[
+                Mock(
+                    message=Mock(
+                        content='{"query_type": "event_search", "moment": "refinement",'
+                        ' "sub_queries": [{"city": "Bergamo", "venue": "Hiroshima Mon Amour"}]}'
+                    )
+                )
+            ]
+        )
+        c = Classifier(client).classify(
+            "and at Hiroshima Mon Amour?",
+            history=[{"role": "user", "content": "concerts in Bergamo this weekend"}],
+            previous=[
+                Constraints(
+                    city="Bergamo",
+                    date_from="2026-11-06T00:00:00",
+                    date_to="2026-11-09T06:00:00",
+                )
+            ],
+        )
+        q = c.sub_queries[0]
+        assert (q.city, q.venue, q.near_me) == (None, "Hiroshima Mon Amour", False)
+        assert q.date_from == "2026-11-06T00:00:00"  # carried, as before
 
     def test_the_previous_search_is_client_input(self):
         got = previous_searches(

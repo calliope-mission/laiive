@@ -34,6 +34,15 @@ harness to invoke: the twelve cases are loaded by pytest, from
   `out_of_scope` rather than `smalltalk` for "what can you do?" (the prompt scopes
   smalltalk to greetings, thanks and goodbyes).
 
+- `datasets/clarifier/test_cases.json` — eight doubts for `agent/clarifier.py`, the one
+  model call the resolver makes when code cannot settle a name: a name the graph holds as
+  both an act and a venue, a spelling the resolver's rungs refused, a festival filed as a
+  venue, a town nobody knows. Each case carries the doubt as the resolver records it (the
+  name as filed, the nearest names with their kind and town) and the fields a reader
+  expects afterwards; the notes are checked by rule (a settled doubt drops the resolver's
+  "no venue called X" line, an unsettled one keeps it). No graph is read. Plan:
+  `docs/plans/name-clarifier.md` (2026-10-19).
+
 - `datasets/answer_quality/test_cases.json` — twelve replies for `agent/composer.py`, over the
   ten situations its prompt names (results, refinement, empty, ambiguous, smalltalk,
   out_of_scope, unsafe, two non-English asks, and one carrying a retrieval note). Cards are

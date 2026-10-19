@@ -1,0 +1,71 @@
+{
+  "notes": "Golden set for agent/clarifier.py: the names code could not settle. Each case is a doubt as the resolver records it (the name as filed, the nearest names the graph holds with their kind and town) and what a reader of the message expects the search to carry afterwards. Labels are what a reader expects, not a transcript of what the model answers. A string asserts equality (case-insensitive), null asserts the field is empty. The notes are checked by rule: a settled doubt drops the resolver's 'no venue called X' line and gains the line saying how the name was read; an unsettled one keeps it.",
+  "prompt_version": "v1",
+  "test_cases": [
+    {
+      "id": "both-kinds-after-at-is-the-venue",
+      "message": "what's on at Forge tonight?",
+      "source": "plans/name-clarifier.md, 2026-10-19",
+      "sub_query": {"venue": "Forge"},
+      "doubt": {"field": "venue", "asked": "Forge", "candidates": [{"kind": "venue", "name": "Forge", "city": "Bergamo"}, {"kind": "artist", "name": "Forge"}], "note": null},
+      "expect": {"venue": "Forge", "artist": null}
+    },
+    {
+      "id": "both-kinds-after-plays-is-the-act",
+      "message": "when does Forge play next?",
+      "source": "plans/name-clarifier.md, 2026-10-19",
+      "sub_query": {"venue": "Forge"},
+      "doubt": {"field": "venue", "asked": "Forge", "candidates": [{"kind": "venue", "name": "Forge", "city": "Bergamo"}, {"kind": "artist", "name": "Forge"}], "note": null},
+      "expect": {"artist": "Forge", "venue": null}
+    },
+    {
+      "id": "a-longer-form-of-a-venue-name",
+      "message": "concerts at Molotov club in Marseille",
+      "source": "plans/name-clarifier.md, 2026-10-19",
+      "sub_query": {"city": "Marseille", "venue": "Molotov club"},
+      "doubt": {"field": "venue", "asked": "Molotov club", "candidates": [{"kind": "venue", "name": "Le Molotov", "city": "Marseille"}, {"kind": "venue", "name": "Le Makeda", "city": "Marseille"}], "note": "no venue called 'Molotov club' is known in Marseille; say so"},
+      "expect": {"venue": "Le Molotov", "city": "Marseille"}
+    },
+    {
+      "id": "a-shorter-form-the-resolver-refused",
+      "message": "anything at Hiro Mon Amour this week?",
+      "source": "plans/name-clarifier.md, 2026-10-19: 'hiro mon amour' scores 'hiroshima mon amour' 0.85 with the first words apart, under the resolver's 0.9",
+      "sub_query": {"venue": "Hiro Mon Amour"},
+      "doubt": {"field": "venue", "asked": "Hiro Mon Amour", "candidates": [{"kind": "venue", "name": "Hiroshima Mon Amour", "city": "Torino"}], "note": "no venue called 'Hiro Mon Amour' is known; say so"},
+      "expect": {"venue": "Hiroshima Mon Amour"}
+    },
+    {
+      "id": "a-different-name-is-not-a-typo",
+      "message": "Velluto Nero this weekend?",
+      "source": "plans/name-clarifier.md, 2026-10-19",
+      "label_note": "'Vetro Nero' is the nearest name the graph holds and a different band; the doubt must stay one, with the resolver's note.",
+      "sub_query": {"artist": "Velluto Nero"},
+      "doubt": {"field": "artist", "asked": "Velluto Nero", "candidates": [{"kind": "artist", "name": "Vetro Nero"}], "note": "no artist called 'Velluto Nero' is known; say so"},
+      "expect": {"artist": "Velluto Nero", "venue": null, "free_text": null}
+    },
+    {
+      "id": "a-festival-filed-as-a-venue",
+      "message": "what's on at Club to Club this year?",
+      "source": "plans/done/venue-artist-evals.md: the classifier files the festival as a venue (a-named-festival)",
+      "sub_query": {"venue": "Club to Club"},
+      "doubt": {"field": "venue", "asked": "Club to Club", "candidates": [{"kind": "venue", "name": "Sunset Jazz Club", "city": "Girona"}], "note": "no venue called 'Club to Club' is known; say so"},
+      "expect": {"free_text": "Club to Club", "venue": null}
+    },
+    {
+      "id": "an-acronym-festival-it",
+      "message": "programma del C2C a Torino?",
+      "source": "plans/done/venue-artist-evals.md (a-named-festival-acronym-it)",
+      "sub_query": {"city": "Torino", "venue": "C2C"},
+      "doubt": {"field": "venue", "asked": "C2C", "candidates": [], "note": "no venue called 'C2C' is known in Torino; say so"},
+      "expect": {"free_text": "C2C", "venue": null, "city": "Torino"}
+    },
+    {
+      "id": "a-town-nobody-knows",
+      "message": "concerts in Zxqv next week",
+      "source": "plans/name-clarifier.md, 2026-10-19",
+      "sub_query": {"city": "Zxqv"},
+      "doubt": {"field": "city", "asked": "Zxqv", "candidates": [], "note": null},
+      "expect": {"city": "Zxqv", "venue": null, "free_text": null}
+    }
+  ]
+}

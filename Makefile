@@ -129,7 +129,7 @@ check-graph: test-graph-up
 # small calls, under 3 minutes. The `-` keeps going on a red run so the
 # container still comes down; read the summary at the end.
 evals: test-graph-up
-	-cd services/retriever && uv run --no-sync python -m pytest -v -m integration --timeout=180 tests/test_eval_cases.py tests/test_classifier_cases.py tests/test_composer_cases.py
+	-cd services/retriever && uv run --no-sync python -m pytest -v -m integration --timeout=180 tests/test_eval_cases.py tests/test_classifier_cases.py tests/test_clarifier_cases.py tests/test_composer_cases.py
 	$(MAKE) test-graph-down
 
 # --------------- release (see README.md, Releasing) ----------------------------------------------------

@@ -73,7 +73,7 @@ def test_the_corpus_matches_the_live_prompt_version():
 
 def test_every_case_asserts_something():
     """A case with an empty `expect` passes by doing nothing."""
-    assert len(CASES) == 102
+    assert len(CASES) == 103
     ids = [case["id"] for case in CASES]
     assert len(set(ids)) == len(ids), "duplicate case id"
     for case in CASES:
@@ -95,18 +95,14 @@ def test_the_known_gaps_are_counted_and_explained():
     # read as the weekend, a follow-up day that kept the previous window) with
     # the day words read in code (plans/done/weekday-in-code.md), and "before
     # an hour" with the start_before field of prompt v11
-    # (plans/done/start-before.md); each case three green runs in a row.
+    # (plans/done/start-before.md); each case three green runs in a row. The
+    # four "previous place re-emitted" cases closed on 2026-10-19 with the
+    # repeated place dropped in code, and the three dropped artist names plus
+    # "Hiroshima or Blah Blah" with prompt v12 (plans/name-clarifier.md). The
+    # elided article stays: its fix is the resolver's, which this set never runs.
     assert gaps == [
         "near-me-has-no-radius-of-its-own",
         "venue-with-an-elided-article-it",
-        "artist-near-me",
-        "artist-es",
-        "venue-in-another-city-after-a-city-search",
-        "venue-after-a-two-city-search",
-        "switching-to-the-other-usual-city",
-        "artist-after-midnight-it",
-        "two-venues-one-message",
-        "follow-up-switches-city-drops-venue-it",
         "festivals-as-a-format",
         "a-named-festival",
         "a-named-festival-acronym-it",
