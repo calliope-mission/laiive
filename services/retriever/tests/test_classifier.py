@@ -336,6 +336,30 @@ class TestWeekdayWords:
         q = Constraints(artist="Blue Monday")
         assert weekday_words("Blue Monday on friday", q) == "friday"
 
+    def test_a_range_the_model_read_with_the_day_in_it_is_kept(self):
+        """Live, 2026-10-18 (from-tomorrow-until-sunday): the one day word in
+        "from tomorrow until sunday" replaced the model's range with Sunday."""
+        for message, when in [
+            ("from tomorrow until sunday", "tomorrow..sunday"),
+            ("from tomorrow until sunday", "tomorrow..this_weekend"),
+            ("da oggi a venerdì", "today..friday"),
+            ("friday", "friday"),
+        ]:
+            assert weekday_words(message, Constraints(when=when)) is None, message
+        # Two day words are a range of their own, whatever the model named.
+        assert (
+            weekday_words(
+                "from friday to sunday", Constraints(when="this_weekend..sunday")
+            )
+            == "friday..sunday"
+        )
+        # A day the model's `when` does not hold still wins.
+        assert (
+            weekday_words("tomorrow, saturday", Constraints(when="tomorrow"))
+            == "saturday"
+        )
+        assert weekday_words("sabato", Constraints(when="this_weekend")) == "saturday"
+
     def _turn(self, when=None, moment="first_query") -> Classification:
         return Classification(
             query_type="event_search",
@@ -673,6 +697,42 @@ class TestStartAfter:
         )
         assert merge_previous(turn, before).sub_queries[0].start_after == "22:00"
         assert not Constraints(start_after="22:00").is_empty()
+
+    def test_a_before_hour_reads_the_same_clock_shapes(self):
+        """Owner, 2026-10-18: "before 9" is the latest start, never "after"."""
+        for raw, want in [
+            ("21:00", "21:00"),
+            ("9pm", "21:00"),
+            ("20h", "20:00"),
+            ("late", None),
+        ]:
+            assert Constraints(start_before=raw).start_before == want, raw
+        assert not Constraints(start_before="21:00").is_empty()
+        assert previous_searches([{"start_before": "21:00"}])[0].start_before == "21:00"
+
+    def test_the_two_hours_travel_as_one_group(self):
+        before = [
+            Constraints(city="Bergamo", start_after="22:00", start_before="02:00")
+        ]
+        kept = merge_previous(
+            Classification(
+                query_type="event_search",
+                moment="refinement",
+                sub_queries=[Constraints(genre="jazz")],
+            ),
+            before,
+        ).sub_queries[0]
+        assert (kept.start_after, kept.start_before) == ("22:00", "02:00")
+        # A new hour replaces both; the model re-emits the one the user kept.
+        replaced = merge_previous(
+            Classification(
+                query_type="event_search",
+                moment="refinement",
+                sub_queries=[Constraints(start_before="23:00")],
+            ),
+            before,
+        ).sub_queries[0]
+        assert (replaced.start_after, replaced.start_before) == (None, "23:00")
 
 
 class TestDistance:

@@ -130,11 +130,36 @@
       "id": "venue-after-midnight",
       "leg": "template",
       "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
-      "known_gap": "start_after under 18:00 gets no night-end clause, so '00:00' reads as 'any time' and every timed Hiroshima night comes back; 'after midnight' means the small hours (00:00-06:00) only",
       "constraints": {"venue": "Hiroshima", "start_after": "00:00"},
       "expect": ["tor-late-1"],
       "forbidden": ["tor-jazz-1", "tor-c2c-3"],
-      "why": "'dopo mezzanotte' at a club: only the set with doors after midnight; the 21:30 and 23:30 nights are before it"
+      "why": "'dopo mezzanotte' at a club: only the set with doors after midnight; the 21:30 and 23:30 nights are before it (a known gap until plans/start-before.md: a start hour under 06:00 read as any time)"
+    },
+    {
+      "id": "venue-before-an-hour",
+      "leg": "template",
+      "source": "owner, 2026-10-18 (plans/start-before.md)",
+      "constraints": {"venue": "Hiroshima", "start_before": "22:00"},
+      "expect": ["tor-jazz-1"],
+      "forbidden": ["tor-c2c-3", "tor-late-1"],
+      "why": "'before 10pm' is the latest start: 21:30 passes, 23:30 is out, and the 00:30 set is late night, not before ten"
+    },
+    {
+      "id": "venue-between-two-hours",
+      "leg": "template",
+      "source": "owner, 2026-10-18 (plans/start-before.md)",
+      "constraints": {"venue": "Hiroshima", "start_after": "21:00", "start_before": "23:59"},
+      "expect": ["tor-jazz-1", "tor-c2c-3"],
+      "forbidden": ["tor-late-1"],
+      "why": "'between 9pm and midnight': an evening end bounds the night, so the 00:30 set that the after-hour alone takes stays out"
+    },
+    {
+      "id": "venue-before-the-small-hours",
+      "leg": "template",
+      "source": "owner, 2026-10-18 (plans/start-before.md)",
+      "constraints": {"venue": "Hiroshima", "start_before": "02:00"},
+      "expect": ["tor-jazz-1", "tor-c2c-3", "tor-late-1"],
+      "why": "'before 2am' is the small hours up to two plus the evening starts of the same night: every timed Hiroshima night"
     },
     {
       "id": "venue-in-a-window",

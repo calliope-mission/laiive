@@ -147,6 +147,27 @@
       "expect": {"max_sentences": 3, "language": "en", "invents_nothing": true, "mentions_any": ["4", "four"]}
     },
     {
+      "id": "an-hour-window-is-named-once",
+      "message": "jazz in Madrid starting before 10pm",
+      "label_note": "Owner, 2026-10-18: 'before 9' is the latest start (plans/start-before.md). The retrieval note carries the window; the reply says it once, in words, and does not list the cards.",
+      "cards": "madrid_jazz",
+      "notes": [
+        "only events with a known start time before 22:00 are shown; listings with no time were left out"
+      ],
+      "classification": {
+        "query_type": "event_search",
+        "moment": "first_query",
+        "language": "en"
+      },
+      "expect": {
+        "max_sentences": 3,
+        "language": "en",
+        "no_leakage": true,
+        "no_list_markers": true,
+        "mentions_any": ["before", "10", "22", "ten"]
+      }
+    },
+    {
       "id": "other-ones-get-different-ones",
       "message": "other ones?",
       "source": "owner, 2026-10-14 (plans/conversation-improvements.md step 3)",

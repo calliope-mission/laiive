@@ -103,6 +103,49 @@ class TestTemplateQuery:
         assert "localtime(e.start_at) >= localtime($start_after)" in cypher
         assert "night_end" not in cypher and "night_end" not in params
 
+    def test_after_midnight_is_the_small_hours_only(self):
+        """'dopo mezzanotte' at a club is the 00:30 set, not every timed night
+        (retrieval case venue-after-midnight)."""
+        cypher, params = build_template_query(Constraints(start_after="00:00"))
+        assert (
+            "(localtime(e.start_at) >= localtime($start_after) AND "
+            "localtime(e.start_at) < localtime($night_end))" in cypher
+        )
+        assert params["night_end"] == "06:00"
+
+    def test_a_before_hour_is_the_latest_start_and_never_after(self):
+        """Owner, 2026-10-18: "before 9" is about the start. An evening bound
+        keeps the small hours out: a 00:30 set is not before nine."""
+        cypher, params = build_template_query(Constraints(start_before="21:00"))
+        assert (
+            "(localtime(e.start_at) >= localtime($night_end) AND "
+            "localtime(e.start_at) < localtime($start_before))" in cypher
+        )
+        assert params["start_before"] == "21:00" and "start_after" not in params
+        assert "coalesce(e.start_time_known, true)" in cypher
+
+    def test_before_the_small_hours_takes_the_evening_too(self):
+        cypher, params = build_template_query(Constraints(start_before="02:00"))
+        assert (
+            "(localtime(e.start_at) < localtime($start_before) OR "
+            "localtime(e.start_at) >= localtime($evening))" in cypher
+        )
+        assert params["evening"] == "18:00" and "night_end" not in params
+
+    def test_an_evening_end_hour_stops_the_after_hour_wrapping(self):
+        """ "Between 8 and 11pm" is 20:00 to 23:00, with no 00:30 set."""
+        cypher, params = build_template_query(
+            Constraints(start_after="20:00", start_before="23:00")
+        )
+        assert "OR localtime(e.start_at) < localtime($night_end)" not in cypher
+        assert "localtime(e.start_at) >= localtime($start_after)" in cypher
+        assert (params["start_after"], params["start_before"]) == ("20:00", "23:00")
+        # An end in the small hours keeps the wrap: "after 10pm, before 2am".
+        cypher, _ = build_template_query(
+            Constraints(start_after="22:00", start_before="02:00")
+        )
+        assert "OR localtime(e.start_at) < localtime($night_end)" in cypher
+
     def test_artist_venue_type_and_price(self):
         cypher, params = build_template_query(
             Constraints(artist="Niña de las Dunas", venue_type="club", price_max=20)
@@ -194,6 +237,24 @@ class TestExecutorDispatch:
         )
         assert "at or after 22:00" in outcome.note
         assert "no time were left out" in outcome.note
+
+    def test_an_end_hour_names_the_window_in_the_note(self):
+        neo4j = Mock()
+        neo4j.execute_read.return_value = FIVE_ROWS
+        executor = Executor(neo4j, embed_fn=Mock(), query_builder=Mock())
+        before = executor.execute(
+            ExecutionPlan(
+                PlanKind.TEMPLATE, Constraints(city="Berlin", start_before="21:00")
+            )
+        )
+        assert "known start time before 21:00" in before.note
+        both = executor.execute(
+            ExecutionPlan(
+                PlanKind.TEMPLATE,
+                Constraints(city="Berlin", start_after="20:00", start_before="23:00"),
+            )
+        )
+        assert "between 20:00 and 23:00" in both.note
 
     def test_vector_plan_embeds_free_text(self):
         neo4j = Mock()
@@ -802,6 +863,15 @@ class TestAlternatives:
             "venue_norm" not in without_venue
             and without_venue["artist_norm"] == "nobody"
         )
+
+    def test_an_end_hour_is_dropped_together_with_the_start_hour(self):
+        neo4j = Mock()
+        neo4j.execute_read.return_value = [{"n": 6}]
+        ex = Executor(neo4j, Mock(), Mock())
+        c = Constraints(city="Torino", start_after="20:00", start_before="23:00")
+        assert ex.alternatives(c, PlanKind.TEMPLATE, None) == ["6 any start time"]
+        params = neo4j.execute_read.call_args[0][1]
+        assert "start_before" not in params and "start_after" not in params
 
     def test_a_failed_count_is_skipped_not_fatal(self):
         neo4j = Mock()

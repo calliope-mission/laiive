@@ -67,3 +67,9 @@ Owner, 2026-10-18, from the venue/artist evals (`done/venue-artist-evals.md`):
   Friday to Sunday) and then to its whole week, before the "after" rung. The frozen-graph
   count is computed from the fixture rows for the same windows rather than pinned, since
   the fixture is seeded relative to the run day and the weekday of a row changes with it.
+- 2026-10-18, found by the full classifier run of `start-before`: the one day word in
+  "from tomorrow until sunday" replaced the model's "tomorrow..this_weekend" with Sunday
+  (`from-tomorrow-until-sunday` red 3 of 3). Rule since then: one day word never overrides
+  a range the model named, nor a `when` that already holds it; two day words still make
+  their own range. Lesson: the five target cases were run live, the full set was not;
+  a change to `resolve_dates` needs the whole classifier set once.

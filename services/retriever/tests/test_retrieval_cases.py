@@ -169,6 +169,7 @@ def test_a_thin_day_at_a_venue_is_counted_over_the_days_around_it(executor):
 def test_the_corpus_covers_both_legs():
     legs = {case["leg"] for case in CASES}
     assert legs == {"template", "nearby"}, legs
-    assert len(CASES) == 24
+    assert len(CASES) == 27
     gaps = [case["id"] for case in CASES if case.get("known_gap")]
-    assert gaps == ["venue-after-midnight"], gaps
+    # venue-after-midnight closed with plans/start-before.md (2026-10-18).
+    assert gaps == [], gaps
