@@ -29,8 +29,10 @@ from .classifier import (
     Classification,
     Classifier,
     Constraints,
+    Profile,
     now_in,
     previous_searches,
+    profile_from,
     wider_ring,
 )
 from .clarifier import CLARIFIER_PROMPT_VERSION, Clarifier
@@ -84,17 +86,27 @@ def verified_first(cards: list[EventCard]) -> None:
     cards.sort(key=lambda card: card.source != "pro_submission")
 
 
-def known_context(location: dict | None, timezone: str | None) -> str:
+def known_context(
+    location: dict | None, timezone: str | None, profile: Profile | None = None
+) -> str:
     """Place, day and hour, which the composer must always know (owner,
-    2026-10-10). Without it "do you have my location?" got a guess."""
+    2026-10-10). Without it "do you have my location?" got a guess. The home
+    place that stood in for a location, and the genres the user likes, are
+    said too (plans/user-places.md), so a suggestion can lean on them."""
     now = now_in(timezone)
-    place = (
-        "shared"
-        if location
-        else "not shared; if asked, say so and suggest typing a town (the chat"
-        " offers a share button once, so never insist)"
-    )
-    return f"the user's clock: {now:%A %Y-%m-%d %H:%M}; their location is {place}"
+    if location and location.get("home"):
+        place = f"not shared; their home place, {location['city']}, stands in for it"
+    elif location:
+        place = "shared"
+    else:
+        place = (
+            "not shared; if asked, say so and suggest typing a town (the chat"
+            " offers a share button once, so never insist)"
+        )
+    context = f"the user's clock: {now:%A %Y-%m-%d %H:%M}; their location is {place}"
+    if profile and profile.interests:
+        context += f"; they like {', '.join(profile.interests)}"
+    return context
 
 
 def shown_uids(raw: list | None) -> list[str]:
@@ -213,6 +225,7 @@ class Pipeline:
         request_id: str = "",
         previous: list[dict] | None = None,
         shown: list[str] | None = None,
+        profile: dict | None = None,
     ) -> Iterator[MessageDelta | EventsResult | SearchContext | Status | Error]:
         """Stream one turn. Pass a TurnResult to collect side data as it runs.
 
@@ -220,9 +233,11 @@ class Pipeline:
         `request_id` is the gateway's, and is what joins this turn's trace to
         its `eval_records` row and to the gateway's own log line.
         `previous` is the last answer's search.context, sent back by the chat,
-        and `shown` the uids that answer showed.
+        and `shown` the uids that answer showed. `profile` is the user's home
+        place, usual places and likes, as the account page saved them.
         """
         result = result if result is not None else TurnResult()
+        places = profile_from(profile)
 
         turn = tracer.start_span(
             "turn",
@@ -234,6 +249,7 @@ class Pipeline:
                 "laiive.request_id": request_id,
                 "laiive.timezone": timezone or "",
                 "laiive.has_location": bool(location),
+                "laiive.has_profile": places is not None,
                 "laiive.history_turns": len(history or []),
                 "laiive.model.classifier": settings.classifier_model,
                 "laiive.model.query_builder": settings.query_builder_model,
@@ -246,7 +262,15 @@ class Pipeline:
         )
         try:
             yield from self._traced_turn(
-                turn, user_message, history, location, result, timezone, previous, shown
+                turn,
+                user_message,
+                history,
+                location,
+                result,
+                timezone,
+                previous,
+                shown,
+                places,
             )
         except Exception as e:
             turn.record_exception(e)
@@ -275,9 +299,15 @@ class Pipeline:
         timezone: str | None,
         previous: list[dict] | None = None,
         shown: list[str] | None = None,
+        places: Profile | None = None,
     ) -> Iterator[MessageDelta | EventsResult | SearchContext | Status | Error]:
         """The turn itself. Every stage names `turn` as its parent explicitly —
         see the span-shape note in `laiive_shared.tracing`."""
+        if not location and places and places.home_place:
+            # Nobody shared a position: the home place stands in for it, so
+            # "what's on tonight?" runs there instead of asking where (owner,
+            # 2026-10-18, plans/user-places.md). A shared position wins.
+            location = self.executor.home_location(places.home_place)
         if settings.enable_moderation:
             with stage(tracer, turn, "moderate"):
                 result.unsafe = self.safety.detect_injection(
@@ -297,6 +327,7 @@ class Pipeline:
                     has_location=bool(location),
                     timezone=timezone,
                     previous=previous_searches(previous),
+                    profile=places,
                 )
                 span.set_attributes(
                     {
@@ -314,7 +345,7 @@ class Pipeline:
                 )
             if result.classification.sub_queries:
                 with stage(tracer, turn, "resolve") as span:
-                    read = self.resolver.resolve(result.classification)
+                    read = self.resolver.resolve(result.classification, places)
                     span.set_attribute("laiive.resolved", read)
                 result.notes.extend(read)
                 doubts = [
@@ -410,7 +441,7 @@ class Pipeline:
                     # rung). The first sub-query's: a split ask is rare.
                     with stage(tracer, turn, "probe") as span:
                         found = self.executor.alternatives(
-                            plans[0].constraints, plans[0].kind, location
+                            plans[0].constraints, plans[0].kind, location, places
                         )
                         span.set_attribute("laiive.alternatives", found)
                     if found:
@@ -433,7 +464,7 @@ class Pipeline:
                     shown=[card.uid for card in result.cards if card.uid],
                 )
 
-        result.notes.append(known_context(location, timezone))
+        result.notes.append(known_context(location, timezone, places))
         yield Status(state="composing")
         yield from self._compose(turn, user_message, history, result)
 

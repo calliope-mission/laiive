@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 from laiive_shared.geocode import GeocodeResult
 
-from agent.classifier import Classification, Constraints
+from agent.classifier import Classification, Constraints, Profile
 from agent.resolver import Resolver, closest, same_name
 
 CITIES = ["Madrid", "Bergamo", "Lecce", "Marseille", "Torino"]
@@ -135,6 +135,26 @@ class TestVenueAsPlace:
             "read 'the Hiroshima' as the venue 'Hiroshima Mon Amour' in Torino; confirm it in passing"
         ]
         geocoder.geocode.assert_not_called()
+
+    def test_the_users_own_towns_are_read_first(self):
+        """plans/user-places.md: two venues of one name, the user's town wins."""
+        neo4j = graph()
+        rows = [
+            {"name": "Teatro Sociale", "city": "Como"},
+            {"name": "Teatro Sociale", "city": "Bergamo"},
+        ]
+        neo4j.execute_read.side_effect = lambda cypher, params=None: (
+            rows if "Venue" in cypher else [{"name": n} for n in CITIES]
+        )
+        for towns, want in ((None, "Como"), (["Bergamo"], "Bergamo")):
+            c = Classification(
+                query_type="event_search",
+                moment="first_query",
+                sub_queries=[Constraints(city="teatro sociale")],
+            )
+            places = Profile(home_place=towns[0]) if towns else None
+            notes = Resolver(neo4j).resolve(c, places)
+            assert notes[0].endswith(f"in {want}; confirm it in passing"), towns
 
     def test_a_misspelled_venue_yields_to_a_real_place_of_that_name(self):
         geocoder = Mock()

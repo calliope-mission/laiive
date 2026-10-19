@@ -20,7 +20,7 @@ import re
 from laiive_shared.normalize import canonical_city_name, norm
 from loguru import logger
 
-from .classifier import Classification, Constraints
+from .classifier import Classification, Constraints, Profile
 
 # "bergmao" scores Bergamo 0.86 and "marsella" Marseille 0.82; "lecco" scores
 # Lecce 0.80, which is why a city is asked of Nominatim before it is fuzzed.
@@ -102,12 +102,15 @@ class Resolver:
         # cached when the named-place fallback asks for it.
         self.geocoder = geocoder
 
-    def resolve(self, c: Classification) -> list[str]:
-        """Correct the names in place; return the notes the reply needs."""
+    def resolve(self, c: Classification, places: Profile | None = None) -> list[str]:
+        """Correct the names in place; return the notes the reply needs.
+        `places` is the user's profile: its towns rank first when a name could
+        be in several (plans/user-places.md)."""
         notes: list[str] = []
+        towns = {norm(p) for p in places.places} if places else set()
         for q in c.sub_queries:
             try:
-                notes.extend(self._resolve_one(q))
+                notes.extend(self._resolve_one(q, towns))
             except Exception as e:  # noqa: BLE001 - a check never fails the turn
                 logger.warning(f"Resolver skipped a sub-query: {e}")
         return notes
@@ -115,7 +118,9 @@ class Resolver:
     def _names(self, cypher: str, params: dict | None = None) -> list[str]:
         return [row["name"] for row in self.neo4j.execute_read(cypher, params or {})]
 
-    def _resolve_one(self, q: Constraints) -> list[str]:
+    def _resolve_one(
+        self, q: Constraints, towns: frozenset[str] | set[str] = frozenset()
+    ) -> list[str]:
         notes: list[str] = []
         if q.city:
             cities = self._names("MATCH (c:City) RETURN c.name AS name")
@@ -123,7 +128,8 @@ class Resolver:
                 # The place the user named is a venue, not a town. The venue's
                 # own city is left to the graph: a scoped search would miss a
                 # venue the graph holds twice under two towns (plans/dedup.md).
-                venue, city, how = self._venue_as_place(q.city)
+                venue, city, how = self._venue_as_place(q.city, towns)
+                # (the user's own towns were read first, plans/user-places.md)
                 # A misspelling counts only when no real place has that name.
                 if venue and (how != "close" or not self._local_name(q.city)):
                     notes.append(
@@ -144,7 +150,7 @@ class Resolver:
                 if closest(name, artists)[1] == "exact":
                     # An act and a venue of one name: the clarifier reads
                     # which one the message means.
-                    q.doubts.append(self._doubt("venue", name, q.city))
+                    q.doubts.append(self._doubt("venue", name, q.city, towns=towns))
             elif not q.artist and (other := closest(q.venue, artists)[0]):
                 # The model guesses the kind of a name it does not know
                 # (prompt v12); the graph knows it under the other one.
@@ -155,7 +161,7 @@ class Resolver:
             else:
                 where = f" in {q.city}" if q.city else ""
                 note = f"no venue called {q.venue!r} is known{where}; say so"
-                q.doubts.append(self._doubt("venue", q.venue, q.city, note))
+                q.doubts.append(self._doubt("venue", q.venue, q.city, note, towns))
             if note:
                 notes.append(note)
         if q.artist:
@@ -173,7 +179,7 @@ class Resolver:
                 q.near_me = False
             else:
                 note = f"no artist called {q.artist!r} is known; say so"
-                q.doubts.append(self._doubt("artist", q.artist, q.city, note))
+                q.doubts.append(self._doubt("artist", q.artist, q.city, note, towns))
             if note:
                 notes.append(note)
         return notes
@@ -192,19 +198,36 @@ class Resolver:
     def _artists(self) -> list[str]:
         return self._names("MATCH (a:Artist) RETURN a.name AS name")
 
-    def _venue_as_place(self, asked: str) -> tuple[str | None, str | None, str]:
+    def _venue_as_place(
+        self, asked: str, towns: frozenset[str] | set[str] = frozenset()
+    ) -> tuple[str | None, str | None, str]:
+        """The venue a bare name is, with its town; the user's own towns are
+        read first, so "Teatro Sociale" is the one where they live."""
         rows = self._venue_rows(None)
-        name, how = closest(asked, [row["name"] for row in rows])
-        if name is None:
-            return None, None, how
-        return name, next(row["city"] for row in rows if row["name"] == name), how
+        for subset in (
+            [row for row in rows if norm(row["city"]) in towns] if towns else [],
+            rows,
+        ):
+            name, how = closest(asked, [row["name"] for row in subset])
+            if name is not None:
+                return (
+                    name,
+                    next(row["city"] for row in subset if row["name"] == name),
+                    how,
+                )
+        return None, None, "none"
 
     def _doubt(
-        self, field: str, asked: str, city: str | None, note: str | None = None
+        self,
+        field: str,
+        asked: str,
+        city: str | None,
+        note: str | None = None,
+        towns: frozenset[str] | set[str] = frozenset(),
     ) -> dict:
         """What the clarifier gets: the nearest names the graph holds, of
-        every kind the name could be, with their towns. `note` is what the
-        reply says if the doubt stays one."""
+        every kind the name could be, with their towns, the user's own towns
+        first. `note` is what the reply says if the doubt stays one."""
         kinds: list[tuple[str, list[dict]]] = [
             ("venue", self._venue_rows(city)),
             ("artist", [{"name": a} for a in self._artists()]),
@@ -223,6 +246,7 @@ class Resolver:
                 if row.get("city"):
                     candidate["city"] = row["city"]
                 near.append(candidate)
+        near.sort(key=lambda c: norm(c.get("city", "")) not in towns)
         return {"field": field, "asked": asked, "candidates": near, "note": note}
 
     def _city(self, q: Constraints, cities: list[str]) -> str | None:

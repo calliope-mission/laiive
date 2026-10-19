@@ -14,13 +14,13 @@ from dataclasses import dataclass, field
 
 from laiive_shared import EventCard
 from laiive_shared.geocode import CENTROID_COLLAPSE_M
-from laiive_shared.normalize import event_format, genre_family, norm
+from laiive_shared.normalize import event_format, genre_family, genre_slug, norm
 from loguru import logger
 from neo4j.exceptions import ServiceUnavailable, SessionExpired
 
 from config import settings
 
-from .classifier import NIGHT_END, Constraints, widen_day, wider_ring
+from .classifier import NIGHT_END, Constraints, Profile, widen_day, wider_ring
 from .router import ExecutionPlan, PlanKind
 
 # From this hour an asked start is an evening one, and the small hours before
@@ -824,23 +824,11 @@ class Executor:
         """
         if not c.city:
             return None
-        found = self.neo4j.execute_read(
-            "MATCH (c:City {name_norm: $city_norm}) WHERE c.location IS NOT NULL\n"
-            "RETURN c.location.latitude AS lat, c.location.longitude AS lng LIMIT 1",
-            {"city_norm": norm(c.city)},
-        )
-        if found:
-            lat, lng = found[0]["lat"], found[0]["lng"]
-        elif self.geocoder is None:
+        point = self.point_of(c.city)
+        if point is None:
             return None
-        else:
-            place = self.geocoder.geocode(c.city)
-            diagonal = place.bbox_diagonal_km() if place else None
-            if diagonal is None or diagonal > settings.named_place_max_diagonal_km:
-                return None
-            lat, lng = place.lat, place.lng
         circle = c.model_copy(update={"city": None, "country_code": None})
-        found = self._rings(circle, lat, lng)
+        found = self._rings(circle, *point)
         if not found.cards:
             return None
         found.note = (
@@ -850,6 +838,46 @@ class Executor:
         )
         return found
 
+    def point_of(self, city: str) -> tuple[float, float] | None:
+        """Where a named place is: the graph's own City centre when we hold
+        it, else Nominatim's point; a region-sized answer is refused."""
+        found = self.neo4j.execute_read(
+            "MATCH (c:City {name_norm: $city_norm}) WHERE c.location IS NOT NULL\n"
+            "RETURN c.location.latitude AS lat, c.location.longitude AS lng LIMIT 1",
+            {"city_norm": norm(city)},
+        )
+        if found:
+            return found[0]["lat"], found[0]["lng"]
+        if self.geocoder is None:
+            return None
+        place = self.geocoder.geocode(city)
+        diagonal = place.bbox_diagonal_km() if place else None
+        if (
+            place is None
+            or diagonal is None
+            or diagonal > settings.named_place_max_diagonal_km
+        ):
+            return None
+        return place.lat, place.lng
+
+    def home_location(self, home_place: str) -> dict | None:
+        """The user's home place as the location nobody shared (owner,
+        2026-10-18, plans/user-places.md): the same shape the chat sends,
+        marked so the notes say whose place it is."""
+        try:
+            point = self.point_of(home_place)
+        except Exception as e:  # noqa: BLE001 - a home place never fails the turn
+            logger.warning(f"Home place {home_place!r} not located: {e}")
+            return None
+        if point is None:
+            return None
+        return {
+            "latitude": point[0],
+            "longitude": point[1],
+            "city": home_place,
+            "home": True,
+        }
+
     def _execute_nearby(self, c: Constraints, location: dict | None) -> Outcome:
         if not location:
             return Outcome(error="nearby search requested without a location")
@@ -858,8 +886,13 @@ class Executor:
         # difference between a street and a city, and each card only prints
         # its own distance.
         inside = "these are within" if found.cards else "nothing within"
+        where = (
+            f"their home place {location['city']!r}"
+            if location.get("home")
+            else "the user's position"
+        )
         found.note = (
-            f"searched around the user's position: {inside} {found.within_km:g} km, "
+            f"searched around {where}: {inside} {found.within_km:g} km, "
             f"nearest first; say the distance" + offer_wider(found.within_km)
         )
         return found
@@ -887,7 +920,11 @@ class Executor:
         return Outcome(rows_to_cards(rows), cypher, within_km=ring)
 
     def alternatives(
-        self, c: Constraints, kind: PlanKind, location: dict | None
+        self,
+        c: Constraints,
+        kind: PlanKind,
+        location: dict | None,
+        profile: Profile | None = None,
     ) -> list[str]:
         """What a thin answer could widen into, counted: "3 after 2026-10-19".
 
@@ -895,7 +932,9 @@ class Executor:
         reply suggests only what the graph can deliver (owner, 2026-10-10: "no
         rock in Torino this week; 3 next week", never a blind suggestion). A
         ring is only widened when the user pinned one: left alone, the rings
-        already reach the cap before an answer comes back thin.
+        already reach the cap before an answer comes back thin. The user's own
+        places and liked genres are counted too (plans/user-places.md), so the
+        reply can say "nothing in Bergamo; 4 in Torino".
         """
         cap = settings.location_max_radius_km
         centre = None
@@ -943,9 +982,55 @@ class Executor:
             variants.append(
                 (f"within {cap:g} km", c.model_copy(update={"radius_km": cap}))
             )
+        # The user's own places, as whole towns rather than rings, so they are
+        # counted by name whatever leg the ask ran on; the one asked for, or
+        # the home a near-me search already ran from, is not repeated.
+        towns: list[tuple[str, Constraints]] = []
+        if profile:
+            asked = norm(c.city) if c.city else None
+            searched_home = bool(location and location.get("home"))
+            for place in profile.places:
+                if norm(place) == asked or (
+                    searched_home and place == profile.home_place
+                ):
+                    continue
+                what = "home" if place == profile.home_place else "a usual place"
+                towns.append(
+                    (
+                        f"in {place} ({what})",
+                        c.model_copy(
+                            update={
+                                "city": place,
+                                "country_code": None,
+                                "venue": None,
+                                "near_me": False,
+                                "radius_km": None,
+                            }
+                        ),
+                    )
+                )
+            # The liked genres the ask did not already carry, named the way
+            # "any genre" is, so the count sits next to its own word. Live, a
+            # thin "techno" answer had only "8 any genre" and the reply called
+            # them jazz because the user likes jazz (replay, 2026-10-20).
+            asked_genre = genre_slug(c.genre) if c.genre else None
+            liked = [g for g in profile.interests if g != asked_genre]
+            if liked:
+                which = "a genre they like" if len(liked) == 1 else "genres they like"
+                variants.append(
+                    (
+                        f"{' or '.join(liked)} ({which})",
+                        c.model_copy(
+                            update={"genre": liked[0], "near_genres": liked[1:]}
+                        ),
+                    )
+                )
         found = []
-        for label, variant in variants:
-            circle = (*centre, min(variant.radius_km or cap, cap)) if centre else None
+        for label, variant in variants + towns:
+            inside_ring = centre and (label, variant) not in towns
+            circle = (
+                (*centre, min(variant.radius_km or cap, cap)) if inside_ring else None
+            )
             cypher, params = build_count_query(variant, circle)
             try:
                 rows = self.neo4j.execute_read(cypher, params)

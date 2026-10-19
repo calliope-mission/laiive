@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/Label";
 import { useLanguagePreference } from "@/i18n/useLanguagePreference";
 import { LANGUAGES, useTranslation, type Language } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
+import { splitList } from "@/lib/splitList";
 
 const LANGUAGE_LABELS: Record<Language, string> = {
   en: "english",
@@ -48,6 +49,9 @@ function OrgList() {
   );
 }
 
+/** A genre as the chat names it: "Indie Rock" → "indie-rock". */
+const slug = (genre: string) => genre.toLowerCase().replace(/\s+/g, "-");
+
 export default function Account() {
   const { user, role, isLoading: authLoading } = useAuth();
   // Back means back. A promoter who came from /pro was being returned to the
@@ -66,6 +70,10 @@ export default function Account() {
   const updateProfile = useUpdateProfile(user?.id);
 
   const [displayName, setDisplayName] = useState("");
+  // The places the chat keeps in mind, typed as lists: "Torino, Girona".
+  const [homePlace, setHomePlace] = useState("");
+  const [usualPlaces, setUsualPlaces] = useState("");
+  const [interests, setInterests] = useState("");
 
   // Seed from the server ONCE per account, not on every refetch. react-query
   // hands back a fresh object each time it refetches, and picking a language
@@ -76,6 +84,9 @@ export default function Account() {
     if (!profile || seededProfile.current === profile.id) return;
     seededProfile.current = profile.id;
     setDisplayName(profile.display_name ?? "");
+    setHomePlace(profile.home_place ?? "");
+    setUsualPlaces((profile.usual_places ?? []).join(", "));
+    setInterests((profile.interests ?? []).join(", "));
   }, [profile]);
 
   if (!authLoading && !user) return <Navigate to="/auth" replace />;
@@ -84,7 +95,12 @@ export default function Account() {
 
   const saveProfile = async () => {
     try {
-      await updateProfile.mutateAsync({ display_name: displayName.trim() || null });
+      await updateProfile.mutateAsync({
+        display_name: displayName.trim() || null,
+        home_place: homePlace.trim().slice(0, 80) || null,
+        usual_places: splitList(usualPlaces).slice(0, 5),
+        interests: splitList(interests).map(slug).slice(0, 10),
+      });
       toast.success(t.account.profileSaved);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t.account.saveFailed);
@@ -181,6 +197,56 @@ export default function Account() {
             <p className={cn("text-sm leading-[1.45]", pro ? "text-pro-muted" : "text-muted-foreground")}>
               {t.account.languageNote}
             </p>
+          </div>
+
+          {/* The places the chat keeps in mind (plans/user-places.md): a home
+              place to search from, the towns often asked about, the genres
+              liked. Lists are typed with commas; the retriever reads names. */}
+          <div className="flex flex-col gap-3">
+            <Label pro={pro}>{t.account.places}</Label>
+            <p className={cn("text-sm leading-[1.45]", pro ? "text-pro-muted" : "text-muted-foreground")}>
+              {t.account.placesNote}
+            </p>
+            <div className="flex flex-col gap-2">
+              <Label pro={pro} htmlFor="home-place">
+                {t.account.homePlace}
+              </Label>
+              <Input
+                id="home-place"
+                tone={pro ? "pro" : undefined}
+                value={homePlace}
+                onChange={(event) => setHomePlace(event.target.value)}
+                placeholder={t.account.homePlacePlaceholder}
+                autoComplete="address-level2"
+                maxLength={80}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label pro={pro} htmlFor="usual-places">
+                {t.account.usualPlaces}
+              </Label>
+              <Input
+                id="usual-places"
+                tone={pro ? "pro" : undefined}
+                value={usualPlaces}
+                onChange={(event) => setUsualPlaces(event.target.value)}
+                placeholder={t.account.usualPlacesPlaceholder}
+                autoComplete="off"
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label pro={pro} htmlFor="interests">
+                {t.account.interests}
+              </Label>
+              <Input
+                id="interests"
+                tone={pro ? "pro" : undefined}
+                value={interests}
+                onChange={(event) => setInterests(event.target.value)}
+                placeholder={t.account.interestsPlaceholder}
+                autoComplete="off"
+              />
+            </div>
           </div>
 
           <Button

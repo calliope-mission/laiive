@@ -10,14 +10,17 @@ from agent.classifier import (
     Classifier,
     Constraints,
     drop_repeated,
+    drop_unasked,
     enforce,
     merge_previous,
     now_in,
     numbered_radius,
     previous_searches,
+    profile_from,
     resolve_dates,
     resolve_distance,
     resolve_when,
+    typed_hours,
     weekday_words,
     widen_day,
 )
@@ -80,6 +83,107 @@ class TestTodayInjection:
     def test_no_timezone_uses_utc(self):
         prompt = self._classify_with(None)
         assert f"Today is {datetime.now(utc_timezone.utc).date().isoformat()}" in prompt
+
+
+class TestProfile:
+    """The user's places and likes (plans/user-places.md): client input, so
+    validated and capped, and context for the model, never a filter."""
+
+    def test_it_is_capped_trimmed_and_read_as_slugs(self):
+        p = profile_from(
+            {
+                "home_place": "  Bergamo ",
+                "usual_places": [
+                    "Torino",
+                    "torino",
+                    " ",
+                    7,
+                    *[f"t{i}" for i in range(9)],
+                ],
+                "interests": ["Indie Rock", "techno", "various", "TECHNO"],
+                "unknown": "ignored",
+            }
+        )
+        assert p.home_place == "Bergamo"
+        assert p.usual_places == ["Torino", "t0", "t1", "t2", "t3"]
+        assert p.interests == ["indie-rock", "techno"]  # "various" is no genre
+        assert p.places == ["Bergamo", "Torino", "t0", "t1", "t2", "t3"]
+
+    def test_a_place_or_liked_genre_not_asked_for_is_dropped(self):
+        """Live, v13: "what's on tonight?" came back as city Bergamo, genre
+        techno; with a location shared from Torino that is the wrong town."""
+        profile = profile_from(
+            {
+                "home_place": "Bergamo",
+                "usual_places": ["Torino"],
+                "interests": ["techno"],
+            }
+        )
+
+        def leg(message, **fields):
+            c = Classification(
+                query_type="event_search",
+                moment="first_query",
+                sub_queries=[Constraints(**fields)],
+            )
+            return drop_unasked(c, profile, message).sub_queries[0]
+
+        q = leg("what's on tonight?", city="Bergamo", genre="techno")
+        assert (q.city, q.genre) == (None, None)
+        q = leg("techno in Bergamo tonight", city="Bergamo", genre="techno")
+        assert (q.city, q.genre) == ("Bergamo", "techno")  # typed, so asked
+        q = leg("anything in my usual places?", city="Torino")
+        assert q.city == "Torino"
+        q = leg("jazz tonight", city="Madrid", genre="jazz")  # not the profile's
+        assert (q.city, q.genre) == ("Madrid", "jazz")
+        # Asked one turn earlier is asked: "techno this weekend" → "and next week?"
+        c = Classification(
+            query_type="event_search",
+            moment="refinement",
+            sub_queries=[Constraints(city="Bergamo", genre="techno")],
+        )
+        before = [Constraints(city="Bergamo", genre="techno")]
+        q = drop_unasked(c, profile, "and next week?", before).sub_queries[0]
+        assert (q.city, q.genre) == ("Bergamo", "techno")
+        c = Classification(
+            query_type="event_search",
+            moment="first_query",
+            sub_queries=[Constraints(city="Bergamo")],
+        )
+        assert drop_unasked(c, None, "tonight").sub_queries[0].city == "Bergamo"
+
+    def test_nothing_usable_is_no_profile(self):
+        assert profile_from(None) is None
+        assert profile_from("Bergamo") is None
+        assert (
+            profile_from({"home_place": "", "usual_places": [], "interests": []})
+            is None
+        )
+        assert profile_from({"home_place": 7, "usual_places": "x"}) is None
+
+    def test_the_prompt_carries_it_next_to_the_location(self):
+        client = Mock()
+        client.chat.completions.create.return_value = Mock(
+            choices=[
+                Mock(
+                    message=Mock(
+                        content='{"query_type": "smalltalk", "moment": "first_query",'
+                        ' "sub_queries": []}'
+                    )
+                )
+            ]
+        )
+        profile = profile_from(
+            {"home_place": "Bergamo", "usual_places": ["Torino"], "interests": ["jazz"]}
+        )
+        Classifier(client).classify("hi", has_location=True, profile=profile)
+        prompt = client.chat.completions.create.call_args.kwargs["messages"][0][
+            "content"
+        ]
+        assert (
+            "known (they shared coordinates); home place: Bergamo; "
+            "usual places: Torino; likes: jazz" in prompt
+        )
 
 
 class TestResolveWhen:
@@ -667,6 +771,48 @@ class TestFollowUp:
         c = drop_repeated(c, [torino], "jazz in Torino and in Girona?")
         assert [q.city for q in c.sub_queries] == ["Torino", "Girona"]
 
+    def test_the_previous_search_repeated_next_to_a_new_one_goes(self):
+        """Replay, 2026-10-20: "and next week?" came back as the weekend
+        search again plus next week, both with no place."""
+        weekend = Constraints(
+            genre="techno",
+            date_from="2026-10-23T00:00:00",
+            date_to="2026-10-26T06:00:00",
+        )
+        week = weekend.model_copy(
+            update={
+                "date_from": "2026-10-26T00:00:00",
+                "date_to": "2026-11-02T06:00:00",
+            }
+        )
+        c = Classification(
+            query_type="event_search",
+            moment="refinement",
+            sub_queries=[weekend.model_copy(), week],
+        )
+        c = drop_repeated(c, [weekend], "and next week?")
+        assert [q.date_from for q in c.sub_queries] == ["2026-10-26T00:00:00"]
+        # Live the model also marked both legs near me; the previous search,
+        # with no place, had run around the user all the same.
+        near = [
+            weekend.model_copy(update={"near_me": True}),
+            week.model_copy(update={"near_me": True}),
+        ]
+        c = Classification(
+            query_type="event_search", moment="refinement", sub_queries=near
+        )
+        c = drop_repeated(c, [weekend], "and next week?")
+        assert [(q.date_from, q.near_me) for q in c.sub_queries] == [
+            ("2026-10-26T00:00:00", True)
+        ]
+        # Alone, the same search is kept: "other ones?" is exactly that.
+        c = Classification(
+            query_type="event_search",
+            moment="refinement",
+            sub_queries=[weekend.model_copy()],
+        )
+        assert len(drop_repeated(c, [weekend], "other ones?").sub_queries) == 1
+
     def test_the_same_leg_twice_is_one_leg(self):
         """Replay, 2026-10-19: "and on friday?" came back as two equal legs."""
         before = [Constraints(venue="Druso", date_from="2026-10-26T00:00:00")]
@@ -850,6 +996,35 @@ class TestStartAfter:
             assert Constraints(start_before=raw).start_before == want, raw
         assert not Constraints(start_before="21:00").is_empty()
         assert previous_searches([{"start_before": "21:00"}])[0].start_before == "21:00"
+
+    def test_an_hour_the_user_did_not_type_is_dropped(self):
+        """Live: "any time is fine" after "after 10pm" came back as 00:00 in
+        3 of 5 runs; "and on friday?" got 00:00 with no hour in sight."""
+        late = [Constraints(venue="Le Molotov", start_after="22:00")]
+
+        def turn(message, moment="refinement", previous=late, **hours):
+            c = Classification(
+                query_type="event_search",
+                moment=moment,
+                sub_queries=[Constraints(venue="Le Molotov", **hours)],
+            )
+            c = typed_hours(c, previous, message)
+            return merge_previous(c, previous).sub_queries[0]
+
+        q = turn("any time is fine", start_after="00:00")
+        assert (q.start_after, q.start_before) == (None, None)  # not brought back
+        q = turn(
+            "and on friday?", previous=[Constraints(venue="Druso")], start_after="00:00"
+        )
+        assert q.start_after is None
+        q = turn("and jazz?", start_after="22:00")  # the carry stays
+        assert q.start_after == "22:00"
+        q = turn("only after 11pm", start_after="23:00")
+        assert q.start_after == "23:00"
+        q = turn(
+            "dopo mezzanotte?", moment="first_query", previous=[], start_after="00:00"
+        )
+        assert q.start_after == "00:00"
 
     def test_the_two_hours_travel_as_one_group(self):
         before = [

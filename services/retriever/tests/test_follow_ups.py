@@ -81,6 +81,62 @@ def test_a_thin_answer_counts_its_ways_out():
     assert alternatives_note(0, ["0 after 2026-10-19", "4 any genre"]) in result.notes
 
 
+PROFILE = {
+    "home_place": "Bergamo",
+    "usual_places": ["Torino", "Girona"],
+    "interests": ["techno"],
+}
+HOME = {"latitude": 45.69, "longitude": 9.67, "city": "Bergamo", "home": True}
+
+
+def test_the_home_place_stands_in_for_a_location_nobody_shared():
+    """plans/user-places.md: "what's on tonight?" runs from home, not "where?"."""
+    pipeline = _pipeline(search(near_me=True), Outcome([card("e1")]))
+    pipeline.executor.home_location.return_value = HOME
+    result = TurnResult()
+    frames = list(
+        pipeline.run_turn("what's on tonight?", result=result, profile=PROFILE)
+    )
+    pipeline.executor.home_location.assert_called_once_with("Bergamo")
+    assert pipeline.classifier.classify.call_args.kwargs["has_location"] is True
+    assert pipeline.executor.execute.call_args[0][1] == HOME
+    assert not any(getattr(f, "state", "") == "needs_location" for f in frames)
+    assert "their home place, Bergamo, stands in" in result.notes[-1]
+    assert "they like techno" in result.notes[-1]
+    # The profile reaches the classifier, the resolver and the counts.
+    profile = pipeline.classifier.classify.call_args.kwargs["profile"]
+    assert profile.usual_places == ["Torino", "Girona"]
+    assert pipeline.resolver.resolve.call_args[0][1] is profile
+    assert pipeline.executor.alternatives.call_args[0][3] is profile
+
+
+def test_a_shared_location_wins_over_the_home_place():
+    pipeline = _pipeline(search(near_me=True), Outcome([card("e1")]))
+    here = {"latitude": 45.07, "longitude": 7.69}
+    list(
+        pipeline.run_turn(
+            "tonight", location=here, result=TurnResult(), profile=PROFILE
+        )
+    )
+    pipeline.executor.home_location.assert_not_called()
+    assert pipeline.executor.execute.call_args[0][1] == here
+
+
+def test_an_empty_or_hostile_profile_is_no_profile():
+    pipeline = _pipeline(
+        search(city="Torino"), Outcome([card(f"e{i}") for i in range(5)])
+    )
+    list(
+        pipeline.run_turn(
+            "torino",
+            result=TurnResult(),
+            profile={"home_place": 7, "usual_places": "x", "interests": None},
+        )
+    )
+    pipeline.executor.home_location.assert_not_called()
+    assert pipeline.classifier.classify.call_args.kwargs["profile"] is None
+
+
 def test_a_full_answer_never_probes():
     pipeline = _pipeline(
         search(city="Bergamo"), Outcome([card(f"e{i}") for i in range(5)])
