@@ -1,5 +1,6 @@
 import type { EventCard } from "@shared/protocol";
 import { apiFetch } from "./client";
+import type { UserProfile } from "./profile";
 import { readProtocolStream, type ProtocolFrame } from "./sse";
 
 export interface ChatMessage {
@@ -55,11 +56,14 @@ export async function streamChat(
   messages: ChatMessage[],
   options: {
     location?: UserLocation | null;
+    /** The signed-in user's places and likes, read by the retriever; null when
+     * signed out or the row has not loaded yet (plans/user-places.md). */
+    profile?: UserProfile | null;
     signal?: AbortSignal;
     handlers?: StreamHandlers;
   } = {},
 ): Promise<string | null> {
-  const { location, signal, handlers = {} } = options;
+  const { location, profile, signal, handlers = {} } = options;
 
   const response = await apiFetch("/api/chat/stream", {
     method: "POST",
@@ -67,6 +71,7 @@ export async function streamChat(
     body: JSON.stringify({
       messages: messages.map(({ role, content }) => ({ role, content })),
       location: location ?? null,
+      profile: profile ?? null,
       // "tonight" has to be resolved against the asker's clock, not the
       // server's. Sent every turn because it is free and a laptop crossing a
       // border between turns is exactly the case that would otherwise be wrong.

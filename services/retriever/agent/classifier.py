@@ -14,7 +14,7 @@ from typing import Literal, Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from laiive_shared import DEFAULT_LANGUAGE, DETECTION_RULE, normalize_language
-from laiive_shared.normalize import norm
+from laiive_shared.normalize import genre_slug, norm
 from loguru import logger
 from pydantic import BaseModel, ValidationError, field_validator
 
@@ -22,7 +22,7 @@ from config import settings
 
 from .utils.llm_utils import get_openai_client
 
-CLASSIFIER_PROMPT_VERSION = "v12"
+CLASSIFIER_PROMPT_VERSION = "v13"
 
 CLASSIFIER_SYSTEM_PROMPT = """You are the query classifier of a live music events assistant backed by a graph database.
 
@@ -126,6 +126,12 @@ Rules:
   whether a name is an act or a place, file it as the artist rather than
   leaving it out: code checks every name against the database.
 - "free" / "gratis" / "gratuito" means price_max 0. Never drop it.
+- The user's home place, usual places and likes, when the location line gives
+  them, are context for reading the message, never places or genres to add:
+  "what's on tonight?" keeps `city` empty (code searches around the home place
+  when no location is shared); "my usual places" / "le mie città" / "mis
+  sitios de siempre" / "els meus llocs" / "mes villes" are those places, one
+  sub_query each; a liked genre is a filter only when the user asks for it.
 - A message that is only a place name ("Granada") is a search in that place:
   one sub_query with that city, moment as usual.
 - moment "ambiguous" + clarification: the search cannot run without ONE more
@@ -275,6 +281,93 @@ CARRIED_GROUPS = [
 ]
 # Client-carried text is capped before it reaches a prompt or a query.
 PREVIOUS_TEXT_MAX = 80
+USUAL_PLACES_MAX = 5
+INTERESTS_MAX = 10
+
+
+class Profile(BaseModel):
+    """The places and likes the chat keeps in mind (plans/user-places.md,
+    owner 2026-10-18): where the user is at home, the towns they often ask
+    about, the genres they like.
+
+    Client input, like `previous`: the chat sends what the account page saved
+    and anyone can send anything, so strings are capped, lists cut and the
+    interests read as genre slugs. Nothing here is a filter by itself: code
+    searches around the home place when no location is shared, counts the
+    usual places behind a thin answer and ranks their venues first.
+    """
+
+    home_place: Optional[str] = None
+    usual_places: list[str] = []
+    interests: list[str] = []
+
+    @field_validator("home_place", mode="before")
+    @classmethod
+    def _one_place(cls, v):
+        return _clean_names([v], 1)[0] if isinstance(v, str) and v.strip() else None
+
+    @field_validator("usual_places", mode="before")
+    @classmethod
+    def _places(cls, v):
+        return _clean_names(v, USUAL_PLACES_MAX)
+
+    @field_validator("interests", mode="before")
+    @classmethod
+    def _slugs(cls, v):
+        items = v if isinstance(v, list) else []
+        slugs = [genre_slug(s[:PREVIOUS_TEXT_MAX]) for s in items if isinstance(s, str)]
+        return list(dict.fromkeys(s for s in slugs if s))[:INTERESTS_MAX]
+
+    @property
+    def places(self) -> list[str]:
+        """Home first, then the usual places, each once."""
+        names = (
+            [self.home_place, *self.usual_places]
+            if self.home_place
+            else self.usual_places
+        )
+        return list(dict.fromkeys(names))
+
+    def note(self) -> str:
+        """The line the classifier's prompt and the composer's context carry."""
+        parts = []
+        if self.home_place:
+            parts.append(f"home place: {self.home_place}")
+        if self.usual_places:
+            parts.append(f"usual places: {', '.join(self.usual_places)}")
+        if self.interests:
+            parts.append(f"likes: {', '.join(self.interests)}")
+        return "; ".join(parts)
+
+
+def _clean_names(raw, limit: int) -> list[str]:
+    """Trimmed, capped names, each once whatever the case. Anything but a
+    list is no names: a bare "Torino" would otherwise be read letter by letter."""
+    out: list[str] = []
+    if not isinstance(raw, list):
+        return out
+    for item in raw:
+        if not isinstance(item, str):
+            continue
+        name = item.strip()[:PREVIOUS_TEXT_MAX]
+        if name and norm(name) not in {norm(n) for n in out}:
+            out.append(name)
+    return out[:limit]
+
+
+def profile_from(raw: dict | None) -> Profile | None:
+    """The profile the chat sent, validated; None when there is nothing in it."""
+    if not isinstance(raw, dict):
+        return None
+    try:
+        profile = Profile(
+            **{k: raw.get(k) for k in ("home_place", "usual_places", "interests")}
+        )
+    except ValidationError:
+        return None
+    if profile.home_place or profile.usual_places or profile.interests:
+        return profile
+    return None
 
 
 def previous_searches(raw: list[dict] | None) -> list[Constraints]:
@@ -636,6 +729,19 @@ def _named(value: str, message: str) -> bool:
     )
 
 
+def _placeless(q: Constraints) -> bool:
+    return not (q.city or q.country_code or q.venue)
+
+
+def _search_key(q: Constraints) -> dict:
+    """What a search asks for, to tell two searches apart: near me is how a
+    search with no place runs anyway, so it does not make one different."""
+    key = _carried(q)
+    if _placeless(q):
+        key["near_me"] = False
+    return key
+
+
 def _places(
     q: Constraints, previous: list[Constraints], message: str
 ) -> tuple[list[str], list[str]]:
@@ -645,6 +751,10 @@ def _places(
     for name in PLACE_GROUP:
         value = getattr(q, name)
         if value in (None, False):
+            continue
+        if name == "near_me" and all(_placeless(p) for p in previous):
+            # A search with no place already ran around the user: near me is
+            # neither new nor a repeat of anything.
             continue
         before = {getattr(p, name) for p in previous}
         if isinstance(value, str):
@@ -687,13 +797,114 @@ def drop_repeated(
     c.sub_queries = legs
     read = [(q, *_places(q, previous, message)) for q in c.sub_queries]
     if not ALSO_WORDS.search(message):
-        fresh = [q for q, repeated, new in read if new or not repeated]
+        # A leg is stale when it only repeats places, or repeats a previous
+        # search whole with no place typed this turn: "and next week?" after
+        # "techno this weekend" came back as the weekend again plus next week
+        # (replay, 2026-10-20).
+        before = [_search_key(p) for p in previous]
+        fresh = [
+            q
+            for q, repeated, new in read
+            if new or (not repeated and _search_key(q) not in before)
+        ]
         if fresh and len(fresh) < len(read):
             c.sub_queries = fresh
     for q, repeated, new in read:
         if new:
             for name in repeated:
                 setattr(q, name, False if name == "near_me" else None)
+    return c
+
+
+# "my usual places", "le mie città": the one shape of message that asks for the
+# profile's places by name.
+MY_PLACES_WORDS = re.compile(
+    r"\b(my (usual |own )?(places|towns|cities|spots)|(le )?mie (città|zone)|"
+    r"i miei posti|mis (sitios|ciudades|lugares)|els meus llocs|les meves ciutats|"
+    r"mes (villes|lieux|coins))\b",
+    re.IGNORECASE,
+)
+
+
+def drop_unasked(
+    c: Classification,
+    profile: Profile | None,
+    message: str = "",
+    previous: list[Constraints] | None = None,
+) -> Classification:
+    """A profile place or liked genre the user did not ask for this turn goes.
+
+    Live, prompt v13 (2026-10-19): "what's on tonight?" with home Bergamo came
+    back as city Bergamo 3 of 3, once with the liked techno as the genre. With
+    a location shared from Torino that searches the wrong town. The profile is
+    context, never a filter (plans/user-places.md); code reads the message, as
+    `numbered_radius` does for a radius. A place counts as asked when the user
+    typed it, said "my places", or asked for it in the previous search: "techno
+    this weekend" then "and next week?" still asks for techno.
+    """
+    if not profile:
+        return c
+    mine = MY_PLACES_WORDS.search(message)
+    said = norm(message)
+    earlier = (previous or []) if c.moment == "refinement" else []
+    places = {norm(p) for p in profile.places} - {
+        norm(p.city) for p in earlier if p.city
+    }
+    liked = set(profile.interests) - {genre_slug(p.genre) for p in earlier if p.genre}
+    for q in c.sub_queries:
+        if (
+            q.city
+            and not mine
+            and norm(q.city) in places
+            and not _named(q.city, message)
+        ):
+            q.city = None
+        if q.genre and (slug := genre_slug(q.genre)) in liked:
+            if not any(part in said for part in slug.split("-") if len(part) > 2):
+                q.genre = None
+    return c
+
+
+# A clock time in the message: a digit or a named hour. Without one the user
+# set no hour this turn.
+HOUR_WORDS = re.compile(
+    r"\d|midnight|mezzanotte|medianoche|minuit|mitjanit|noon|mezzogiorno|"
+    r"mediod[ií]a|midi|migdia",
+    re.IGNORECASE,
+)
+
+
+def typed_hours(
+    c: Classification, previous: list[Constraints], message: str = ""
+) -> Classification:
+    """An hour the user did not type is dropped, as a radius is.
+
+    Live (2026-10-19, 20): "any time is fine" after "after 10pm" came back as
+    start_after 00:00 in 3 of 5 runs, and "and on friday?" with no hour at all
+    got 00:00 in 2 of 3. With no clock time in the message, the hours are kept
+    only when they repeat the previous search (the carry); anything else goes,
+    marked cleared so `merge_previous` does not bring the old hour back.
+    """
+    if HOUR_WORDS.search(message):
+        return c
+    for i, q in enumerate(c.sub_queries):
+        hours = (q.start_after, q.start_before)
+        if hours == (None, None):
+            continue
+        before = previous[min(i, len(previous) - 1)] if previous else None
+        if (
+            before
+            and c.moment == "refinement"
+            and hours
+            == (
+                before.start_after,
+                before.start_before,
+            )
+        ):
+            continue
+        q.start_after = q.start_before = None
+        if before and (before.start_after or before.start_before):
+            c.cleared = list(dict.fromkeys([*c.cleared, "start_after"]))
     return c
 
 
@@ -887,17 +1098,22 @@ class Classifier:
         timezone: str | None = None,
         previous: list[Constraints] | None = None,
         now: datetime | None = None,
+        profile: Profile | None = None,
     ) -> Classification:
         """`previous` is the last turn's searches, carried by the chat; `now`
-        pins the clock for the eval cases."""
+        pins the clock for the eval cases; `profile` is the user's places and
+        likes, context for the model and never a filter."""
         now = now or now_in(timezone)
+        location_note = (
+            "known (they shared coordinates)" if has_location else "NOT available"
+        )
+        if profile:
+            location_note += f"; {profile.note()}"
         system = CLASSIFIER_SYSTEM_PROMPT.format(
             today=now.date().isoformat(),
             weekday=now.strftime("%A"),
             time=now.strftime("%H:%M"),
-            location_note="known (they shared coordinates)"
-            if has_location
-            else "NOT available",
+            location_note=location_note,
             language_rule=DETECTION_RULE,
             previous=json.dumps(
                 [
@@ -930,6 +1146,8 @@ class Classifier:
                     Classification.model_validate_json(raw), now, user_message, previous
                 )
                 c = numbered_radius(c, user_message)
+                c = typed_hours(c, previous or [], user_message)
+                c = drop_unasked(c, profile, user_message, previous)
                 c = drop_repeated(c, previous or [], user_message)
                 c = merge_previous(c, previous or [])
                 c = resolve_distance(c, previous or [], user_message)

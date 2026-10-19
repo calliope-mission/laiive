@@ -15,6 +15,7 @@ import {
   type View,
 } from "@/api/chat";
 import { transcribe as transcribeRecording } from "@/api/ingest";
+import { useProfile } from "@/api/profile";
 import { fetchEventsByUid, useSavedUids, useToggleSaved } from "@/api/savedEvents";
 import { AppHeader } from "@/components/AppHeader";
 import { Composer } from "@/components/Composer";
@@ -53,6 +54,9 @@ export default function Chat() {
     composing: t.chat.statusWriting,
   };
   const { user, role } = useAuth();
+  // The places and likes the chat keeps in mind (plans/user-places.md); sent
+  // with every message, nothing until the row has loaded.
+  const { data: profile } = useProfile(user?.id);
 
   // A shared link — EventCardView's shareLink — opens on its card.
   const { search } = useLocation();
@@ -198,6 +202,13 @@ export default function Chat() {
     try {
       const requestId = await streamChat(history, {
         location: here ?? location,
+        profile: profile
+          ? {
+              home_place: profile.home_place,
+              usual_places: profile.usual_places,
+              interests: profile.interests,
+            }
+          : null,
         signal: controller.signal,
         handlers: {
           onStatus: (state) => {

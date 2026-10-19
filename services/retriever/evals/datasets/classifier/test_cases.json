@@ -1,6 +1,6 @@
 {
   "notes": "Golden set for agent/classifier.py. Labels are what a reader of the message would expect, not a transcript of what the model currently answers - a case the model fails is a finding, not a broken test. Every case runs with timezone Europe/Madrid, so 'today' and 'tomorrow' are that clock's. Values: a string asserts equality (case-insensitive), null asserts the field is empty, 'any' asserts it is filled, 'today'/'tomorrow' assert that date. A case with 'now' runs on that fixed Madrid clock, so its dates are exact.",
-  "prompt_version": "v12",
+  "prompt_version": "v13",
   "test_cases": [
     {
       "id": "tonight-in-madrid",
@@ -1291,6 +1291,75 @@
         "query_type": "event_search",
         "sub_query_count": 1,
         "constraints": {"venue": "molotof", "city": "Marseille", "near_me": false, "date_from": "2026-11-02T00:00:00", "date_to": "2026-11-09T06:00:00"}
+      }
+    },
+    {
+      "id": "tonight-with-a-home-place-is-not-a-city-search",
+      "message": "what's on tonight?",
+      "source": "owner, 2026-10-18 (plans/user-places.md): the home place stands in for a location in code, the model adds no city",
+      "has_location": true,
+      "profile": {"home_place": "Bergamo", "usual_places": ["Torino", "Girona"], "interests": ["techno"]},
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"city": null, "venue": null, "genre": null, "date_from": "2026-11-02T18:00:00", "date_to": "2026-11-03T06:00:00"}
+      }
+    },
+    {
+      "id": "my-usual-places-are-those-places-it",
+      "message": "cosa c'è nelle mie città questo weekend?",
+      "source": "owner, 2026-10-18 (plans/user-places.md)",
+      "label_note": "First labelled two legs; corrected to three after the first live run (2026-10-19): 'le mie città' are all the user's towns, the home place included. 'My usual places' is the case that means the usual ones only.",
+      "has_location": true,
+      "profile": {"home_place": "Bergamo", "usual_places": ["Torino", "Girona"]},
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "language": "it",
+        "sub_query_count": 3,
+        "constraints": {"city": "Torino", "near_me": false, "date_from": "2026-11-06T00:00:00"}
+      }
+    },
+    {
+      "id": "a-liked-genre-is-not-a-filter",
+      "message": "concerts in Bergamo this weekend",
+      "source": "owner, 2026-10-18 (plans/user-places.md): likes are context, never a filter the model adds",
+      "profile": {"home_place": "Bergamo", "interests": ["techno", "jazz"]},
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"city": "Bergamo", "genre": null, "date_from": "2026-11-06T00:00:00"}
+      }
+    },
+    {
+      "id": "my-usual-places-are-the-usual-ones",
+      "message": "anything in my usual places this weekend?",
+      "source": "plans/user-places.md, 2026-10-19",
+      "has_location": true,
+      "profile": {"home_place": "Bergamo", "usual_places": ["Torino", "Girona"]},
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 2,
+        "constraints": {"city": "Girona", "near_me": false, "date_from": "2026-11-06T00:00:00"}
+      }
+    },
+    {
+      "id": "a-liked-genre-asked-last-turn-is-kept",
+      "message": "and next week?",
+      "source": "live replay, 2026-10-20 (plans/user-places.md): the liked genre was dropped as unasked and the weekend search came back next to next week",
+      "has_location": true,
+      "profile": {"home_place": "Bergamo", "usual_places": ["Torino", "Girona"], "interests": ["techno", "jazz"]},
+      "now": "2026-11-02T10:00:00",
+      "history": [{"role": "user", "content": "techno this weekend"}, {"role": "assistant", "content": "Two DJ nights in Bergamo this weekend."}],
+      "previous": [{"genre": "techno", "date_from": "2026-11-06T00:00:00", "date_to": "2026-11-09T06:00:00"}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "sub_query_count": 1,
+        "constraints": {"genre": "techno", "city": null, "date_from": "2026-11-09T00:00:00", "date_to": "2026-11-16T06:00:00"}
       }
     }
   ]

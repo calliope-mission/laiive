@@ -154,6 +154,10 @@ class ChatRequestSSE(BaseModel):
     # The uids the last answer showed, for "other ones?". Client input too:
     # the pipeline keeps strings only, capped (pipeline.shown_uids).
     shown: Optional[List[str]] = None
+    # The user's home place, usual places and likes, as the account page saved
+    # them (plans/user-places.md). Client input: classifier.profile_from caps
+    # and validates it.
+    profile: Optional[dict] = None
 
 
 def _history_dicts(messages: Optional[List[Message]]) -> list[dict] | None:
@@ -393,6 +397,7 @@ async def chat_stream(request: ChatRequestSSE, raw: Request):
             request.timezone,
             request.previous,
             request.shown,
+            request.profile,
         ),
         media_type="text/event-stream",
         headers={
@@ -412,6 +417,7 @@ def _generate(
     timezone: str | None = None,
     previous: list[dict] | None = None,
     shown: list[str] | None = None,
+    profile: dict | None = None,
 ):
     """Named-event frames from the shared protocol.
 
@@ -433,6 +439,7 @@ def _generate(
             request_id=request_id,
             previous=previous,
             shown=shown,
+            profile=profile,
         ):
             yield sse_frame(payload)
     except Exception as e:

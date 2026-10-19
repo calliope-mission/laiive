@@ -26,7 +26,7 @@ from laiive_shared.protocol import EventsResult, MessageDelta
 
 class FakeClassifier:
     def classify(
-        self, message, history, has_location=False, timezone=None, previous=None
+        self, message, history, has_location=False, timezone=None, previous=None, **_
     ):
         return Classification(
             query_type="event_search",
@@ -43,20 +43,20 @@ class FakeExecutor:
             cypher="MATCH (e:Event) RETURN e",
         )
 
-    def alternatives(self, constraints, kind, location):
+    def alternatives(self, constraints, kind, location, profile=None):
         # One card is a thin answer, so the pipeline asks; nothing to suggest.
         return []
 
 
 class FakeResolver:
-    def resolve(self, classification):
+    def resolve(self, classification, places=None):
         return []
 
 
 class DoubtingResolver:
     NOTE = "no venue called 'Forge' is known; say so"
 
-    def resolve(self, classification):
+    def resolve(self, classification, places=None):
         classification.sub_queries[0].doubts = [
             {"field": "venue", "asked": "Forge", "candidates": [], "note": self.NOTE}
         ]

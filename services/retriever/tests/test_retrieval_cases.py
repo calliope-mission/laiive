@@ -22,7 +22,7 @@ from datetime import datetime, time, timedelta
 
 import pytest
 
-from agent.classifier import Constraints, widen_day
+from agent.classifier import Constraints, Profile, widen_day
 from agent.executor import Executor
 from agent.router import ExecutionPlan, PlanKind
 from tests.graph_fixture import DATASET, GRAPH, _FrozenGeocoder
@@ -164,6 +164,43 @@ def test_a_thin_day_at_a_venue_is_counted_over_the_days_around_it(executor):
     ]
     # The closing party itself is inside every widened window.
     assert all(int(line.split()[0]) >= 1 for line in found[: len(rungs)])
+
+
+def test_a_thin_answer_at_home_counts_the_usual_places(executor):
+    """plans/user-places.md: a Bergamo user who usually goes to Torino and
+    Girona hears "nothing at Druso; N in Torino, M in Girona". The counts are
+    the fixture's upcoming events in each town, read off its rows."""
+
+    def upcoming_in(town: str) -> int:
+        return sum(
+            GRAPH["venues"][e["venue"]]["city"] == town
+            and e["in_days"] > 0
+            and e.get("status", "scheduled") == "scheduled"
+            for e in GRAPH["events"]
+        )
+
+    profile = Profile(home_place="Bergamo", usual_places=["Torino", "Girona"])
+    c = Constraints(city="Bergamo", venue="Druso")
+    found = executor.alternatives(c, PlanKind.TEMPLATE, None, profile)
+    assert found[-2:] == [
+        f"{upcoming_in('Torino')} in Torino (a usual place)",
+        f"{upcoming_in('Girona')} in Girona (a usual place)",
+    ]
+    assert upcoming_in("Torino") >= 7  # Venaria Reale is a town of its own
+
+
+def test_the_home_place_is_found_at_the_graphs_own_centre(executor):
+    home = executor.home_location("Bergamo")
+    bergamo = GRAPH["cities"]["Bergamo"]
+    assert home["home"] is True and home["city"] == "Bergamo"
+    assert abs(home["latitude"] - bergamo["lat"]) < 0.01
+    assert abs(home["longitude"] - bergamo["lng"]) < 0.01
+    # Searched from there, "near me" stays inside the 50 km cap: no Torino.
+    outcome = executor.execute(
+        ExecutionPlan(PlanKind.NEARBY, Constraints(near_me=True)), home
+    )
+    assert outcome.cards and all(card.city != "Torino" for card in outcome.cards)
+    assert "their home place 'Bergamo'" in outcome.note
 
 
 def test_the_corpus_covers_both_legs():
