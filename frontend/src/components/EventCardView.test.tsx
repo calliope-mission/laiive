@@ -114,7 +114,7 @@ describe("the time a card prints", () => {
     // No tickets pill (owner, 2026-10-15): the night's page is a link in the
     // read-more. The row is the filled secondary, 44px tall, the share a 44px
     // circle.
-    expect(screen.queryByRole("link", { name: en.cards.tickets })).toBeNull();
+    expect(screen.queryByRole("link", { name: /tickets/i })).toBeNull();
     const share = screen.getByRole("button", { name: en.cards.share });
     expect(share.className).toContain("h-11 w-11");
     expect(share.className).toContain("bg-pill");

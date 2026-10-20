@@ -10,8 +10,7 @@ const sharedTs = path.resolve(__dirname, "../services/shared/ts");
 
 // The icon sprite is imported (?raw) and inlined into the document rather than
 // fetched from /brand/icons.svg — see components/IconSprite.tsx. Importing the
-// brand pack's own file keeps it the single source: public/brand/icons.svg is
-// still the byte-identical copy, it is simply no longer on the render path.
+// brand pack's own file keeps it the single source.
 const brand = path.resolve(__dirname, "../assets/brand");
 
 export default defineConfig({
