@@ -217,7 +217,7 @@ def test_created_event_carries_identity_and_provenance():
     assert write_params["artists"][0]["name_norm"] == "ana beck quartet"
 
 
-def test_a_group_is_keyed_by_name_and_home_city_unless_it_is_distributed():
+def test_a_group_is_keyed_by_name_and_kind_says_whether_it_has_a_home():
     geocoder = FakeGeocoder(
         {
             "Berlin": GeocodeResult(
@@ -243,10 +243,10 @@ def test_a_group_is_keyed_by_name_and_home_city_unless_it_is_distributed():
             "aliases": ["FM", " ", "FM"],
         }
     )
-    assert (p["group_norm"], p["group_kind"], p["group_home"]) == (
+    assert (p["group_norm"], p["group_kind"], p["group_distributed"]) == (
         "festa major",
         "town_celebration",
-        "DE:berlin",
+        False,
     )
     assert p["group_aliases"] == ["FM"]
     assert p["place_kind"] == "venue" and p["stage_norm"] == ""
@@ -254,7 +254,7 @@ def test_a_group_is_keyed_by_name_and_home_city_unless_it_is_distributed():
     p = params(
         group={"name": "Jazz Across", "kind": "distributed festival"}, stage="Sala B"
     )
-    assert (p["group_kind"], p["group_home"]) == ("distributed_festival", "")
+    assert (p["group_kind"], p["group_distributed"]) == ("distributed_festival", True)
     assert p["stage"] == "Sala B"
 
     assert params()["group_norm"] == ""

@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: step 3, the writing path (extraction, pusher, the first backfill on Aura with the owner's OK)
+next: step 3a, the writer's update and duplicate paths
 ---
 # Event groups (festivals, celebrations, conventions) and scenarios
 
@@ -87,6 +87,54 @@ Writing:
       rule made qg_003 write `HOSTED_AT` backwards 3 runs of 3. Live: the four cases green
       3 of 3, the festival and venue cases 3 of 3, the whole classifier set 106 of 106.
 - [ ] 3. Writing path: extraction and pusher; the first backfill on Aura (owner's OK).
+      Owner, 2026-10-20: the search service marks a page as a festival with its nights;
+      the promoter chat asks whether the event is single or part of a festival or a
+      group of events. Then the PR for steps 1-3. Sub-steps:
+  - [ ] 3a. Writer. `update_event` takes `group` ({name, kind, aliases} to set or
+        replace, null to clear), so an owner can fix it and the backfill has a door.
+        A sweep that finds a night the graph already holds (the dedup probe's
+        "duplicate") links the group when the event has none and no owner: it
+        completes the record, never overwrites (decision below).
+  - [ ] 3b. Search extraction. A separate call after `add_formats`, like formats and
+        for the same reason: two more fields in EXTRACTION_PROMPT cost Ink Club nights
+        (2026-10-13). `add_groups(drafts, page_head, url)` sends the page's URL, its
+        first ~1,500 characters (title and intro, where a festival names itself) and
+        the numbered nights (name, venue, short description); it returns
+        `{"groups": [{"name", "kind", "aliases", "members": [i...]}], "stages":
+        [{"i", "stage"}]}`. Rules: a group only when the page names one (a festival
+        page, "part of", the night's own name "Club to Club 2026 - ..."); the name
+        without year or edition ("C2C Festival 2026" -> "Club to Club" only when the
+        page says both, else "C2C Festival"); aliases only as the page writes them; a
+        stage only as a stage word the page writes ("Sala Gialla", "Main Stage"). A
+        venue agenda with no festival returns no group. Best effort: a failed call
+        leaves the drafts as they were. Its own prompt version, `groups-v1`.
+  - [ ] 3c. Truth set for 3b (memory: extraction changes need truth measurement).
+        Five saved pages under `services/search/evals/groups/`: the C2C programme,
+        Temporada Alta (Girona), Oltre le Barre Fest (sPAZIO211), and two venue
+        agendas with no festival (Ink Club, Druso). Truth read off each page by hand:
+        the group, its kind, its members, its stages. Measured: invented groups on the
+        agendas (must be 0), members right, year stripped, no invented alias or stage.
+        Three runs each.
+  - [ ] 3d. Pusher. EXTRACTION_PROMPT and REFINE_PROMPT get `group: {name, kind}` "only
+        when the text says the night is part of a festival, celebration, convention or
+        series", and the existing rule "a detail stated once for the whole set belongs
+        on every event" covers a line-up. The chat asks once, in its first reply of a
+        conversation (round 0, no state needed): in the clarify message beside what is
+        missing, or in the handoff sentence when nothing is ("is it a single night or
+        part of a festival or a series? tell me its name"); a walk asks once at entry,
+        for the whole set. The answer is re-extracted like any other detail. Prompt
+        version v8.
+  - [ ] 3e. Form. A "Part of" line: the group's name (text) and its kind (a select of
+        GROUP_KINDS), empty for a single night; through `translations.ts` in the five
+        languages. The admin report shows the group on each draft.
+  - [ ] 3f. Backfill on Aura, owner's OK: read the three rows' uids (C2C at Lingotto,
+        Temporada Alta, Oltre le Barre Fest), then one admin PATCH per row through the
+        gateway with `{"group": {...}}`. Commands handed to the owner.
+  - [ ] 3g. Tests: writer update and duplicate-completion (fake session + graph tier),
+        `add_groups` with a patched client, the pusher asking once and not twice, the
+        form round trip; `make check`; then the PR.
+      Not in step 3: claiming a group (`owner_id` on EventGroup is written, nothing
+      reads it), editing a stage from the form, a group's own page.
 - [ ] 4. Live: "Club to Club this year?", "programma del C2C", "festivals in Torino this
       month" answer from the group.
 
@@ -118,5 +166,8 @@ Writing:
   too. qg_002 (invents `datetime().plusDays(14)`) and qg_003 (`HOSTED_AT` backwards)
   failed 4 of 7 develop runs and 3 of 5 on this branch; every other case is green.
   Worth a line in `retrieval-accuracy.md` or `evals-and-monitoring.md` (owner's call).
+- 2026-10-20, owner (step 3 plan): a sweep's duplicate links the group when the night
+  has none and no owner; the promoter chat asks single-or-festival once, in its first
+  reply; the form shows the group's name and a kind select.
 - The clarifier is unchanged: a festival the graph holds is settled in code before it,
   and one it does not hold still comes back as `free_text`, which reaches the vector leg.

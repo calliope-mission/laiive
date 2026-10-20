@@ -16,6 +16,11 @@ No change ships without a recall or precision number from the evals step.
 - [ ] `QueryBuilderTool`: schema-aware few-shot, `EXPLAIN` before execute, one repair on
       error or zero rows, standard return shape (then delete `flexible_rows_to_cards`),
       cache by question shape.
+      Found 2026-10-20 (plans/event-groups-and-scenarios.md): the query-generation set is
+      flaky on develop. qg_002 invents `datetime().plusDays(14)` and qg_003 writes
+      `(v:Venue)-[:HOSTED_AT]->(e)` backwards; one of the two failed in 4 of 7 develop runs.
+      `EXPLAIN` plus one repair would catch the first; the second returns zero rows, so the
+      zero-row repair would catch it.
 - [ ] Empty-result ladder: drop the weakest constraint, widen dates, widen radius; report each
       rung through `Outcome.note`.
       First rung done 2026-10-14 in `conversation-improvements.md` step 3: a thin answer

@@ -22,7 +22,7 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel
 from timezonefinder import TimezoneFinder
 
-from .cards import EventDraft, missing_required
+from .cards import EventDraft, EventGroupDraft, missing_required
 from .embedding_text import artist_text, event_text, venue_text
 from .geocode import AddressResolver, NominatimGeocoder
 from .normalize import (
@@ -155,6 +155,45 @@ def parse_start_at(raw: str) -> datetime | None:
         except ValueError:
             continue
     return None
+
+
+# One group per name and home city across the years (owner, 2026-10-18): two
+# towns' Festa Major stay two groups. A distributed festival has no home, so
+# each city's night joins the same node and adds its city. The home is read off
+# the city node, so a create, an edit and a sweep's completion cannot disagree
+# on it. Needs `e` and `c` bound; a no-op when $group_norm is empty.
+_GROUP_CLAUSE = """
+            FOREACH (_ IN CASE WHEN $group_norm <> '' THEN [1] ELSE [] END |
+                MERGE (grp:EventGroup {name_norm: $group_norm,
+                    home: CASE WHEN $group_distributed THEN ''
+                               ELSE c.country_code + ':' + c.name_norm END})
+                ON CREATE SET grp.uid = $group_uid, grp.name = $group_name,
+                              grp.kind = $group_kind, grp.aliases = [],
+                              grp.source = $source, grp.owner_id = $owner_id,
+                              grp.created_at = datetime()
+                SET grp.aliases = grp.aliases
+                    + [x IN $group_aliases WHERE NOT x IN grp.aliases]
+                MERGE (grp)-[:IN]->(c)
+                MERGE (e)-[:PART_OF]->(grp)
+            )
+"""
+
+
+def _group_params(group: EventGroupDraft | None) -> dict:
+    """What _GROUP_CLAUSE reads; an empty name is no group."""
+    if group is None or not group.name.strip():
+        group = None
+    kind = group_kind(group.kind) if group else ""
+    return {
+        "group_name": group.name.strip() if group else "",
+        "group_norm": norm(group.name) if group else "",
+        "group_kind": kind,
+        "group_distributed": kind == "distributed_festival",
+        "group_aliases": sorted(
+            {a.strip() for a in (group.aliases if group else []) if a.strip()}
+        ),
+        "group_uid": str(uuid.uuid4()),
+    }
 
 
 def write_event(
@@ -307,6 +346,9 @@ def write_event(
             adopting = True
         else:
             return WriteResult(
+                warnings=_complete_group(session, existing["uid"], draft, source)
+                if unowned
+                else [],
                 status="duplicate",
                 uid=existing["uid"],
                 name=existing["name"],
@@ -497,8 +539,6 @@ def write_event(
             })
         """
     )
-    group = draft.group if draft.group and draft.group.name.strip() else None
-    gkind = group_kind(group.kind) if group else ""
     try:
         record = session.run(
             venue_clause
@@ -516,22 +556,9 @@ def write_event(
                 MERGE (e)-[:AT_STAGE]->(s)
             )
 
-            // One group per name and home city across the years (owner,
-            // 2026-10-18): two towns' Festa Major stay two groups. A
-            // distributed festival has no home, so each city's night joins
-            // the same node and adds its city.
-            FOREACH (_ IN CASE WHEN $group_norm <> '' THEN [1] ELSE [] END |
-                MERGE (grp:EventGroup {name_norm: $group_norm, home: $group_home})
-                ON CREATE SET grp.uid = $group_uid, grp.name = $group_name,
-                              grp.kind = $group_kind, grp.aliases = [],
-                              grp.source = $source, grp.owner_id = $owner_id,
-                              grp.created_at = datetime()
-                SET grp.aliases = grp.aliases
-                    + [x IN $group_aliases WHERE NOT x IN grp.aliases]
-                MERGE (grp)-[:IN]->(c)
-                MERGE (e)-[:PART_OF]->(grp)
-            )
-
+            """
+            + _GROUP_CLAUSE
+            + """
             FOREACH (_ IN CASE WHEN $genre <> '' THEN [1] ELSE [] END |
                 MERGE (g:Genre {slug: $genre})
                 ON CREATE SET g.name = $genre_name
@@ -579,16 +606,7 @@ def write_event(
             stage=(draft.stage or "").strip(),
             stage_norm=norm(draft.stage or ""),
             stage_uid=str(uuid.uuid4()),
-            group_name=group.name.strip() if group else "",
-            group_norm=norm(group.name) if group else "",
-            group_kind=gkind,
-            group_home=""
-            if gkind == "distributed_festival"
-            else f"{country_code}:{norm(city)}",
-            group_aliases=sorted(
-                {a.strip() for a in (group.aliases if group else []) if a.strip()}
-            ),
-            group_uid=str(uuid.uuid4()),
+            **_group_params(draft.group),
             address=draft.address,
             venue_lat=venue_geo.lat if venue_geo else None,
             venue_lng=venue_geo.lng if venue_geo else None,
@@ -679,6 +697,35 @@ def write_event(
     )
 
 
+def _complete_group(session, uid: str, draft: EventDraft, source: str) -> list[str]:
+    """A sweep met a night the graph holds: link the page's group when the
+    night has none (owner, 2026-10-20). Completing, never overwriting; the
+    caller only asks for an unowned night. Best effort, like the embeddings."""
+    params = _group_params(draft.group)
+    if not params["group_norm"]:
+        return []
+    try:
+        record = session.run(
+            """
+            MATCH (e:Event {uid: $uid})-[:HOSTED_AT]->(:Venue)-[:LOCATED_IN]->(c:City)
+            WHERE e.owner_id IS NULL AND NOT (e)-[:PART_OF]->(:EventGroup)
+            WITH e, c LIMIT 1
+            """
+            + _GROUP_CLAUSE
+            + """
+            RETURN e.uid AS grouped_uid
+            """,
+            uid=uid,
+            source=source,
+            owner_id=None,
+            **params,
+        ).single()
+    except Exception as e:
+        logger.error("Group completion failed: %s", e)
+        return [f"Group not linked: {e}"]
+    return [f"Linked to {params['group_name']}."] if record else []
+
+
 # ── Owner edits (Phase E) ─────────────────────────────────────────────────────
 #
 # MATCH-by-uid + SET, PATCH semantics: only the fields present in `fields`
@@ -703,6 +750,8 @@ _EVENT_EDITABLE = _EVENT_TEXT_FIELDS | {
     "status",
     # Only beside `venue`: the street of the door the night moves to.
     "address",
+    # {name, kind, aliases} to set or replace, null to clear.
+    "group",
 }
 _VENUE_TEXT_FIELDS = {"venue_type", "address", "description"}
 # image_url is a plain string property, not text: it never re-embeds. The
@@ -900,6 +949,7 @@ def update_event(
             // One row however many LOCATED_IN edges the venue has grown.
             WITH e, v, c LIMIT 1
             OPTIONAL MATCH (e)-[:HAS_GENRE]->(g:Genre)
+            OPTIONAL MATCH (e)-[:PART_OF]->(cg:EventGroup)
             RETURN e.name AS cur_name, toString(e.start_at) AS cur_start_at,
                    e.timezone AS cur_timezone,
                    e.price_min AS cur_price_min, e.price_max AS cur_price_max,
@@ -910,7 +960,8 @@ def update_event(
                    v.location.latitude AS cur_venue_lat,
                    v.location.longitude AS cur_venue_lng,
                    c.name AS cur_city,
-                   collect(DISTINCT g.slug) AS cur_genres
+                   collect(DISTINCT g.slug) AS cur_genres,
+                   collect(DISTINCT cg.name) AS cur_groups
             """,
             uid=uid,
         ).single()
@@ -1030,6 +1081,34 @@ def update_event(
         old_genres = sorted(g for g in (current["cur_genres"] or []) if g)
         if ([new_genre] if new_genre else []) != old_genres:
             changed["genre"] = {"old": ", ".join(old_genres), "new": new_genre}
+
+    group_clause = ""
+    if "group" in fields:
+        raw_group = fields["group"]
+        try:
+            group = None if raw_group is None else EventGroupDraft(**raw_group)
+        except Exception:
+            return UpdateResult(
+                status="invalid", uid=uid, message="Invalid value for group."
+            )
+        old_groups = sorted(n for n in (current.get("cur_groups") or []) if n)
+        new_name = group.name.strip() if group else ""
+        if [norm(n) for n in old_groups] != ([norm(new_name)] if new_name else []):
+            changed["group"] = {"old": ", ".join(old_groups), "new": new_name}
+            # A group an edit brings into existence says so; nobody owns it
+            # yet (claiming a group is later, plans/event-groups-and-scenarios.md).
+            params.update(_group_params(group), source="owner_edit", owner_id=None)
+            group_clause = (
+                """
+        WITH e
+        OPTIONAL MATCH (e)-[old_grp:PART_OF]->(:EventGroup)
+        DELETE old_grp
+        WITH DISTINCT e
+        MATCH (e)-[:HOSTED_AT]->(:Venue)-[:LOCATED_IN]->(c:City)
+        WITH e, c LIMIT 1
+        """
+                + _GROUP_CLAUSE
+            )
 
     # ── Venue: the night moves to another door in its city ──────────────────
     relink_clause = ""
@@ -1173,7 +1252,13 @@ def update_event(
         params["genre"] = new_genre
         params["genre_name"] = (fields.get("genre") or "").strip().title()
     if failed := _commit(
-        session, "Event", "e", uid, sets, params, genre_clause + relink_clause
+        session,
+        "Event",
+        "e",
+        uid,
+        sets,
+        params,
+        genre_clause + relink_clause + group_clause,
     ):
         return failed
 
