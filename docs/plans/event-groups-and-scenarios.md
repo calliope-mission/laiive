@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: step 3d, the pusher asks single night or festival
+next: step 3e, the form's group line and the admin report
 ---
 # Event groups (festivals, celebrations, conventions) and scenarios
 
@@ -122,7 +122,7 @@ Writing:
         Up" at Blah Blah left out of C2C; T!LT read as a series (allowed). The writer now
         matches a group by name or alias in its home and adds the page's name to the
         aliases, so "C2C Festival" joins a "Club to Club" the graph holds.
-  - [ ] 3d. Pusher. EXTRACTION_PROMPT and REFINE_PROMPT get `group: {name, kind}` "only
+  - [x] 3d. Pusher. EXTRACTION_PROMPT and REFINE_PROMPT get `group: {name, kind}` "only
         when the text says the night is part of a festival, celebration, convention or
         series", and the existing rule "a detail stated once for the whole set belongs
         on every event" covers a line-up. The chat asks once, in its first reply of a
@@ -130,7 +130,13 @@ Writing:
         missing, or in the handoff sentence when nothing is ("is it a single night or
         part of a festival or a series? tell me its name"); a walk asks once at entry,
         for the whole set. The answer is re-extracted like any other detail. Prompt
-        version v8.
+        version v8. Done 2026-10-20. Live, 3 runs each: a Club to Club night came back
+        with its group and no question; a plain jazz night with no group and the
+        question in the first reply; a three-night "Oltre le Barre Fest" line-up kept
+        its 3 nights, each in the group. A group the model writes as a bare string is
+        read as its name, any other bad shape is dropped (`drafts.entry_to_draft`), so
+        a bad group never costs the night. Seen in passing: an English text full of
+        Italian street names gets an Italian reply (language detection, not this step).
   - [ ] 3e. Form. A "Part of" line: the group's name (text) and its kind (a select of
         GROUP_KINDS), empty for a single night; through `translations.ts` in the five
         languages. The admin report shows the group on each draft.

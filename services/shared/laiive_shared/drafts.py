@@ -62,6 +62,14 @@ def entry_to_draft(entry: dict) -> EventDraft | None:
                 except ValueError:
                     data.pop(price_key)
 
+    # A festival named as a bare string is still that festival; any other
+    # shape is dropped, so a bad group never costs the night itself.
+    group = data.get("group")
+    if isinstance(group, str):
+        data["group"] = {"name": group}
+    elif not (isinstance(group, dict) and isinstance(group.get("name"), str)):
+        data.pop("group", None)
+
     known = {k: v for k, v in data.items() if k in EventDraft.model_fields and v}
     if data.get("price_min") == 0:
         known["price_min"] = 0.0  # free is a real value, don't drop it
