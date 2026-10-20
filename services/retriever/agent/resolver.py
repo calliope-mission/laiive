@@ -141,8 +141,10 @@ class Resolver:
             note = self._city(q, cities)
             if note:
                 notes.append(note)
-        if q.venue or q.artist:
+        if q.venue or q.artist or q.group:
             venues, artists = self._venues(q.city), self._artists()
+        if q.group:
+            notes.extend(self._group(q, venues, artists))
         if q.venue:
             name, note = self._entity("venue", q.venue, venues, q.city)
             if name:
@@ -151,6 +153,12 @@ class Resolver:
                     # An act and a venue of one name: the clarifier reads
                     # which one the message means.
                     q.doubts.append(self._doubt("venue", name, q.city, towns=towns))
+            elif not q.group and (group := self._group_name(q.venue)):
+                # "what's on at Club to Club?": a festival after "at".
+                note = (
+                    f"read {q.venue!r} as the festival {group!r}; confirm it in passing"
+                )
+                q.group, q.venue = group, None
             elif not q.artist and (other := closest(q.venue, artists)[0]):
                 # The model guesses the kind of a name it does not know
                 # (prompt v12); the graph knows it under the other one.
@@ -168,6 +176,9 @@ class Resolver:
             name, note = self._entity("artist", q.artist, artists)
             if name:
                 q.artist = name
+            elif not q.group and (group := self._group_name(q.artist)):
+                note = f"read {q.artist!r} as the festival {group!r}; confirm it in passing"
+                q.group, q.artist = group, None
             elif not q.venue and (other := closest(q.artist, venues)[0]):
                 note = (
                     f"read {q.artist!r} as the venue {other!r}; confirm it in passing"
@@ -183,6 +194,40 @@ class Resolver:
             if note:
                 notes.append(note)
         return notes
+
+    def _group_name(self, asked: str) -> str | None:
+        """The group a name or an alias names ("C2C" is Club to Club), as
+        the graph spells it."""
+        by_name: dict[str, str] = {}
+        for row in self.neo4j.execute_read(
+            "MATCH (g:EventGroup) RETURN g.name AS name, g.aliases AS aliases"
+        ):
+            for name in [row["name"], *(row["aliases"] or [])]:
+                by_name.setdefault(name, row["name"])
+        name, _ = closest(asked, list(by_name))
+        return by_name[name] if name else None
+
+    def _group(
+        self, q: Constraints, venues: list[str], artists: list[str]
+    ) -> list[str]:
+        """The group as the graph spells it; a venue or act the model filed as
+        one goes back to its field; a name nobody holds goes to the vector leg,
+        which reads it in the descriptions."""
+        asked = q.group or ""
+        if name := self._group_name(asked):
+            q.group = name
+            return (
+                [] if norm(name) == norm(asked) else [_read_as("festival", asked, name)]
+            )
+        q.group = None
+        if not q.venue and (venue := closest(asked, venues)[0]):
+            q.venue = venue
+            return [f"read {asked!r} as the venue {venue!r}; confirm it in passing"]
+        if not q.artist and (artist := closest(asked, artists)[0]):
+            q.artist = artist
+            return [f"read {asked!r} as the artist {artist!r}; confirm it in passing"]
+        q.free_text = " ".join(filter(None, (q.free_text, asked)))
+        return [f"no festival called {asked!r} is known; say so if nothing matches"]
 
     def _venue_rows(self, city: str | None) -> list[dict]:
         return self.neo4j.execute_read(

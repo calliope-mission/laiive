@@ -36,3 +36,11 @@ class TestPriceIsNotAssumed:
         assert (
             entry_to_draft({**BASE, "price_min": "from about twenty"}).price_min is None
         )
+
+
+def test_a_bad_group_never_costs_the_night():
+    named = entry_to_draft({**BASE, "group": "Club to Club"})
+    assert named.group.name == "Club to Club"
+    for bad in ({"kind": "festival"}, ["x"], 7, {"name": 3}):
+        draft = entry_to_draft({**BASE, "group": bad})
+        assert draft is not None and draft.group is None

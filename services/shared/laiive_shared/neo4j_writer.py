@@ -22,7 +22,7 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel
 from timezonefinder import TimezoneFinder
 
-from .cards import EventDraft, missing_required
+from .cards import EventDraft, EventGroupDraft, missing_required
 from .embedding_text import artist_text, event_text, venue_text
 from .geocode import AddressResolver, NominatimGeocoder
 from .normalize import (
@@ -30,7 +30,9 @@ from .normalize import (
     clean_city_name,
     event_format,
     genre_slug,
+    group_kind,
     norm,
+    place_kind,
     source_domain,
 )
 
@@ -153,6 +155,61 @@ def parse_start_at(raw: str) -> datetime | None:
         except ValueError:
             continue
     return None
+
+
+# One group per name and home city across the years (owner, 2026-10-18): two
+# towns' Festa Major stay two groups. A distributed festival has no home, so
+# each city's night joins the same node and adds its city. The home is read off
+# the city node, so a create, an edit and a sweep's completion cannot disagree
+# on it. Needs `e` and `c` bound; a no-op when $group_norm is empty.
+#
+# A group the graph already holds under another of its names is that group:
+# the C2C page calls itself "C2C Festival" and the graph says "Club to Club",
+# alias C2C (2026-10-20, evals/groups). So the name to MERGE on is looked up
+# first, by name or alias in the same home, and the page's own name joins the
+# aliases.
+_GROUP_HOME = (
+    "CASE WHEN $group_distributed THEN '' ELSE c.country_code + ':' + c.name_norm END"
+)
+_GROUP_CLAUSE = f"""
+            FOREACH (known IN CASE WHEN $group_norm = '' THEN [] ELSE [coalesce(head(
+                COLLECT {{
+                    MATCH (k:EventGroup)
+                    WHERE k.home = {_GROUP_HOME}
+                      AND (k.name_norm IN $group_names
+                           OR any(a IN coalesce(k.aliases, []) WHERE toLower(a) IN $group_names))
+                    RETURN k.name_norm ORDER BY k.created_at
+                }}), $group_norm)] END |
+                MERGE (grp:EventGroup {{name_norm: known, home: {_GROUP_HOME}}})
+                ON CREATE SET grp.uid = $group_uid, grp.name = $group_name,
+                              grp.kind = $group_kind, grp.aliases = [],
+                              grp.source = $source, grp.owner_id = $owner_id,
+                              grp.created_at = datetime()
+                SET grp.aliases = grp.aliases
+                    + [x IN $group_aliases + [$group_name]
+                       WHERE NOT x IN grp.aliases AND toLower(x) <> toLower(grp.name)]
+                MERGE (grp)-[:IN]->(c)
+                MERGE (e)-[:PART_OF]->(grp)
+            )
+"""
+
+
+def _group_params(group: EventGroupDraft | None) -> dict:
+    """What _GROUP_CLAUSE reads; an empty name is no group."""
+    if group is None or not group.name.strip():
+        group = None
+    kind = group_kind(group.kind) if group else ""
+    aliases = sorted({a.strip() for a in (group.aliases if group else []) if a.strip()})
+    return {
+        "group_name": group.name.strip() if group else "",
+        "group_norm": norm(group.name) if group else "",
+        "group_kind": kind,
+        "group_distributed": kind == "distributed_festival",
+        "group_aliases": aliases,
+        # Every name the group goes by, normalized, for the lookup above.
+        "group_names": [norm(n) for n in [group.name, *aliases]] if group else [],
+        "group_uid": str(uuid.uuid4()),
+    }
 
 
 def write_event(
@@ -305,6 +362,9 @@ def write_event(
             adopting = True
         else:
             return WriteResult(
+                warnings=_complete_group(session, existing["uid"], draft, source)
+                if unowned
+                else [],
                 status="duplicate",
                 uid=existing["uid"],
                 name=existing["name"],
@@ -417,6 +477,9 @@ def write_event(
                     CASE WHEN $venue_lat IS NULL THEN NULL
                          ELSE point({latitude: $venue_lat, longitude: $venue_lng}) END),
                 v.geocode_precision = coalesce(v.geocode_precision, $geocode_precision)
+            // Scenario beside Venue while the readers move over (owner,
+            // 2026-10-18); a place keeps the kind it was first given.
+            SET v:Scenario, v.kind = coalesce(v.kind, $place_kind)
         """
         if ident.uid is not None
         else """
@@ -433,6 +496,7 @@ def write_event(
                           v.geocode_precision = $geocode_precision,
                           v.source = $source, v.owner_id = $owner_id,
                           v.created_at = datetime()
+            SET v:Scenario, v.kind = coalesce(v.kind, $place_kind)
         """
     )
     # Only the head differs between creating and adopting: the genre, the
@@ -498,6 +562,19 @@ def write_event(
             + """
             MERGE (e)-[:HOSTED_AT]->(v)
 
+            // A stage is a place inside the place, keyed by its name there:
+            // every festival has a "Main Stage". The night stays HOSTED_AT the
+            // building, so every reader still finds it.
+            FOREACH (_ IN CASE WHEN $stage_norm <> '' THEN [1] ELSE [] END |
+                MERGE (s:Scenario {name_norm: $stage_norm})-[:INSIDE]->(v)
+                ON CREATE SET s.uid = $stage_uid, s.name = $stage, s.kind = 'stage',
+                              s.source = $source, s.created_at = datetime()
+                MERGE (e)-[:AT_STAGE]->(s)
+            )
+
+            """
+            + _GROUP_CLAUSE
+            + """
             FOREACH (_ IN CASE WHEN $genre <> '' THEN [1] ELSE [] END |
                 MERGE (g:Genre {slug: $genre})
                 ON CREATE SET g.name = $genre_name
@@ -541,6 +618,11 @@ def write_event(
             venue_norm=ident.name_norm,
             venue_uid=proposed_venue_uid,
             venue_type=draft.venue_type,
+            place_kind=place_kind(draft.place_kind),
+            stage=(draft.stage or "").strip(),
+            stage_norm=norm(draft.stage or ""),
+            stage_uid=str(uuid.uuid4()),
+            **_group_params(draft.group),
             address=draft.address,
             venue_lat=venue_geo.lat if venue_geo else None,
             venue_lng=venue_geo.lng if venue_geo else None,
@@ -631,6 +713,35 @@ def write_event(
     )
 
 
+def _complete_group(session, uid: str, draft: EventDraft, source: str) -> list[str]:
+    """A sweep met a night the graph holds: link the page's group when the
+    night has none (owner, 2026-10-20). Completing, never overwriting; the
+    caller only asks for an unowned night. Best effort, like the embeddings."""
+    params = _group_params(draft.group)
+    if not params["group_norm"]:
+        return []
+    try:
+        record = session.run(
+            """
+            MATCH (e:Event {uid: $uid})-[:HOSTED_AT]->(:Venue)-[:LOCATED_IN]->(c:City)
+            WHERE e.owner_id IS NULL AND NOT (e)-[:PART_OF]->(:EventGroup)
+            WITH e, c LIMIT 1
+            """
+            + _GROUP_CLAUSE
+            + """
+            RETURN e.uid AS grouped_uid
+            """,
+            uid=uid,
+            source=source,
+            owner_id=None,
+            **params,
+        ).single()
+    except Exception as e:
+        logger.error("Group completion failed: %s", e)
+        return [f"Group not linked: {e}"]
+    return [f"Linked to {params['group_name']}."] if record else []
+
+
 # ── Owner edits (Phase E) ─────────────────────────────────────────────────────
 #
 # MATCH-by-uid + SET, PATCH semantics: only the fields present in `fields`
@@ -655,6 +766,8 @@ _EVENT_EDITABLE = _EVENT_TEXT_FIELDS | {
     "status",
     # Only beside `venue`: the street of the door the night moves to.
     "address",
+    # {name, kind, aliases} to set or replace, null to clear.
+    "group",
 }
 _VENUE_TEXT_FIELDS = {"venue_type", "address", "description"}
 # image_url is a plain string property, not text: it never re-embeds. The
@@ -852,6 +965,7 @@ def update_event(
             // One row however many LOCATED_IN edges the venue has grown.
             WITH e, v, c LIMIT 1
             OPTIONAL MATCH (e)-[:HAS_GENRE]->(g:Genre)
+            OPTIONAL MATCH (e)-[:PART_OF]->(cg:EventGroup)
             RETURN e.name AS cur_name, toString(e.start_at) AS cur_start_at,
                    e.timezone AS cur_timezone,
                    e.price_min AS cur_price_min, e.price_max AS cur_price_max,
@@ -862,7 +976,8 @@ def update_event(
                    v.location.latitude AS cur_venue_lat,
                    v.location.longitude AS cur_venue_lng,
                    c.name AS cur_city,
-                   collect(DISTINCT g.slug) AS cur_genres
+                   collect(DISTINCT g.slug) AS cur_genres,
+                   collect(DISTINCT cg.name) AS cur_groups
             """,
             uid=uid,
         ).single()
@@ -983,6 +1098,34 @@ def update_event(
         if ([new_genre] if new_genre else []) != old_genres:
             changed["genre"] = {"old": ", ".join(old_genres), "new": new_genre}
 
+    group_clause = ""
+    if "group" in fields:
+        raw_group = fields["group"]
+        try:
+            group = None if raw_group is None else EventGroupDraft(**raw_group)
+        except Exception:
+            return UpdateResult(
+                status="invalid", uid=uid, message="Invalid value for group."
+            )
+        old_groups = sorted(n for n in (current.get("cur_groups") or []) if n)
+        new_name = group.name.strip() if group else ""
+        if [norm(n) for n in old_groups] != ([norm(new_name)] if new_name else []):
+            changed["group"] = {"old": ", ".join(old_groups), "new": new_name}
+            # A group an edit brings into existence says so; nobody owns it
+            # yet (claiming a group is later, plans/event-groups-and-scenarios.md).
+            params.update(_group_params(group), source="owner_edit", owner_id=None)
+            group_clause = (
+                """
+        WITH e
+        OPTIONAL MATCH (e)-[old_grp:PART_OF]->(:EventGroup)
+        DELETE old_grp
+        WITH DISTINCT e
+        MATCH (e)-[:HOSTED_AT]->(:Venue)-[:LOCATED_IN]->(c:City)
+        WITH e, c LIMIT 1
+        """
+                + _GROUP_CLAUSE
+            )
+
     # ── Venue: the night moves to another door in its city ──────────────────
     relink_clause = ""
     if "address" in fields and "venue" not in fields:
@@ -1067,6 +1210,7 @@ def update_event(
                       v.geocode_precision = $geocode_precision,
                       v.source = e.source, v.created_at = datetime()
         ON MATCH SET v.address = coalesce(v.address, $address)
+        SET v:Scenario, v.kind = coalesce(v.kind, 'venue')
         DELETE old
         MERGE (e)-[:HOSTED_AT]->(v)
         """
@@ -1124,7 +1268,13 @@ def update_event(
         params["genre"] = new_genre
         params["genre_name"] = (fields.get("genre") or "").strip().title()
     if failed := _commit(
-        session, "Event", "e", uid, sets, params, genre_clause + relink_clause
+        session,
+        "Event",
+        "e",
+        uid,
+        sets,
+        params,
+        genre_clause + relink_clause + group_clause,
     ):
         return failed
 
@@ -1463,7 +1613,9 @@ def backfill_embeddings(
                 row["uid"],
                 event_text(
                     row["name"],
-                    artists=row["artists"],
+                    # Sorted: collect() order follows the query plan, and a
+                    # new edge on the event once flipped it (2026-10-20).
+                    artists=sorted(row["artists"]),
                     venue=row["venue"],
                     city=row["city"],
                     genres=[g for g in row["genres"] if g],

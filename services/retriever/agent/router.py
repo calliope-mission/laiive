@@ -58,6 +58,6 @@ def _implicitly_nearby(c: Constraints, has_location: bool) -> bool:
     """
     if not has_location:
         return False
-    if c.city or c.country_code or c.artist or c.venue:
+    if c.city or c.country_code or c.artist or c.venue or c.group:
         return False
     return not c.is_empty()

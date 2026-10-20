@@ -1,6 +1,6 @@
 {
   "notes": "Golden set for agent/composer.py. Every assertion is a rule, not a judge: the composer's prompt makes checkable promises (1-3 short sentences, never list events/dates/venues/prices, the conversation's language, one question when asking for the missing detail, never fabricate). A judge is deferred until something in the rubric is genuinely unjudgeable by rule. Cards are fixtures - no graph is read.",
-  "prompt_version": "v4",
+  "prompt_version": "v5",
   "cards": {
     "madrid_jazz": [
       {"uid": "e-1", "name": "Trio Nocturno at Café Central", "artists": ["Trio Nocturno"], "venue": "Café Central", "city": "Madrid", "start_at": "2026-10-03T21:30:00", "price_min": 18.0, "price_currency": "EUR"},

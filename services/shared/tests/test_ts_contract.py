@@ -14,6 +14,7 @@ TS_SOURCE = (Path(__file__).parent.parent / "ts" / "protocol.ts").read_text(
 MIRRORED_MODELS = [
     cards.EventCard,
     cards.EventDraft,
+    cards.EventGroupDraft,
     checks.Correction,
     checks.Doubt,
     cards.VenueHit,

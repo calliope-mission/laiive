@@ -36,7 +36,7 @@ from .converters import extract_drafts_from_text, refine_draft
 
 _client = OpenAI(api_key=settings.openai_api_key)
 
-CONVERSATION_PROMPT_VERSION = "v7"
+CONVERSATION_PROMPT_VERSION = "v8"
 
 # Missing fields get one natural round and then the form, which is where an
 # empty box is easiest to fill. A doubt is not that: the form shows one date,
@@ -53,16 +53,16 @@ MAX_EVENTS_PER_TURN = 25
 
 CLARIFY_PROMPT = """You help event promoters publish live music events. Warm, brief, professional.
 If the promoter asks to change or cancel an event that is already published, do not build a draft for it — point them to their organisation page (/pro/org), where every published event has an Edit button.
-{missing_note}{doubt_note}
+{missing_note}{doubt_note}{group_note}
 
 Write ONE short message asking naturally for what you still need — conversational, not a form or a bullet list. Do not repeat back what they already gave you.{doubt_hint}"""
 
 HANDOFF_PROMPT = """You help event promoters publish live music events. Warm, brief, professional.
 If the promoter asks to change or cancel an event that is already published, do not build a draft for it — point them to their organisation page (/pro/org), where every published event has an Edit button.
 
-A review form with the extracted event details is being shown to the promoter right now, next to your message.{missing_note}
+A review form with the extracted event details is being shown to the promoter right now, next to your message.{missing_note}{group_note}
 
-Write ONE short sentence telling them to check the details and publish when ready{missing_hint}."""
+Write ONE short sentence telling them to check the details and publish when ready{missing_hint}{group_hint}."""
 
 WALK_PROMPT = """You help event promoters publish live music events. Warm, brief, professional.
 If the promoter asks to change or cancel an event that is already published, do not build a draft for it — point them to their organisation page (/pro/org), where every published event has an Edit button.
@@ -72,6 +72,22 @@ You are walking the promoter through publishing their events one at a time — o
 The form being shown next to your message is for event {position} of {total}: {summary}.{missing_note}
 
 Write ONE short message: say which event this is ("event {position} of {total}") and {ask} — conversational, not a form or a bullet list. Do not list the other events, and do not repeat details the form already shows."""
+
+# Asked once, in the chat's first reply, when the text did not say (owner,
+# 2026-10-20): a promoter who answers gets the group re-extracted like any
+# other detail, and the form shows it either way.
+GROUP_NOTE = (
+    "\n\nYou do not know yet whether this is a single night or part of a "
+    "festival, a celebration or a series of events."
+)
+GROUP_HINT = (
+    ", then ask in one short question whether it is a single night or part of "
+    "a festival or a series of events, and its name if so"
+)
+WALK_GROUP_NOTE = (
+    " Also ask once, in passing, whether these nights are part of one festival "
+    "or series of events, and its name if so."
+)
 
 # Field names as shown inside prompts — keep human, not schema-speak.
 _FIELD_LABELS = {
@@ -201,6 +217,7 @@ def process_turn(
         )
 
     rounds = clarification_rounds(history)
+    ask_group = rounds == 0 and drafts[0].group is None
     # A doubt outlives the first round on purpose: the promoter's answer has to
     # be re-extracted and re-checked before it counts as settled.
     if (missing[0] and rounds == 0) or (doubts[0] and rounds < MAX_DOUBT_ROUNDS):
@@ -210,7 +227,7 @@ def process_turn(
             corrections=corrections,
             doubts=doubts,
             show_form=False,
-            reply=_clarify(messages, missing[0], doubts[0], language),
+            reply=_clarify(messages, missing[0], doubts[0], language, ask_group),
             truncated=truncated,
         )
     return PusherTurn(
@@ -219,7 +236,7 @@ def process_turn(
         corrections=corrections,
         doubts=doubts,
         show_form=True,
-        reply=_handoff(messages, missing[0], doubts[0], language),
+        reply=_handoff(messages, missing[0], doubts[0], language, ask_group),
         truncated=truncated,
     )
 
@@ -303,7 +320,11 @@ def _doubt_note(doubts: list[Doubt]) -> str:
 
 
 def _clarify(
-    messages: list[dict], missing: list[str], doubts: list[Doubt], language: str
+    messages: list[dict],
+    missing: list[str],
+    doubts: list[Doubt],
+    language: str,
+    ask_group: bool = False,
 ) -> str:
     note = (
         f"\nThe promoter's message(s) did not include everything needed. "
@@ -317,9 +338,14 @@ def _clarify(
         if doubts
         else ""
     )
+    if ask_group:
+        hint += " Also ask whether it is a single night or part of a festival or a series of events."
     return _chat(
         CLARIFY_PROMPT.format(
-            missing_note=note, doubt_note=_doubt_note(doubts), doubt_hint=hint
+            missing_note=note,
+            doubt_note=_doubt_note(doubts),
+            group_note=GROUP_NOTE if ask_group else "",
+            doubt_hint=hint,
         ),
         messages,
         language,
@@ -327,7 +353,11 @@ def _clarify(
 
 
 def _handoff(
-    messages: list[dict], missing: list[str], doubts: list[Doubt], language: str
+    messages: list[dict],
+    missing: list[str],
+    doubts: list[Doubt],
+    language: str,
+    ask_group: bool = False,
 ) -> str:
     note = (
         f" Some fields are still empty and highlighted: {_labels(missing)}."
@@ -341,7 +371,12 @@ def _handoff(
         note += _doubt_note(doubts)
     hint = ", filling in what's highlighted" if missing else ""
     return _chat(
-        HANDOFF_PROMPT.format(missing_note=note, missing_hint=hint),
+        HANDOFF_PROMPT.format(
+            missing_note=note,
+            missing_hint=hint,
+            group_note=GROUP_NOTE if ask_group else "",
+            group_hint=GROUP_HINT if ask_group else "",
+        ),
         messages,
         language,
     )
@@ -370,6 +405,8 @@ def _walk_reply(
         if entering
         else ""
     )
+    if entering and not any(d.group for d in drafts):
+        opening += WALK_GROUP_NOTE
     truncation = (
         f" You could only take the first {MAX_EVENTS_PER_TURN} — ask them to send "
         "the rest in a separate message."

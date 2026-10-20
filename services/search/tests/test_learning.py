@@ -398,12 +398,12 @@ class TestVouchedAgendas:
 
 
 def _prompts(mock_openai) -> list[str]:
-    """The extraction calls: the one format call per page labels, never reads."""
+    """The extraction calls: the format and group calls per page label, never read."""
     return [
         content
         for call in mock_openai.chat.completions.create.call_args_list
         if not (content := call.kwargs["messages"][0]["content"]).startswith(
-            "For each live music event below"
+            ("For each live music event below", "These live music events were read")
         )
     ]
 
@@ -773,6 +773,41 @@ def test_a_vouched_sources_note_reaches_the_prompt(
     assert "Notes on this site" in prompts[0]
     assert "never after the headline" in prompts[0]
     assert learning.hint("drusobg.com") == ""
+
+
+def test_groups_and_stages_label_the_drafts_and_a_failed_call_changes_nothing(
+    monkeypatch,
+):
+    from unittest.mock import Mock
+
+    from laiive_shared import EventDraft
+
+    drafts = [
+        EventDraft(name="Club to Club 2026 - Lingotto Night", venue="Lingotto Fiere"),
+        EventDraft(name="Jazz Night", venue="Hiroshima Mon Amour"),
+    ]
+    reply = Mock()
+    reply.choices = [Mock()]
+    reply.choices[0].message.content = (
+        '{"groups": [{"name": "Club to Club", "kind": "festival", '
+        '"aliases": ["C2C", 7], "members": [0, 9]}, {"name": " ", "members": [1]}], '
+        '"stages": [{"i": 0, "stage": "Sala Gialla"}, {"i": 1, "stage": "hiroshima mon amour"}]}'
+    )
+    client = Mock()
+    client.chat.completions.create.return_value = reply
+    monkeypatch.setattr(extraction, "_client", client)
+    extraction.add_groups(drafts, "C2C Festival 2026", "https://clubtoclub.it/")
+    assert drafts[0].group.model_dump() == {
+        "name": "Club to Club",
+        "kind": "festival",
+        "aliases": ["C2C"],
+    }
+    assert drafts[0].stage == "Sala Gialla"
+    # A blank name is no group, and a stage named like the venue is the venue.
+    assert (drafts[1].group, drafts[1].stage) == (None, None)
+
+    client.chat.completions.create.side_effect = RuntimeError("down")
+    assert extraction.add_groups([EventDraft(name="x")], "", "u")[0].group is None
 
 
 def test_formats_label_the_drafts_and_a_failed_call_changes_nothing(monkeypatch):

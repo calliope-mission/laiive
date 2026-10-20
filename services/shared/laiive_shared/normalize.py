@@ -79,14 +79,46 @@ EVENT_FORMATS = (
 )
 
 
-def event_format(value: str | None) -> str:
-    """One of EVENT_FORMATS, "other" for a word outside it, "" for nothing."""
+# A group of events with a name: Club to Club, a Festa Major, a convention
+# (owner, 2026-10-18). One node per name across the years; its dates are its
+# nights' dates.
+GROUP_KINDS = (
+    "festival",
+    "town_celebration",
+    "convention",
+    "distributed_festival",
+    "season",
+    "other",
+)
+
+# What a place is (owner, 2026-10-18): a public space is not a venue. Every
+# place we held before that day is a venue.
+PLACE_KINDS = ("venue", "park", "square", "street", "hall", "stage", "other")
+
+
+def _one_of(value: str | None, choices: tuple[str, ...]) -> str:
+    """The choice the value names, "other" for a word outside them, "" for nothing."""
     s = re.sub(r"[^a-z0-9]+", "", norm(value or ""))
     if not s:
         return ""
     # Matched without hyphens: a page writes "jamsession" and "DJset", and the
     # model copies the page (Ink Club, 2026-10-13).
-    return next((f for f in EVENT_FORMATS if f.replace("-", "") == s), "other")
+    return next((c for c in choices if re.sub(r"[-_]", "", c) == s), "other")
+
+
+def event_format(value: str | None) -> str:
+    """One of EVENT_FORMATS, "other" for a word outside it, "" for nothing."""
+    return _one_of(value, EVENT_FORMATS)
+
+
+def group_kind(value: str | None) -> str:
+    """One of GROUP_KINDS; an unstated kind is a festival, the common case."""
+    return _one_of(value, GROUP_KINDS) or "festival"
+
+
+def place_kind(value: str | None) -> str:
+    """One of PLACE_KINDS; an unstated kind is a venue, as every place was."""
+    return _one_of(value, PLACE_KINDS) or "venue"
 
 
 def genre_slug(genre: str) -> str:

@@ -114,7 +114,7 @@ class TestSchemaAndPrompt:
 
         assert "name_norm" in QUERY_BUILDER_PROMPT
         assert "country_code" in QUERY_BUILDER_PROMPT
-        assert "PART_OF" not in QUERY_BUILDER_PROMPT  # dead relationship
+        assert "(e:Event)-[:PART_OF]->(grp:EventGroup)" in QUERY_BUILDER_PROMPT
         assert "collect(DISTINCT art.name) AS artists" in QUERY_BUILDER_PROMPT
 
 

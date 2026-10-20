@@ -70,12 +70,46 @@ def test_a_venue_in_another_city_is_not_offered(resolver):
     assert notes == ["no venue called 'razmatazz' is known in Madrid; say so"]
 
 
-def test_a_festival_filed_as_a_venue_is_unknown(resolver):
-    """What happens when the classifier puts 'Club to Club' in `venue`: no
-    Festival node exists, so the reply can only say the venue is unknown."""
+def test_a_festival_filed_as_a_venue_is_the_group(resolver):
+    """The classifier puts 'Club to Club' in `venue` after "at"; the graph
+    holds it as an EventGroup (plans/event-groups-and-scenarios.md)."""
     q, notes = read(resolver, city="Torino", venue="Club to Club")
-    assert q.venue == "Club to Club"
-    assert notes == ["no venue called 'Club to Club' is known in Torino; say so"]
+    assert (q.venue, q.group) == (None, "Club to Club")
+    assert notes == [
+        "read 'Club to Club' as the festival 'Club to Club'; confirm it in passing"
+    ]
+
+
+def test_a_festival_filed_as_an_artist_is_the_group(resolver):
+    q, _ = read(resolver, artist="club to club")
+    assert (q.artist, q.group) == (None, "Club to Club")
+
+
+def test_a_festivals_alias_reaches_its_name(resolver):
+    q, notes = read(resolver, city="Torino", group="C2C")
+    assert q.group == "Club to Club"
+    assert notes == [
+        "read the festival 'C2C' as 'Club to Club', the graph's spelling; confirm it in passing"
+    ]
+
+
+def test_a_festival_the_graph_holds_is_left_alone(resolver):
+    q, notes = read(resolver, group="club to club", venue="Hiroshima")
+    assert (q.group, q.venue, notes) == ("Club to Club", "Hiroshima", [])
+
+
+def test_a_venue_filed_as_a_festival_goes_back_to_the_venue(resolver):
+    q, _ = read(resolver, city="Torino", group="Hiroshima Mon Amour")
+    assert (q.group, q.venue) == (None, "Hiroshima Mon Amour")
+
+
+def test_an_unknown_festival_goes_to_the_vector_leg(resolver):
+    """Not in the graph as a group: its name may still be in a description."""
+    q, notes = read(resolver, city="Torino", group="Kappa FuturFestival")
+    assert (q.group, q.free_text) == (None, "Kappa FuturFestival")
+    assert notes == [
+        "no festival called 'Kappa FuturFestival' is known; say so if nothing matches"
+    ]
 
 
 def test_a_venue_typed_with_another_article_gets_the_graphs_spelling(resolver):

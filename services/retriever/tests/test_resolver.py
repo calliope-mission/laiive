@@ -28,6 +28,8 @@ def graph():
     neo4j = Mock()
 
     def read(cypher, params=None):
+        if "EventGroup" in cypher:
+            return [{"name": "Club to Club", "aliases": ["C2C"]}]
         if "(c:City)" in cypher and "Venue" not in cypher:
             return [{"name": n} for n in CITIES]
         if "Venue" in cypher:

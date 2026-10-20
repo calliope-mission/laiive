@@ -206,7 +206,17 @@ def test_the_home_place_is_found_at_the_graphs_own_centre(executor):
 def test_the_corpus_covers_both_legs():
     legs = {case["leg"] for case in CASES}
     assert legs == {"template", "nearby"}, legs
-    assert len(CASES) == 27
+    assert len(CASES) == 29
     gaps = [case["id"] for case in CASES if case.get("known_gap")]
     # venue-after-midnight closed with plans/start-before.md (2026-10-18).
     assert gaps == [], gaps
+
+
+def test_a_festival_night_carries_its_group_on_the_card(executor, frozen_graph):
+    _, uids = frozen_graph
+    outcome = executor.execute(
+        ExecutionPlan(PlanKind.TEMPLATE, Constraints(city="Torino")), None
+    )
+    group_of = {card.uid: card.group for card in outcome.cards}
+    assert group_of[uids["tor-c2c-1"]] == "Club to Club"
+    assert group_of[uids["tor-jazz-1"]] is None

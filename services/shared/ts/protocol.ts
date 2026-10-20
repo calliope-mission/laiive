@@ -61,6 +61,8 @@ export interface EventCard {
   genres?: string[];
   // What kind of night ("tribute", "dj-set"), or null when not stated.
   format?: string | null;
+  // The festival, celebration or convention the night is part of, by name.
+  group?: string | null;
 }
 
 // GET /api/venues — one venue in a lookup answer, enough to pick it and
@@ -97,6 +99,13 @@ export interface ArtistLookupResult {
   artists: ArtistHit[];
 }
 
+/** The festival, celebration or convention a night is part of. */
+export interface EventGroupDraft {
+  name: string;
+  kind?: string | null;
+  aliases?: string[];
+}
+
 export interface EventDraft {
   name?: string | null;
   artists: string[];
@@ -105,6 +114,11 @@ export interface EventDraft {
   start_at_claim?: string | null;
   venue?: string | null;
   venue_type?: string | null;
+  /** What the place is: venue, park, square, street, hall, stage, other. */
+  place_kind?: string | null;
+  /** A stage inside the place, when the page names one. */
+  stage?: string | null;
+  group?: EventGroupDraft | null;
   address?: string | null;
   city?: string | null;
   price_min?: number | null;

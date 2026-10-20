@@ -320,6 +320,9 @@ function cardToDraft(card: EventCard): EventDraft {
     description: card.description ?? null,
     genre: null,
     ticket_url: card.ticket_url ?? null,
+    // The card names the festival but not its kind; the form shows the
+    // default until the owner picks one. Untouched, it is never sent.
+    group: card.group ? { name: card.group } : null,
   };
 }
 
@@ -332,6 +335,7 @@ const EDITABLE_EVENT_FIELDS = [
   "price_max",
   "price_currency",
   "ticket_url",
+  "group",
 ] as const;
 
 /** Only what changed, over the given keys: the writer is PATCH-semantics (an
