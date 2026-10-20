@@ -23,7 +23,7 @@ deletes, so the owner runs the command from the final reply of 2026-10-20.
 - [ ] Worktree `.claude/worktrees/agent-a5fb3a4f44bc69b84` (branch `docs/explain-eval-layer`,
       merged, clean): `git worktree remove`.
 - [ ] Untracked `frontend/vite.screens.config.ts` and `docs/2609.24972v3.pdf`.
-- [ ] `.history/`: owner's call (VS Code local history). Never read.
+- [x] `.history/`: kept (owner, 2026-10-20). Never read.
 
 ## Phase 2: git branches (owner runs it)
 - [ ] Delete the local branches merged into `develop` (keep `develop`, `main`,
@@ -62,10 +62,17 @@ deletes, so the owner runs the command from the final reply of 2026-10-20.
 - [x] Frontend typecheck + 302 tests, retriever 401 unit tests: green.
 - [ ] `make check` green (the pre-push hook runs it), then the PR to `develop`.
 
-## Phase 5: own plan, not here
-- The gateway route `/api/push/validate-event` has no caller in the app (writes go through
-  `/api/publish`), and it lets a pro skip the publish wrapper. Removing it touches auth routing,
-  so it gets its own small plan and review.
+## Phase 5: close the direct write route (same branch, own commit)
+The gateway proxied `/api/push/validate-event` straight to the pusher's write. The frontend
+moved to `/api/publish` (`gateway/src/orgs.ts`), which checks the org seat, calls the same
+pusher endpoint over the private network, then records ownership. The old proxy stayed open,
+so a pro could write an event with no owner, which nothing repairs later.
+- [x] Drop the proxy in `gateway/src/proxy.ts`. The pusher's `/validate-event` stays: `/api/publish`
+      calls it.
+- [x] Drop it from the kill switch (`server.ts`) and the conversation log (`logging.ts`).
+- [x] Auth tests use `/api/push/ingest` for the role gate; a new test pins the old route at 404
+      with nothing reaching the pusher. `DEPLOY.md` kill-switch list fixed.
+- [x] Gateway: 119 tests, typecheck, lint green.
 
 ## Not doing (looked, kept)
 - `services/search/evals/inkclub_dates/`: `inkclub-music-rule.md` (blocked) still reads it.
@@ -82,3 +89,5 @@ deletes, so the owner runs the command from the final reply of 2026-10-20.
   and `backfill_group.py`. Drop the 6 unmerged branches and the stash.
 - Phases 3 and 4 share one branch and one PR, one commit each: both are deletions with no
   behaviour change, so a second PR would only add a second review of the same kind.
+- Owner, 2026-10-20: the direct write route closes inside this plan and this PR (phase 5),
+  not in a plan of its own. `.history/` stays.

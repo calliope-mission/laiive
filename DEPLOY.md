@@ -58,8 +58,8 @@ hand with `flyctl secrets set -a <app> KEY=value ...` if you prefer:
 ### The write kill switch
 
 `WRITES_DISABLED=true` on **laiive-gateway** makes every route that turns
-model output into a graph node answer 503 — `/api/publish`,
-`/api/push/validate-event` and the whole `/api/admin/search` proxy. Chat,
+model output into a graph node answer 503 — `/api/publish`, the owner edit
+routes and the whole `/api/admin/search` proxy. Chat,
 transcribe and every read keep serving. Two things to know before reaching
 for it: it matches the string `"true"` exactly (`1`, `TRUE` and `yes` leave
 writes enabled), and it is read once at boot, so

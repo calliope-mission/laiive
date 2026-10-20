@@ -110,8 +110,8 @@ export async function buildServer(config: GatewayConfig): Promise<FastifyInstanc
     }
   });
 
-  // Every route that turns model output into a permanent graph node: both pro
-  // publish paths and the admin sweep's approve/backfill. The writer has no
+  // Every route that turns model output into a permanent graph node: the pro
+  // publish and the admin sweep's approve/backfill. The writer has no
   // delete path, so "stop writing" is the only reversible move there is — and
   // it stops here, at the one door both the pusher and search paths cross,
   // rather than in either service. Reads keep serving on purpose: a switch
@@ -123,7 +123,6 @@ export async function buildServer(config: GatewayConfig): Promise<FastifyInstanc
   // direction — you flipped it because something was already wrong.
   const WRITE_ROUTES = [
     /^\/api\/publish(\/|\?|$)/,
-    /^\/api\/push\/validate-event(\/|\?|$)/,
     /^\/api\/admin\/search(\/|\?|$)/,
     // The owner edit routes: a PATCH writes to the graph like a publish does,
     // so the switch's own rule ("every route that turns model output into a

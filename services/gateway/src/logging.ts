@@ -4,10 +4,8 @@ import { createSupabaseAdmin } from "./supabaseAdmin.js";
 
 const LOGGED_ROUTES = [
   /^\/api\/chat(\/|$)/,
-  /^\/api\/push\/(chat|validate-event)(\/|$)/,
-  // The publish wrapper replaced /api/push/validate-event as the frontend's
-  // write path; without this the submissions that actually happen stopped
-  // being logged the day the retarget landed.
+  /^\/api\/push\/chat(\/|$)/,
+  // The only pro write path: the submissions themselves.
   /^\/api\/publish(\/|$)/,
 ];
 // /api/chat/feedback sits under the chat prefix but is not a conversation:
