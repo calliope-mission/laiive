@@ -2,7 +2,7 @@
 belong to, and invent none on a plain venue agenda?
 
 Run from services/search (about ten small gpt-4o-mini calls per run):
-    PYTHONPATH=. uv run --no-sync python evals/groups/run_eval.py [runs]
+    PYTHONPATH=. uv run --no-sync python evals/groups/groups_eval.py [runs]
 
 Each page goes through the production path, extract_events_from_page, so the
 nights are the ones a sweep would find. Every night is scored against

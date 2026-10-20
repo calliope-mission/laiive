@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: step 3f, the backfill on Aura (owner's OK)
+next: the PR for steps 1-3; after the release, the owner runs the 3f backfill
 ---
 # Event groups (festivals, celebrations, conventions) and scenarios
 
@@ -147,9 +147,28 @@ Writing:
   - [ ] 3f. Backfill on Aura, owner's OK: read the three rows' uids (C2C at Lingotto,
         Temporada Alta, Oltre le Barre Fest), then one admin PATCH per row through the
         gateway with `{"group": {...}}`. Commands handed to the owner.
-  - [ ] 3g. Tests: writer update and duplicate-completion (fake session + graph tier),
+        Rows read 2026-10-20 (read only). It runs AFTER the release: production's
+        pusher refuses `group` until this branch is deployed. Temporada Alta is filed
+        `distributed_festival` (Girona and Salt), so its nights share one node.
+        ```bash
+        TOKEN=...   # an admin's Supabase access token, from the browser session
+        patch() { curl -sS -X PATCH "https://laiive-gateway.fly.dev/api/events/$1"           -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json"           -d "{\"fields\": {\"group\": $2}}"; echo; }
+        C2C='{"name": "Club to Club", "kind": "festival", "aliases": ["C2C", "C2C Festival"]}'
+        OLB='{"name": "Oltre le Barre Fest", "kind": "festival"}'
+        TA='{"name": "Temporada Alta", "kind": "distributed_festival", "aliases": ["Festival Temporada Alta"]}'
+        patch 747b8abf-61c4-4911-b148-6a9dbd24e5af "$C2C"   # C2C row, Lingotto, 29 Oct
+        patch c457f23f-75a6-4281-b0ac-35a75d448379 "$OLB"   # sPAZIO211, 22 Oct
+        patch 7b268386-f022-4f36-b23c-c9dbb27097c0 "$OLB"   # sPAZIO211, 23 Oct
+        patch 7297da5a-4f45-492b-971a-7f67835db0ea "$TA"    # Lídia Pujol, Girona, 25 Oct
+        patch fd4a46bb-dee5-486e-834b-7658dbb1d360 "$TA"    # Momi Maiga, Salt, 8 Nov
+        patch 41381772-552f-4ae4-bc62-cb222b6752d5 "$TA"    # Iván Ferreiro, Salt, 4 Dec
+        ```
+        Two more temporada-alta.com rows are past (Delíric 16 Oct, Anna Andreu 18 Oct)
+        and left out. The temporada-alta.com rows all start at midnight with no time:
+        given the invented dates found in 3c, their dates are worth a look first.
+  - [x] 3g. Tests: writer update and duplicate-completion (fake session + graph tier),
         `add_groups` with a patched client, the pusher asking once and not twice, the
-        form round trip; `make check`; then the PR.
+        form round trip; `make check`; then the PR. `make check` green 2026-10-20.
       Not in step 3: claiming a group (`owner_id` on EventGroup is written, nothing
       reads it), editing a stage from the form, a group's own page.
 - [ ] 4. Live: "Club to Club this year?", "programma del C2C", "festivals in Torino this
