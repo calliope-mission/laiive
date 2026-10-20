@@ -57,7 +57,7 @@
     --border: 0 12% 20%;
     --ring: 325 100% 57%;
 
-    /* Surfaces the tokens above do not name, taken off reference-screens.html. */
+    /* Surfaces the tokens above do not name. */
     --hairline: 0 0% 100%;          /* used at 7% for the auth and account panels' edge */
     /* The chat's two fixed bars and the field in one of them. Both used to be
        at or below the page ground, which read as holes rather than as chrome

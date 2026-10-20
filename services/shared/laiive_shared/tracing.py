@@ -1,16 +1,11 @@
 """OpenTelemetry tracing into Arize Phoenix, shared by every Python service.
 
-This replaces the Langfuse client wrapper, and the difference is why the
-migration is small rather than a refactor: Langfuse wrapped a *client*, so only
-calls made through the retriever's ``get_openai_client()`` were traced and the
-pusher's three module-level clients (``conversation.py``, ``converters.py``,
-``graph.py``) were invisible. OpenInference instruments the ``openai`` *module*,
-so one call at import time covers every OpenAI call in the process no matter who
-constructed the client — the pusher's three included, untouched.
+OpenInference instruments the ``openai`` *module*, not a client, so one call at
+import time covers every OpenAI call in the process no matter who constructed
+the client — the pusher's three module-level clients included, untouched.
 
-Off unless ``enabled``, the same posture as the ``LANGFUSE_ENABLED`` flag it
-replaces. ``phoenix.otel`` is imported inside the function so a service still
-boots if the tracing wheels are missing.
+Off unless ``enabled``. ``phoenix.otel`` is imported inside the function so a
+service still boots if the tracing wheels are missing.
 
 Export is fire-and-forget by construction: ``batch=True`` installs a
 BatchSpanProcessor, which drops spans it cannot deliver rather than raising into

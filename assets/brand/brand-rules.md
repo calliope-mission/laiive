@@ -246,7 +246,5 @@ Two cuts, and they are the only moving pictures in the product.
   `appicon-1024-*.png`, `og-base-1200x630.png`. Filenames are the contract.
 - Icon set: `icons.svg` (14 symbols, 24px grid, 1.7px stroke, round caps).
   If a screen needs a fifteenth icon, the screen is doing too much.
-- Reference implementations: `reference-screens.html` (consumer chat + pro
-  submit, static markup with the real hex values and spacing).
 - Tokens: `brand-tokens.css` — drop-in for the `:root` block of
   `frontend/src/index.css`.

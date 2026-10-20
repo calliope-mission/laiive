@@ -15,7 +15,6 @@
 --
 -- Schemas: supabase/migrations/20260813000006_conversation_logs.sql,
 -- 20260826000018_eval_records.sql, 20260826000019_turn_feedback.sql.
--- Background: docs/explain/eval-phases-0-1.html §5, docs/explain/eval-phase-2.html.
 --
 -- ⚠ turn_feedback.rating arrives with migration 20260827000021, which was
 --   unapplied as of 2026-09-01. Until it lands, drop the `rating` predicates:

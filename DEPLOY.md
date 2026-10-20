@@ -308,8 +308,6 @@ If that day comes, three things move together or sign-in breaks:
    issued just before the switch carry the old one. `SUPABASE_JWKS_URL` and
    `SUPABASE_JWT_ISSUER` exist as explicit overrides for exactly this window.
 
-Sources and access dates: `docs/references.md`.
-
 ## 6. Smoke checklist
 
 - `curl https://laiive-gateway.fly.dev/healthz` → 200

@@ -83,7 +83,7 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        // Chrome surfaces off reference-screens.html. Not accents — grounds.
+        // Chrome surfaces. Not accents — grounds.
         "ink-dim": "hsl(var(--ink-dim))",
         hairline: "hsl(var(--hairline))",
         chrome: "hsl(var(--chrome))",
