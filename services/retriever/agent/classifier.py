@@ -22,7 +22,7 @@ from config import settings
 
 from .utils.llm_utils import get_openai_client
 
-CLASSIFIER_PROMPT_VERSION = "v13"
+CLASSIFIER_PROMPT_VERSION = "v14"
 
 CLASSIFIER_SYSTEM_PROMPT = """You are the query classifier of a live music events assistant backed by a graph database.
 
@@ -48,6 +48,7 @@ Constraints object (every field optional, omit or null when not constrained):
   "genre": string,             // genre slug: lowercase, hyphenated, e.g. "indie-rock"
   "artist": string,
   "venue": string,
+  "group": string,             // a NAMED festival, town celebration, convention or programme, as typed: "Club to Club", "C2C", "Festa Major de Gràcia"
   "venue_type": "club" | "bar" | "concert_hall" | "arena" | "festival_site" | "open_air" | "other",
   "time_words": string,        // FIRST copy the user's time words verbatim, e.g. "next friday night"
   "when": string,              // THEN name them (see the rule below); never compute a date
@@ -125,6 +126,15 @@ Rules:
   marseille" is venue "molotof", city "Marseille"). When you cannot tell
   whether a name is an act or a place, file it as the artist rather than
   leaving it out: code checks every name against the database.
+- A named festival, town celebration, convention or programme is a `group`,
+  never a venue or an artist. A name is a group only when the message calls
+  it one (festival, fest, festa, fira, programma, programme, convention) or
+  you know it as one (Club to Club, C2C, Primavera Sound, Sónar); any other
+  name after "at" stays a venue. "what's on at Club to Club?" is group "Club to Club";
+  "programma del C2C a Torino" is group "C2C", city "Torino"; "which Club to
+  Club night is at Hiroshima Mon Amour?" is group "Club to Club" and venue
+  "Hiroshima Mon Amour". "Festivals" with no name is genre "festival": "any
+  festivals in Torino this month?" is genre "festival", city "Torino".
 - "free" / "gratis" / "gratuito" means price_max 0. Never drop it.
 - The user's home place, usual places and likes, when the location line gives
   them, are context for reading the message, never places or genres to add:
@@ -153,6 +163,9 @@ class Constraints(BaseModel):
     genre: Optional[str] = None
     artist: Optional[str] = None
     venue: Optional[str] = None
+    # A named festival, celebration or convention: an EventGroup in the graph
+    # (plans/event-groups-and-scenarios.md). Not a place: its nights say where.
+    group: Optional[str] = None
     venue_type: Optional[str] = None
     # Named by the model, turned into date_from/date_to by resolve_when().
     when: Optional[str] = None
@@ -228,6 +241,7 @@ class Constraints(BaseModel):
                 self.genre,
                 self.artist,
                 self.venue,
+                self.group,
                 self.venue_type,
                 self.date_from,
                 self.date_to,
@@ -275,6 +289,7 @@ CARRIED_GROUPS = [
     ("start_after", "start_before"),
     ("genre",),
     ("artist",),
+    ("group",),
     ("venue_type",),
     ("free_text",),
     ("price_max",),
@@ -489,7 +504,7 @@ def weekday_words(message: str, q: "Constraints") -> str | None:
     when = (q.when or "").lower()
     if WEEKEND_WORDS.search(message) or re.search(r"\d", when):
         return None
-    names = " ".join(filter(None, (q.artist, q.venue, q.free_text))).lower()
+    names = " ".join(filter(None, (q.artist, q.venue, q.group, q.free_text))).lower()
     days = [
         _WORD_TO_WEEKDAY[m.group(1).lower()]
         for m in WEEKDAY_WORDS.finditer(message)
@@ -1049,7 +1064,7 @@ def enforce(
         if (
             c.query_type == "event_search"
             and not has_location
-            and not (q.city or q.country_code or q.venue or q.artist)
+            and not (q.city or q.country_code or q.venue or q.artist or q.group)
             and not q.needs_custom_cypher
             and not q.is_empty()
         ):

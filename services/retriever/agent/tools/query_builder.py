@@ -14,7 +14,7 @@ from ..classifier import now_in
 from ..utils.llm_utils import get_openai_client
 from .safety_guard import SafetyGuardTool
 
-QUERY_BUILDER_PROMPT_VERSION = "v3"
+QUERY_BUILDER_PROMPT_VERSION = "v4"
 
 QUERY_BUILDER_PROMPT = """You are a Neo4j Cypher query generator specialized in live music events.
 
@@ -34,6 +34,9 @@ GRAPH MODEL (use exactly these):
   exists. `(v:Venue)-[:HOSTED_AT]->(e:Event)` is backwards; it raises no error
   and returns zero rows, which reads as "there is nothing on" to the person
   asking. When in doubt, write the relationship undirected: (e)-[:HOSTED_AT]-(v).
+- Places are matched as Venue. Scenario is a second label on every Venue and
+  on the stages inside one; leave Scenario, INSIDE and AT_STAGE out.
+- A festival: (e:Event)-[:PART_OF]->(grp:EventGroup), matched on grp.name_norm.
 
 IDENTITY & MATCHING:
 - Event/Artist/Venue/City all carry name_norm (lowercase, no diacritics).

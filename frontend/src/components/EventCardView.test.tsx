@@ -91,6 +91,11 @@ describe("the time a card prints", () => {
     expect(screen.getByText(/^rock · train station square/)).toBeInTheDocument();
   });
 
+  it("puts the festival's name first on the tag line", () => {
+    renderCard({ ...BERGAMO, group: "Club to Club", format: "festival", genres: ["electronic"] });
+    expect(screen.getByText(/^Club to Club - festival - electronic · /)).toBeInTheDocument();
+  });
+
   it("lists only the artists the event name does not already say", () => {
     renderCard({ ...BERGAMO, artists: ["BobSin", "Ana Beck Quartet"] });
     expect(screen.getByText("Ana Beck Quartet")).toBeInTheDocument();

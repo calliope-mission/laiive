@@ -61,6 +61,9 @@ class EventCard(BaseModel):
     # What kind of night: one of normalize.EVENT_FORMATS, or None when the
     # listing did not say.
     format: str | None = None
+    # The festival, celebration or convention the night is part of, by name
+    # (plans/event-groups-and-scenarios.md). None for a night of its own.
+    group: str | None = None
 
 
 class VenueHit(BaseModel):

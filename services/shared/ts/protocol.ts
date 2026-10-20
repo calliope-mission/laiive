@@ -61,6 +61,8 @@ export interface EventCard {
   genres?: string[];
   // What kind of night ("tribute", "dj-set"), or null when not stated.
   format?: string | null;
+  // The festival, celebration or convention the night is part of, by name.
+  group?: string | null;
 }
 
 // GET /api/venues — one venue in a lookup answer, enough to pick it and

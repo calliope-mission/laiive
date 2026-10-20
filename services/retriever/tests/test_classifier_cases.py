@@ -101,13 +101,11 @@ def test_the_known_gaps_are_counted_and_explained():
     # repeated place dropped in code, and the three dropped artist names plus
     # "Hiroshima or Blah Blah" with prompt v12 (plans/name-clarifier.md). The
     # elided article stays: its fix is the resolver's, which this set never runs.
+    # The four festival cases closed on 2026-10-20 with the `group` field of
+    # prompt v14, three green runs each (plans/event-groups-and-scenarios.md).
     assert gaps == [
         "near-me-has-no-radius-of-its-own",
         "venue-with-an-elided-article-it",
-        "festivals-as-a-format",
-        "a-named-festival",
-        "a-named-festival-acronym-it",
-        "festival-night-at-a-venue",
     ], gaps
     for case in CASES:
         if "known_gap" in case:

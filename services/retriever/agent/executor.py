@@ -33,6 +33,7 @@ WITH DISTINCT e, v, c{extra_with}
 OPTIONAL MATCH (art:Artist)-[:PERFORMS_AT]->(e)
 OPTIONAL MATCH (e)-[:HAS_GENRE]->(eg:Genre)
 OPTIONAL MATCH (art)-[:HAS_GENRE]->(ag:Genre)
+OPTIONAL MATCH (e)-[:PART_OF]->(grp:EventGroup)
 RETURN e.uid AS uid, e.name AS name, e.description AS description,
        toString(e.start_at) AS start_at, e.start_time_known AS start_time_known,
        e.timezone AS timezone, e.format AS format,
@@ -47,7 +48,8 @@ RETURN e.uid AS uid, e.name AS name, e.description AS description,
        v.geocode_precision AS geocode_precision,
        collect(DISTINCT art.name) AS artists,
        collect(DISTINCT eg.slug) AS event_genres,
-       collect(DISTINCT ag.slug) AS artist_genres{extra_return}
+       collect(DISTINCT ag.slug) AS artist_genres,
+       head(collect(DISTINCT grp.name)) AS event_group{extra_return}
 """
 
 
@@ -67,6 +69,13 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
     if c.venue_type:
         where.append("v.venue_type = $venue_type")
         params["venue_type"] = c.venue_type
+    if c.group:
+        # The resolver has already turned an alias ("C2C") into the name.
+        where.append(
+            "EXISTS { MATCH (e)-[:PART_OF]->(pg:EventGroup) "
+            "WHERE pg.name_norm = $group_norm }"
+        )
+        params["group_norm"] = norm(c.group)
     if c.artist:
         where.append(
             "EXISTS { MATCH (pa:Artist)-[:PERFORMS_AT]->(e) "
@@ -106,11 +115,20 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
         # "tribute bands" names a format, not a genre (owner, 2026-10-13). The
         # tag is also matched as a genre: events swept before formats existed
         # carry it as one. A concert is not filtered on: most never say so.
+        # A night of a festival group is a festival night, whatever its own
+        # format says (plans/event-groups-and-scenarios.md).
         where.append(
             "(e.format = $format OR "
-            "EXISTS { MATCH (e)-[:HAS_GENRE]->(:Genre {slug: $format}) })"
+            "EXISTS { MATCH (e)-[:HAS_GENRE]->(:Genre {slug: $format}) } OR "
+            "EXISTS { MATCH (e)-[:PART_OF]->(fg:EventGroup) "
+            "WHERE fg.kind IN $group_kinds })"
         )
         params["format"] = event_format(c.genre)
+        params["group_kinds"] = (
+            ["festival", "distributed_festival"]
+            if params["format"] == "festival"
+            else []
+        )
     # A date window is a wall-clock question: "tonight in Bergamo" means the
     # hours the door is open there, whatever clock the asker is on. The
     # classifier emits a naive window, and datetime() would read it as UTC and
@@ -539,6 +557,7 @@ def rows_to_cards(rows: list[dict]) -> list[EventCard]:
                     if g
                 ),
                 format=row.get("format"),
+                group=row.get("event_group"),
                 venue=row.get("venue"),
                 venue_uid=row.get("venue_uid"),
                 venue_address=row.get("venue_address"),
@@ -969,6 +988,8 @@ class Executor:
             variants.append(("any venue", c.model_copy(update={"venue": None})))
         if c.artist:
             variants.append(("any artist", c.model_copy(update={"artist": None})))
+        if c.group:
+            variants.append(("any festival", c.model_copy(update={"group": None})))
         if c.start_after or c.start_before:
             variants.append(
                 (

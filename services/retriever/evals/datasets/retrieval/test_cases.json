@@ -197,6 +197,23 @@
       "why": "'festival' is a format, not a genre: the executor filters on e.format, which the fixture now writes"
     },
     {
+      "id": "a-festival-by-its-name",
+      "leg": "template",
+      "source": "plans/event-groups-and-scenarios.md, step 2",
+      "constraints": {"group": "Club to Club"},
+      "expect": ["tor-c2c-1", "tor-c2c-2", "tor-c2c-3"],
+      "why": "the three nights PART_OF the group, at three venues; the resolver turns 'C2C' into this name first"
+    },
+    {
+      "id": "a-festivals-night-at-one-venue",
+      "leg": "template",
+      "source": "plans/event-groups-and-scenarios.md, step 2 (festival-night-at-a-venue)",
+      "constraints": {"group": "Club to Club", "venue": "Hiroshima"},
+      "expect": ["tor-c2c-3"],
+      "forbidden": ["tor-jazz-1", "tor-late-1"],
+      "why": "the group and the venue together: only the closing party"
+    },
+    {
       "id": "the-festival-night-at-one-venue",
       "leg": "template",
       "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",

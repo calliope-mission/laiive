@@ -1,6 +1,6 @@
 {
   "notes": "Golden set for agent/classifier.py. Labels are what a reader of the message would expect, not a transcript of what the model currently answers - a case the model fails is a finding, not a broken test. Every case runs with timezone Europe/Madrid, so 'today' and 'tomorrow' are that clock's. Values: a string asserts equality (case-insensitive), null asserts the field is empty, 'any' asserts it is filled, 'today'/'tomorrow' assert that date. A case with 'now' runs on that fixed Madrid clock, so its dates are exact.",
-  "prompt_version": "v13",
+  "prompt_version": "v14",
   "test_cases": [
     {
       "id": "tonight-in-madrid",
@@ -1204,7 +1204,6 @@
       "id": "festivals-as-a-format",
       "message": "any festivals in Torino this month?",
       "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
-      "known_gap": "'festivals' is dropped: no genre, no format field, so the search returns every Torino event this month; 2 of 2 runs, 2026-10-18. Live, the Italian 'programma del C2C a Torino' once came back as genre festival and found the real C2C row.",
       "label_note": "The executor reads genre 'festival' as e.format; venue_type festival_site or free_text would not filter on the format.",
       "now": "2026-11-02T10:00:00",
       "expect": {
@@ -1217,39 +1216,36 @@
       "id": "a-named-festival",
       "message": "what's on at Club to Club this year?",
       "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
-      "known_gap": "'Club to Club' is filed as a venue, or dropped: there is no festival field, and the vector leg is never reached; 2 of 2 runs, 2026-10-18.",
       "label_note": "No festival concept in the graph or the constraints; only free_text reaches the vector leg, where the name can match. A festival is not a venue nor an artist.",
       "now": "2026-11-02T10:00:00",
       "expect": {
         "query_type": "event_search",
         "sub_query_count": 1,
-        "constraints": {"venue": null, "artist": null, "free_text": "any"}
+        "constraints": {"group": "Club to Club", "venue": null, "artist": null}
       }
     },
     {
       "id": "a-named-festival-acronym-it",
       "message": "programma del C2C a Torino?",
       "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
-      "known_gap": "'C2C' stays in query_text only, so the search returns every Torino event; no festival field; 2 of 2 runs, 2026-10-18.",
       "now": "2026-11-02T10:00:00",
       "expect": {
         "query_type": "event_search",
         "language": "it",
         "sub_query_count": 1,
-        "constraints": {"city": "Torino", "venue": null, "free_text": "any"}
+        "constraints": {"city": "Torino", "group": "C2C", "venue": null}
       }
     },
     {
       "id": "festival-night-at-a-venue",
       "message": "which Club to Club night is at Hiroshima Mon Amour?",
       "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
-      "known_gap": "'Club to Club' is dropped and only the venue remains, so every Hiroshima night comes back; 2 of 2 runs, 2026-10-18.",
       "label_note": "free_text with a venue routes to VECTOR with the venue clause: the only way a festival night at one venue can be found today.",
       "now": "2026-11-02T10:00:00",
       "expect": {
         "query_type": "event_search",
         "sub_query_count": 1,
-        "constraints": {"venue": "Hiroshima Mon Amour", "artist": null, "free_text": "any"}
+        "constraints": {"venue": "Hiroshima Mon Amour", "group": "Club to Club", "artist": null}
       }
     },
     {
@@ -1261,12 +1257,12 @@
         {"role": "user", "content": "what's on at Club to Club this year?"},
         {"role": "assistant", "content": "Club to Club runs over three nights in Torino this week."}
       ],
-      "previous": [{"city": "Torino", "free_text": "Club to Club festival"}],
+      "previous": [{"city": "Torino", "group": "Club to Club"}],
       "expect": {
         "query_type": "event_search",
         "moment": "refinement",
         "sub_query_count": 1,
-        "constraints": {"free_text": "any", "date_from": "2026-11-06T00:00:00", "date_to": "2026-11-07T06:00:00"}
+        "constraints": {"group": "Club to Club", "date_from": "2026-11-06T00:00:00", "date_to": "2026-11-07T06:00:00"}
       }
     },
     {

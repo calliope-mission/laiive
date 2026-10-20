@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: owner runs the Aura migration (two lines below, in step 1); then step 2, the reading path
+next: step 3, the writing path (extraction, pusher, the first backfill on Aura with the owner's OK)
 ---
 # Event groups (festivals, celebrations, conventions) and scenarios
 
@@ -70,8 +70,22 @@ Writing:
       `uv run --no-sync python -m agent.scripts.setup_schema`, then in the Aura console
       `MATCH (v:Venue) WHERE NOT v:Scenario SET v:Scenario, v.kind = coalesce(v.kind, 'venue')`.
       Until it runs, old venues carry no `Scenario` label; nothing reads it yet.
-- [ ] 2. Reading path: classifier field, resolver, executor, composer, card line; the four
-      xfail cases turn green; frozen-graph cases by group name and by alias.
+      Owner ran it on 2026-10-20.
+- [x] 2. Reading path: classifier field, resolver, executor, composer, card line; the four
+      xfail cases turn green; frozen-graph cases by group name and by alias. Done
+      2026-10-20. Classifier v14: a `group` field, carried on a refinement like the
+      artist. Resolver: a group's name or alias becomes the graph's name ("C2C" ->
+      "Club to Club"); a festival the model filed as a venue or an artist moves to
+      `group`, a venue filed as a group moves back, and a name no group holds goes to
+      `free_text` so the vector leg can still read it in descriptions. Executor: a
+      `PART_OF` filter, "festival" as a format also takes the nights of a festival
+      group, "any festival" in the thin-answer counts, `EventCard.group` (TS mirror),
+      shown first on the card's tag line. Composer v5: it may name the festival and the
+      span of its nights. Query builder v4: two short lines after the direction rule
+      (places are matched as Venue, leave Scenario/INSIDE/AT_STAGE out; a festival is
+      `PART_OF` an EventGroup). A longer list of arrows placed before the direction
+      rule made qg_003 write `HOSTED_AT` backwards 3 runs of 3. Live: the four cases green
+      3 of 3, the festival and venue cases 3 of 3, the whole classifier set 106 of 106.
 - [ ] 3. Writing path: extraction and pusher; the first backfill on Aura (owner's OK).
 - [ ] 4. Live: "Club to Club this year?", "programma del C2C", "festivals in Torino this
       month" answer from the group.
@@ -95,3 +109,14 @@ Writing:
   the query plan, and the new edges flipped "Vetro Nero, Lumen" in the frozen graph, so
   its frozen vector missed. Sorted, every frozen text matches again; no re-freeze needed.
 - `venue_type` (club, bar, festival_site...) stays as the finer type of a kind-venue place.
+- 2026-10-20: the classifier files a name as a group only when the message calls it one
+  (festival, fest, festa, fira, programma...) or the model knows it as one. The first
+  wording ("even after at, even unknown") sent "Hiroshima Mon Amour" and "molotof" to
+  `group` in four venue cases. The resolver moves a venue back anyway, but the classifier
+  set measures the model, so the prompt is the fix.
+- 2026-10-20, found here, not fixed: the query-generation set is flaky on develop
+  too. qg_002 (invents `datetime().plusDays(14)`) and qg_003 (`HOSTED_AT` backwards)
+  failed 4 of 7 develop runs and 3 of 5 on this branch; every other case is green.
+  Worth a line in `retrieval-accuracy.md` or `evals-and-monitoring.md` (owner's call).
+- The clarifier is unchanged: a festival the graph holds is settled in code before it,
+  and one it does not hold still comes back as `free_text`, which reaches the vector leg.
