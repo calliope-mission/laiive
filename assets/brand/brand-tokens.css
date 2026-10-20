@@ -18,7 +18,7 @@
   --secondary-foreground: 0 9% 4%;
   --lime: 74 88% 59%;             /* #C6F23A  "other" on the map; dark ink on it */
 
-  /* Live accents (live-accents/live-accents.css). These three exist ONLY
+  /* Live accents (frontend/src/styles/live-accents.css). These three exist ONLY
      inside the live-accent world gradient — never as flat UI colours.
      Hex, not HSL: the gradient uses them directly. */
   --live-base: #D4007F;           /* ground of the world */

@@ -59,14 +59,6 @@ class TurnResult:
     errors: list[str] = field(default_factory=list)
     unsafe: bool = False
 
-    @property
-    def used_query(self) -> bool:
-        return bool(self.cyphers)
-
-    @property
-    def needs_more_info(self) -> bool:
-        return bool(self.classification and self.classification.moment == "ambiguous")
-
 
 def verified_first(cards: list[EventCard]) -> None:
     """Promoter submissions to the top of the turn's cards, in place.

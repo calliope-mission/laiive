@@ -329,7 +329,6 @@ export interface Translations {
     openMaps: string;
     /** In its place when the listing named no venue, or only the town. */
     noDirections: string;
-    tickets: string;
     /** The night's page on the web, under the directions in the read-more:
      * the ticket link when there is one, else the listing it was read off. */
     source: string;
@@ -372,7 +371,6 @@ export interface Translations {
   };
   menu: {
     saved: string;
-    account: string;
     settings: string;
     pro: string;
     toLaiive: string;
@@ -701,7 +699,6 @@ export const translations: Record<Language, Translations> = {
       less: "− less",
       openMaps: "directions on Google Maps",
       noDirections: "no directions found",
-      tickets: "tickets",
       source: "source",
       save: "save",
       saved: "saved",
@@ -739,7 +736,6 @@ export const translations: Record<Language, Translations> = {
       back: "back",
     },
     menu: {
-      account: "account",
       signOut: "sign out",
       signIn: "sign in",
       settings: "settings",
@@ -1064,7 +1060,6 @@ export const translations: Record<Language, Translations> = {
       less: "− menos",
       openMaps: "cómo llegar en Google Maps",
       noDirections: "no hemos encontrado cómo llegar",
-      tickets: "entradas",
       source: "fuente",
       save: "guardar",
       saved: "guardado",
@@ -1102,7 +1097,6 @@ export const translations: Record<Language, Translations> = {
       back: "atrás",
     },
     menu: {
-      account: "cuenta",
       signOut: "cerrar sesión",
       signIn: "inicia sesión",
       settings: "ajustes",
@@ -1427,7 +1421,6 @@ export const translations: Record<Language, Translations> = {
       less: "− meno",
       openMaps: "indicazioni su Google Maps",
       noDirections: "indicazioni non trovate",
-      tickets: "biglietti",
       source: "fonte",
       save: "salva",
       saved: "salvato",
@@ -1465,7 +1458,6 @@ export const translations: Record<Language, Translations> = {
       back: "indietro",
     },
     menu: {
-      account: "account",
       signOut: "esci",
       signIn: "accedi",
       settings: "impostazioni",
@@ -1790,7 +1782,6 @@ export const translations: Record<Language, Translations> = {
       less: "− menys",
       openMaps: "com arribar-hi a Google Maps",
       noDirections: "no hem trobat com arribar-hi",
-      tickets: "entrades",
       source: "font",
       save: "desa",
       saved: "desat",
@@ -1828,7 +1819,6 @@ export const translations: Record<Language, Translations> = {
       back: "enrere",
     },
     menu: {
-      account: "compte",
       signOut: "tanca la sessió",
       signIn: "inicia sessió",
       settings: "configuració",
@@ -2153,7 +2143,6 @@ export const translations: Record<Language, Translations> = {
       less: "− moins",
       openMaps: "itinéraire sur Google Maps",
       noDirections: "itinéraire introuvable",
-      tickets: "billets",
       source: "source",
       save: "enregistrer",
       saved: "enregistré",
@@ -2191,7 +2180,6 @@ export const translations: Record<Language, Translations> = {
       back: "retour",
     },
     menu: {
-      account: "compte",
       signOut: "se déconnecter",
       signIn: "se connecter",
       settings: "réglages",

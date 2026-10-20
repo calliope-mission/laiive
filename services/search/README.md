@@ -31,9 +31,7 @@ and needed a public gateway URL plus a `github-laiive-pat` Secret block, neither
 of which exist pre-deploy. `serve()` registers both deployments' cron schedules
 with Prefect Cloud and then blocks in this process, executing runs locally
 against whatever `GATEWAY_URL` resolves to. No work pool, no worker, no PAT, no
-image. The root `prefect.yaml` (`git_clone` + managed pool) stays in the repo,
-dormant, for when Phase 6 deploys a public gateway and that path is worth
-reviving.
+image.
 
 Setup, in order:
 

@@ -258,7 +258,7 @@ clock at generation time, not from the case.
 
 Phase 3 is error analysis — reading the production corpus (`eval_records` joined to
 `conversation_logs` and `turn_feedback`; the query is in
-`docs/explain/eval-phases-0-1.html` §5) and naming the failure modes by hand. The judge
+`evals/queries.sql`) and naming the failure modes by hand. The judge
 rubric comes from those labels, not before them.
 
 Phase 4 is the real harness: `python -m evals.run --suite <name>` over six suites
