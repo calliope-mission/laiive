@@ -1,6 +1,7 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Account from "./Account";
+import { splitList } from "@/lib/splitList";
 import { translations } from "@/i18n/translations";
 import { renderWith } from "@/test/renderWith";
 
@@ -16,9 +17,19 @@ vi.mock("@/api/organizations", () => ({
   useMyOrgs: () => ({ data: data.orgs }),
   useOrgClaims: () => ({ data: [] }),
 }));
+const profile = vi.hoisted(() => ({
+  mutateAsync: vi.fn(async () => undefined),
+  row: {
+    id: "u1",
+    display_name: "Oscar",
+    home_place: "Bergamo",
+    usual_places: ["Torino", "Girona"],
+    interests: ["techno"],
+  },
+}));
 vi.mock("@/api/profile", () => ({
-  useProfile: () => ({ data: { id: "u1", display_name: "Oscar" }, isLoading: false }),
-  useUpdateProfile: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useProfile: () => ({ data: profile.row, isLoading: false }),
+  useUpdateProfile: () => ({ mutateAsync: profile.mutateAsync, isPending: false }),
 }));
 
 function renderFrom(from?: string) {
@@ -57,6 +68,36 @@ describe("/account and the promoter", () => {
       "href",
       "/pro",
     );
+  });
+
+  it("shows the places the chat keeps in mind and saves them as lists", async () => {
+    // plans/user-places.md: typed with commas, stored as arrays; a genre as
+    // the chat names it, a town as typed, five places at most.
+    renderFrom();
+    expect(screen.getByLabelText(en.account.homePlace)).toHaveValue("Bergamo");
+    expect(screen.getByLabelText(en.account.usualPlaces)).toHaveValue("Torino, Girona");
+    expect(screen.getByLabelText(en.account.interests)).toHaveValue("techno");
+
+    fireEvent.change(screen.getByLabelText(en.account.usualPlaces), {
+      target: { value: "Torino, Girona, Marseille, , Girona" },
+    });
+    fireEvent.change(screen.getByLabelText(en.account.interests), {
+      target: { value: "Techno, Indie Rock" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: en.account.save }));
+
+    await waitFor(() => expect(profile.mutateAsync).toHaveBeenCalled());
+    expect(profile.mutateAsync).toHaveBeenCalledWith({
+      display_name: "Oscar",
+      home_place: "Bergamo",
+      usual_places: ["Torino", "Girona", "Marseille"],
+      interests: ["techno", "indie-rock"],
+    });
+  });
+
+  it("splits a typed list on commas, trimmed, without empties or repeats", () => {
+    expect(splitList(" Torino ,Girona,, torino ")).toEqual(["Torino", "Girona"]);
+    expect(splitList("")).toEqual([]);
   });
 
   it("wears the promoter ground when opened from /pro, and not from the chat", () => {

@@ -9,9 +9,9 @@ import json
 import re
 from datetime import date
 
-from laiive_shared import EventDraft
+from laiive_shared import EventDraft, EventGroupDraft
 from laiive_shared.drafts import entries_from_json, entry_to_draft, strip_fences
-from laiive_shared.normalize import EVENT_FORMATS
+from laiive_shared.normalize import EVENT_FORMATS, GROUP_KINDS
 from loguru import logger
 from openai import OpenAI
 
@@ -127,12 +127,17 @@ _EN_MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec"
 # Only the French months the Italian and English prefixes miss (Marseille,
 # scheduled 2026-10-14): "mars", "sept", "oct" and the rest already match.
 _FR_MONTHS = "fév|avr|mai|juin|juil|août|déc"
+# And the Spanish and Catalan ones the others miss (enero, abril, desembre):
+# since every page is gated on its dates (2026-10-20), a Barcelona or Girona
+# listing must not read as dateless.
+_ES_CA_MONTHS = "ene|abr|des"
 _WEEKDAYS = "lun|mar|mer|gio|ven|sab|dom|jeu|sam|dim"
-_MONTHS = f"{_IT_MONTHS}|{_EN_MONTHS}|{_FR_MONTHS}"
+_MONTHS = f"{_IT_MONTHS}|{_EN_MONTHS}|{_FR_MONTHS}|{_ES_CA_MONTHS}"
 _DATE = re.compile(
     r"\b\d{4}-\d{2}-\d{2}\b"
     r"|\b(?:0?[1-9]|[12]\d|3[01])[./](?:0?[1-9]|1[0-2])(?![\d:])"
-    rf"|\b\d{{1,2}}°?\s+(?:(?:{_WEEKDAYS})[a-zì]*\s+)?(?:{_MONTHS})[a-z]*\b"
+    # "24 de octubre", "24 d'octubre": the Spanish and Catalan "of".
+    rf"|\b\d{{1,2}}°?\s+(?:de\s+|d['’])?(?:(?:{_WEEKDAYS})[a-zì]*\s+)?(?:{_MONTHS})[a-z]*\b"
     rf"|\b(?:{_EN_MONTHS})[a-z]*\s+\d{{1,2}}(?!\d)"
     rf"|\b(?:{_WEEKDAYS})[a-zì]*\.?\s+\d{{1,2}}(?!\d)",
     re.IGNORECASE,
@@ -148,8 +153,16 @@ def _dated(text: str) -> bool:
     Tavily's advanced extract sometimes answers with its basic text, and
     Eppen's then has 2 date-like tokens in 10,854 characters. Read anyway, the
     model invents a date for every title — Oct 1, Oct 2, Oct 3, down the list.
+
+    Measured on the words only: an inline image is thousands of base64
+    characters and no date, and it made Vinile Torino's dated home page read
+    as dateless (2026-10-20).
     """
-    return len(_DATE.findall(text)) * 2000 >= len(text)
+    words = _DATA_URI.sub("", text)
+    return len(_DATE.findall(words)) * 2000 >= len(words)
+
+
+_DATA_URI = re.compile(r"data:[\w/+.-]+;base64,[A-Za-z0-9+/=]+")
 
 
 def _entry_chunks(text: str) -> list[str]:
@@ -201,22 +214,27 @@ def extract_events_from_page(
     that puts the title first, a cut at a date line parts every title from its
     date. Anything else is one call over the first page_max_chars.
     """
-    if vouched and not _dated(text):
-        # Loud, because somebody vouched for this page: read in silence as
-        # "nothing on", it is how Daste and Druso went unnoticed for weeks.
-        logger.warning(
+    if not _dated(text):
+        # Every page, not only a vouched one (owner, 2026-10-20): Temporada
+        # Alta's programme carries no date at all, and read anyway it came
+        # back as four nights on consecutive days from tomorrow, which a sweep
+        # then writes on its own. Loud for a vouched page, because read in
+        # silence as "nothing on" is how Daste and Druso went unnoticed for
+        # weeks; a search hit without dates is just not a listing.
+        (logger.warning if vouched else logger.info)(
             f"{url}: its text carries almost no dates, so it was not read - "
-            "any date taken from it would be invented. A bad fetch, most likely."
+            "any date taken from it would be invented."
         )
         return []
     if not (vouched and date_first):
-        return add_formats(
-            _extract_with_fallback(text[:PAGE_MAX_CHARS], url=url, city=city, hint=hint)
+        drafts = _extract_with_fallback(
+            text[:PAGE_MAX_CHARS], url=url, city=city, hint=hint
         )
-    drafts: list[EventDraft] = []
-    for chunk in _entry_chunks(text):
-        drafts.extend(_extract_with_fallback(chunk, url=url, city=city, hint=hint))
-    return add_formats(drafts)
+    else:
+        drafts = []
+        for chunk in _entry_chunks(text):
+            drafts.extend(_extract_with_fallback(chunk, url=url, city=city, hint=hint))
+    return add_groups(add_formats(drafts), text[:GROUP_PAGE_HEAD_CHARS], url)
 
 
 # Its own call, after extraction, not two more fields in EXTRACTION_PROMPT:
@@ -284,6 +302,118 @@ def add_formats(drafts: list[EventDraft]) -> list[EventDraft]:
             continue
         draft.format = row.get("format") or None
         draft.format_words = row.get("words") or None
+    return drafts
+
+
+# The festival a page's nights belong to, and the stage each is on
+# (plans/event-groups-and-scenarios.md, step 3b). Its own call after the
+# extraction, like the formats and for the same reason: it labels nights
+# already found, so it cannot lose one.
+GROUP_PROMPT_VERSION = "groups-v1"
+# Where a festival names itself: the page's title and its first lines.
+GROUP_PAGE_HEAD_CHARS = 1500
+
+GROUP_PROMPT = """These live music events were read off one web page. Say which of
+them are part of a named festival, town celebration, convention or series, and
+which stage each one is on.
+
+Page URL: {url}
+The start of the page:
+{head}
+
+Kinds: {kinds}.
+
+Return JSON {{"groups": [{{"name": string, "kind": kind, "aliases": [string, ...], "members": [number, ...]}}, ...], "stages": [{{"i": number, "stage": string}}, ...]}}
+
+Rules:
+- A group only when the page names one: the page is the festival's or the
+  series' own page, an event is said to be part of it, or the event's own name
+  carries it ("Club to Club 2026 - Opening Night"). A venue's agenda, season or
+  monthly programme is NOT a group unless the page gives it a name of its own
+  ("Temporada Alta", "Oltre le Barre Fest").
+- The name without its year or edition: "Club to Club 2026" is "Club to Club",
+  "XXV Festival de Jazz de Barcelona" is "Festival de Jazz de Barcelona".
+- aliases: only other names the page itself writes for the same festival
+  ("C2C"). Never make one up.
+- members: the numbers of the events that are part of it. Leave out an event
+  the page does not tie to it.
+- A stage only when the page writes a stage or room name for that event ("Sala
+  Gialla", "Main Stage", "Sala 2"). Never the venue's own name.
+- Nothing like that on the page: {{"groups": [], "stages": []}}.
+JSON only.
+
+Events:
+{events}"""
+
+
+def add_groups(drafts: list[EventDraft], head: str, url: str) -> list[EventDraft]:
+    """Fill group and stage on drafts whose page names them.
+
+    Best effort, like add_formats: a failed call leaves the drafts as they
+    were, because a night with no festival is still a night.
+    """
+    if not drafts:
+        return drafts
+    events = "\n".join(
+        json.dumps(
+            {
+                "i": i,
+                "name": d.name or ", ".join(d.artists),
+                "venue": d.venue,
+                "start_at": (d.start_at or "")[:10],
+                "description": (d.description or "")[:200],
+            },
+            ensure_ascii=False,
+        )
+        for i, d in enumerate(drafts)
+    )
+    try:
+        response = _client.chat.completions.create(
+            model=settings.extraction_model,
+            messages=[
+                {
+                    "role": "user",
+                    "content": GROUP_PROMPT.format(
+                        url=url, head=head, kinds=", ".join(GROUP_KINDS), events=events
+                    ),
+                }
+            ],
+            temperature=0.0,
+            response_format={"type": "json_object"},
+        )
+        data = json.loads(response.choices[0].message.content)
+        groups, stages = data.get("groups") or [], data.get("stages") or []
+    except Exception as e:  # noqa: BLE001 - groups are optional
+        logger.warning(f"Group labelling failed: {e}")
+        return drafts
+    for row in groups:
+        try:
+            group = EventGroupDraft(
+                name=row["name"],
+                kind=row.get("kind"),
+                aliases=[a for a in row.get("aliases") or [] if isinstance(a, str)],
+            )
+        except (KeyError, TypeError, ValueError):
+            continue
+        # A number off the list is the model's slip, not a reason to drop the
+        # nights it did number right.
+        members = [
+            drafts[i]
+            for i in row.get("members") or []
+            if isinstance(i, int) and 0 <= i < len(drafts)
+        ]
+        if not group.name.strip():
+            continue
+        for draft in members:
+            draft.group = draft.group or group
+    for row in stages:
+        i = row.get("i") if isinstance(row, dict) else None
+        if not (isinstance(i, int) and 0 <= i < len(drafts)) or not row.get("stage"):
+            continue
+        draft, stage = drafts[i], str(row["stage"]).strip()
+        # A stage named like its venue is the venue, not a room inside it.
+        if stage and stage.lower() != (draft.venue or "").lower():
+            draft.stage = stage
     return drafts
 
 

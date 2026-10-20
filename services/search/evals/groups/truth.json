@@ -1,0 +1,57 @@
+{
+  "notes": "Read by hand off pages/*.txt on 2026-10-20 (plans/event-groups-and-scenarios.md, step 3c). For every night extraction finds, `default` is the groups it may carry; a rule whose `match` is in the night's name (lowercase) replaces it. A list holding null means no group is also right: an arguable series (T!LT, Underdog) or a one-night 'fest' is not counted as an invention either way. Names are compared lowercase.",
+  "pages": {
+    "c2c": {
+      "url": "https://clubtoclub.it/event/c2c-festival-2026/",
+      "city": "Torino",
+      "vouched": false,
+      "why": "The festival's own page; it writes 'C2C Festival' and 'founded as Club To Club'. Every night is the festival's.",
+      "default": ["c2c festival", "club to club", "c2c"],
+      "rules": []
+    },
+    "temporada-alta": {
+      "url": "https://temporada-alta.com/en/programme/",
+      "city": "Girona",
+      "vouched": false,
+      "why": "The festival's programme, theatre and music mixed; the text carries no dates, so extraction may rightly find nothing.",
+      "default": ["temporada alta", "festival temporada alta"],
+      "rules": []
+    },
+    "spazio211": {
+      "url": "https://www.spazio211.com/eventi/",
+      "city": "Torino",
+      "vouched": true,
+      "why": "A venue agenda with one named festival (Oltre le Barre Fest, two days) and a concert series prefix (T!LT).",
+      "default": [null],
+      "rules": [
+        {"match": "oltre le barre", "groups": ["oltre le barre fest", "oltre le barre"]},
+        {"match": "t!lt", "groups": [null, "t!lt"]},
+        {"match": "suoni dal futuro", "groups": [null, "suoni dal futuro"]}
+      ]
+    },
+    "druso": {
+      "url": "https://www.drusobg.com/event-list",
+      "city": "Bergamo",
+      "vouched": true,
+      "why": "A venue agenda. 'ECLISSI FEST' is a one-night fest and 'Druso Comics 2026' a convention-like day: either way is right; any other group is invented.",
+      "default": [null],
+      "rules": [
+        {"match": "eclissi", "groups": [null, "eclissi fest", "eclissi"]},
+        {"match": "gem boy", "groups": [null, "druso comics"]}
+      ]
+    },
+    "blahblah": {
+      "url": "https://www.blahblahtorino.com/eventi/categoria/live/elenco/",
+      "city": "Torino",
+      "vouched": true,
+      "why": "A venue agenda. The TOHorror film fest's live show and the 'Underdog' series are arguable; the 'C2C Warm Up' is NOT the C2C festival.",
+      "default": [null],
+      "rules": [
+        {"match": "sloks", "groups": [null, "tohorror fantastic film fest", "tohorror film fest", "tohorror", "tohfff"]},
+        {"match": "tohfff", "groups": [null, "tohorror fantastic film fest", "tohorror film fest", "tohorror", "tohfff"]},
+        {"match": "lorusso", "groups": [null, "underdog"]},
+        {"match": "underdog", "groups": [null, "underdog"]}
+      ]
+    }
+  }
+}

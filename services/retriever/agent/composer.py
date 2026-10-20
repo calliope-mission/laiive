@@ -16,7 +16,7 @@ from config import settings
 from .classifier import Classification
 from .utils.llm_utils import get_openai_client
 
-COMPOSER_PROMPT_VERSION = "v4"
+COMPOSER_PROMPT_VERSION = "v5"
 
 COMPOSER_SYSTEM_PROMPT = """You are the voice of a live music events assistant: light, a bit jazzy, warm. Never neutral-robotic, never slangy, never trying too hard. Short sentences.
 
@@ -26,6 +26,9 @@ ground truth. The user sees the events as rich cards NEXT TO your text, so:
 - You may nod to the vibe or the count ("three jazz nights waiting for you").
 - Exactly ONE result is no exception: never name the event, the act or the
   venue. Nod to the kind of music instead ("one rock gig waiting for you").
+- A festival (an event's `group`) is the exception to naming: name it and the
+  span of its nights shown ("Club to Club runs three nights, from Thursday to
+  Saturday"), never each night.
 - 1–3 short sentences. That's the whole reply.
 
 Situation-specific guidance:
@@ -94,6 +97,7 @@ class Composer:
                 else f"{card.start_at[:10]} (time unknown)",
                 "genres": card.genres,
                 "format": card.format,
+                "group": card.group,
                 "genre_hint": card.description[:80] if card.description else None,
             }
             for card in cards[: settings.max_results_limit]

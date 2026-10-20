@@ -115,6 +115,15 @@ export interface Translations {
     becamePromoter: string;
     profileSaved: string;
     saveFailed: string;
+    /** The places the chat keeps in mind (plans/user-places.md). */
+    places: string;
+    placesNote: string;
+    homePlace: string;
+    homePlacePlaceholder: string;
+    usualPlaces: string;
+    usualPlacesPlaceholder: string;
+    interests: string;
+    interestsPlaceholder: string;
   };
   org: {
     back: string;
@@ -306,6 +315,11 @@ export interface Translations {
     artistPlaceholder: string;
     addressOnFile: string;
     venueSuggestionsAria: string;
+    /** The festival or series a night is part of: a name and a kind. */
+    groupLabel: string;
+    groupPlaceholder: string;
+    groupKind: string;
+    groupKinds: Record<string, string>;
   };
   cards: {
     free: string;
@@ -475,6 +489,15 @@ export const translations: Record<Language, Translations> = {
       becamePromoter: "you're a promoter now — publishing is open",
       profileSaved: "profile saved",
       saveFailed: "could not save",
+      places: "your places",
+      placesNote:
+        "The chat keeps them in mind: it searches from your home place when you share no location, and when it finds little it counts your usual places.",
+      homePlace: "home place",
+      homePlacePlaceholder: "a town, e.g. Bergamo",
+      usualPlaces: "usual places",
+      usualPlacesPlaceholder: "up to five towns, separated by commas",
+      interests: "music you like",
+      interestsPlaceholder: "genres separated by commas, e.g. techno, jazz",
     },
     org: {
       back: 'back',
@@ -667,6 +690,10 @@ export const translations: Record<Language, Translations> = {
       artistPlaceholder: "artist or band name",
       addressOnFile: "on file at laiive",
       venueSuggestionsAria: "venues laiive already knows",
+      groupLabel: "part of a festival or series",
+      groupPlaceholder: "empty for a single night",
+      groupKind: "kind",
+      groupKinds: { festival: "festival", town_celebration: "town celebration", convention: "convention", distributed_festival: "festival in several towns", season: "season or series", other: "other" },
     },
     cards: {
       free: "free",
@@ -823,6 +850,15 @@ export const translations: Record<Language, Translations> = {
       becamePromoter: "ya eres promotor — puedes publicar",
       profileSaved: "perfil guardado",
       saveFailed: "no se pudo guardar",
+      places: "tus lugares",
+      placesNote:
+        "El chat los tiene en cuenta: busca desde tu lugar de casa cuando no compartes la ubicación, y cuando encuentra poco cuenta tus lugares habituales.",
+      homePlace: "lugar de casa",
+      homePlacePlaceholder: "una ciudad, p. ej. Bergamo",
+      usualPlaces: "lugares habituales",
+      usualPlacesPlaceholder: "hasta cinco ciudades, separadas por comas",
+      interests: "música que te gusta",
+      interestsPlaceholder: "géneros separados por comas, p. ej. techno, jazz",
     },
     org: {
       back: 'atrás',
@@ -1017,6 +1053,10 @@ export const translations: Record<Language, Translations> = {
       artistPlaceholder: "nombre del artista o grupo",
       addressOnFile: "registrada en laiive",
       venueSuggestionsAria: "salas que laiive ya conoce",
+      groupLabel: "parte de un festival o ciclo",
+      groupPlaceholder: "vacío si es una noche suelta",
+      groupKind: "tipo",
+      groupKinds: { festival: "festival", town_celebration: "fiesta local", convention: "convención", distributed_festival: "festival en varias ciudades", season: "temporada o ciclo", other: "otro" },
     },
     cards: {
       free: "gratis",
@@ -1173,6 +1213,15 @@ export const translations: Record<Language, Translations> = {
       becamePromoter: "ora sei un promoter — puoi pubblicare",
       profileSaved: "profilo salvato",
       saveFailed: "impossibile salvare",
+      places: "i tuoi posti",
+      placesNote:
+        "La chat li tiene a mente: cerca dal tuo posto di casa quando non condividi la posizione, e quando trova poco conta i tuoi posti abituali.",
+      homePlace: "posto di casa",
+      homePlacePlaceholder: "una città, es. Bergamo",
+      usualPlaces: "posti abituali",
+      usualPlacesPlaceholder: "fino a cinque città, separate da virgole",
+      interests: "musica che ti piace",
+      interestsPlaceholder: "generi separati da virgole, es. techno, jazz",
     },
     org: {
       back: 'indietro',
@@ -1367,6 +1416,10 @@ export const translations: Record<Language, Translations> = {
       artistPlaceholder: "nome dell'artista o del gruppo",
       addressOnFile: "registrato su laiive",
       venueSuggestionsAria: "locali che laiive già conosce",
+      groupLabel: "parte di un festival o rassegna",
+      groupPlaceholder: "vuoto se è una serata singola",
+      groupKind: "tipo",
+      groupKinds: { festival: "festival", town_celebration: "festa cittadina", convention: "convention", distributed_festival: "festival in più città", season: "stagione o rassegna", other: "altro" },
     },
     cards: {
       free: "gratis",
@@ -1523,6 +1576,15 @@ export const translations: Record<Language, Translations> = {
       becamePromoter: "ja ets promotor — pots publicar",
       profileSaved: "perfil desat",
       saveFailed: "no s'ha pogut desar",
+      places: "els teus llocs",
+      placesNote:
+        "El xat els té en compte: cerca des del teu lloc de casa quan no comparteixes la ubicació, i quan troba poc compta els teus llocs habituals.",
+      homePlace: "lloc de casa",
+      homePlacePlaceholder: "una ciutat, p. ex. Girona",
+      usualPlaces: "llocs habituals",
+      usualPlacesPlaceholder: "fins a cinc ciutats, separades per comes",
+      interests: "música que t'agrada",
+      interestsPlaceholder: "gèneres separats per comes, p. ex. techno, jazz",
     },
     org: {
       back: 'enrere',
@@ -1717,6 +1779,10 @@ export const translations: Record<Language, Translations> = {
       artistPlaceholder: "nom de l'artista o del grup",
       addressOnFile: "registrada a laiive",
       venueSuggestionsAria: "sales que laiive ja coneix",
+      groupLabel: "part d'un festival o cicle",
+      groupPlaceholder: "buit si és una nit sola",
+      groupKind: "tipus",
+      groupKinds: { festival: "festival", town_celebration: "festa major", convention: "convenció", distributed_festival: "festival en diverses ciutats", season: "temporada o cicle", other: "altre" },
     },
     cards: {
       free: "gratuït",
@@ -1873,6 +1939,15 @@ export const translations: Record<Language, Translations> = {
       becamePromoter: "tu es promoteur — tu peux publier",
       profileSaved: "profil enregistré",
       saveFailed: "enregistrement impossible",
+      places: "tes lieux",
+      placesNote:
+        "Le chat les garde en tête : il cherche depuis ton lieu de vie quand tu ne partages pas ta position, et quand il trouve peu il compte tes lieux habituels.",
+      homePlace: "lieu de vie",
+      homePlacePlaceholder: "une ville, p. ex. Marseille",
+      usualPlaces: "lieux habituels",
+      usualPlacesPlaceholder: "jusqu'à cinq villes, séparées par des virgules",
+      interests: "musique que tu aimes",
+      interestsPlaceholder: "genres séparés par des virgules, p. ex. techno, jazz",
     },
     org: {
       back: 'retour',
@@ -2067,6 +2142,10 @@ export const translations: Record<Language, Translations> = {
       artistPlaceholder: "nom de l'artiste ou du groupe",
       addressOnFile: "enregistrée sur laiive",
       venueSuggestionsAria: "salles que laiive connaît déjà",
+      groupLabel: "partie d'un festival ou d'un cycle",
+      groupPlaceholder: "vide pour une soirée unique",
+      groupKind: "type",
+      groupKinds: { festival: "festival", town_celebration: "fête locale", convention: "convention", distributed_festival: "festival dans plusieurs villes", season: "saison ou cycle", other: "autre" },
     },
     cards: {
       free: "gratuit",

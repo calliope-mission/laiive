@@ -61,22 +61,28 @@ dev:
 	$(MAKE) -j3 start-retriever start-gateway start-frontend
 
 # --------------- tests ---------------------------------------------------------------------------
-# Mirrors CI: ruff + pytest per service, integration tests deselected
-# (they need a live Aura and real keys - see the verify-retriever skill).
+# One suite per package, integration tests deselected (they need a live Aura
+# and real keys - see the verify-retriever skill). `check` below is the gate.
+# `python -m pytest`, never `uv run pytest`: the bare script fails with
+# "Failed to canonicalize script path" on this box (CLAUDE.md, Commands), which
+# is how the gate died on its first run.
 test-shared:
-	cd services/shared && uv sync && uv run pytest -q
+	cd services/shared && uv sync && uv run --no-sync python -m pytest -q
 
 test-retriever:
-	cd services/retriever && uv sync && uv run pytest -q -m "not integration"
+	cd services/retriever && uv sync && uv run --no-sync python -m pytest -q -m "not integration"
 
 test-pusher:
-	cd services/pusher && uv sync && uv run pytest -q
+	cd services/pusher && uv sync && uv run --no-sync python -m pytest -q
 
 test-search:
-	cd services/search && uv sync && uv run pytest -q
+	cd services/search && uv sync && uv run --no-sync python -m pytest -q
 
 test-gateway:
 	cd services/gateway && npm test
+
+test-frontend:
+	cd frontend && npm test
 
 # --------------- the frozen graph (retrieval + cypher evals) --------------------------------------
 # A throwaway Neo4j on 7689, seeded per test session from
@@ -89,11 +95,33 @@ test-graph-up:
 test-graph-down:
 	docker compose -f docker-compose.test.yml down -v
 
-# The tier CI holds: needs the container, needs no OpenAI key.
+# The graph tier: needs the container, needs no OpenAI key.
 test-graph:
-	cd services/retriever && uv run --no-sync pytest -q -m "graph and not integration"
+	cd services/retriever && uv run --no-sync python -m pytest -q -m "graph and not integration"
 
-test-all: test-shared test-retriever test-pusher test-search test-gateway
+test-all: test-shared test-retriever test-pusher test-search test-gateway test-frontend
+
+# --------------- the gate (no GitHub CI since 2026-10-17, see CLAUDE.md Decisions) ---------------
+# What ci.yml used to run, on this box: the hooks over the whole tree, typecheck
+# + lint + build for the two node packages, every unit suite, and the graph
+# tier against the throwaway Neo4j. The pre-push hook runs it; run it by hand
+# before opening a PR. Images are not built here: `make fly-deploy-*` builds
+# them at release. Ten to fifteen minutes.
+check: check-tree check-node test-all check-graph
+
+check-tree:
+	pre-commit run --all-files
+
+# The frontend's `build` already runs its typecheck.
+check-node:
+	cd services/gateway && npm run typecheck && npm run lint && npm run build
+	cd frontend && npm run lint && npm run build
+
+# A red tier leaves the container up for a look; `test-graph-up` is idempotent,
+# so the next run reuses it, and `make test-graph-down` removes it by hand.
+check-graph: test-graph-up
+	$(MAKE) test-graph
+	$(MAKE) test-graph-down
 
 # The weekly batch, run by hand (owner, 2026-10-13: no schedule, no key in
 # GitHub). The model tier of the eval cases - classifier, cypher, composer -
@@ -101,7 +129,7 @@ test-all: test-shared test-retriever test-pusher test-search test-gateway
 # small calls, under 3 minutes. The `-` keeps going on a red run so the
 # container still comes down; read the summary at the end.
 evals: test-graph-up
-	-cd services/retriever && uv run --no-sync python -m pytest -v -m integration --timeout=180 tests/test_eval_cases.py tests/test_classifier_cases.py tests/test_composer_cases.py
+	-cd services/retriever && uv run --no-sync python -m pytest -v -m integration --timeout=180 tests/test_eval_cases.py tests/test_classifier_cases.py tests/test_clarifier_cases.py tests/test_composer_cases.py
 	$(MAKE) test-graph-down
 
 # --------------- release (see README.md, Releasing) ----------------------------------------------------

@@ -34,6 +34,15 @@ harness to invoke: the twelve cases are loaded by pytest, from
   `out_of_scope` rather than `smalltalk` for "what can you do?" (the prompt scopes
   smalltalk to greetings, thanks and goodbyes).
 
+- `datasets/clarifier/test_cases.json` — eight doubts for `agent/clarifier.py`, the one
+  model call the resolver makes when code cannot settle a name: a name the graph holds as
+  both an act and a venue, a spelling the resolver's rungs refused, a festival filed as a
+  venue, a town nobody knows. Each case carries the doubt as the resolver records it (the
+  name as filed, the nearest names with their kind and town) and the fields a reader
+  expects afterwards; the notes are checked by rule (a settled doubt drops the resolver's
+  "no venue called X" line, an unsettled one keeps it). No graph is read. Plan:
+  `docs/plans/name-clarifier.md` (2026-10-19).
+
 - `datasets/answer_quality/test_cases.json` — twelve replies for `agent/composer.py`, over the
   ten situations its prompt names (results, refinement, empty, ambiguous, smalltalk,
   out_of_scope, unsafe, two non-English asks, and one carrying a retrieval note). Cards are
@@ -51,11 +60,15 @@ harness to invoke: the twelve cases are loaded by pytest, from
   is the ceiling, and it still catches the enumeration the prompt forbids.
 
 - `datasets/retrieval/` — the frozen graph, and the cases read off it.
-  `graph.json` is eighteen events over Madrid, Barcelona and Bergamo, seeded into a
-  throwaway Neo4j by `tests/graph_fixture.py`; `test_cases.json` holds twelve recall cases for
-  the template and nearby legs (two pin the ring a distance search answers from, one
-  the start-hour filter); `vector_cases.json` holds four for the vector leg;
-  `embeddings.json` holds the frozen vectors that make the vector leg free to run.
+  `graph.json` is thirty-three events over Madrid, Barcelona, Bergamo, Torino, Venaria
+  Reale, Marseille and Girona (real venues, invented acts, and a three-night "Club to Club"
+  festival cluster), seeded into a throwaway Neo4j by `tests/graph_fixture.py`;
+  `test_cases.json` holds twenty-four recall cases for the template and nearby legs (venue,
+  artist, start hour, date window, format, an explicit radius and the 50 km cap; one
+  `known_gap`, xfailed); `vector_cases.json` holds six for the vector leg, two of them a
+  named festival; `embeddings.json` holds the frozen vectors that make the vector leg free
+  to run. Venue spelling has its own graph-tier file, `tests/test_resolver_cases.py`.
+  Plan: `docs/plans/venue-artist-evals.md` (2026-10-18).
 
   **Why a container and not a mock.** Everything above `self.neo4j.execute_read(...)` is
   pure Python and `tests/test_executor.py` covers it. Below that line is the database, and a

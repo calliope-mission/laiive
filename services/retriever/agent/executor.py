@@ -14,13 +14,13 @@ from dataclasses import dataclass, field
 
 from laiive_shared import EventCard
 from laiive_shared.geocode import CENTROID_COLLAPSE_M
-from laiive_shared.normalize import event_format, genre_family, norm
+from laiive_shared.normalize import event_format, genre_family, genre_slug, norm
 from loguru import logger
 from neo4j.exceptions import ServiceUnavailable, SessionExpired
 
 from config import settings
 
-from .classifier import NIGHT_END, Constraints, wider_ring
+from .classifier import NIGHT_END, Constraints, Profile, widen_day, wider_ring
 from .router import ExecutionPlan, PlanKind
 
 # From this hour an asked start is an evening one, and the small hours before
@@ -33,6 +33,7 @@ WITH DISTINCT e, v, c{extra_with}
 OPTIONAL MATCH (art:Artist)-[:PERFORMS_AT]->(e)
 OPTIONAL MATCH (e)-[:HAS_GENRE]->(eg:Genre)
 OPTIONAL MATCH (art)-[:HAS_GENRE]->(ag:Genre)
+OPTIONAL MATCH (e)-[:PART_OF]->(grp:EventGroup)
 RETURN e.uid AS uid, e.name AS name, e.description AS description,
        toString(e.start_at) AS start_at, e.start_time_known AS start_time_known,
        e.timezone AS timezone, e.format AS format,
@@ -47,7 +48,8 @@ RETURN e.uid AS uid, e.name AS name, e.description AS description,
        v.geocode_precision AS geocode_precision,
        collect(DISTINCT art.name) AS artists,
        collect(DISTINCT eg.slug) AS event_genres,
-       collect(DISTINCT ag.slug) AS artist_genres{extra_return}
+       collect(DISTINCT ag.slug) AS artist_genres,
+       head(collect(DISTINCT grp.name)) AS event_group{extra_return}
 """
 
 
@@ -67,6 +69,13 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
     if c.venue_type:
         where.append("v.venue_type = $venue_type")
         params["venue_type"] = c.venue_type
+    if c.group:
+        # The resolver has already turned an alias ("C2C") into the name.
+        where.append(
+            "EXISTS { MATCH (e)-[:PART_OF]->(pg:EventGroup) "
+            "WHERE pg.name_norm = $group_norm }"
+        )
+        params["group_norm"] = norm(c.group)
     if c.artist:
         where.append(
             "EXISTS { MATCH (pa:Artist)-[:PERFORMS_AT]->(e) "
@@ -106,11 +115,20 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
         # "tribute bands" names a format, not a genre (owner, 2026-10-13). The
         # tag is also matched as a genre: events swept before formats existed
         # carry it as one. A concert is not filtered on: most never say so.
+        # A night of a festival group is a festival night, whatever its own
+        # format says (plans/event-groups-and-scenarios.md).
         where.append(
             "(e.format = $format OR "
-            "EXISTS { MATCH (e)-[:HAS_GENRE]->(:Genre {slug: $format}) })"
+            "EXISTS { MATCH (e)-[:HAS_GENRE]->(:Genre {slug: $format}) } OR "
+            "EXISTS { MATCH (e)-[:PART_OF]->(fg:EventGroup) "
+            "WHERE fg.kind IN $group_kinds })"
         )
         params["format"] = event_format(c.genre)
+        params["group_kinds"] = (
+            ["festival", "distributed_festival"]
+            if params["format"] == "festival"
+            else []
+        )
     # A date window is a wall-clock question: "tonight in Bergamo" means the
     # hours the door is open there, whatever clock the asker is on. The
     # classifier emits a naive window, and datetime() would read it as UTC and
@@ -128,17 +146,12 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
     if c.date_to:
         where.append("localdatetime(e.start_at) < localdatetime($date_to)")
         params["date_to"] = c.date_to
-    if c.start_after:
-        # A wall-clock hour at the venue, read like the date window. A listing
+    if c.start_after or c.start_before:
+        # Wall-clock hours at the venue, read like the date window. A listing
         # stored with no time (midnight, start_time_known false) cannot say
         # when it starts, so it is left out; Executor.execute tells the reply.
-        after = "localtime(e.start_at) >= localtime($start_after)"
-        if int(c.start_after[:2]) >= EVENING_HOUR:
-            after = f"({after} OR localtime(e.start_at) < localtime($night_end))"
-            params["night_end"] = f"{NIGHT_END:02d}:00"
         where.append("coalesce(e.start_time_known, true)")
-        where.append(after)
-        params["start_after"] = c.start_after
+        where.extend(_hour_clauses(c, params))
     if c.price_max is not None:
         where.append("e.price_min <= $price_max")
         params["price_max"] = c.price_max
@@ -147,6 +160,45 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
         where.append("NOT e.uid IN $exclude_uids")
         params["exclude_uids"] = c.exclude_uids
     return where, params
+
+
+def _hour_clauses(c: Constraints, params: dict) -> list[str]:
+    """The start-hour window on the venue's clock, one clause per bound.
+
+    A night runs to NIGHT_END, so "after 10pm" takes the 00:30 set of the
+    same night, unless an evening end hour bounds it ("between 8 and 11pm" is
+    20:00 to 23:00 and no small hours); "after midnight" is the small hours
+    only. "Before 9pm" is the latest start (owner, 2026-10-18: before means
+    before the start, never after), from NIGHT_END to 21:00, so a 00:30 set
+    is not before nine; "before 2am" is the small hours up to two plus the
+    evening starts of the same night.
+    """
+    t = "localtime(e.start_at)"
+    night_end = f"{NIGHT_END:02d}:00"
+    before_hour = int(c.start_before[:2]) if c.start_before else None
+    out = []
+    if c.start_after:
+        hour = int(c.start_after[:2])
+        after = f"{t} >= localtime($start_after)"
+        if hour < NIGHT_END:
+            after = f"({after} AND {t} < localtime($night_end))"
+            params["night_end"] = night_end
+        elif hour >= EVENING_HOUR and (before_hour is None or before_hour < NIGHT_END):
+            after = f"({after} OR {t} < localtime($night_end))"
+            params["night_end"] = night_end
+        out.append(after)
+        params["start_after"] = c.start_after
+    if c.start_before:
+        before = f"{t} < localtime($start_before)"
+        if before_hour < NIGHT_END:
+            before = f"({before} OR {t} >= localtime($evening))"
+            params["evening"] = f"{EVENING_HOUR:02d}:00"
+        else:
+            before = f"({t} >= localtime($night_end) AND {before})"
+            params["night_end"] = night_end
+        out.append(before)
+        params["start_before"] = c.start_before
+    return out
 
 
 def build_template_query(c: Constraints) -> tuple[str, dict]:
@@ -505,6 +557,7 @@ def rows_to_cards(rows: list[dict]) -> list[EventCard]:
                     if g
                 ),
                 format=row.get("format"),
+                group=row.get("event_group"),
                 venue=row.get("venue"),
                 venue_uid=row.get("venue_uid"),
                 venue_address=row.get("venue_address"),
@@ -623,13 +676,17 @@ class Executor:
         outcome = self._execute(plan, location, timezone)
         if plan.kind in (PlanKind.TEMPLATE, PlanKind.NEARBY):
             outcome = self._widen_genre(plan, outcome, location, timezone)
-        start_after = plan.constraints.start_after
-        if start_after and plan.kind != PlanKind.LLM_CYPHER and not outcome.error:
+        after, before = plan.constraints.start_after, plan.constraints.start_before
+        if (after or before) and plan.kind != PlanKind.LLM_CYPHER and not outcome.error:
             # The hour filter also drops every listing with no start time
             # (121 upcoming on 2026-10-14), which the reply has to own.
+            if after and before:
+                window = f"between {after} and {before}"
+            else:
+                window = f"at or after {after}" if after else f"before {before}"
             note = (
-                f"only events with a known start time at or after {start_after} "
-                f"are shown; listings with no time were left out"
+                f"only events with a known start time {window} are shown; "
+                f"listings with no time were left out"
             )
             outcome.note = f"{outcome.note}; {note}" if outcome.note else note
         return outcome
@@ -786,23 +843,11 @@ class Executor:
         """
         if not c.city:
             return None
-        found = self.neo4j.execute_read(
-            "MATCH (c:City {name_norm: $city_norm}) WHERE c.location IS NOT NULL\n"
-            "RETURN c.location.latitude AS lat, c.location.longitude AS lng LIMIT 1",
-            {"city_norm": norm(c.city)},
-        )
-        if found:
-            lat, lng = found[0]["lat"], found[0]["lng"]
-        elif self.geocoder is None:
+        point = self.point_of(c.city)
+        if point is None:
             return None
-        else:
-            place = self.geocoder.geocode(c.city)
-            diagonal = place.bbox_diagonal_km() if place else None
-            if diagonal is None or diagonal > settings.named_place_max_diagonal_km:
-                return None
-            lat, lng = place.lat, place.lng
         circle = c.model_copy(update={"city": None, "country_code": None})
-        found = self._rings(circle, lat, lng)
+        found = self._rings(circle, *point)
         if not found.cards:
             return None
         found.note = (
@@ -812,6 +857,46 @@ class Executor:
         )
         return found
 
+    def point_of(self, city: str) -> tuple[float, float] | None:
+        """Where a named place is: the graph's own City centre when we hold
+        it, else Nominatim's point; a region-sized answer is refused."""
+        found = self.neo4j.execute_read(
+            "MATCH (c:City {name_norm: $city_norm}) WHERE c.location IS NOT NULL\n"
+            "RETURN c.location.latitude AS lat, c.location.longitude AS lng LIMIT 1",
+            {"city_norm": norm(city)},
+        )
+        if found:
+            return found[0]["lat"], found[0]["lng"]
+        if self.geocoder is None:
+            return None
+        place = self.geocoder.geocode(city)
+        diagonal = place.bbox_diagonal_km() if place else None
+        if (
+            place is None
+            or diagonal is None
+            or diagonal > settings.named_place_max_diagonal_km
+        ):
+            return None
+        return place.lat, place.lng
+
+    def home_location(self, home_place: str) -> dict | None:
+        """The user's home place as the location nobody shared (owner,
+        2026-10-18, plans/user-places.md): the same shape the chat sends,
+        marked so the notes say whose place it is."""
+        try:
+            point = self.point_of(home_place)
+        except Exception as e:  # noqa: BLE001 - a home place never fails the turn
+            logger.warning(f"Home place {home_place!r} not located: {e}")
+            return None
+        if point is None:
+            return None
+        return {
+            "latitude": point[0],
+            "longitude": point[1],
+            "city": home_place,
+            "home": True,
+        }
+
     def _execute_nearby(self, c: Constraints, location: dict | None) -> Outcome:
         if not location:
             return Outcome(error="nearby search requested without a location")
@@ -820,8 +905,13 @@ class Executor:
         # difference between a street and a city, and each card only prints
         # its own distance.
         inside = "these are within" if found.cards else "nothing within"
+        where = (
+            f"their home place {location['city']!r}"
+            if location.get("home")
+            else "the user's position"
+        )
         found.note = (
-            f"searched around the user's position: {inside} {found.within_km:g} km, "
+            f"searched around {where}: {inside} {found.within_km:g} km, "
             f"nearest first; say the distance" + offer_wider(found.within_km)
         )
         return found
@@ -849,7 +939,11 @@ class Executor:
         return Outcome(rows_to_cards(rows), cypher, within_km=ring)
 
     def alternatives(
-        self, c: Constraints, kind: PlanKind, location: dict | None
+        self,
+        c: Constraints,
+        kind: PlanKind,
+        location: dict | None,
+        profile: Profile | None = None,
     ) -> list[str]:
         """What a thin answer could widen into, counted: "3 after 2026-10-19".
 
@@ -857,7 +951,9 @@ class Executor:
         reply suggests only what the graph can deliver (owner, 2026-10-10: "no
         rock in Torino this week; 3 next week", never a blind suggestion). A
         ring is only widened when the user pinned one: left alone, the rings
-        already reach the cap before an answer comes back thin.
+        already reach the cap before an answer comes back thin. The user's own
+        places and liked genres are counted too (plans/user-places.md), so the
+        reply can say "nothing in Bergamo; 4 in Torino".
         """
         cap = settings.location_max_radius_km
         centre = None
@@ -866,6 +962,15 @@ class Executor:
                 return []
             centre = (location["latitude"], location["longitude"])
         variants: list[tuple[str, Constraints]] = []
+        # A day is that day (owner, 2026-10-18: Saturday is not the weekend);
+        # thin, it is counted over its weekend and its week before "after".
+        for label, date_from, date_to in widen_day(c.date_from, c.date_to):
+            variants.append(
+                (
+                    label,
+                    c.model_copy(update={"date_from": date_from, "date_to": date_to}),
+                )
+            )
         if c.date_to:
             variants.append(
                 (
@@ -883,9 +988,14 @@ class Executor:
             variants.append(("any venue", c.model_copy(update={"venue": None})))
         if c.artist:
             variants.append(("any artist", c.model_copy(update={"artist": None})))
-        if c.start_after:
+        if c.group:
+            variants.append(("any festival", c.model_copy(update={"group": None})))
+        if c.start_after or c.start_before:
             variants.append(
-                ("any start time", c.model_copy(update={"start_after": None}))
+                (
+                    "any start time",
+                    c.model_copy(update={"start_after": None, "start_before": None}),
+                )
             )
         if c.price_max is not None:
             variants.append(("any price", c.model_copy(update={"price_max": None})))
@@ -893,9 +1003,55 @@ class Executor:
             variants.append(
                 (f"within {cap:g} km", c.model_copy(update={"radius_km": cap}))
             )
+        # The user's own places, as whole towns rather than rings, so they are
+        # counted by name whatever leg the ask ran on; the one asked for, or
+        # the home a near-me search already ran from, is not repeated.
+        towns: list[tuple[str, Constraints]] = []
+        if profile:
+            asked = norm(c.city) if c.city else None
+            searched_home = bool(location and location.get("home"))
+            for place in profile.places:
+                if norm(place) == asked or (
+                    searched_home and place == profile.home_place
+                ):
+                    continue
+                what = "home" if place == profile.home_place else "a usual place"
+                towns.append(
+                    (
+                        f"in {place} ({what})",
+                        c.model_copy(
+                            update={
+                                "city": place,
+                                "country_code": None,
+                                "venue": None,
+                                "near_me": False,
+                                "radius_km": None,
+                            }
+                        ),
+                    )
+                )
+            # The liked genres the ask did not already carry, named the way
+            # "any genre" is, so the count sits next to its own word. Live, a
+            # thin "techno" answer had only "8 any genre" and the reply called
+            # them jazz because the user likes jazz (replay, 2026-10-20).
+            asked_genre = genre_slug(c.genre) if c.genre else None
+            liked = [g for g in profile.interests if g != asked_genre]
+            if liked:
+                which = "a genre they like" if len(liked) == 1 else "genres they like"
+                variants.append(
+                    (
+                        f"{' or '.join(liked)} ({which})",
+                        c.model_copy(
+                            update={"genre": liked[0], "near_genres": liked[1:]}
+                        ),
+                    )
+                )
         found = []
-        for label, variant in variants:
-            circle = (*centre, min(variant.radius_km or cap, cap)) if centre else None
+        for label, variant in variants + towns:
+            inside_ring = centre and (label, variant) not in towns
+            circle = (
+                (*centre, min(variant.radius_km or cap, cap)) if inside_ring else None
+            )
             cypher, params = build_count_query(variant, circle)
             try:
                 rows = self.neo4j.execute_read(cypher, params)

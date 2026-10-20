@@ -379,4 +379,46 @@ def test_every_prompt_points_edits_at_the_route_not_a_form():
     for prompt in (CLARIFY_PROMPT, HANDOFF_PROMPT, WALK_PROMPT):
         assert "/pro/org" in prompt
         assert "Edit button" in prompt
-    assert CONVERSATION_PROMPT_VERSION == "v7"
+    assert CONVERSATION_PROMPT_VERSION == "v8"
+
+
+def _system_prompts(mock_openai) -> list[str]:
+    return [
+        call.kwargs["messages"][0]["content"]
+        for call in mock_openai.chat.completions.create.call_args_list
+        if call.kwargs["messages"][0]["role"] == "system"
+    ]
+
+
+class TestAskingForTheFestival:
+    """Owner, 2026-10-20: single night or part of a festival, asked once."""
+
+    def test_the_first_reply_asks(self, mock_openai):
+        set_extraction(mock_openai, {"events": [COMPLETE]})
+        process_turn([{"role": "user", "content": "gig"}])
+        assert any("single night" in p for p in _system_prompts(mock_openai))
+
+    def test_a_later_reply_does_not_ask_again(self, mock_openai):
+        set_extraction(mock_openai, {"events": [COMPLETE]})
+        process_turn(
+            [
+                {"role": "user", "content": "gig"},
+                {"role": "assistant", "content": "check the form"},
+                {"role": "user", "content": "it's a single night"},
+            ]
+        )
+        assert not any("single night" in p for p in _system_prompts(mock_openai))
+
+    def test_a_named_festival_is_not_asked_about_and_reaches_the_draft(
+        self, mock_openai
+    ):
+        event = {**COMPLETE, "group": {"name": "Club to Club", "kind": "festival"}}
+        set_extraction(mock_openai, {"events": [event]})
+        turn = process_turn([{"role": "user", "content": "C2C night"}])
+        assert turn.drafts[0].group.name == "Club to Club"
+        assert not any("single night" in p for p in _system_prompts(mock_openai))
+
+    def test_a_walk_asks_once_at_entry(self, mock_openai):
+        set_extraction(mock_openai, {"events": [COMPLETE, {**COMPLETE, "venue": "B"}]})
+        process_turn([{"role": "user", "content": "two gigs"}])
+        assert any("one festival" in p for p in _system_prompts(mock_openai))

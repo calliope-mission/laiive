@@ -1,6 +1,6 @@
 """The frozen graph: start it, wipe it, seed it, hand it to a test.
 
-Eighteen events from `evals/datasets/retrieval/graph.json`, written through
+Thirty-three events from `evals/datasets/retrieval/graph.json`, written through
 `laiive_shared.neo4j_writer.write_event` — the same path the pusher and the
 search service use. Seeding through the writer rather than through hand-rolled
 MERGEs is the point: uid derivation, `name_norm`, genre families, timezone
@@ -151,6 +151,11 @@ def _draft(event: dict, now: datetime) -> EventDraft:
         price_currency="EUR",
         genre=event.get("genre"),
         description=event.get("description"),
+        # "festival", "tribute"...: the executor filters a format word asked
+        # as a genre on e.format, so the fixture has to store it.
+        format=event.get("format"),
+        group=event.get("group"),
+        stage=event.get("stage"),
     )
 
 

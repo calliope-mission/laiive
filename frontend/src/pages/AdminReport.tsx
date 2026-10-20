@@ -91,6 +91,13 @@ function CandidateRow({
       <td className="py-3 pr-3 text-sm text-pro-muted">
         {draft.venue || "—"}
         {draft.address && <div className="text-xs text-pro-dim">{draft.address}</div>}
+        {/* The festival the page ties the night to, and its stage: what the
+            sweep will write as PART_OF and AT_STAGE. */}
+        {(draft.group || draft.stage) && (
+          <div className="text-xs text-pro-accent">
+            {[draft.group?.name, draft.stage].filter(Boolean).join(" · ")}
+          </div>
+        )}
       </td>
       <td className="py-3 pr-3 text-sm tabular-nums text-pro-muted">
         {startsAt(draft.start_at)}

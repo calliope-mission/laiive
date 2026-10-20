@@ -31,6 +31,16 @@ const FIELDS_REST: { key: DraftFieldKey & keyof EventDraft; type?: string }[] = 
   { key: "description" },
 ];
 
+/** normalize.GROUP_KINDS: what a festival or series can be. */
+const GROUP_KINDS = [
+  "festival",
+  "town_celebration",
+  "convention",
+  "distributed_festival",
+  "season",
+  "other",
+] as const;
+
 /** Pro fields: pill, warm-neutral, cyan focus. Never fuchsia below the header. */
 const FIELD =
   "border-pro-border bg-control focus-visible:ring-pro-accent [color-scheme:dark]";
@@ -220,6 +230,14 @@ export function EventForm({
           : raw === "" ? null : raw,
     }));
   };
+
+  // A night with no festival name is a single night: no group at all, so the
+  // kind cannot outlive the name it described.
+  const setGroup = (name: string, kind: string) =>
+    setValues((current) => ({
+      ...current,
+      group: name.trim() ? { ...current.group, name, kind } : null,
+    }));
 
   const setArtist = (index: number, name: string) =>
     setArtists((current) => current.map((value, i) => (i === index ? name : value)));
@@ -503,6 +521,39 @@ export function EventForm({
         )}
 
         {FIELDS_REST.map(renderField)}
+
+        <div className="flex flex-col gap-[7px] sm:col-span-2">
+          <Label pro={false} htmlFor="field-group">
+            {t.form.groupLabel}
+          </Label>
+          <div className="flex gap-2">
+            <Input
+              id="field-group"
+              value={values.group?.name ?? ""}
+              onChange={(event) =>
+                setGroup(event.target.value, values.group?.kind ?? "festival")
+              }
+              placeholder={t.form.groupPlaceholder}
+              className={cn(FIELD, "min-w-0 flex-1")}
+            />
+            <select
+              aria-label={t.form.groupKind}
+              value={values.group?.kind ?? "festival"}
+              disabled={!values.group}
+              onChange={(event) => setGroup(values.group?.name ?? "", event.target.value)}
+              className={cn(
+                FIELD,
+                "h-11 flex-none rounded-full border px-4 text-sm text-card-foreground focus-visible:outline-none focus-visible:ring-2 disabled:opacity-50",
+              )}
+            >
+              {GROUP_KINDS.map((kind) => (
+                <option key={kind} value={kind}>
+                  {t.form.groupKinds[kind]}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-3.5 pt-5">

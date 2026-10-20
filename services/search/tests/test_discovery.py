@@ -247,7 +247,7 @@ def test_extraction_falls_back_on_unparseable_reply(mock_openai):
     mock_openai.chat.completions.create.side_effect = [garbage, good]
 
     drafts = extraction.extract_events_from_page(
-        "text", url="https://x.com", city="Berlin"
+        "Night on 2027-04-01", url="https://x.com", city="Berlin"
     )
     assert len(drafts) == 1
     models = [
@@ -266,7 +266,7 @@ def test_extraction_empty_list_is_not_low_confidence(mock_openai):
     mock_openai.chat.completions.create.side_effect = None
 
     drafts = extraction.extract_events_from_page(
-        "text", url="https://x.com", city="Berlin"
+        "Night on 2027-04-01", url="https://x.com", city="Berlin"
     )
     assert drafts == []
     assert mock_openai.chat.completions.create.call_count == 1
@@ -331,7 +331,8 @@ def test_every_template_reaches_the_page_budget(mock_tavily, mock_openai):
                         "url": f"https://t{template_index}.example/{page}",
                         "title": "Agenda",
                         "content": "x",
-                        "raw_content": "x",
+                        # Dated, or the page is not read (extraction._dated).
+                        "raw_content": "x on 2027-04-01",
                         "score": 0.5,
                     }
                     for page in range(3)

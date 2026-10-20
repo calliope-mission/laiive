@@ -166,8 +166,10 @@ export function EventCardView({
   // Line 3 opens with what kind of night it is: "tribute - rock" (owner,
   // 2026-10-13). A concert is what nearly every card is, and "other" has no
   // name to show, so neither is printed. Genre slugs read as words until the
-  // cards carry the genre tree's translated labels.
+  // cards carry the genre tree's translated labels. A festival's name goes
+  // first, as a tag: "Club to Club - festival - electronic".
   const genres = [
+    card.group,
     card.format ? t.cards.formats[card.format] : null,
     (card.genres ?? [])
       .slice(0, 2)

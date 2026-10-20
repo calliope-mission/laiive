@@ -1,6 +1,6 @@
 {
   "notes": "Golden set for agent/classifier.py. Labels are what a reader of the message would expect, not a transcript of what the model currently answers - a case the model fails is a finding, not a broken test. Every case runs with timezone Europe/Madrid, so 'today' and 'tomorrow' are that clock's. Values: a string asserts equality (case-insensitive), null asserts the field is empty, 'any' asserts it is filled, 'today'/'tomorrow' assert that date. A case with 'now' runs on that fixed Madrid clock, so its dates are exact.",
-  "prompt_version": "v10",
+  "prompt_version": "v14",
   "test_cases": [
     {
       "id": "tonight-in-madrid",
@@ -615,6 +615,747 @@
         "query_type": "event_search",
         "moment": "refinement",
         "constraints": {"radius_km": 5, "near_me": true, "genre": "jazz"}
+      }
+    },
+    {
+      "id": "venue-with-city",
+      "message": "what's on at Hiroshima Mon Amour in Torino?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "expect": {
+        "query_type": "event_search",
+        "moment": "first_query",
+        "language": "en",
+        "sub_query_count": 1,
+        "constraints": {"venue": "Hiroshima Mon Amour", "city": "Torino", "near_me": false}
+      }
+    },
+    {
+      "id": "venue-without-city",
+      "message": "anything coming up at sPAZIO211?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "expect": {
+        "query_type": "event_search",
+        "moment": "first_query",
+        "sub_query_count": 1,
+        "constraints": {"venue": "spazio211", "city": null, "near_me": false}
+      }
+    },
+    {
+      "id": "venue-with-an-elided-article-it",
+      "message": "cosa c'è all'Hiroshima questa settimana?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "known_gap": "The venue after an elided Italian article (all'Hiroshima) is filed as city, 2 of 2 runs on 2026-10-18 and still on prompt v12. Since 2026-10-19 the resolver reads a bare venue name filed as the city as that venue (plans/name-clarifier.md, rule 1), so the pipeline answers right; this set never runs the resolver, so the case stays red here.",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "language": "it",
+        "sub_query_count": 1,
+        "constraints": {"venue": "any", "near_me": false, "date_from": "2026-11-02T00:00:00", "date_to": "2026-11-09T06:00:00"}
+      }
+    },
+    {
+      "id": "venue-with-the",
+      "message": "what's on at the Molotov this weekend?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "label_note": "The article is not part of the name: a venue kept as 'the Molotov' misses 'Le Molotov' on the executor's CONTAINS (resolver xfail in tests/test_resolver_cases.py).",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"venue": "Molotov", "near_me": false, "date_from": "2026-11-06T00:00:00", "date_to": "2026-11-09T06:00:00"}
+      }
+    },
+    {
+      "id": "venue-misspelled-fr",
+      "message": "des concerts à l'Espace Julian à Marseille ce soir ?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "language": "fr",
+        "sub_query_count": 1,
+        "constraints": {"venue": "any", "city": "Marseille", "date_from": "2026-11-02T18:00:00", "date_to": "2026-11-03T06:00:00"}
+      }
+    },
+    {
+      "id": "venue-near-me-is-still-a-place",
+      "message": "what's on at Blah Blah near me?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "label_note": "A venue is a place: enforce() drops near_me when a venue is named.",
+      "has_location": true,
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"venue": "any", "near_me": false}
+      }
+    },
+    {
+      "id": "venue-ca",
+      "message": "què fan a La Mirona aquest dissabte?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "language": "ca",
+        "sub_query_count": 1,
+        "constraints": {"venue": "La Mirona", "date_from": "2026-11-07T00:00:00", "date_to": "2026-11-08T06:00:00"}
+      }
+    },
+    {
+      "id": "artist-anywhere-it",
+      "message": "quando suonano i Fiume Lento?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "expect": {
+        "query_type": "event_search",
+        "moment": "first_query",
+        "language": "it",
+        "sub_query_count": 1,
+        "constraints": {"artist": "Fiume Lento", "city": null, "near_me": false}
+      }
+    },
+    {
+      "id": "artist-in-a-city-this-month",
+      "message": "is Fiume Lento playing in Girona this month?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"artist": "Fiume Lento", "city": "Girona", "date_from": "2026-11-02T00:00:00", "date_to": "2026-12-01T06:00:00"}
+      }
+    },
+    {
+      "id": "artist-near-me",
+      "message": "any Fiume Lento gigs near me?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "has_location": true,
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"artist": "Fiume Lento", "near_me": true}
+      }
+    },
+    {
+      "id": "artist-with-a-location-is-not-near-me",
+      "message": "when is Fiume Lento playing next?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "label_note": "A shared location does not make an artist ask a nearby one: the band may play anywhere.",
+      "has_location": true,
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"artist": "Fiume Lento", "near_me": false, "city": null}
+      }
+    },
+    {
+      "id": "artist-es",
+      "message": "¿cuándo toca DJ Tramuntana en Girona?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "expect": {
+        "query_type": "event_search",
+        "language": "es",
+        "sub_query_count": 1,
+        "constraints": {"artist": "DJ Tramuntana", "city": "Girona"}
+      }
+    },
+    {
+      "id": "named-city-beats-the-location",
+      "message": "concerts in Torino this weekend",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "label_note": "The user sits in Bergamo (location shared) and names Torino, one of their usual places.",
+      "has_location": true,
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "moment": "first_query",
+        "sub_query_count": 1,
+        "constraints": {"city": "Torino", "near_me": false, "date_from": "2026-11-06T00:00:00", "date_to": "2026-11-09T06:00:00"}
+      }
+    },
+    {
+      "id": "venue-in-another-city-after-a-city-search",
+      "message": "and at Hiroshima Mon Amour?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "label_note": "The venue is in Torino. A re-emitted Bergamo makes the resolver answer 'no venue called Hiroshima Mon Amour is known in Bergamo'; the venue is the place now, so the city goes.",
+      "has_location": true,
+      "now": "2026-11-02T10:00:00",
+      "history": [
+        {"role": "user", "content": "concerts in Bergamo this weekend"},
+        {"role": "assistant", "content": "Six concerts in Bergamo this weekend."}
+      ],
+      "previous": [{"city": "Bergamo", "date_from": "2026-11-06T00:00:00", "date_to": "2026-11-09T06:00:00"}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "sub_query_count": 1,
+        "constraints": {"venue": "Hiroshima Mon Amour", "city": null, "near_me": false}
+      }
+    },
+    {
+      "id": "venue-after-a-two-city-search",
+      "message": "and at La Mirona?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "label_note": "Usual places have no field of their own; the previous searches are the nearest thing, and they are one turn deep.",
+      "has_location": true,
+      "history": [
+        {"role": "user", "content": "techno in Torino or Girona this weekend"},
+        {"role": "assistant", "content": "Two techno nights in Torino and one in Girona this weekend."}
+      ],
+      "previous": [
+        {"city": "Torino", "genre": "techno", "date_from": "2026-11-06T00:00:00", "date_to": "2026-11-09T06:00:00"},
+        {"city": "Girona", "genre": "techno", "date_from": "2026-11-06T00:00:00", "date_to": "2026-11-09T06:00:00"}
+      ],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "constraints": {"venue": "La Mirona", "near_me": false, "city": null}
+      }
+    },
+    {
+      "id": "the-conversation-place-beats-the-location",
+      "message": "any jazz?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "label_note": "The user sits in Bergamo but the conversation is about Girona: a genre added to it stays in Girona and never becomes near me. First written with a day ('anything on thursday?'), which tripped the follow-up-day line below; the day moved to its own case.",
+      "has_location": true,
+      "history": [
+        {"role": "user", "content": "what's on in Girona this week?"},
+        {"role": "assistant", "content": "Five gigs in Girona this week."}
+      ],
+      "previous": [{"city": "Girona", "date_from": "2026-11-02T00:00:00", "date_to": "2026-11-09T06:00:00"}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "sub_query_count": 1,
+        "constraints": {"city": "Girona", "near_me": false, "genre": "jazz"}
+      }
+    },
+    {
+      "id": "follow-up-day-replaces-the-week",
+      "message": "anything on thursday?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "label_note": "The day word is read in code and anchored inside the previous window (plans/done/weekday-in-code.md): the Thursday of the week asked, whatever dates the model re-emits.",
+      "has_location": true,
+      "now": "2026-11-02T10:00:00",
+      "history": [
+        {"role": "user", "content": "what's on in Girona this week?"},
+        {"role": "assistant", "content": "Five gigs in Girona this week."}
+      ],
+      "previous": [{"city": "Girona", "date_from": "2026-11-02T00:00:00", "date_to": "2026-11-09T06:00:00"}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "sub_query_count": 1,
+        "constraints": {"city": "Girona", "date_from": "2026-11-05T00:00:00", "date_to": "2026-11-06T06:00:00"}
+      }
+    },
+    {
+      "id": "switching-to-the-other-usual-city",
+      "message": "and in Girona?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "has_location": true,
+      "history": [
+        {"role": "user", "content": "jazz in Torino this weekend"},
+        {"role": "assistant", "content": "Three jazz nights in Torino this weekend."}
+      ],
+      "previous": [{"city": "Torino", "genre": "jazz", "date_from": "2026-11-06T00:00:00", "date_to": "2026-11-09T06:00:00"}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "sub_query_count": 1,
+        "constraints": {"city": "Girona", "genre": "jazz", "venue": null, "near_me": false}
+      }
+    },
+    {
+      "id": "a-calendar-date-at-a-venue",
+      "message": "what's on at the OGR on the 7th of November?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"venue": "any", "date_from": "2026-11-07T00:00:00", "date_to": "2026-11-08T06:00:00"}
+      }
+    },
+    {
+      "id": "this-friday-at-a-venue-it",
+      "message": "venerdì all'Hiroshima cosa c'è?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "language": "it",
+        "sub_query_count": 1,
+        "constraints": {"venue": "any", "date_from": "2026-11-06T00:00:00", "date_to": "2026-11-07T06:00:00"}
+      }
+    },
+    {
+      "id": "a-day-range-at-a-venue",
+      "message": "what's on at Lingotto Fiere between thursday and saturday?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"venue": "any", "date_from": "2026-11-05T00:00:00", "date_to": "2026-11-08T06:00:00"}
+      }
+    },
+    {
+      "id": "tomorrow-night-in-marseille-fr",
+      "message": "demain soir à Marseille, du rock ?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "label_note": "'tomorrow night' is not in the `when` vocabulary; the model should name 'tomorrow' and leave the evening to the night window.",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "language": "fr",
+        "sub_query_count": 1,
+        "constraints": {"city": "Marseille", "genre": "rock", "date_from": "2026-11-03T00:00:00"}
+      }
+    },
+    {
+      "id": "next-weekend-at-a-venue-es",
+      "message": "¿qué hay en La Mirona el próximo fin de semana?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "language": "es",
+        "sub_query_count": 1,
+        "constraints": {"venue": "La Mirona", "date_from": "2026-11-13T00:00:00", "date_to": "2026-11-16T06:00:00"}
+      }
+    },
+    {
+      "id": "venue-after-hours",
+      "message": "anything at Hiroshima Mon Amour after 11pm this week?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"venue": "Hiroshima Mon Amour", "start_after": "23:00", "date_from": "2026-11-02T00:00:00", "date_to": "2026-11-09T06:00:00"}
+      }
+    },
+    {
+      "id": "artist-after-midnight-it",
+      "message": "DJ Marmo dopo mezzanotte?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "label_note": "The executor's half closed with plans/done/start-before.md: a start hour under 06:00 is the small hours only (retrieval case venue-after-midnight).",
+      "expect": {
+        "query_type": "event_search",
+        "language": "it",
+        "sub_query_count": 1,
+        "constraints": {"artist": "DJ Marmo", "start_after": "00:00"}
+      }
+    },
+    {
+      "id": "before-an-hour-is-not-after-it",
+      "message": "concerts in Torino that start before 9pm on saturday",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "label_note": "Owner, 2026-10-18: before means before the start. First a known gap (no end-hour field; 'before 9pm' filed as start_after 21:00), relabelled to start_before with prompt v11 (plans/done/start-before.md) and green three runs in a row.",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"city": "Torino", "start_before": "21:00", "start_after": null, "date_from": "2026-11-07T00:00:00"}
+      }
+    },
+    {
+      "id": "avant-20h-fr",
+      "message": "des concerts à Marseille qui commencent avant 20h ?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "label_note": "Same line as before-an-hour-is-not-after-it, in French; relabelled to start_before with prompt v11 and green three runs in a row.",
+      "expect": {
+        "query_type": "event_search",
+        "language": "fr",
+        "sub_query_count": 1,
+        "constraints": {"city": "Marseille", "start_before": "20:00", "start_after": null}
+      }
+    },
+    {
+      "id": "prima-delle-21-it",
+      "message": "concerti a Bergamo che iniziano prima delle 21",
+      "source": "owner, 2026-10-18 (plans/start-before.md)",
+      "expect": {
+        "query_type": "event_search",
+        "language": "it",
+        "sub_query_count": 1,
+        "constraints": {"city": "Bergamo", "start_before": "21:00", "start_after": null}
+      }
+    },
+    {
+      "id": "abans-de-les-22-ca",
+      "message": "concerts a Girona que comencin abans de les 22",
+      "source": "owner, 2026-10-18 (plans/start-before.md)",
+      "expect": {
+        "query_type": "event_search",
+        "language": "ca",
+        "sub_query_count": 1,
+        "constraints": {"city": "Girona", "start_before": "22:00", "start_after": null}
+      }
+    },
+    {
+      "id": "between-two-hours",
+      "message": "something in Torino between 8 and 10pm on friday",
+      "source": "owner, 2026-10-18 (plans/start-before.md)",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"city": "Torino", "start_after": "20:00", "start_before": "22:00", "date_from": "2026-11-06T00:00:00"}
+      }
+    },
+    {
+      "id": "venue-day-hour-genre",
+      "message": "electronic at sPAZIO211 on friday after 10pm",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"venue": "spazio211", "genre": "electronic", "start_after": "22:00", "date_from": "2026-11-06T00:00:00", "date_to": "2026-11-07T06:00:00"}
+      }
+    },
+    {
+      "id": "two-venues-one-message",
+      "message": "what's on at Hiroshima or at Blah Blah this friday?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "moment": "first_query",
+        "sub_query_count": 2,
+        "constraints": {"venue": "any", "date_from": "2026-11-06T00:00:00"}
+      }
+    },
+    {
+      "id": "artist-or-venue",
+      "message": "anything by Fiume Lento, or whatever is on at the Molotov this month",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 2,
+        "constraints": {"artist": "Fiume Lento", "venue": "any"}
+      }
+    },
+    {
+      "id": "venue-price-day-it",
+      "message": "all'Hiroshima sabato sotto i 20 euro",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "language": "it",
+        "sub_query_count": 1,
+        "constraints": {"venue": "any", "price_max": 20, "date_from": "2026-11-07T00:00:00"}
+      }
+    },
+    {
+      "id": "city-genre-hour-price-day-ca",
+      "message": "techno a Girona divendres després de les 23 per menys de 15 euros",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "language": "ca",
+        "sub_query_count": 1,
+        "constraints": {"city": "Girona", "genre": "techno", "start_after": "23:00", "price_max": 15, "date_from": "2026-11-06T00:00:00"}
+      }
+    },
+    {
+      "id": "follow-up-adds-a-day",
+      "message": "and on friday?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "now": "2026-11-02T10:00:00",
+      "history": [
+        {"role": "user", "content": "what's on at Hiroshima Mon Amour in Torino?"},
+        {"role": "assistant", "content": "Hiroshima Mon Amour has four nights coming up."}
+      ],
+      "previous": [{"city": "Torino", "venue": "Hiroshima Mon Amour"}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "sub_query_count": 1,
+        "constraints": {"venue": "Hiroshima Mon Amour", "city": "Torino", "date_from": "2026-11-06T00:00:00", "date_to": "2026-11-07T06:00:00"}
+      }
+    },
+    {
+      "id": "follow-up-adds-an-hour-it",
+      "message": "solo dopo le 23",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "now": "2026-11-02T10:00:00",
+      "history": [
+        {"role": "user", "content": "cosa c'è all'Hiroshima questa settimana?"},
+        {"role": "assistant", "content": "Quattro serate all'Hiroshima Mon Amour questa settimana."}
+      ],
+      "previous": [{"city": "Torino", "venue": "Hiroshima Mon Amour", "date_from": "2026-11-02T00:00:00", "date_to": "2026-11-09T06:00:00"}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "language": "it",
+        "sub_query_count": 1,
+        "constraints": {"venue": "Hiroshima Mon Amour", "start_after": "23:00", "date_from": "2026-11-02T00:00:00"}
+      }
+    },
+    {
+      "id": "follow-up-changes-the-venue",
+      "message": "what about sPAZIO211 instead?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "label_note": "The city is not pinned: CARRIED_GROUPS may drop it when only the venue is re-emitted, which is harmless for a venue in the same city.",
+      "now": "2026-11-02T10:00:00",
+      "history": [
+        {"role": "user", "content": "what's on at Hiroshima Mon Amour this weekend?"},
+        {"role": "assistant", "content": "Two nights at Hiroshima Mon Amour this weekend."}
+      ],
+      "previous": [{"city": "Torino", "venue": "Hiroshima Mon Amour", "date_from": "2026-11-06T00:00:00", "date_to": "2026-11-09T06:00:00"}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "sub_query_count": 1,
+        "constraints": {"venue": "spazio211", "date_from": "2026-11-06T00:00:00"}
+      }
+    },
+    {
+      "id": "follow-up-switches-city-drops-venue-it",
+      "message": "e a Bergamo?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "label_note": "A new city replaces the place group whole: Hiroshima Mon Amour is in Torino, so keeping it would find nothing in Bergamo.",
+      "now": "2026-11-02T10:00:00",
+      "history": [
+        {"role": "user", "content": "eventi all'Hiroshima a Torino questo weekend"},
+        {"role": "assistant", "content": "Due serate all'Hiroshima Mon Amour questo weekend."}
+      ],
+      "previous": [{"city": "Torino", "venue": "Hiroshima Mon Amour", "date_from": "2026-11-06T00:00:00", "date_to": "2026-11-09T06:00:00"}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "language": "it",
+        "sub_query_count": 1,
+        "constraints": {"city": "Bergamo", "venue": null, "date_from": "2026-11-06T00:00:00"}
+      }
+    },
+    {
+      "id": "follow-up-clears-the-hour",
+      "message": "any time is fine",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "history": [
+        {"role": "user", "content": "concerts at Le Molotov after 10pm"},
+        {"role": "assistant", "content": "One late show at Le Molotov after ten."}
+      ],
+      "previous": [{"city": "Marseille", "venue": "Le Molotov", "start_after": "22:00"}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "sub_query_count": 1,
+        "constraints": {"venue": "Le Molotov", "start_after": null}
+      }
+    },
+    {
+      "id": "other-ones-at-a-venue-fr",
+      "message": "d'autres ?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "history": [
+        {"role": "user", "content": "quoi au Molotov ce week-end ?"},
+        {"role": "assistant", "content": "Deux soirées au Molotov ce week-end."}
+      ],
+      "previous": [{"city": "Marseille", "venue": "Le Molotov", "date_from": "2026-11-06T00:00:00", "date_to": "2026-11-09T06:00:00"}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "language": "fr",
+        "sub_query_count": 1,
+        "constraints": {"venue": "Le Molotov", "others": true}
+      }
+    },
+    {
+      "id": "venue-named-after-a-city-search",
+      "message": "and at the OGR?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "now": "2026-11-02T10:00:00",
+      "history": [
+        {"role": "user", "content": "concerts in Torino this weekend"},
+        {"role": "assistant", "content": "Six concerts in Torino this weekend."}
+      ],
+      "previous": [{"city": "Torino", "date_from": "2026-11-06T00:00:00", "date_to": "2026-11-09T06:00:00"}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "sub_query_count": 1,
+        "constraints": {"venue": "any", "date_from": "2026-11-06T00:00:00"}
+      }
+    },
+    {
+      "id": "the-artist-carries-and-the-city-changes",
+      "message": "and in Girona?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "history": [
+        {"role": "user", "content": "Fiume Lento in Torino?"},
+        {"role": "assistant", "content": "Fiume Lento plays sPAZIO211 next week."}
+      ],
+      "previous": [{"city": "Torino", "artist": "Fiume Lento"}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "sub_query_count": 1,
+        "constraints": {"city": "Girona", "artist": "Fiume Lento"}
+      }
+    },
+    {
+      "id": "festivals-as-a-format",
+      "message": "any festivals in Torino this month?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "label_note": "The executor reads genre 'festival' as e.format; venue_type festival_site or free_text would not filter on the format.",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"city": "Torino", "genre": "festival", "venue": null, "date_from": "2026-11-02T00:00:00"}
+      }
+    },
+    {
+      "id": "a-named-festival",
+      "message": "what's on at Club to Club this year?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "label_note": "No festival concept in the graph or the constraints; only free_text reaches the vector leg, where the name can match. A festival is not a venue nor an artist.",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"group": "Club to Club", "venue": null, "artist": null}
+      }
+    },
+    {
+      "id": "a-named-festival-acronym-it",
+      "message": "programma del C2C a Torino?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "language": "it",
+        "sub_query_count": 1,
+        "constraints": {"city": "Torino", "group": "C2C", "venue": null}
+      }
+    },
+    {
+      "id": "festival-night-at-a-venue",
+      "message": "which Club to Club night is at Hiroshima Mon Amour?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "label_note": "free_text with a venue routes to VECTOR with the venue clause: the only way a festival night at one venue can be found today.",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"venue": "Hiroshima Mon Amour", "group": "Club to Club", "artist": null}
+      }
+    },
+    {
+      "id": "festival-follow-up-adds-a-day",
+      "message": "and on friday?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "now": "2026-11-02T10:00:00",
+      "history": [
+        {"role": "user", "content": "what's on at Club to Club this year?"},
+        {"role": "assistant", "content": "Club to Club runs over three nights in Torino this week."}
+      ],
+      "previous": [{"city": "Torino", "group": "Club to Club"}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "sub_query_count": 1,
+        "constraints": {"group": "Club to Club", "date_from": "2026-11-06T00:00:00", "date_to": "2026-11-07T06:00:00"}
+      }
+    },
+    {
+      "id": "a-saturday-is-a-day-not-the-weekend",
+      "message": "any jazz at Druso on saturday?",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "label_note": "Found by the venue cases of 2026-10-18: six asks naming a Saturday (en, it, ca) came back with a weekend window, because the model named 'this_weekend' for a weekend day. Since plans/done/weekday-in-code.md the day words are read in code, so the model's `when` no longer decides this.",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"venue": "Druso", "genre": "jazz", "date_from": "2026-11-07T00:00:00", "date_to": "2026-11-08T06:00:00"}
+      }
+    },
+    {
+      "id": "misspelled-venue-next-to-a-city",
+      "message": "molotof marseille this week",
+      "source": "live replay, 2026-10-18 (plans/done/venue-artist-evals.md): the misspelled venue was dropped and the city alone searched, so the resolver never saw it",
+      "label_note": "A stray word next to a city is a venue (prompt v12); the resolver turns 'molotof' into 'Le Molotov'. The classifier set only asks that the word is kept as the venue.",
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"venue": "molotof", "city": "Marseille", "near_me": false, "date_from": "2026-11-02T00:00:00", "date_to": "2026-11-09T06:00:00"}
+      }
+    },
+    {
+      "id": "tonight-with-a-home-place-is-not-a-city-search",
+      "message": "what's on tonight?",
+      "source": "owner, 2026-10-18 (plans/user-places.md): the home place stands in for a location in code, the model adds no city",
+      "has_location": true,
+      "profile": {"home_place": "Bergamo", "usual_places": ["Torino", "Girona"], "interests": ["techno"]},
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"city": null, "venue": null, "genre": null, "date_from": "2026-11-02T18:00:00", "date_to": "2026-11-03T06:00:00"}
+      }
+    },
+    {
+      "id": "my-usual-places-are-those-places-it",
+      "message": "cosa c'è nelle mie città questo weekend?",
+      "source": "owner, 2026-10-18 (plans/user-places.md)",
+      "label_note": "First labelled two legs; corrected to three after the first live run (2026-10-19): 'le mie città' are all the user's towns, the home place included. 'My usual places' is the case that means the usual ones only.",
+      "has_location": true,
+      "profile": {"home_place": "Bergamo", "usual_places": ["Torino", "Girona"]},
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "language": "it",
+        "sub_query_count": 3,
+        "constraints": {"city": "Torino", "near_me": false, "date_from": "2026-11-06T00:00:00"}
+      }
+    },
+    {
+      "id": "a-liked-genre-is-not-a-filter",
+      "message": "concerts in Bergamo this weekend",
+      "source": "owner, 2026-10-18 (plans/user-places.md): likes are context, never a filter the model adds",
+      "profile": {"home_place": "Bergamo", "interests": ["techno", "jazz"]},
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 1,
+        "constraints": {"city": "Bergamo", "genre": null, "date_from": "2026-11-06T00:00:00"}
+      }
+    },
+    {
+      "id": "my-usual-places-are-the-usual-ones",
+      "message": "anything in my usual places this weekend?",
+      "source": "plans/user-places.md, 2026-10-19",
+      "has_location": true,
+      "profile": {"home_place": "Bergamo", "usual_places": ["Torino", "Girona"]},
+      "now": "2026-11-02T10:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "sub_query_count": 2,
+        "constraints": {"city": "Girona", "near_me": false, "date_from": "2026-11-06T00:00:00"}
+      }
+    },
+    {
+      "id": "a-liked-genre-asked-last-turn-is-kept",
+      "message": "and next week?",
+      "source": "live replay, 2026-10-20 (plans/user-places.md): the liked genre was dropped as unasked and the weekend search came back next to next week",
+      "has_location": true,
+      "profile": {"home_place": "Bergamo", "usual_places": ["Torino", "Girona"], "interests": ["techno", "jazz"]},
+      "now": "2026-11-02T10:00:00",
+      "history": [{"role": "user", "content": "techno this weekend"}, {"role": "assistant", "content": "Two DJ nights in Bergamo this weekend."}],
+      "previous": [{"genre": "techno", "date_from": "2026-11-06T00:00:00", "date_to": "2026-11-09T06:00:00"}],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "sub_query_count": 1,
+        "constraints": {"genre": "techno", "city": null, "date_from": "2026-11-09T00:00:00", "date_to": "2026-11-16T06:00:00"}
       }
     }
   ]

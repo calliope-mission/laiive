@@ -26,6 +26,7 @@ from agent.classifier import (
     Classifier,
     now_in,
     previous_searches,
+    profile_from,
 )
 from agent.utils.llm_utils import get_openai_client
 
@@ -73,7 +74,7 @@ def test_the_corpus_matches_the_live_prompt_version():
 
 def test_every_case_asserts_something():
     """A case with an empty `expect` passes by doing nothing."""
-    assert len(CASES) == 53
+    assert len(CASES) == 108
     ids = [case["id"] for case in CASES]
     assert len(set(ids)) == len(ids), "duplicate case id"
     for case in CASES:
@@ -87,7 +88,25 @@ def test_the_known_gaps_are_counted_and_explained():
     closed the two from the 2026-10-10 feedback. Pinned so that xfailing a case
     is a decision somebody makes here rather than a quiet way to go green."""
     gaps = [case["id"] for case in CASES if case.get("known_gap")]
-    assert gaps == ["near-me-has-no-radius-of-its-own"], gaps
+    # 2026-10-18: the venue/artist/festival set (plans/venue-artist-evals.md)
+    # pre-registered twenty, each red in repeated live runs with its label kept.
+    # Lines: a bare venue name read as a city, the previous place re-emitted
+    # next to a new one, an unknown artist name dropped, and a named festival
+    # with no field at all. Closed the same day: the two date lines (a Saturday
+    # read as the weekend, a follow-up day that kept the previous window) with
+    # the day words read in code (plans/done/weekday-in-code.md), and "before
+    # an hour" with the start_before field of prompt v11
+    # (plans/done/start-before.md); each case three green runs in a row. The
+    # four "previous place re-emitted" cases closed on 2026-10-19 with the
+    # repeated place dropped in code, and the three dropped artist names plus
+    # "Hiroshima or Blah Blah" with prompt v12 (plans/name-clarifier.md). The
+    # elided article stays: its fix is the resolver's, which this set never runs.
+    # The four festival cases closed on 2026-10-20 with the `group` field of
+    # prompt v14, three green runs each (plans/event-groups-and-scenarios.md).
+    assert gaps == [
+        "near-me-has-no-radius-of-its-own",
+        "venue-with-an-elided-article-it",
+    ], gaps
     for case in CASES:
         if "known_gap" in case:
             assert len(case["known_gap"]) > 40, case["id"]
@@ -128,6 +147,8 @@ def test_classifier_case(case):
         now=datetime.fromisoformat(case["now"]).replace(tzinfo=ZoneInfo(TIMEZONE))
         if "now" in case
         else None,
+        # The user's places and likes, as the chat sends them (plans/user-places.md).
+        profile=profile_from(case.get("profile")),
     )
 
     # Collected rather than asserted one at a time: a case that gets the city

@@ -39,7 +39,8 @@ the fields you can actually identify:
   "price_currency": string,  // ISO code (EUR, USD...) only when stated or implied by symbol
   "description": string,     // short description in the text's own words
   "genre": string,           // lowercase-hyphenated slug, e.g. "indie-rock"
-  "ticket_url": string
+  "ticket_url": string,
+  "group": {{"name": string, "kind": "festival" | "town_celebration" | "convention" | "season" | "other"}},  // only when the text says the night is part of a NAMED festival, celebration, convention or series of events; the name without its year
 }}
 
 Rules:
@@ -80,7 +81,10 @@ promoter worded it, when this message states one in words), venue, address,
 city, venue_type ("club" | "bar" | "concert_hall" | "arena" |
 "festival_site" | "open_air" | "other", only when stated), price_min (number, 0 for free), price_max (number),
 price_currency (ISO code, only when stated or implied by symbol), description,
-genre (lowercase-hyphenated slug), ticket_url.
+genre (lowercase-hyphenated slug), ticket_url, group ({{"name": string,
+"kind": "festival" | "town_celebration" | "convention" | "season" | "other"}},
+only when the promoter says the night is part of a named festival,
+celebration, convention or series of events; the name without its year).
 
 Rules:
 - NEVER invent data; never drop a field the message did not change.

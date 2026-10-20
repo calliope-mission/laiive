@@ -47,10 +47,12 @@ class FakePipeline:
         request_id="",
         previous=None,
         shown=None,
+        profile=None,
     ):
         self.seen_timezone = timezone
         self.seen_previous = previous
         self.seen_shown = shown
+        self.seen_profile = profile
         self.seen_request_id = request_id
         result.classification = Classification(
             query_type="event_search", moment=self.moment
@@ -203,6 +205,17 @@ class TestChatStreamV2:
             },
         )
         assert pipeline.seen_previous == [{"city": "Bergamo"}]
+
+    def test_the_profile_reaches_the_pipeline(self, client):
+        profile = {"home_place": "Bergamo", "usual_places": ["Torino"], "interests": []}
+        client.post(
+            "/chat/stream",
+            json={
+                "messages": [{"role": "user", "content": "tonight"}],
+                "profile": profile,
+            },
+        )
+        assert api_module._pipeline.seen_profile == profile
 
     def test_the_shown_uids_reach_the_pipeline(self, client):
         pipeline = FakePipeline()

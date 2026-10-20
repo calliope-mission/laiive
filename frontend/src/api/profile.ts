@@ -21,7 +21,16 @@ export interface Profile {
   id: string;
   display_name: string | null;
   ui_language: Language;
+  /** The places the chat keeps in mind (plans/user-places.md): where the user
+   * is at home, the towns they often search, the genres they like. Names and
+   * slugs as typed; the retriever reads them. */
+  home_place: string | null;
+  usual_places: string[];
+  interests: string[];
 }
+
+/** The part of the profile the chat sends with every message. */
+export type UserProfile = Pick<Profile, "home_place" | "usual_places" | "interests">;
 
 export interface PromoterProfile {
   user_id: string;
@@ -50,11 +59,18 @@ export function useProfile(userId: string | undefined) {
     queryFn: async (): Promise<Profile | null> => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, display_name, ui_language")
+        .select("id, display_name, ui_language, home_place, usual_places, interests")
         .eq("id", userId!)
         .maybeSingle();
       if (error) throw new Error(error.message);
-      return data as Profile | null;
+      if (!data) return null;
+      const row = data as Profile & { usual_places: unknown; interests: unknown };
+      return {
+        ...row,
+        home_place: typeof row.home_place === "string" ? row.home_place : null,
+        usual_places: stringList(row.usual_places),
+        interests: stringList(row.interests),
+      };
     },
   });
 }
@@ -62,7 +78,7 @@ export function useProfile(userId: string | undefined) {
 export function useUpdateProfile(userId: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (patch: Partial<Pick<Profile, "display_name" | "ui_language">>) => {
+    mutationFn: async (patch: Partial<Omit<Profile, "id">>) => {
       if (!userId) throw new Error("not signed in");
       const { error } = await supabase
         .from("profiles")

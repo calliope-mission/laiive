@@ -13,12 +13,12 @@
 ## Commands
 - Install: `cd services/<svc> && uv sync` / `cd frontend && npm install`
 - Run: `uv run --no-sync python -m uvicorn ...` (bare `uv run uvicorn` fails here). Vite: `npx vite --port 8081 --strictPort`.
-- Test: `uv run --no-sync python -m pytest -q` (retriever adds `-m "not integration"`; `--timeout=120` near an LLM). Gateway and frontend: `npm test`. `make test-all` mirrors CI.
+- Test: `uv run --no-sync python -m pytest -q` (retriever adds `-m "not integration"`; `--timeout=120` near an LLM). Gateway and frontend: `npm test`. `make check` is the whole gate (hooks over the tree, typecheck, lint, build, every unit suite, the graph tier); the pre-push hook runs it, run it by hand before a PR.
 - Lint/format: pre-commit (ruff, ruff-format, commitizen). Frontend: `npm run typecheck`.
 - Machine gotchas (ports, uv, DNS, commits): `docs/dev-box.md`. Read it when a command fails strangely.
 
 ## Rules
-- Run tests before saying a task is done.
+- Run tests before saying a task is done, and `make check` before opening a PR.
 - Keep changes small and focused on the current plan step.
 - Ask before deleting files, adding dependencies, or changing the roadmap order.
 - Propose a plan before implementing. Explain tradeoffs when there is a real design choice.
@@ -73,19 +73,26 @@
 - Tag `legacy-main-2026-08-19` is wrong (six commits short of the old main); owner to delete it.
 - The pmctl project tracker is retired (2026-10-04). `docs/pm-log.jsonl` is history only.
 - Archive branches, never build on them: `legacy/pre-refactor`, `experiment/k3s`.
-- The names in an ask (city, venue, artist) are checked against the graph in code
-  (`retriever/agent/resolver.py`, difflib + Nominatim), never by an extra model call
-  (2026-10-14). Code owns every radius and date; the model only names things.
+- The names in an ask (city, venue, artist) are checked against the graph in code first
+  (`retriever/agent/resolver.py`, difflib + Nominatim, 2026-10-14). Only a doubt code cannot
+  settle (a name the graph holds as both an act and a venue, or under neither; a town nobody
+  knows) goes to one small model call, `retriever/agent/clarifier.py` (owner, 2026-10-18).
+  Code owns every radius and date; the model only names things.
 - Traces stay local (2026-10-16): the Fly apps carry no `PHOENIX_*` secrets on purpose, so
   production never traces. Phoenix runs on the host at `localhost:6006`; a service run on the
   host (uv) reaches it as is, and the compose services reach it through
   `host.docker.internal`, set in `docker-compose.yml`. A container left on the `.env`
   default posts to its own localhost and its spans vanish without a word.
   The retriever's `LANGFUSE_*` Fly secrets are leftovers from before Phoenix.
+- No GitHub Actions (2026-10-17): the Free plan's 2,000 minutes went in two weeks of October on a
+  private repo and the owner does not pay GitHub. The workflows, the rulesets (a paid feature on a
+  private Free repo, they never applied) and the dependency-graph auto-submission are gone. The gate
+  runs here: pre-commit on commit, commitizen on the message, `make check` on push and before a PR.
+  Never propose a workflow, a schedule or a repo secret.
 - Earlier decisions (D1-D19): `docs/plans/done/foundation-refactor.md`.
 
 ## How to write final responses
 - Plain English. Short sentences. Bullet points.
-- Clear structure: what changed, what is next, what I must decide.
+- Clear structure: what changed, what is next, what is worth to put atention to, what I must decide.
 - Put in [brackets] what I should know or need to learn.
 - This applies to final responses only, not to code, commits, or plan files.

@@ -19,6 +19,12 @@ constraints = [
     "CREATE CONSTRAINT artist_uid IF NOT EXISTS FOR (a:Artist) REQUIRE a.uid IS UNIQUE",
     "CREATE CONSTRAINT venue_uid  IF NOT EXISTS FOR (v:Venue)  REQUIRE v.uid IS UNIQUE",
     "CREATE CONSTRAINT genre_slug IF NOT EXISTS FOR (g:Genre)  REQUIRE g.slug IS UNIQUE",
+    # Scenario is the place node, beside Venue while the readers move over;
+    # an EventGroup is one per name and home city (plans/event-groups-and-scenarios.md)
+    "CREATE CONSTRAINT scenario_uid IF NOT EXISTS FOR (s:Scenario) REQUIRE s.uid IS UNIQUE",
+    "CREATE CONSTRAINT group_uid    IF NOT EXISTS FOR (g:EventGroup) REQUIRE g.uid IS UNIQUE",
+    "CREATE CONSTRAINT group_key    IF NOT EXISTS FOR (g:EventGroup) "
+    "REQUIRE (g.name_norm, g.home) IS NODE KEY",
     # names must exist
     "CREATE CONSTRAINT event_name_nn  IF NOT EXISTS FOR (e:Event)  REQUIRE e.name IS NOT NULL",
     "CREATE CONSTRAINT artist_name_nn IF NOT EXISTS FOR (a:Artist) REQUIRE a.name IS NOT NULL",
@@ -38,6 +44,9 @@ indexes = [
     "CREATE INDEX artist_name_norm IF NOT EXISTS FOR (a:Artist) ON (a.name_norm)",
     "CREATE INDEX venue_name_norm  IF NOT EXISTS FOR (v:Venue)  ON (v.name_norm)",
     "CREATE INDEX venue_type       IF NOT EXISTS FOR (v:Venue)  ON (v.venue_type)",
+    "CREATE INDEX scenario_name_norm IF NOT EXISTS FOR (s:Scenario) ON (s.name_norm)",
+    "CREATE INDEX scenario_kind      IF NOT EXISTS FOR (s:Scenario) ON (s.kind)",
+    "CREATE INDEX group_name_norm    IF NOT EXISTS FOR (g:EventGroup) ON (g.name_norm)",
     "CREATE INDEX city_country     IF NOT EXISTS FOR (c:City)   ON (c.country_code)",
     "CREATE POINT INDEX venue_location IF NOT EXISTS FOR (v:Venue) ON (v.location)",
     "CREATE POINT INDEX city_location  IF NOT EXISTS FOR (c:City)  ON (c.location)",

@@ -1,9 +1,13 @@
 {
-  "notes": "The frozen graph. Eighteen events over three cities, written through laiive_shared.neo4j_writer - the same path production uses - so node shapes, uid derivation, name_norm and genre families cannot drift from it. Dates are offsets in days from the seed moment, not fixed timestamps, or the whole fixture would expire: every query filters on upcoming events. Coordinates are real, because the nearby leg measures metres. The set is built around near-misses rather than a tidy corpus: same genre wrong city, right city wrong genre, a venue just outside the radius, a free night, a cancelled event, and two venues whose names share a prefix. Every upcoming event is at least a day out on purpose: an event later *today* stops being upcoming at its own start time, which would make the suite fail for whoever runs it late in the evening.",
+  "notes": "The frozen graph. Thirty-three events over seven cities, written through laiive_shared.neo4j_writer - the same path production uses - so node shapes, uid derivation, name_norm and genre families cannot drift from it. Dates are offsets in days from the seed moment, not fixed timestamps, or the whole fixture would expire: every query filters on upcoming events. Coordinates are real, because the nearby leg measures metres. The set is built around near-misses rather than a tidy corpus: same genre wrong city, right city wrong genre, a venue just outside the radius, a free night, a cancelled event, and two venues whose names share a prefix. Every upcoming event is at least a day out on purpose: an event later *today* stops being upcoming at its own start time, which would make the suite fail for whoever runs it late in the evening. 2026-10-18: Torino, Venaria Reale, Marseille and Girona join (plans/venue-artist-evals.md) - real venue names, invented acts - with a three-night 'Club to Club' festival cluster (format festival) at real Torino venues, an artist who plays two cities, a venue whose name carries an article, and a town 8 km from Torino that only a radius reaches. 2026-10-20: the three C2C nights are one EventGroup (Club to Club, alias C2C) and the Lingotto night is on a named stage, a Scenario inside Lingotto (plans/event-groups-and-scenarios.md); no event was added. Every event added that day starts three or more days out and costs 15 or more, so the older date-window and price cases keep their answers; only the Italy case changed.",
   "cities": {
     "Madrid": {"country_code": "ES", "lat": 40.4168, "lng": -3.7038},
     "Barcelona": {"country_code": "ES", "lat": 41.3874, "lng": 2.1686},
-    "Bergamo": {"country_code": "IT", "lat": 45.6983, "lng": 9.6773}
+    "Bergamo": {"country_code": "IT", "lat": 45.6983, "lng": 9.6773},
+    "Torino": {"country_code": "IT", "lat": 45.0703, "lng": 7.6869},
+    "Venaria Reale": {"country_code": "IT", "lat": 45.1240, "lng": 7.6300},
+    "Marseille": {"country_code": "FR", "lat": 43.2965, "lng": 5.3698},
+    "Girona": {"country_code": "ES", "lat": 41.9794, "lng": 2.8214}
   },
   "venues": {
     "Café Central": {"city": "Madrid", "address": "Plaza del Ángel 10, Madrid", "venue_type": "club", "lat": 40.4142, "lng": -3.7024},
@@ -13,7 +17,18 @@
     "Sala Apolo": {"city": "Barcelona", "address": "Carrer Nou de la Rambla 113, Barcelona", "venue_type": "club", "lat": 41.3745, "lng": 2.1691},
     "Sala Apolo 2": {"city": "Barcelona", "address": "Carrer Nou de la Rambla 111, Barcelona", "venue_type": "club", "lat": 41.3746, "lng": 2.1689},
     "Razzmatazz": {"city": "Barcelona", "address": "Carrer dels Almogàvers 122, Barcelona", "venue_type": "club", "lat": 41.3977, "lng": 2.1918},
-    "Druso": {"city": "Bergamo", "address": "Via Nazionale 12, Bergamo", "venue_type": "club", "lat": 45.6790, "lng": 9.6690}
+    "Druso": {"city": "Bergamo", "address": "Via Nazionale 12, Bergamo", "venue_type": "club", "lat": 45.6790, "lng": 9.6690},
+    "Hiroshima Mon Amour": {"city": "Torino", "address": "Via Carlo Bossoli 83, Torino", "venue_type": "club", "lat": 45.0325, "lng": 7.6503},
+    "sPAZIO211": {"city": "Torino", "address": "Via Francesco Cigna 211, Torino", "venue_type": "club", "lat": 45.0960, "lng": 7.6937},
+    "Blah Blah": {"city": "Torino", "address": "Via Po 21, Torino", "venue_type": "bar", "lat": 45.0675, "lng": 7.6938},
+    "OGR Torino": {"city": "Torino", "address": "Corso Castelfidardo 22, Torino", "venue_type": "concert_hall", "lat": 45.0633, "lng": 7.6633},
+    "Lingotto Fiere": {"city": "Torino", "address": "Via Nizza 294, Torino", "venue_type": "festival_site", "lat": 45.0282, "lng": 7.6646},
+    "Teatro della Concordia": {"city": "Venaria Reale", "address": "Corso Puccini, Venaria Reale", "venue_type": "concert_hall", "lat": 45.1290, "lng": 7.6360},
+    "Le Molotov": {"city": "Marseille", "address": "3 Place Paul Cézanne, Marseille", "venue_type": "club", "lat": 43.2932, "lng": 5.3833},
+    "Espace Julien": {"city": "Marseille", "address": "39 Cours Julien, Marseille", "venue_type": "concert_hall", "lat": 43.2938, "lng": 5.3835},
+    "Le Makeda": {"city": "Marseille", "address": "103 Rue Ferrari, Marseille", "venue_type": "club", "lat": 43.2900, "lng": 5.3880},
+    "La Mirona": {"city": "Girona", "address": "Carrer d'Amnistia Internacional 11, Salt", "venue_type": "club", "lat": 41.9742, "lng": 2.7918},
+    "Sunset Jazz Club": {"city": "Girona", "address": "Carrer Jaume Pons i Martí 12, Girona", "venue_type": "bar", "lat": 41.9855, "lng": 2.8248}
   },
   "events": [
     {"uid_hint": "mad-jazz-1", "name": "Trio Nocturno", "artists": ["Trio Nocturno"], "genre": "jazz", "venue": "Café Central", "in_days": 2, "at": "21:30", "price_min": 18.0,
@@ -52,6 +67,36 @@
     {"uid_hint": "bgm-jazz-1", "name": "Jazz al Druso", "artists": ["Trio Alta"], "genre": "jazz", "venue": "Druso", "in_days": 12, "at": "21:30", "price_min": 14.0,
      "description": "A jazz trio playing standards."},
     {"uid_hint": "bgm-metal-1", "name": "Serata Metal", "artists": ["Ferro Nero"], "genre": "metal", "venue": "Druso", "in_days": 20, "at": "22:00", "price_min": 16.0,
-     "description": "Four metal bands, one long night."}
+     "description": "Four metal bands, one long night."},
+    {"uid_hint": "tor-rock-1", "name": "Notte Rock al Blah Blah", "artists": ["I Cani Sciolti"], "genre": "rock", "venue": "Blah Blah", "in_days": 3, "at": "22:00", "price_min": 15.0,
+     "description": "A rock night in a bar on Via Po, two local bands."},
+    {"uid_hint": "tor-jazz-1", "name": "Jazz all'Hiroshima", "artists": ["Trio Dora"], "genre": "jazz", "venue": "Hiroshima Mon Amour", "in_days": 4, "at": "21:30", "price_min": 18.0,
+     "description": "A jazz trio in the club's main room."},
+    {"uid_hint": "tor-indie-1", "name": "Indie Night", "artists": ["Fiume Lento"], "genre": "indie-rock", "venue": "sPAZIO211", "in_days": 5, "at": "21:30", "price_min": 15.0,
+     "description": "Indie rock, a touring band and a local opener."},
+    {"uid_hint": "tor-c2c-1", "name": "Club to Club 2026 - Opening Night", "artists": ["Nube Rossa"], "genre": "electronic", "venue": "OGR Torino", "in_days": 7, "at": "21:00", "price_min": 35.0, "format": "festival", "group": {"name": "Club to Club", "kind": "festival", "aliases": ["C2C"]},
+     "description": "Club to Club festival (C2C), Torino: the opening night, avant-garde electronic live sets at the OGR."},
+    {"uid_hint": "tor-c2c-2", "name": "Club to Club 2026 - Lingotto Night", "artists": ["Vetro Nero", "Lumen"], "genre": "electronic", "venue": "Lingotto Fiere", "in_days": 8, "at": "22:00", "price_min": 45.0, "format": "festival", "group": {"name": "Club to Club", "kind": "festival", "aliases": ["C2C"]}, "stage": "Sala Gialla",
+     "description": "Club to Club festival (C2C) main night at Lingotto Fiere: two stages of electronic music and visuals."},
+    {"uid_hint": "tor-c2c-3", "name": "Club to Club 2026 - Closing Party", "artists": ["DJ Ottavia"], "genre": "electronic", "venue": "Hiroshima Mon Amour", "in_days": 9, "at": "23:30", "price_min": 30.0, "format": "festival", "group": {"name": "Club to Club", "kind": "festival", "aliases": ["C2C"]},
+     "description": "Club to Club festival (C2C) closing party at Hiroshima Mon Amour, DJ sets into the small hours."},
+    {"uid_hint": "tor-late-1", "name": "Hiroshima Late Night", "artists": ["DJ Marmo"], "genre": "electronic", "venue": "Hiroshima Mon Amour", "in_days": 12, "at": "00:30", "price_min": 15.0,
+     "description": "A late DJ set, doors after midnight."},
+    {"uid_hint": "ven-rock-1", "name": "Concordia Live", "artists": ["Banda Sabauda"], "genre": "rock", "venue": "Teatro della Concordia", "in_days": 6, "at": "21:00", "price_min": 20.0,
+     "description": "A rock band in a theatre just outside Torino."},
+    {"uid_hint": "mrs-rock-1", "name": "Soirée Rock au Molotov", "artists": ["Les Rats Noirs"], "genre": "rock", "venue": "Le Molotov", "in_days": 4, "at": "20:30", "price_min": 15.0,
+     "description": "Rock bands in a small club off Cours Julien."},
+    {"uid_hint": "mrs-metal-1", "name": "Metal Night", "artists": ["Forge"], "genre": "metal", "venue": "Le Molotov", "in_days": 11, "at": "23:00", "price_min": 18.0,
+     "description": "Three metal bands, late start."},
+    {"uid_hint": "mrs-hiphop-1", "name": "Rap Marseillais", "artists": ["MC Vieux Port"], "genre": "hip-hop", "venue": "Espace Julien", "in_days": 6, "at": "20:00", "price_min": 25.0,
+     "description": "Local rap on the Espace Julien stage."},
+    {"uid_hint": "mrs-electronic-1", "name": "Makeda Club Night", "artists": ["DJ Calanque"], "genre": "electronic", "venue": "Le Makeda", "in_days": 5, "at": "23:30", "price_min": 15.0,
+     "description": "House and electronic DJs until late."},
+    {"uid_hint": "gro-jazz-1", "name": "Nit de Jazz al Sunset", "artists": ["Quartet Empordà"], "genre": "jazz", "venue": "Sunset Jazz Club", "in_days": 5, "at": "21:00", "price_min": 15.0,
+     "description": "A jazz quartet in a small club by the river."},
+    {"uid_hint": "gro-indie-1", "name": "Fiume Lento a La Mirona", "artists": ["Fiume Lento"], "genre": "indie-rock", "venue": "La Mirona", "in_days": 9, "at": "21:30", "price_min": 20.0,
+     "description": "The Italian indie band's only Catalan date."},
+    {"uid_hint": "gro-electronic-1", "name": "Mirona Club Night", "artists": ["DJ Tramuntana"], "genre": "electronic", "venue": "La Mirona", "in_days": 14, "at": "23:59", "price_min": 15.0,
+     "description": "Electronic DJs in the big room."}
   ]
 }

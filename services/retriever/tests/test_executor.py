@@ -2,7 +2,7 @@
 
 from unittest.mock import Mock
 
-from agent.classifier import Constraints
+from agent.classifier import Constraints, Profile
 from agent.executor import (
     STANDARD_RETURN,
     Executor,
@@ -103,6 +103,49 @@ class TestTemplateQuery:
         assert "localtime(e.start_at) >= localtime($start_after)" in cypher
         assert "night_end" not in cypher and "night_end" not in params
 
+    def test_after_midnight_is_the_small_hours_only(self):
+        """'dopo mezzanotte' at a club is the 00:30 set, not every timed night
+        (retrieval case venue-after-midnight)."""
+        cypher, params = build_template_query(Constraints(start_after="00:00"))
+        assert (
+            "(localtime(e.start_at) >= localtime($start_after) AND "
+            "localtime(e.start_at) < localtime($night_end))" in cypher
+        )
+        assert params["night_end"] == "06:00"
+
+    def test_a_before_hour_is_the_latest_start_and_never_after(self):
+        """Owner, 2026-10-18: "before 9" is about the start. An evening bound
+        keeps the small hours out: a 00:30 set is not before nine."""
+        cypher, params = build_template_query(Constraints(start_before="21:00"))
+        assert (
+            "(localtime(e.start_at) >= localtime($night_end) AND "
+            "localtime(e.start_at) < localtime($start_before))" in cypher
+        )
+        assert params["start_before"] == "21:00" and "start_after" not in params
+        assert "coalesce(e.start_time_known, true)" in cypher
+
+    def test_before_the_small_hours_takes_the_evening_too(self):
+        cypher, params = build_template_query(Constraints(start_before="02:00"))
+        assert (
+            "(localtime(e.start_at) < localtime($start_before) OR "
+            "localtime(e.start_at) >= localtime($evening))" in cypher
+        )
+        assert params["evening"] == "18:00" and "night_end" not in params
+
+    def test_an_evening_end_hour_stops_the_after_hour_wrapping(self):
+        """ "Between 8 and 11pm" is 20:00 to 23:00, with no 00:30 set."""
+        cypher, params = build_template_query(
+            Constraints(start_after="20:00", start_before="23:00")
+        )
+        assert "OR localtime(e.start_at) < localtime($night_end)" not in cypher
+        assert "localtime(e.start_at) >= localtime($start_after)" in cypher
+        assert (params["start_after"], params["start_before"]) == ("20:00", "23:00")
+        # An end in the small hours keeps the wrap: "after 10pm, before 2am".
+        cypher, _ = build_template_query(
+            Constraints(start_after="22:00", start_before="02:00")
+        )
+        assert "OR localtime(e.start_at) < localtime($night_end)" in cypher
+
     def test_artist_venue_type_and_price(self):
         cypher, params = build_template_query(
             Constraints(artist="Niña de las Dunas", venue_type="club", price_max=20)
@@ -194,6 +237,24 @@ class TestExecutorDispatch:
         )
         assert "at or after 22:00" in outcome.note
         assert "no time were left out" in outcome.note
+
+    def test_an_end_hour_names_the_window_in_the_note(self):
+        neo4j = Mock()
+        neo4j.execute_read.return_value = FIVE_ROWS
+        executor = Executor(neo4j, embed_fn=Mock(), query_builder=Mock())
+        before = executor.execute(
+            ExecutionPlan(
+                PlanKind.TEMPLATE, Constraints(city="Berlin", start_before="21:00")
+            )
+        )
+        assert "known start time before 21:00" in before.note
+        both = executor.execute(
+            ExecutionPlan(
+                PlanKind.TEMPLATE,
+                Constraints(city="Berlin", start_after="20:00", start_before="23:00"),
+            )
+        )
+        assert "between 20:00 and 23:00" in both.note
 
     def test_vector_plan_embeds_free_text(self):
         neo4j = Mock()
@@ -703,6 +764,30 @@ class TestAroundAPlace:
         assert self.run(ex).cards == []
         assert neo4j.execute_read.call_count == 2  # template, City lookup
 
+    def test_a_home_place_is_the_location_nobody_shared(self):
+        """plans/user-places.md: the graph's centre first, marked as home."""
+        centre = [{"lat": 45.6983, "lng": 9.6773}]
+        ex, _ = self.executor([centre], place=None)
+        assert ex.home_location("Bergamo") == {
+            "latitude": 45.6983,
+            "longitude": 9.6773,
+            "city": "Bergamo",
+            "home": True,
+        }
+        ex, _ = self.executor([[]], place=None)  # nowhere the graph or Nominatim knows
+        assert ex.home_location("Nowhere") is None
+        neo4j = Mock()
+        neo4j.execute_read.side_effect = Exception("down")
+        assert Executor(neo4j, Mock(), Mock()).home_location("Bergamo") is None
+
+    def test_a_search_from_home_says_whose_place_it_is(self):
+        ex, _ = self.executor([FIVE_ROWS])
+        home = {"latitude": 45.69, "longitude": 9.67, "city": "Bergamo", "home": True}
+        outcome = ex.execute(
+            ExecutionPlan(PlanKind.NEARBY, Constraints(near_me=True)), home
+        )
+        assert outcome.note.startswith("searched around their home place 'Bergamo'")
+
     def test_a_city_in_the_graph_is_widened_from_its_own_centre(self):
         """Nominatim answers "Bergamo" with the province, centred off the city."""
         centre = [{"lat": 45.6983, "lng": 9.6773}]
@@ -716,6 +801,76 @@ class TestAlternatives:
     """A thin answer counts its ways out, one read per constraint dropped."""
 
     HERE = {"latitude": 45.07, "longitude": 7.69}
+
+    def test_the_users_places_and_likes_are_counted_by_name(self):
+        """plans/user-places.md: "nothing in Bergamo; 4 in Torino, 2 in Girona"."""
+        neo4j = Mock()
+        neo4j.execute_read.side_effect = [
+            [{"n": 1}],
+            [{"n": 5}],
+            [{"n": 4}],
+            [{"n": 2}],
+        ]
+        ex = Executor(neo4j, Mock(), Mock())
+        profile = Profile(
+            home_place="Bergamo",
+            usual_places=["Torino", "Girona"],
+            interests=["techno"],
+        )
+        c = Constraints(city="Bergamo", venue="Druso")
+        assert ex.alternatives(c, PlanKind.TEMPLATE, None, profile) == [
+            "1 any venue",
+            "5 techno (a genre they like)",
+            "4 in Torino (a usual place)",
+            "2 in Girona (a usual place)",
+        ]
+        calls = [call[0] for call in neo4j.execute_read.call_args_list]
+        # Bergamo was the asked city, so it is not counted again; a town is a
+        # whole town, the venue dropped.
+        torino = calls[2][1]
+        assert torino["city_norm"] == "torino" and "venue_norm" not in torino
+
+    def test_a_liked_genre_is_counted_and_a_home_search_is_not_repeated(self):
+        neo4j = Mock()
+        neo4j.execute_read.side_effect = [[{"n": 0}], [{"n": 3}], [{"n": 6}]]
+        ex = Executor(neo4j, Mock(), Mock())
+        profile = Profile(
+            home_place="Bergamo", usual_places=["Torino"], interests=["techno", "jazz"]
+        )
+        home = {**self.HERE, "city": "Bergamo", "home": True}
+        c = Constraints(near_me=True, genre="rock")
+        assert ex.alternatives(c, PlanKind.NEARBY, home, profile) == [
+            "0 any genre",
+            "3 techno or jazz (genres they like)",
+            "6 in Torino (a usual place)",
+        ]
+        calls = [call[0] for call in neo4j.execute_read.call_args_list]
+        liked = calls[1][1]
+        assert set(liked["genres"]) >= {"techno", "jazz"} and "radius_m" in liked
+        torino = calls[2][1]
+        assert torino["city_norm"] == "torino" and "radius_m" not in torino
+
+    def test_a_liked_genre_asked_for_counts_the_other_liked_ones(self):
+        """Replay, 2026-10-20: a thin techno answer had only "8 any genre" and
+        the reply called them jazz; jazz is now counted by name."""
+        neo4j = Mock()
+        neo4j.execute_read.side_effect = [[{"n": 8}], [{"n": 3}]]
+        ex = Executor(neo4j, Mock(), Mock())
+        profile = Profile(interests=["techno", "jazz"])
+        c = Constraints(city="Bergamo", genre="techno")
+        assert ex.alternatives(c, PlanKind.TEMPLATE, None, profile) == [
+            "8 any genre",
+            "3 jazz (a genre they like)",
+        ]
+        assert neo4j.execute_read.call_args_list[1][0][1]["genres"] == ["jazz"]
+
+    def test_without_a_profile_nothing_changes(self):
+        neo4j = Mock()
+        neo4j.execute_read.side_effect = [[{"n": 4}]]
+        ex = Executor(neo4j, Mock(), Mock())
+        assert ex.alternatives(
+            Constraints(city="Torino", genre="rock"), PlanKind.TEMPLATE, None
+        ) == ["4 any genre"]
 
     def test_each_constraint_is_dropped_in_turn_and_counted(self):
         neo4j = Mock()
@@ -740,6 +895,40 @@ class TestAlternatives:
         assert (
             "genres" not in any_genre and any_genre["date_to"] == "2026-10-19T06:00:00"
         )
+
+    def test_a_thin_day_is_counted_over_its_weekend_and_its_week(self):
+        """Owner, 2026-10-18: Saturday is Saturday; when it is thin the reply
+        suggests the weekend or further, from a count."""
+        neo4j = Mock()
+        neo4j.execute_read.side_effect = [[{"n": 3}], [{"n": 5}], [{"n": 9}]]
+        ex = Executor(neo4j, Mock(), Mock())
+        saturday = Constraints(
+            venue="Druso",
+            date_from="2026-11-07T00:00:00",
+            date_to="2026-11-08T06:00:00",
+        )
+        assert ex.alternatives(saturday, PlanKind.TEMPLATE, None) == [
+            "3 over the weekend (2026-11-06 to 2026-11-08)",
+            "5 over the week (2026-11-02 to 2026-11-08)",
+            "9 after 2026-11-08",
+        ]
+        weekend = neo4j.execute_read.call_args_list[0][0][1]
+        assert (weekend["date_from"], weekend["date_to"]) == (
+            "2026-11-06T00:00:00",
+            "2026-11-09T06:00:00",
+        )
+        assert weekend["venue_norm"] == "druso"
+        neo4j.execute_read.side_effect = [[{"n": 2}], [{"n": 4}]]
+        wednesday = saturday.model_copy(
+            update={
+                "date_from": "2026-11-04T00:00:00",
+                "date_to": "2026-11-05T06:00:00",
+            }
+        )
+        assert ex.alternatives(wednesday, PlanKind.TEMPLATE, None) == [
+            "2 over the week (2026-11-02 to 2026-11-08)",
+            "4 after 2026-11-05",
+        ]
 
     def test_a_pinned_ring_is_widened_to_the_cap_only_near_me(self):
         neo4j = Mock()
@@ -768,6 +957,15 @@ class TestAlternatives:
             "venue_norm" not in without_venue
             and without_venue["artist_norm"] == "nobody"
         )
+
+    def test_an_end_hour_is_dropped_together_with_the_start_hour(self):
+        neo4j = Mock()
+        neo4j.execute_read.return_value = [{"n": 6}]
+        ex = Executor(neo4j, Mock(), Mock())
+        c = Constraints(city="Torino", start_after="20:00", start_before="23:00")
+        assert ex.alternatives(c, PlanKind.TEMPLATE, None) == ["6 any start time"]
+        params = neo4j.execute_read.call_args[0][1]
+        assert "start_before" not in params and "start_after" not in params
 
     def test_a_failed_count_is_skipped_not_fatal(self):
         neo4j = Mock()

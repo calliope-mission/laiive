@@ -31,6 +31,17 @@ describe("streamChat and the search context", () => {
     expect(body.previous).toEqual([{ city: "Bergamo", genre: "jazz" }]);
     expect(body.shown).toEqual(["e1", "e2"]);
     expect(body.messages[1]).toEqual({ role: "assistant", content: "Two gigs." });
+    expect(body.profile).toBeNull(); // signed out: nothing to keep in mind
     expect(onContext).toHaveBeenCalledWith([{ city: "Torino" }], ["e9"]);
+  });
+
+  it("sends the user's places with the message", async () => {
+    vi.mocked(apiFetch).mockResolvedValue(new Response(""));
+    const profile = { home_place: "Bergamo", usual_places: ["Torino", "Girona"], interests: ["techno"] };
+
+    await streamChat([{ role: "user", content: "what's on tonight?" }], { profile });
+
+    const body = JSON.parse(vi.mocked(apiFetch).mock.calls.at(-1)?.[1]?.body as string);
+    expect(body.profile).toEqual(profile);
   });
 });

@@ -9,11 +9,12 @@ refinement `merge_previous` keeps whatever this turn left out, so refinements
 
 import json
 import re
-from datetime import datetime, timedelta, timezone as utc_timezone
+from datetime import datetime, time, timedelta, timezone as utc_timezone
 from typing import Literal, Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from laiive_shared import DEFAULT_LANGUAGE, DETECTION_RULE, normalize_language
+from laiive_shared.normalize import genre_slug, norm
 from loguru import logger
 from pydantic import BaseModel, ValidationError, field_validator
 
@@ -21,7 +22,7 @@ from config import settings
 
 from .utils.llm_utils import get_openai_client
 
-CLASSIFIER_PROMPT_VERSION = "v10"
+CLASSIFIER_PROMPT_VERSION = "v14"
 
 CLASSIFIER_SYSTEM_PROMPT = """You are the query classifier of a live music events assistant backed by a graph database.
 
@@ -47,10 +48,12 @@ Constraints object (every field optional, omit or null when not constrained):
   "genre": string,             // genre slug: lowercase, hyphenated, e.g. "indie-rock"
   "artist": string,
   "venue": string,
+  "group": string,             // a NAMED festival, town celebration, convention or programme, as typed: "Club to Club", "C2C", "Festa Major de Gràcia"
   "venue_type": "club" | "bar" | "concert_hall" | "arena" | "festival_site" | "open_air" | "other",
   "time_words": string,        // FIRST copy the user's time words verbatim, e.g. "next friday night"
   "when": string,              // THEN name them (see the rule below); never compute a date
   "start_after": "HH:MM",      // the earliest start the user wants, 24 h: "after 10pm" → "22:00", "a partir de las 22" → "22:00", "dopo le 23" → "23:00", "après 22h" → "22:00"
+  "start_before": "HH:MM",     // the latest start the user wants, 24 h: "before 9pm" → "21:00", "avant 20h" → "20:00", "prima delle 21" → "21:00", "antes de las 22" → "22:00", "abans de les 22" → "22:00"
   "near_me": boolean,          // the user means their own position
   "radius_km": number,         // a distance the user typed ("within 5 km"); "near X" (a place) with none typed: 30; "near me": omit
   "distance": "wider" | "closer",  // a follow-up asking to look further out or closer in, with NO number
@@ -81,9 +84,14 @@ Rules:
   in `time_words` to its name, word for word; write "YYYY-MM-DD" only when the
   user typed a calendar date ("on the 24th", "24 ottobre"). Code does all the
   calendar maths. No time word → no `when`. Never invent one.
-- `start_after` is a clock time on a 24 h clock, never a date: "after 10pm"
-  → "22:00", "dopo le 23" → "23:00". It sits beside whatever `when` the
-  message has. A follow-up keeps it unless the user drops it ("any time").
+- `start_after` and `start_before` are clock times on a 24 h clock, never
+  dates: "after 10pm" → start_after "22:00", "dopo le 23" → "23:00", "after
+  midnight" / "dopo mezzanotte" → "00:00". Before, avant, prima, antes and
+  abans name the LATEST start and go in `start_before`, never in
+  `start_after`: "before 9pm" → start_before "21:00", "avant 20h" → "20:00".
+  "Between 8 and 10pm" → start_after "20:00" and start_before "22:00". They
+  sit beside whatever `when` the message has. A follow-up keeps them unless
+  the user drops them ("any time").
 - near_me is true only when the user means their OWN position ("near me",
   "nearby", "around here"). "near X", "around X", "towns near X", "X and its
   province" name a place: city X, near_me false, radius_km the distance they
@@ -111,7 +119,29 @@ Rules:
   "jazz near me" is genre "jazz" + near_me true.
   Never drop it, and never leave it in `free_text` alone — `free_text` is for
   vibes that are not a genre ("intimate candle-lit", "something loud").
+- A name you do not know is still a name. "any Fiume Lento gigs near me?" is
+  artist "Fiume Lento"; "DJ Tramuntana" and "DJ Marmo" are artists, not a
+  format; a name after at / al / all' / au / chez is a venue even when you
+  have never heard of it, and so is a stray word next to a city ("molotof
+  marseille" is venue "molotof", city "Marseille"). When you cannot tell
+  whether a name is an act or a place, file it as the artist rather than
+  leaving it out: code checks every name against the database.
+- A named festival, town celebration, convention or programme is a `group`,
+  never a venue or an artist. A name is a group only when the message calls
+  it one (festival, fest, festa, fira, programma, programme, convention) or
+  you know it as one (Club to Club, C2C, Primavera Sound, Sónar); any other
+  name after "at" stays a venue. "what's on at Club to Club?" is group "Club to Club";
+  "programma del C2C a Torino" is group "C2C", city "Torino"; "which Club to
+  Club night is at Hiroshima Mon Amour?" is group "Club to Club" and venue
+  "Hiroshima Mon Amour". "Festivals" with no name is genre "festival": "any
+  festivals in Torino this month?" is genre "festival", city "Torino".
 - "free" / "gratis" / "gratuito" means price_max 0. Never drop it.
+- The user's home place, usual places and likes, when the location line gives
+  them, are context for reading the message, never places or genres to add:
+  "what's on tonight?" keeps `city` empty (code searches around the home place
+  when no location is shared); "my usual places" / "le mie città" / "mis
+  sitios de siempre" / "els meus llocs" / "mes villes" are those places, one
+  sub_query each; a liked genre is a filter only when the user asks for it.
 - A message that is only a place name ("Granada") is a search in that place:
   one sub_query with that city, moment as usual.
 - moment "ambiguous" + clarification: the search cannot run without ONE more
@@ -133,13 +163,18 @@ class Constraints(BaseModel):
     genre: Optional[str] = None
     artist: Optional[str] = None
     venue: Optional[str] = None
+    # A named festival, celebration or convention: an EventGroup in the graph
+    # (plans/event-groups-and-scenarios.md). Not a place: its nights say where.
+    group: Optional[str] = None
     venue_type: Optional[str] = None
     # Named by the model, turned into date_from/date_to by resolve_when().
     when: Optional[str] = None
     date_from: Optional[str] = None
     date_to: Optional[str] = None
-    # The earliest start the user wants, "HH:MM" on the venue's clock.
+    # The earliest and the latest start the user wants, "HH:MM" on the venue's
+    # clock. Owner, 2026-10-18: "before 9" is about the start, never "after".
     start_after: Optional[str] = None
+    start_before: Optional[str] = None
     near_me: bool = False
     radius_km: Optional[float] = None
     # "further" / "closer" with no number; resolve_distance turns it into a
@@ -159,13 +194,16 @@ class Constraints(BaseModel):
     # Set by the pipeline only, from the chat's `shown`: uids an "other ones?"
     # search leaves out.
     exclude_uids: list[str] = []
+    # Set by the resolver only: a name the graph could not settle, with the
+    # nearest names it holds, for the clarifier (plans/name-clarifier.md).
+    doubts: list[dict] = []
 
     @field_validator("near_me", "needs_custom_cypher", "others", mode="before")
     @classmethod
     def _null_bool_is_false(cls, v):
         return False if v is None else v
 
-    @field_validator("start_after", mode="before")
+    @field_validator("start_after", "start_before", mode="before")
     @classmethod
     def _clock(cls, v):
         """HH:MM from what the model wrote: "22", "22h", "10pm", "9:30 pm".
@@ -203,10 +241,12 @@ class Constraints(BaseModel):
                 self.genre,
                 self.artist,
                 self.venue,
+                self.group,
                 self.venue_type,
                 self.date_from,
                 self.date_to,
                 self.start_after,
+                self.start_before,
                 self.near_me,
                 self.free_text,
                 self.price_max is not None,
@@ -245,15 +285,104 @@ CARRIED_GROUPS = [
     ("city", "country_code", "venue", "near_me"),
     ("radius_km",),
     ("date_from", "date_to"),
-    ("start_after",),
+    # A new hour replaces both bounds; the model re-emits the one it keeps.
+    ("start_after", "start_before"),
     ("genre",),
     ("artist",),
+    ("group",),
     ("venue_type",),
     ("free_text",),
     ("price_max",),
 ]
 # Client-carried text is capped before it reaches a prompt or a query.
 PREVIOUS_TEXT_MAX = 80
+USUAL_PLACES_MAX = 5
+INTERESTS_MAX = 10
+
+
+class Profile(BaseModel):
+    """The places and likes the chat keeps in mind (plans/user-places.md,
+    owner 2026-10-18): where the user is at home, the towns they often ask
+    about, the genres they like.
+
+    Client input, like `previous`: the chat sends what the account page saved
+    and anyone can send anything, so strings are capped, lists cut and the
+    interests read as genre slugs. Nothing here is a filter by itself: code
+    searches around the home place when no location is shared, counts the
+    usual places behind a thin answer and ranks their venues first.
+    """
+
+    home_place: Optional[str] = None
+    usual_places: list[str] = []
+    interests: list[str] = []
+
+    @field_validator("home_place", mode="before")
+    @classmethod
+    def _one_place(cls, v):
+        return _clean_names([v], 1)[0] if isinstance(v, str) and v.strip() else None
+
+    @field_validator("usual_places", mode="before")
+    @classmethod
+    def _places(cls, v):
+        return _clean_names(v, USUAL_PLACES_MAX)
+
+    @field_validator("interests", mode="before")
+    @classmethod
+    def _slugs(cls, v):
+        items = v if isinstance(v, list) else []
+        slugs = [genre_slug(s[:PREVIOUS_TEXT_MAX]) for s in items if isinstance(s, str)]
+        return list(dict.fromkeys(s for s in slugs if s))[:INTERESTS_MAX]
+
+    @property
+    def places(self) -> list[str]:
+        """Home first, then the usual places, each once."""
+        names = (
+            [self.home_place, *self.usual_places]
+            if self.home_place
+            else self.usual_places
+        )
+        return list(dict.fromkeys(names))
+
+    def note(self) -> str:
+        """The line the classifier's prompt and the composer's context carry."""
+        parts = []
+        if self.home_place:
+            parts.append(f"home place: {self.home_place}")
+        if self.usual_places:
+            parts.append(f"usual places: {', '.join(self.usual_places)}")
+        if self.interests:
+            parts.append(f"likes: {', '.join(self.interests)}")
+        return "; ".join(parts)
+
+
+def _clean_names(raw, limit: int) -> list[str]:
+    """Trimmed, capped names, each once whatever the case. Anything but a
+    list is no names: a bare "Torino" would otherwise be read letter by letter."""
+    out: list[str] = []
+    if not isinstance(raw, list):
+        return out
+    for item in raw:
+        if not isinstance(item, str):
+            continue
+        name = item.strip()[:PREVIOUS_TEXT_MAX]
+        if name and norm(name) not in {norm(n) for n in out}:
+            out.append(name)
+    return out[:limit]
+
+
+def profile_from(raw: dict | None) -> Profile | None:
+    """The profile the chat sent, validated; None when there is nothing in it."""
+    if not isinstance(raw, dict):
+        return None
+    try:
+        profile = Profile(
+            **{k: raw.get(k) for k in ("home_place", "usual_places", "interests")}
+        )
+    except ValidationError:
+        return None
+    if profile.home_place or profile.usual_places or profile.interests:
+        return profile
+    return None
 
 
 def previous_searches(raw: list[dict] | None) -> list[Constraints]:
@@ -293,6 +422,98 @@ WEEKDAYS = [
 # A night out ends at 06:00 the next morning, so a 01:00 DJ set is "tonight".
 NIGHT_END = 6
 
+# The day words in the five UI languages, read in code like the around words:
+# the model files "sabato", "dissabte" and "saturday" as this_weekend (3 of 3
+# probes, 2026-10-18; owner: Saturday is Saturday, not the weekend) and a
+# follow-up day re-emits the previous window. Short forms only where the token
+# is no word in any of the five languages ("mon", "mar", "mer", "ven", "sun",
+# "dim", "sam", "jeu", "vie", "tue" are, so they are left out).
+_WEEKDAY_WORDS = {
+    "monday": ("monday", "lunes", "lunedi", "lunedì", "dilluns", "lundi", "lun"),
+    "tuesday": ("tuesday", "tues", "martes", "martedi", "martedì", "dimarts", "mardi"),
+    "wednesday": (
+        "wednesday",
+        "wed",
+        "miercoles",
+        "miércoles",
+        "mié",
+        "mercoledi",
+        "mercoledì",
+        "dimecres",
+        "mercredi",
+    ),
+    "thursday": (
+        "thursday",
+        "thu",
+        "thur",
+        "thurs",
+        "jueves",
+        "jue",
+        "giovedi",
+        "giovedì",
+        "gio",
+        "dijous",
+        "jeudi",
+    ),
+    "friday": (
+        "friday",
+        "fri",
+        "viernes",
+        "venerdi",
+        "venerdì",
+        "divendres",
+        "vendredi",
+    ),
+    "saturday": (
+        "saturday",
+        "sabado",
+        "sábado",
+        "sáb",
+        "sabato",
+        "sab",
+        "dissabte",
+        "samedi",
+    ),
+    "sunday": ("sunday", "domingo", "domenica", "dom", "diumenge", "dimanche"),
+}
+_WORD_TO_WEEKDAY = {
+    word: day for day, words in _WEEKDAY_WORDS.items() for word in words
+}
+WEEKDAY_WORDS = re.compile(
+    r"\b(" + "|".join(sorted(_WORD_TO_WEEKDAY, key=len, reverse=True)) + r")s?\b",
+    re.IGNORECASE,
+)
+WEEKEND_WORDS = re.compile(
+    r"\b(week-?ends?|finde|fin de semana|fi de setmana|cap de setmana|"
+    r"fine settimana|fin de semaine)\b",
+    re.IGNORECASE,
+)
+
+
+def weekday_words(message: str, q: "Constraints") -> str | None:
+    """The `when` the day words in the message name, or None to keep the model's.
+
+    One word is that day; two or more are a range from the first to the last
+    ("from friday to sunday", "sabato o domenica"). Left to the model when the
+    message also says weekend, when its `when` carries digits (a calendar date
+    or a month the user typed; the weekday beside it is decoration), for a
+    word inside a name it placed ("Blue Monday" is a band), and for one day
+    word next to a range it named: "from tomorrow until sunday" is the model's
+    "tomorrow..sunday" (or "tomorrow..this_weekend"), not Sunday alone.
+    """
+    when = (q.when or "").lower()
+    if WEEKEND_WORDS.search(message) or re.search(r"\d", when):
+        return None
+    names = " ".join(filter(None, (q.artist, q.venue, q.group, q.free_text))).lower()
+    days = [
+        _WORD_TO_WEEKDAY[m.group(1).lower()]
+        for m in WEEKDAY_WORDS.finditer(message)
+        if m.group(1).lower() not in names
+    ]
+    if not days or (len(set(days)) == 1 and (".." in when or days[0] in when)):
+        return None
+    return days[0] if len(set(days)) == 1 else f"{days[0]}..{days[-1]}"
+
 
 def _span(start: datetime, last_day: datetime) -> tuple[datetime, datetime]:
     """From `start` to 06:00 after `last_day`. The executor's end is exclusive."""
@@ -313,7 +534,10 @@ def _month_start(d: datetime, months_ahead: int = 0) -> datetime:
     )
 
 
-def _resolve(when: str, now: datetime) -> tuple[datetime, datetime] | None:
+def _resolve(
+    when: str, now: datetime, anchor: datetime | None = None
+) -> tuple[datetime, datetime] | None:
+    """`anchor`: the day a weekday counts from, today when None."""
     today = now.replace(hour=0, minute=0, second=0, microsecond=0)
     # Before 06:00 the night before is still going: "tonight" at 01:00 is now.
     night = today - timedelta(days=1) if now.hour < NIGHT_END else today
@@ -345,7 +569,12 @@ def _resolve(when: str, now: datetime) -> tuple[datetime, datetime] | None:
     if when == "next_month":
         return _span(_month_start(today, 1), _month_start(today, 2) - timedelta(days=1))
     if when in WEEKDAYS:
-        day = today + timedelta(days=(WEEKDAYS.index(when) - today.weekday()) % 7)
+        base = (
+            anchor.replace(hour=0, minute=0, second=0, microsecond=0)
+            if anchor
+            else today
+        )
+        day = base + timedelta(days=(WEEKDAYS.index(when) - base.weekday()) % 7)
         return _span(day, day)
     try:
         day = datetime.strptime(when, "%Y-%m-%d").replace(tzinfo=now.tzinfo)
@@ -359,32 +588,105 @@ def _resolve(when: str, now: datetime) -> tuple[datetime, datetime] | None:
     return _span(max(first, today), _month_start(first, 1) - timedelta(days=1))
 
 
-def resolve_when(when: str, now: datetime) -> tuple[str, str] | None:
+def _iso(span: tuple[datetime, datetime]) -> tuple[str, str]:
+    return span[0].strftime("%Y-%m-%dT%H:%M:%S"), span[1].strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def resolve_when(
+    when: str, now: datetime, anchor: datetime | None = None
+) -> tuple[str, str] | None:
     """A named time ("this_weekend", "friday..sunday") as dates on the user's clock.
 
     The model names the interval and this does the calendar maths (owner,
     2026-10-10): "this weekend" asked on a Saturday once came back as
-    Wednesday to Friday. None for a name this does not know.
+    Wednesday to Friday. None for a name this does not know. A weekday counts
+    from `anchor` (today when None); the end of a range counts from its start,
+    so "sunday..tuesday" runs forward.
     """
     when = when.strip().lower().replace(" ", "_")
     first, _, last = when.partition("..")
-    a = _resolve(first, now)
-    b = _resolve(last, now) if last else a
-    if a is None or b is None:
+    a = _resolve(first, now, anchor)
+    if a is None:
         return None
-    return a[0].strftime("%Y-%m-%dT%H:%M:%S"), b[1].strftime("%Y-%m-%dT%H:%M:%S")
+    b = _resolve(last, now, anchor=a[0]) if last else a
+    if b is None:
+        return None
+    return _iso((a[0], b[1]))
 
 
-def resolve_dates(c: "Classification", now: datetime) -> "Classification":
-    """Fill each sub-query's dates from its `when`; an unknown name keeps the model's."""
-    for q in c.sub_queries:
-        if q.when:
+def _window_start(before: Constraints | None, now: datetime) -> datetime | None:
+    """The first day still to come of the previous search's window, or None."""
+    if before is None or not before.date_from:
+        return None
+    try:
+        start = datetime.fromisoformat(before.date_from).replace(tzinfo=now.tzinfo)
+    except ValueError:
+        return None
+    return max(start, now)
+
+
+def resolve_dates(
+    c: "Classification",
+    now: datetime,
+    message: str = "",
+    previous: list[Constraints] | None = None,
+) -> "Classification":
+    """Fill each sub-query's dates from its `when`; an unknown name keeps the model's.
+
+    A day word in the message is the day asked, whatever the model named
+    (owner, 2026-10-18: Saturday is Saturday). On a refinement a weekday is the
+    one inside the previous window ("and on friday?" after "Druso next week" is
+    that week's Friday); none inside, the next one from today.
+    """
+    previous = previous or []
+    for i, q in enumerate(c.sub_queries):
+        day = weekday_words(message, q)
+        if day:
+            q.when = day
+        if not q.when:
+            continue
+        before = None
+        if previous and c.moment == "refinement":
+            before = previous[min(i, len(previous) - 1)]
+        dates = resolve_when(q.when, now, anchor=_window_start(before, now))
+        if dates and before and before.date_to and dates[0] >= before.date_to:
             dates = resolve_when(q.when, now)
-            if dates:
-                q.date_from, q.date_to = dates
-            else:
-                logger.warning(f"Unknown when {q.when!r}; keeping the model's dates")
+        if dates:
+            q.date_from, q.date_to = dates
+        else:
+            logger.warning(f"Unknown when {q.when!r}; keeping the model's dates")
     return c
+
+
+def widen_day(date_from: str | None, date_to: str | None) -> list[tuple[str, str, str]]:
+    """The windows a one-day ask widens into, for the thin answer's counts.
+
+    Owner, 2026-10-18: when the day is thin, suggest the weekend or further. A
+    day from Friday to Sunday widens to its weekend (Friday to Monday 06:00),
+    then any day to its week (Monday to Monday 06:00). Each entry is a label
+    and the window; [] for anything that is not one day.
+    """
+    try:
+        start = datetime.fromisoformat(date_from or "")
+        end = datetime.fromisoformat(date_to or "")
+    except ValueError:
+        return []
+    if start.time() != time(0) or end - start != timedelta(hours=24 + NIGHT_END):
+        return []
+    monday = start - timedelta(days=start.weekday())
+    windows = []
+    if start.weekday() >= 4:
+        windows.append(
+            ("weekend", _span(monday + timedelta(days=4), monday + timedelta(days=6)))
+        )
+    windows.append(("week", _span(monday, monday + timedelta(days=6))))
+    return [
+        (
+            f"over the {name} ({a:%Y-%m-%d} to {b - timedelta(days=1):%Y-%m-%d})",
+            *_iso((a, b)),
+        )
+        for name, (a, b) in windows
+    ]
 
 
 def merge_previous(c: Classification, previous: list[Constraints]) -> Classification:
@@ -407,6 +709,217 @@ def merge_previous(c: Classification, previous: list[Constraints]) -> Classifica
                 continue
             for name in group:
                 setattr(q, name, getattr(before, name))
+    return c
+
+
+# "and also Girona?" adds a place to the search; without such a word a new
+# place next to the previous one replaces it.
+ALSO_WORDS = re.compile(
+    r"\b(also|too|as well|anche|tambi[eé]n|aussi|tamb[eé])\b", re.IGNORECASE
+)
+PLACE_GROUP = CARRIED_GROUPS[0]
+_ARTICLES = {"the", "le", "la", "les", "el", "los", "las", "il", "lo", "gli", "i"}
+
+
+def _carried(q: Constraints) -> dict:
+    """The carried fields of a search, strings lowercased, for a comparison."""
+    out = {}
+    for group in CARRIED_GROUPS:
+        for name in group:
+            value = getattr(q, name)
+            out[name] = value.lower() if isinstance(value, str) else value
+    return out
+
+
+def _named(value: str, message: str) -> bool:
+    """Whether the user typed this name this turn: its first word, article
+    aside, since the model writes the graph's full spelling ("Hiroshima Mon
+    Amour") for the "Hiroshima" the user typed."""
+    words = norm(value).split()
+    if len(words) > 1 and words[0] in _ARTICLES:
+        words = words[1:]
+    return (
+        bool(words)
+        and re.search(rf"\b{re.escape(words[0])}\b", norm(message)) is not None
+    )
+
+
+def _placeless(q: Constraints) -> bool:
+    return not (q.city or q.country_code or q.venue)
+
+
+def _search_key(q: Constraints) -> dict:
+    """What a search asks for, to tell two searches apart: near me is how a
+    search with no place runs anyway, so it does not make one different."""
+    key = _carried(q)
+    if _placeless(q):
+        key["near_me"] = False
+    return key
+
+
+def _places(
+    q: Constraints, previous: list[Constraints], message: str
+) -> tuple[list[str], list[str]]:
+    """The place fields the model carried over from the previous search, and
+    the ones it read this turn."""
+    repeated, new = [], []
+    for name in PLACE_GROUP:
+        value = getattr(q, name)
+        if value in (None, False):
+            continue
+        if name == "near_me" and all(_placeless(p) for p in previous):
+            # A search with no place already ran around the user: near me is
+            # neither new nor a repeat of anything.
+            continue
+        before = {getattr(p, name) for p in previous}
+        if isinstance(value, str):
+            seen = value.lower() in {b.lower() for b in before if isinstance(b, str)}
+            if seen and not (name in ("city", "venue") and _named(value, message)):
+                repeated.append(name)
+                continue
+        elif value in before:
+            repeated.append(name)
+            continue
+        new.append(name)
+    return repeated, new
+
+
+def drop_repeated(
+    c: Classification, previous: list[Constraints], message: str = ""
+) -> Classification:
+    """On a refinement, the place the model repeated from the previous search
+    next to a new one is dropped.
+
+    "Re-emit the full state" makes the model keep the old place beside the new
+    one: "and at Hiroshima Mon Amour?" after Bergamo came back with both, so
+    the resolver looked for the venue in Bergamo; "and in Girona?" after a
+    Torino search came back as two legs (venue-artist-evals, 2026-10-18). A
+    place is repeated when the previous search had it and the user did not
+    type it this turn. A leg with only repeated places goes when another leg
+    has a new one, unless the message adds a place ("also"); inside a leg the
+    repeated places go next to a new one: the graph says where a venue is,
+    and a new city is a search of that city (owner, 2026-10-18,
+    plans/name-clarifier.md).
+    """
+    if c.moment != "refinement" or not previous:
+        return c
+    # The same leg twice ("and on friday?" came back as two, replay
+    # 2026-10-19) is one search run twice, with its notes doubled.
+    legs: list[Constraints] = []
+    for q in c.sub_queries:
+        if _carried(q) not in [_carried(kept) for kept in legs]:
+            legs.append(q)
+    c.sub_queries = legs
+    read = [(q, *_places(q, previous, message)) for q in c.sub_queries]
+    if not ALSO_WORDS.search(message):
+        # A leg is stale when it only repeats places, or repeats a previous
+        # search whole with no place typed this turn: "and next week?" after
+        # "techno this weekend" came back as the weekend again plus next week
+        # (replay, 2026-10-20).
+        before = [_search_key(p) for p in previous]
+        fresh = [
+            q
+            for q, repeated, new in read
+            if new or (not repeated and _search_key(q) not in before)
+        ]
+        if fresh and len(fresh) < len(read):
+            c.sub_queries = fresh
+    for q, repeated, new in read:
+        if new:
+            for name in repeated:
+                setattr(q, name, False if name == "near_me" else None)
+    return c
+
+
+# "my usual places", "le mie città": the one shape of message that asks for the
+# profile's places by name.
+MY_PLACES_WORDS = re.compile(
+    r"\b(my (usual |own )?(places|towns|cities|spots)|(le )?mie (città|zone)|"
+    r"i miei posti|mis (sitios|ciudades|lugares)|els meus llocs|les meves ciutats|"
+    r"mes (villes|lieux|coins))\b",
+    re.IGNORECASE,
+)
+
+
+def drop_unasked(
+    c: Classification,
+    profile: Profile | None,
+    message: str = "",
+    previous: list[Constraints] | None = None,
+) -> Classification:
+    """A profile place or liked genre the user did not ask for this turn goes.
+
+    Live, prompt v13 (2026-10-19): "what's on tonight?" with home Bergamo came
+    back as city Bergamo 3 of 3, once with the liked techno as the genre. With
+    a location shared from Torino that searches the wrong town. The profile is
+    context, never a filter (plans/user-places.md); code reads the message, as
+    `numbered_radius` does for a radius. A place counts as asked when the user
+    typed it, said "my places", or asked for it in the previous search: "techno
+    this weekend" then "and next week?" still asks for techno.
+    """
+    if not profile:
+        return c
+    mine = MY_PLACES_WORDS.search(message)
+    said = norm(message)
+    earlier = (previous or []) if c.moment == "refinement" else []
+    places = {norm(p) for p in profile.places} - {
+        norm(p.city) for p in earlier if p.city
+    }
+    liked = set(profile.interests) - {genre_slug(p.genre) for p in earlier if p.genre}
+    for q in c.sub_queries:
+        if (
+            q.city
+            and not mine
+            and norm(q.city) in places
+            and not _named(q.city, message)
+        ):
+            q.city = None
+        if q.genre and (slug := genre_slug(q.genre)) in liked:
+            if not any(part in said for part in slug.split("-") if len(part) > 2):
+                q.genre = None
+    return c
+
+
+# A clock time in the message: a digit or a named hour. Without one the user
+# set no hour this turn.
+HOUR_WORDS = re.compile(
+    r"\d|midnight|mezzanotte|medianoche|minuit|mitjanit|noon|mezzogiorno|"
+    r"mediod[ií]a|midi|migdia",
+    re.IGNORECASE,
+)
+
+
+def typed_hours(
+    c: Classification, previous: list[Constraints], message: str = ""
+) -> Classification:
+    """An hour the user did not type is dropped, as a radius is.
+
+    Live (2026-10-19, 20): "any time is fine" after "after 10pm" came back as
+    start_after 00:00 in 3 of 5 runs, and "and on friday?" with no hour at all
+    got 00:00 in 2 of 3. With no clock time in the message, the hours are kept
+    only when they repeat the previous search (the carry); anything else goes,
+    marked cleared so `merge_previous` does not bring the old hour back.
+    """
+    if HOUR_WORDS.search(message):
+        return c
+    for i, q in enumerate(c.sub_queries):
+        hours = (q.start_after, q.start_before)
+        if hours == (None, None):
+            continue
+        before = previous[min(i, len(previous) - 1)] if previous else None
+        if (
+            before
+            and c.moment == "refinement"
+            and hours
+            == (
+                before.start_after,
+                before.start_before,
+            )
+        ):
+            continue
+        q.start_after = q.start_before = None
+        if before and (before.start_after or before.start_before):
+            c.cleared = list(dict.fromkeys([*c.cleared, "start_after"]))
     return c
 
 
@@ -551,7 +1064,7 @@ def enforce(
         if (
             c.query_type == "event_search"
             and not has_location
-            and not (q.city or q.country_code or q.venue or q.artist)
+            and not (q.city or q.country_code or q.venue or q.artist or q.group)
             and not q.needs_custom_cypher
             and not q.is_empty()
         ):
@@ -600,17 +1113,22 @@ class Classifier:
         timezone: str | None = None,
         previous: list[Constraints] | None = None,
         now: datetime | None = None,
+        profile: Profile | None = None,
     ) -> Classification:
         """`previous` is the last turn's searches, carried by the chat; `now`
-        pins the clock for the eval cases."""
+        pins the clock for the eval cases; `profile` is the user's places and
+        likes, context for the model and never a filter."""
         now = now or now_in(timezone)
+        location_note = (
+            "known (they shared coordinates)" if has_location else "NOT available"
+        )
+        if profile:
+            location_note += f"; {profile.note()}"
         system = CLASSIFIER_SYSTEM_PROMPT.format(
             today=now.date().isoformat(),
             weekday=now.strftime("%A"),
             time=now.strftime("%H:%M"),
-            location_note="known (they shared coordinates)"
-            if has_location
-            else "NOT available",
+            location_note=location_note,
             language_rule=DETECTION_RULE,
             previous=json.dumps(
                 [
@@ -637,9 +1155,15 @@ class Classifier:
             try:
                 # The model names things; each step here is code deciding
                 # what the names mean, in this order: dates, a typed radius,
-                # the carried search, a direction, the rules that always hold.
-                c = resolve_dates(Classification.model_validate_json(raw), now)
+                # what was repeated next to something new, the carried search,
+                # a direction, the rules that always hold.
+                c = resolve_dates(
+                    Classification.model_validate_json(raw), now, user_message, previous
+                )
                 c = numbered_radius(c, user_message)
+                c = typed_hours(c, previous or [], user_message)
+                c = drop_unasked(c, profile, user_message, previous)
+                c = drop_repeated(c, previous or [], user_message)
                 c = merge_previous(c, previous or [])
                 c = resolve_distance(c, previous or [], user_message)
                 return enforce(

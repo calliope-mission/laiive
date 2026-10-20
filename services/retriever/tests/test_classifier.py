@@ -9,13 +9,20 @@ from agent.classifier import (
     Classification,
     Classifier,
     Constraints,
+    drop_repeated,
+    drop_unasked,
     enforce,
     merge_previous,
     now_in,
     numbered_radius,
     previous_searches,
+    profile_from,
+    resolve_dates,
     resolve_distance,
     resolve_when,
+    typed_hours,
+    weekday_words,
+    widen_day,
 )
 
 
@@ -76,6 +83,107 @@ class TestTodayInjection:
     def test_no_timezone_uses_utc(self):
         prompt = self._classify_with(None)
         assert f"Today is {datetime.now(utc_timezone.utc).date().isoformat()}" in prompt
+
+
+class TestProfile:
+    """The user's places and likes (plans/user-places.md): client input, so
+    validated and capped, and context for the model, never a filter."""
+
+    def test_it_is_capped_trimmed_and_read_as_slugs(self):
+        p = profile_from(
+            {
+                "home_place": "  Bergamo ",
+                "usual_places": [
+                    "Torino",
+                    "torino",
+                    " ",
+                    7,
+                    *[f"t{i}" for i in range(9)],
+                ],
+                "interests": ["Indie Rock", "techno", "various", "TECHNO"],
+                "unknown": "ignored",
+            }
+        )
+        assert p.home_place == "Bergamo"
+        assert p.usual_places == ["Torino", "t0", "t1", "t2", "t3"]
+        assert p.interests == ["indie-rock", "techno"]  # "various" is no genre
+        assert p.places == ["Bergamo", "Torino", "t0", "t1", "t2", "t3"]
+
+    def test_a_place_or_liked_genre_not_asked_for_is_dropped(self):
+        """Live, v13: "what's on tonight?" came back as city Bergamo, genre
+        techno; with a location shared from Torino that is the wrong town."""
+        profile = profile_from(
+            {
+                "home_place": "Bergamo",
+                "usual_places": ["Torino"],
+                "interests": ["techno"],
+            }
+        )
+
+        def leg(message, **fields):
+            c = Classification(
+                query_type="event_search",
+                moment="first_query",
+                sub_queries=[Constraints(**fields)],
+            )
+            return drop_unasked(c, profile, message).sub_queries[0]
+
+        q = leg("what's on tonight?", city="Bergamo", genre="techno")
+        assert (q.city, q.genre) == (None, None)
+        q = leg("techno in Bergamo tonight", city="Bergamo", genre="techno")
+        assert (q.city, q.genre) == ("Bergamo", "techno")  # typed, so asked
+        q = leg("anything in my usual places?", city="Torino")
+        assert q.city == "Torino"
+        q = leg("jazz tonight", city="Madrid", genre="jazz")  # not the profile's
+        assert (q.city, q.genre) == ("Madrid", "jazz")
+        # Asked one turn earlier is asked: "techno this weekend" → "and next week?"
+        c = Classification(
+            query_type="event_search",
+            moment="refinement",
+            sub_queries=[Constraints(city="Bergamo", genre="techno")],
+        )
+        before = [Constraints(city="Bergamo", genre="techno")]
+        q = drop_unasked(c, profile, "and next week?", before).sub_queries[0]
+        assert (q.city, q.genre) == ("Bergamo", "techno")
+        c = Classification(
+            query_type="event_search",
+            moment="first_query",
+            sub_queries=[Constraints(city="Bergamo")],
+        )
+        assert drop_unasked(c, None, "tonight").sub_queries[0].city == "Bergamo"
+
+    def test_nothing_usable_is_no_profile(self):
+        assert profile_from(None) is None
+        assert profile_from("Bergamo") is None
+        assert (
+            profile_from({"home_place": "", "usual_places": [], "interests": []})
+            is None
+        )
+        assert profile_from({"home_place": 7, "usual_places": "x"}) is None
+
+    def test_the_prompt_carries_it_next_to_the_location(self):
+        client = Mock()
+        client.chat.completions.create.return_value = Mock(
+            choices=[
+                Mock(
+                    message=Mock(
+                        content='{"query_type": "smalltalk", "moment": "first_query",'
+                        ' "sub_queries": []}'
+                    )
+                )
+            ]
+        )
+        profile = profile_from(
+            {"home_place": "Bergamo", "usual_places": ["Torino"], "interests": ["jazz"]}
+        )
+        Classifier(client).classify("hi", has_location=True, profile=profile)
+        prompt = client.chat.completions.create.call_args.kwargs["messages"][0][
+            "content"
+        ]
+        assert (
+            "known (they shared coordinates); home place: Bergamo; "
+            "usual places: Torino; likes: jazz" in prompt
+        )
 
 
 class TestResolveWhen:
@@ -161,6 +269,50 @@ class TestResolveWhen:
         assert resolve_when("Friday", now)[0] == "2026-10-16T00:00:00"
         assert resolve_when("thursday", now)[0] == "2026-10-15T00:00:00"
 
+    def test_every_weekday_asked_on_a_monday_and_on_a_sunday(self):
+        """The whole table for the two ends of the week: a day is never the
+        weekend around it, and the asked day itself counts."""
+        days = [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday",
+        ]
+        for i, day in enumerate(days):
+            assert resolve_when(day, self._at(5)) == (
+                f"2026-10-{5 + i:02d}T00:00:00",
+                f"2026-10-{6 + i:02d}T06:00:00",
+            ), day
+            assert resolve_when(day, self._at(11)) == (
+                f"2026-10-{12 + i:02d}T00:00:00" if i < 6 else "2026-10-11T00:00:00",
+                f"2026-10-{13 + i:02d}T06:00:00" if i < 6 else "2026-10-12T06:00:00",
+            ), day
+
+    def test_a_range_of_weekdays_runs_forward_from_its_start(self):
+        # Monday the 5th: Sunday is the 11th, and the Tuesday after it the 13th,
+        # not tomorrow (which would end the range before it starts).
+        assert resolve_when("sunday..tuesday", self._at(5)) == (
+            "2026-10-11T00:00:00",
+            "2026-10-14T06:00:00",
+        )
+        assert resolve_when("2026-10-24..friday", self._at(5)) == (
+            "2026-10-24T00:00:00",
+            "2026-10-31T06:00:00",
+        )
+
+    def test_an_anchor_moves_a_weekday_into_that_week(self):
+        monday_after = self._at(12)
+        assert resolve_when("friday", self._at(5), anchor=monday_after)[0] == (
+            "2026-10-16T00:00:00"
+        )
+        # Only a weekday reads the anchor.
+        assert resolve_when("tomorrow", self._at(5), anchor=monday_after)[0] == (
+            "2026-10-06T00:00:00"
+        )
+
     def test_dates_months_and_ranges(self):
         now = self._at(10)
         assert resolve_when("2026-10-24", now) == (
@@ -198,6 +350,268 @@ class TestResolveWhen:
         c = Classifier(client).classify("this weekend in Bergamo", now=self._at(10))
         assert c.sub_queries[0].date_from == "2026-10-10T00:00:00"
         assert c.sub_queries[0].date_to == "2026-10-12T06:00:00"
+
+
+class TestWeekdayWords:
+    """A day word in the message is the day asked (owner, 2026-10-18: Saturday
+    is Saturday, not the weekend); the model only names what is left."""
+
+    MONDAY = datetime(2026, 11, 2, 10, 0, tzinfo=ZoneInfo("Europe/Madrid"))
+
+    def test_each_weekday_in_each_language(self):
+        table = {
+            "monday": [
+                "monday",
+                "lunes",
+                "lunedì",
+                "lunedi",
+                "dilluns",
+                "lundi",
+                "lun",
+            ],
+            "tuesday": ["tuesday", "tues", "martes", "martedì", "dimarts", "mardi"],
+            "wednesday": [
+                "wednesday",
+                "wed",
+                "miércoles",
+                "mercoledì",
+                "dimecres",
+                "mercredi",
+            ],
+            "thursday": [
+                "thursday",
+                "thurs",
+                "jueves",
+                "giovedì",
+                "gio",
+                "dijous",
+                "jeudi",
+            ],
+            "friday": [
+                "friday",
+                "fri",
+                "viernes",
+                "venerdì",
+                "venerdi",
+                "divendres",
+                "vendredi",
+            ],
+            "saturday": [
+                "saturday",
+                "sábado",
+                "sabado",
+                "sabato",
+                "sab",
+                "dissabte",
+                "samedi",
+            ],
+            "sunday": ["sunday", "domingo", "domenica", "dom", "diumenge", "dimanche"],
+        }
+        for day, words in table.items():
+            for word in words:
+                for message in (
+                    f"jazz {word} at Druso",
+                    f"Druso {word.upper()}?",
+                    f"{word}.",
+                ):
+                    assert weekday_words(message, Constraints()) == day, message
+        assert weekday_words("los sábados en el Sunset", Constraints()) == "saturday"
+
+    def test_two_words_make_a_range_in_their_order(self):
+        for message, want in [
+            ("from friday to sunday", "friday..sunday"),
+            ("sabato o domenica", "saturday..sunday"),
+            ("du dimanche au mardi", "sunday..tuesday"),
+            ("friday, friday only", "friday"),
+        ]:
+            assert weekday_words(message, Constraints()) == want, message
+
+    def test_the_model_keeps_the_weekend_a_calendar_date_and_a_name(self):
+        for message, q in [
+            ("saturday or the whole weekend", Constraints(when="this_weekend")),
+            ("este finde, mejor el sábado", Constraints(when="this_weekend")),
+            ("sabato 14 novembre", Constraints(when="2026-11-14")),
+            ("saturdays in november", Constraints(when="2026-11")),
+            ("Blue Monday at Druso", Constraints(artist="Blue Monday")),
+            ("jazz in Bergamo", Constraints()),
+            ("mon frère et sa bande", Constraints()),  # "mon" is not Monday
+            ("concerts al mar", Constraints()),  # "mar" is not Tuesday
+        ]:
+            assert weekday_words(message, q) is None, message
+        q = Constraints(artist="Blue Monday")
+        assert weekday_words("Blue Monday on friday", q) == "friday"
+
+    def test_a_range_the_model_read_with_the_day_in_it_is_kept(self):
+        """Live, 2026-10-18 (from-tomorrow-until-sunday): the one day word in
+        "from tomorrow until sunday" replaced the model's range with Sunday."""
+        for message, when in [
+            ("from tomorrow until sunday", "tomorrow..sunday"),
+            ("from tomorrow until sunday", "tomorrow..this_weekend"),
+            ("da oggi a venerdì", "today..friday"),
+            ("friday", "friday"),
+        ]:
+            assert weekday_words(message, Constraints(when=when)) is None, message
+        # Two day words are a range of their own, whatever the model named.
+        assert (
+            weekday_words(
+                "from friday to sunday", Constraints(when="this_weekend..sunday")
+            )
+            == "friday..sunday"
+        )
+        # A day the model's `when` does not hold still wins.
+        assert (
+            weekday_words("tomorrow, saturday", Constraints(when="tomorrow"))
+            == "saturday"
+        )
+        assert weekday_words("sabato", Constraints(when="this_weekend")) == "saturday"
+
+    def _turn(self, when=None, moment="first_query") -> Classification:
+        return Classification(
+            query_type="event_search",
+            moment=moment,
+            sub_queries=[Constraints(venue="Druso", when=when)],
+        )
+
+    def test_the_word_wins_over_the_weekend_the_model_named(self):
+        q = resolve_dates(
+            self._turn("this_weekend"), self.MONDAY, "any jazz at Druso on saturday?"
+        ).sub_queries[0]
+        assert (q.date_from, q.date_to) == (
+            "2026-11-07T00:00:00",
+            "2026-11-08T06:00:00",
+        )
+        q = resolve_dates(
+            self._turn(), self.MONDAY, "all'Hiroshima sabato"
+        ).sub_queries[0]
+        assert q.date_from == "2026-11-07T00:00:00"
+
+    def test_a_follow_up_day_is_the_one_inside_the_previous_window(self):
+        next_week = [
+            Constraints(
+                venue="Druso",
+                date_from="2026-11-09T00:00:00",
+                date_to="2026-11-16T06:00:00",
+            )
+        ]
+        q = resolve_dates(
+            self._turn(moment="refinement"), self.MONDAY, "and on friday?", next_week
+        ).sub_queries[0]
+        assert (q.date_from, q.date_to) == (
+            "2026-11-13T00:00:00",
+            "2026-11-14T06:00:00",
+        )
+        # No previous window: the next Friday from today.
+        q = resolve_dates(
+            self._turn(moment="refinement"), self.MONDAY, "and on friday?", []
+        ).sub_queries[0]
+        assert q.date_from == "2026-11-06T00:00:00"
+        # A new topic does not read the previous window either.
+        q = resolve_dates(
+            self._turn(moment="new_topic"), self.MONDAY, "friday", next_week
+        ).sub_queries[0]
+        assert q.date_from == "2026-11-06T00:00:00"
+
+    def test_a_day_outside_the_window_is_the_next_from_today(self):
+        weekend = [
+            Constraints(date_from="2026-11-06T00:00:00", date_to="2026-11-09T06:00:00")
+        ]
+        q = resolve_dates(
+            self._turn(moment="refinement"), self.MONDAY, "and wednesday?", weekend
+        ).sub_queries[0]
+        assert q.date_from == "2026-11-04T00:00:00"
+        # The Monday after that weekend is still "the Monday": the night of
+        # Sunday runs to 06:00 Monday, inside the window.
+        q = resolve_dates(
+            self._turn(moment="refinement"), self.MONDAY, "and on monday?", weekend
+        ).sub_queries[0]
+        assert q.date_from == "2026-11-09T00:00:00"
+
+    def test_a_window_already_running_counts_from_today(self):
+        this_week = [
+            Constraints(date_from="2026-11-02T00:00:00", date_to="2026-11-09T06:00:00")
+        ]
+        wednesday = self.MONDAY.replace(day=4)
+        q = resolve_dates(
+            self._turn(moment="refinement"), wednesday, "e lunedì?", this_week
+        ).sub_queries[0]
+        assert q.date_from == "2026-11-09T00:00:00"
+        q = resolve_dates(
+            self._turn(moment="refinement"),
+            wednesday,
+            "anything on thursday?",
+            this_week,
+        ).sub_queries[0]
+        assert q.date_from == "2026-11-05T00:00:00"
+
+    def test_the_classifier_reads_the_day_from_the_message(self):
+        client = Mock()
+        client.chat.completions.create.return_value = Mock(
+            choices=[
+                Mock(
+                    message=Mock(
+                        content='{"query_type": "event_search", "moment": "refinement",'
+                        ' "sub_queries": [{"city": "Girona", "date_from": "2026-11-02T00:00:00",'
+                        ' "date_to": "2026-11-09T06:00:00"}]}'
+                    )
+                )
+            ]
+        )
+        c = Classifier(client).classify(
+            "anything on thursday?",
+            history=[{"role": "user", "content": "what's on in Girona this week?"}],
+            previous=[
+                Constraints(
+                    city="Girona",
+                    date_from="2026-11-02T00:00:00",
+                    date_to="2026-11-09T06:00:00",
+                )
+            ],
+            now=self.MONDAY,
+        )
+        q = c.sub_queries[0]
+        assert (q.city, q.date_from, q.date_to) == (
+            "Girona",
+            "2026-11-05T00:00:00",
+            "2026-11-06T06:00:00",
+        )
+
+
+class TestWidenDay:
+    """A thin day widens to its weekend and its week, for the counts the reply
+    suggests from (owner, 2026-10-18)."""
+
+    def test_a_weekend_day_widens_to_the_weekend_then_the_week(self):
+        assert widen_day("2026-11-07T00:00:00", "2026-11-08T06:00:00") == [
+            (
+                "over the weekend (2026-11-06 to 2026-11-08)",
+                "2026-11-06T00:00:00",
+                "2026-11-09T06:00:00",
+            ),
+            (
+                "over the week (2026-11-02 to 2026-11-08)",
+                "2026-11-02T00:00:00",
+                "2026-11-09T06:00:00",
+            ),
+        ]
+        # Sunday: the weekend is the one ending with it.
+        assert widen_day("2026-11-08T00:00:00", "2026-11-09T06:00:00")[0][1] == (
+            "2026-11-06T00:00:00"
+        )
+
+    def test_a_weekday_widens_to_its_week_only(self):
+        assert [
+            w[0] for w in widen_day("2026-11-04T00:00:00", "2026-11-05T06:00:00")
+        ] == ["over the week (2026-11-02 to 2026-11-08)"]
+
+    def test_anything_that_is_not_one_day_is_left_alone(self):
+        for date_from, date_to in [
+            ("2026-11-06T00:00:00", "2026-11-09T06:00:00"),  # a weekend
+            ("2026-11-07T18:00:00", "2026-11-08T06:00:00"),  # tonight
+            ("2026-11-07T00:00:00", None),
+            (None, None),
+            ("junk", "2026-11-08T06:00:00"),
+        ]:
+            assert widen_day(date_from, date_to) == [], (date_from, date_to)
 
 
 class TestEnforce:
@@ -318,6 +732,188 @@ class TestFollowUp:
         q = merge_previous(self._turn(moment="new_topic", genre="jazz"), self.BEFORE)
         assert q.sub_queries[0].city is None
 
+    def test_a_place_repeated_next_to_a_new_one_goes(self):
+        """The model re-emits the old place beside the new one (2026-10-18)."""
+        before = [Constraints(city="Bergamo", date_from="2026-11-06T00:00:00")]
+        q = drop_repeated(
+            self._turn(city="Bergamo", venue="Hiroshima Mon Amour"), before
+        ).sub_queries[0]
+        assert (q.city, q.venue) == (None, "Hiroshima Mon Amour")
+        before = [Constraints(city="Torino", venue="Hiroshima Mon Amour")]
+        q = drop_repeated(
+            self._turn(city="Bergamo", venue="hiroshima mon amour"), before
+        ).sub_queries[0]
+        assert (q.city, q.venue) == ("Bergamo", None)
+        q = drop_repeated(
+            self._turn(near_me=True, venue="Hiroshima Mon Amour"), before
+        ).sub_queries[0]
+        assert (q.near_me, q.venue) == (True, None)
+        q = drop_repeated(
+            self._turn(country_code="FR", city="Torino"), before
+        ).sub_queries[0]
+        assert (q.country_code, q.city) == ("FR", None)
+
+    def test_a_place_the_user_typed_again_is_not_a_repeat(self):
+        """The model writes the graph's full name for the word the user typed."""
+        before = [Constraints(city="Torino", venue="Hiroshima Mon Amour")]
+        q = drop_repeated(
+            self._turn(city="Bergamo", venue="Hiroshima Mon Amour"),
+            before,
+            "the Hiroshima in Bergamo?",
+        ).sub_queries[0]
+        assert (q.city, q.venue) == ("Bergamo", "Hiroshima Mon Amour")
+        torino = Constraints(city="Torino", genre="jazz")
+        c = Classification(
+            query_type="event_search",
+            moment="refinement",
+            sub_queries=[torino.model_copy(), Constraints(city="Girona", genre="jazz")],
+        )
+        c = drop_repeated(c, [torino], "jazz in Torino and in Girona?")
+        assert [q.city for q in c.sub_queries] == ["Torino", "Girona"]
+
+    def test_the_previous_search_repeated_next_to_a_new_one_goes(self):
+        """Replay, 2026-10-20: "and next week?" came back as the weekend
+        search again plus next week, both with no place."""
+        weekend = Constraints(
+            genre="techno",
+            date_from="2026-10-23T00:00:00",
+            date_to="2026-10-26T06:00:00",
+        )
+        week = weekend.model_copy(
+            update={
+                "date_from": "2026-10-26T00:00:00",
+                "date_to": "2026-11-02T06:00:00",
+            }
+        )
+        c = Classification(
+            query_type="event_search",
+            moment="refinement",
+            sub_queries=[weekend.model_copy(), week],
+        )
+        c = drop_repeated(c, [weekend], "and next week?")
+        assert [q.date_from for q in c.sub_queries] == ["2026-10-26T00:00:00"]
+        # Live the model also marked both legs near me; the previous search,
+        # with no place, had run around the user all the same.
+        near = [
+            weekend.model_copy(update={"near_me": True}),
+            week.model_copy(update={"near_me": True}),
+        ]
+        c = Classification(
+            query_type="event_search", moment="refinement", sub_queries=near
+        )
+        c = drop_repeated(c, [weekend], "and next week?")
+        assert [(q.date_from, q.near_me) for q in c.sub_queries] == [
+            ("2026-10-26T00:00:00", True)
+        ]
+        # Alone, the same search is kept: "other ones?" is exactly that.
+        c = Classification(
+            query_type="event_search",
+            moment="refinement",
+            sub_queries=[weekend.model_copy()],
+        )
+        assert len(drop_repeated(c, [weekend], "other ones?").sub_queries) == 1
+
+    def test_the_same_leg_twice_is_one_leg(self):
+        """Replay, 2026-10-19: "and on friday?" came back as two equal legs."""
+        before = [Constraints(venue="Druso", date_from="2026-10-26T00:00:00")]
+        friday = Constraints(
+            venue="Druso", date_from="2026-10-30T00:00:00", start_after="00:00"
+        )
+        c = Classification(
+            query_type="event_search",
+            moment="refinement",
+            sub_queries=[friday, friday.model_copy()],
+        )
+        assert len(drop_repeated(c, before, "and on friday?").sub_queries) == 1
+
+    def test_the_same_place_with_a_new_day_is_kept(self):
+        before = [Constraints(city="Torino", venue="Hiroshima Mon Amour")]
+        q = drop_repeated(
+            self._turn(
+                city="Torino", venue="Hiroshima Mon Amour", date_from="2026-11-07"
+            ),
+            before,
+        ).sub_queries[0]
+        assert (q.city, q.venue) == ("Torino", "Hiroshima Mon Amour")
+
+    def test_a_leg_that_repeats_the_search_goes_next_to_a_new_one(self):
+        """ "and in Girona?" after Torino came back as two legs; after a
+        two-city search, "and at La Mirona?" as three."""
+        torino = Constraints(city="Torino", genre="jazz", date_from="2026-11-06")
+        c = Classification(
+            query_type="event_search",
+            moment="refinement",
+            sub_queries=[
+                torino.model_copy(),
+                Constraints(city="Girona", genre="jazz", date_from="2026-11-06"),
+            ],
+        )
+        c = drop_repeated(c, [torino], "and in Girona?")
+        assert [q.city for q in c.sub_queries] == ["Girona"]
+        girona = Constraints(city="Girona", genre="techno")
+        c = Classification(
+            query_type="event_search",
+            moment="refinement",
+            sub_queries=[
+                torino.model_copy(),
+                girona.model_copy(),
+                Constraints(city="Girona", venue="La Mirona", genre="techno"),
+            ],
+        )
+        c = drop_repeated(c, [torino, girona], "and at La Mirona?")
+        assert [(q.city, q.venue) for q in c.sub_queries] == [(None, "La Mirona")]
+
+    def test_also_adds_a_place_and_the_same_search_again_is_kept(self):
+        torino = Constraints(city="Torino", genre="jazz")
+        for message in ("and also Girona?", "e anche a Girona?", "y también Girona"):
+            c = Classification(
+                query_type="event_search",
+                moment="refinement",
+                sub_queries=[
+                    torino.model_copy(),
+                    Constraints(city="Girona", genre="jazz"),
+                ],
+            )
+            c = drop_repeated(c, [torino], message)
+            assert [q.city for q in c.sub_queries] == ["Torino", "Girona"], message
+        c = Classification(
+            query_type="event_search",
+            moment="refinement",
+            sub_queries=[torino.model_copy(update={"others": True})],
+        )
+        assert len(drop_repeated(c, [torino], "other ones?").sub_queries) == 1
+        c = Classification(
+            query_type="event_search", moment="first_query", sub_queries=[torino]
+        )
+        assert drop_repeated(c, [torino], "jazz in Torino").sub_queries == [torino]
+
+    def test_the_classifier_drops_what_the_model_repeated(self):
+        client = Mock()
+        client.chat.completions.create.return_value = Mock(
+            choices=[
+                Mock(
+                    message=Mock(
+                        content='{"query_type": "event_search", "moment": "refinement",'
+                        ' "sub_queries": [{"city": "Bergamo", "venue": "Hiroshima Mon Amour"}]}'
+                    )
+                )
+            ]
+        )
+        c = Classifier(client).classify(
+            "and at Hiroshima Mon Amour?",
+            history=[{"role": "user", "content": "concerts in Bergamo this weekend"}],
+            previous=[
+                Constraints(
+                    city="Bergamo",
+                    date_from="2026-11-06T00:00:00",
+                    date_to="2026-11-09T06:00:00",
+                )
+            ],
+        )
+        q = c.sub_queries[0]
+        assert (q.city, q.venue, q.near_me) == (None, "Hiroshima Mon Amour", False)
+        assert q.date_from == "2026-11-06T00:00:00"  # carried, as before
+
     def test_the_previous_search_is_client_input(self):
         got = previous_searches(
             [
@@ -388,6 +984,71 @@ class TestStartAfter:
         )
         assert merge_previous(turn, before).sub_queries[0].start_after == "22:00"
         assert not Constraints(start_after="22:00").is_empty()
+
+    def test_a_before_hour_reads_the_same_clock_shapes(self):
+        """Owner, 2026-10-18: "before 9" is the latest start, never "after"."""
+        for raw, want in [
+            ("21:00", "21:00"),
+            ("9pm", "21:00"),
+            ("20h", "20:00"),
+            ("late", None),
+        ]:
+            assert Constraints(start_before=raw).start_before == want, raw
+        assert not Constraints(start_before="21:00").is_empty()
+        assert previous_searches([{"start_before": "21:00"}])[0].start_before == "21:00"
+
+    def test_an_hour_the_user_did_not_type_is_dropped(self):
+        """Live: "any time is fine" after "after 10pm" came back as 00:00 in
+        3 of 5 runs; "and on friday?" got 00:00 with no hour in sight."""
+        late = [Constraints(venue="Le Molotov", start_after="22:00")]
+
+        def turn(message, moment="refinement", previous=late, **hours):
+            c = Classification(
+                query_type="event_search",
+                moment=moment,
+                sub_queries=[Constraints(venue="Le Molotov", **hours)],
+            )
+            c = typed_hours(c, previous, message)
+            return merge_previous(c, previous).sub_queries[0]
+
+        q = turn("any time is fine", start_after="00:00")
+        assert (q.start_after, q.start_before) == (None, None)  # not brought back
+        q = turn(
+            "and on friday?", previous=[Constraints(venue="Druso")], start_after="00:00"
+        )
+        assert q.start_after is None
+        q = turn("and jazz?", start_after="22:00")  # the carry stays
+        assert q.start_after == "22:00"
+        q = turn("only after 11pm", start_after="23:00")
+        assert q.start_after == "23:00"
+        q = turn(
+            "dopo mezzanotte?", moment="first_query", previous=[], start_after="00:00"
+        )
+        assert q.start_after == "00:00"
+
+    def test_the_two_hours_travel_as_one_group(self):
+        before = [
+            Constraints(city="Bergamo", start_after="22:00", start_before="02:00")
+        ]
+        kept = merge_previous(
+            Classification(
+                query_type="event_search",
+                moment="refinement",
+                sub_queries=[Constraints(genre="jazz")],
+            ),
+            before,
+        ).sub_queries[0]
+        assert (kept.start_after, kept.start_before) == ("22:00", "02:00")
+        # A new hour replaces both; the model re-emits the one the user kept.
+        replaced = merge_previous(
+            Classification(
+                query_type="event_search",
+                moment="refinement",
+                sub_queries=[Constraints(start_before="23:00")],
+            ),
+            before,
+        ).sub_queries[0]
+        assert (replaced.start_after, replaced.start_before) == (None, "23:00")
 
 
 class TestDistance:
