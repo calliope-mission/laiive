@@ -128,3 +128,52 @@ def test_a_group_is_completed_on_a_sweep_duplicate_and_edited_by_its_owner(
                 "'Shape Hall', 'Shapetown', 'Shape Fest', 'Other Fest', 'Shape Season'] "
                 "DETACH DELETE n"
             )
+
+
+def test_a_group_met_under_another_of_its_names_is_the_same_group(frozen_graph):
+    """The C2C page says "C2C Festival"; the graph says "Club to Club", alias
+    C2C. A second name joins the aliases rather than forking a second group."""
+    from laiive_shared import EventDraft, EventGroupDraft
+    from laiive_shared.neo4j_writer import write_event
+
+    from tests import graph_fixture
+
+    def night(day, group):
+        return EventDraft(
+            name=f"Alias Night {day}",
+            artists=["Alias Act"],
+            start_at=f"2020-05-0{day}T21:00:00",
+            venue="Alias Hall",
+            address="Via Alias 1",
+            city="Aliastown",
+            price_min=10.0,
+            group=EventGroupDraft(**group),
+        )
+
+    geo = graph_fixture._FrozenGeocoder()
+    with graph_fixture.driver() as d, d.session() as s:
+        try:
+            write_event(
+                s,
+                night(1, {"name": "Club Two", "aliases": ["CT"]}),
+                source="seed",
+                geocoder=geo,
+            )
+            write_event(
+                s,
+                night(2, {"name": "CT Festival", "aliases": ["CT"]}),
+                source="seed",
+                geocoder=geo,
+            )
+            rows = s.run(
+                "MATCH (e:Event)-[:PART_OF]->(g:EventGroup) WHERE e.name STARTS WITH 'Alias Night' "
+                "RETURN g.name AS name, g.aliases AS aliases, count(e) AS nights"
+            ).data()
+            assert rows == [
+                {"name": "Club Two", "aliases": ["CT", "CT Festival"], "nights": 2}
+            ]
+        finally:
+            s.run(
+                "MATCH (n) WHERE n.name STARTS WITH 'Alias Night' OR n.name IN "
+                "['Alias Act', 'Alias Hall', 'Aliastown', 'Club Two'] DETACH DELETE n"
+            )

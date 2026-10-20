@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: step 3a, the writer's update and duplicate paths
+next: step 3d, the pusher asks single night or festival
 ---
 # Event groups (festivals, celebrations, conventions) and scenarios
 
@@ -90,12 +90,12 @@ Writing:
       Owner, 2026-10-20: the search service marks a page as a festival with its nights;
       the promoter chat asks whether the event is single or part of a festival or a
       group of events. Then the PR for steps 1-3. Sub-steps:
-  - [ ] 3a. Writer. `update_event` takes `group` ({name, kind, aliases} to set or
+  - [x] 3a. Writer. `update_event` takes `group` ({name, kind, aliases} to set or
         replace, null to clear), so an owner can fix it and the backfill has a door.
         A sweep that finds a night the graph already holds (the dedup probe's
         "duplicate") links the group when the event has none and no owner: it
         completes the record, never overwrites (decision below).
-  - [ ] 3b. Search extraction. A separate call after `add_formats`, like formats and
+  - [x] 3b. Search extraction. A separate call after `add_formats`, like formats and
         for the same reason: two more fields in EXTRACTION_PROMPT cost Ink Club nights
         (2026-10-13). `add_groups(drafts, page_head, url)` sends the page's URL, its
         first ~1,500 characters (title and intro, where a festival names itself) and
@@ -108,13 +108,20 @@ Writing:
         stage only as a stage word the page writes ("Sala Gialla", "Main Stage"). A
         venue agenda with no festival returns no group. Best effort: a failed call
         leaves the drafts as they were. Its own prompt version, `groups-v1`.
-  - [ ] 3c. Truth set for 3b (memory: extraction changes need truth measurement).
+  - [x] 3c. Truth set for 3b (memory: extraction changes need truth measurement).
         Five saved pages under `services/search/evals/groups/`: the C2C programme,
         Temporada Alta (Girona), Oltre le Barre Fest (sPAZIO211), and two venue
         agendas with no festival (Ink Club, Druso). Truth read off each page by hand:
         the group, its kind, its members, its stages. Measured: invented groups on the
         agendas (must be 0), members right, year stripped, no invented alias or stage.
-        Three runs each.
+        Three runs each. Done 2026-10-20 (`evals/groups/`; the pages swapped for what
+        could be fetched: Blah Blah for Ink Club, whose live calendar is stale). Result,
+        3 runs over 5 pages: 111 nights ok, 1 invented ("Loud'n'Old" on a one-off Blah
+        Blah night, 1 run of 3), 0 missed, no stage, no invented alias. C2C came back as
+        "C2C Festival", alias C2C, every night; Oltre le Barre Fest named; the "C2C Warm
+        Up" at Blah Blah left out of C2C; T!LT read as a series (allowed). The writer now
+        matches a group by name or alias in its home and adds the page's name to the
+        aliases, so "C2C Festival" joins a "Club to Club" the graph holds.
   - [ ] 3d. Pusher. EXTRACTION_PROMPT and REFINE_PROMPT get `group: {name, kind}` "only
         when the text says the night is part of a festival, celebration, convention or
         series", and the existing rule "a detail stated once for the whole set belongs
@@ -169,5 +176,11 @@ Writing:
 - 2026-10-20, owner (step 3 plan): a sweep's duplicate links the group when the night
   has none and no owner; the promoter chat asks single-or-festival once, in its first
   reply; the form shows the group's name and a kind select.
+- 2026-10-20, found by 3c, NOT fixed (owner's call): extraction invents dates on a page
+  whose text has none. Temporada Alta's programme carries no date at all, and four
+  nights came back on consecutive days from tomorrow (21, 22, 24, 25 Oct), with
+  "Temporada Alta" as the venue. `_dated` refuses such a page only when it is vouched;
+  a page a search finds is read anyway, and sweeps write on their own since 2026-10-08.
+  The one-line fix is to apply `_dated` to every page.
 - The clarifier is unchanged: a festival the graph holds is settled in code before it,
   and one it does not hold still comes back as `free_text`, which reaches the vector leg.

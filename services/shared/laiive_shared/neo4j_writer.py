@@ -162,17 +162,32 @@ def parse_start_at(raw: str) -> datetime | None:
 # each city's night joins the same node and adds its city. The home is read off
 # the city node, so a create, an edit and a sweep's completion cannot disagree
 # on it. Needs `e` and `c` bound; a no-op when $group_norm is empty.
-_GROUP_CLAUSE = """
-            FOREACH (_ IN CASE WHEN $group_norm <> '' THEN [1] ELSE [] END |
-                MERGE (grp:EventGroup {name_norm: $group_norm,
-                    home: CASE WHEN $group_distributed THEN ''
-                               ELSE c.country_code + ':' + c.name_norm END})
+#
+# A group the graph already holds under another of its names is that group:
+# the C2C page calls itself "C2C Festival" and the graph says "Club to Club",
+# alias C2C (2026-10-20, evals/groups). So the name to MERGE on is looked up
+# first, by name or alias in the same home, and the page's own name joins the
+# aliases.
+_GROUP_HOME = (
+    "CASE WHEN $group_distributed THEN '' ELSE c.country_code + ':' + c.name_norm END"
+)
+_GROUP_CLAUSE = f"""
+            FOREACH (known IN CASE WHEN $group_norm = '' THEN [] ELSE [coalesce(head(
+                COLLECT {{
+                    MATCH (k:EventGroup)
+                    WHERE k.home = {_GROUP_HOME}
+                      AND (k.name_norm IN $group_names
+                           OR any(a IN coalesce(k.aliases, []) WHERE toLower(a) IN $group_names))
+                    RETURN k.name_norm ORDER BY k.created_at
+                }}), $group_norm)] END |
+                MERGE (grp:EventGroup {{name_norm: known, home: {_GROUP_HOME}}})
                 ON CREATE SET grp.uid = $group_uid, grp.name = $group_name,
                               grp.kind = $group_kind, grp.aliases = [],
                               grp.source = $source, grp.owner_id = $owner_id,
                               grp.created_at = datetime()
                 SET grp.aliases = grp.aliases
-                    + [x IN $group_aliases WHERE NOT x IN grp.aliases]
+                    + [x IN $group_aliases + [$group_name]
+                       WHERE NOT x IN grp.aliases AND toLower(x) <> toLower(grp.name)]
                 MERGE (grp)-[:IN]->(c)
                 MERGE (e)-[:PART_OF]->(grp)
             )
@@ -184,14 +199,15 @@ def _group_params(group: EventGroupDraft | None) -> dict:
     if group is None or not group.name.strip():
         group = None
     kind = group_kind(group.kind) if group else ""
+    aliases = sorted({a.strip() for a in (group.aliases if group else []) if a.strip()})
     return {
         "group_name": group.name.strip() if group else "",
         "group_norm": norm(group.name) if group else "",
         "group_kind": kind,
         "group_distributed": kind == "distributed_festival",
-        "group_aliases": sorted(
-            {a.strip() for a in (group.aliases if group else []) if a.strip()}
-        ),
+        "group_aliases": aliases,
+        # Every name the group goes by, normalized, for the lookup above.
+        "group_names": [norm(n) for n in [group.name, *aliases]] if group else [],
         "group_uid": str(uuid.uuid4()),
     }
 

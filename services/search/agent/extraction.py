@@ -9,9 +9,9 @@ import json
 import re
 from datetime import date
 
-from laiive_shared import EventDraft
+from laiive_shared import EventDraft, EventGroupDraft
 from laiive_shared.drafts import entries_from_json, entry_to_draft, strip_fences
-from laiive_shared.normalize import EVENT_FORMATS
+from laiive_shared.normalize import EVENT_FORMATS, GROUP_KINDS
 from loguru import logger
 from openai import OpenAI
 
@@ -210,13 +210,14 @@ def extract_events_from_page(
         )
         return []
     if not (vouched and date_first):
-        return add_formats(
-            _extract_with_fallback(text[:PAGE_MAX_CHARS], url=url, city=city, hint=hint)
+        drafts = _extract_with_fallback(
+            text[:PAGE_MAX_CHARS], url=url, city=city, hint=hint
         )
-    drafts: list[EventDraft] = []
-    for chunk in _entry_chunks(text):
-        drafts.extend(_extract_with_fallback(chunk, url=url, city=city, hint=hint))
-    return add_formats(drafts)
+    else:
+        drafts = []
+        for chunk in _entry_chunks(text):
+            drafts.extend(_extract_with_fallback(chunk, url=url, city=city, hint=hint))
+    return add_groups(add_formats(drafts), text[:GROUP_PAGE_HEAD_CHARS], url)
 
 
 # Its own call, after extraction, not two more fields in EXTRACTION_PROMPT:
@@ -284,6 +285,118 @@ def add_formats(drafts: list[EventDraft]) -> list[EventDraft]:
             continue
         draft.format = row.get("format") or None
         draft.format_words = row.get("words") or None
+    return drafts
+
+
+# The festival a page's nights belong to, and the stage each is on
+# (plans/event-groups-and-scenarios.md, step 3b). Its own call after the
+# extraction, like the formats and for the same reason: it labels nights
+# already found, so it cannot lose one.
+GROUP_PROMPT_VERSION = "groups-v1"
+# Where a festival names itself: the page's title and its first lines.
+GROUP_PAGE_HEAD_CHARS = 1500
+
+GROUP_PROMPT = """These live music events were read off one web page. Say which of
+them are part of a named festival, town celebration, convention or series, and
+which stage each one is on.
+
+Page URL: {url}
+The start of the page:
+{head}
+
+Kinds: {kinds}.
+
+Return JSON {{"groups": [{{"name": string, "kind": kind, "aliases": [string, ...], "members": [number, ...]}}, ...], "stages": [{{"i": number, "stage": string}}, ...]}}
+
+Rules:
+- A group only when the page names one: the page is the festival's or the
+  series' own page, an event is said to be part of it, or the event's own name
+  carries it ("Club to Club 2026 - Opening Night"). A venue's agenda, season or
+  monthly programme is NOT a group unless the page gives it a name of its own
+  ("Temporada Alta", "Oltre le Barre Fest").
+- The name without its year or edition: "Club to Club 2026" is "Club to Club",
+  "XXV Festival de Jazz de Barcelona" is "Festival de Jazz de Barcelona".
+- aliases: only other names the page itself writes for the same festival
+  ("C2C"). Never make one up.
+- members: the numbers of the events that are part of it. Leave out an event
+  the page does not tie to it.
+- A stage only when the page writes a stage or room name for that event ("Sala
+  Gialla", "Main Stage", "Sala 2"). Never the venue's own name.
+- Nothing like that on the page: {{"groups": [], "stages": []}}.
+JSON only.
+
+Events:
+{events}"""
+
+
+def add_groups(drafts: list[EventDraft], head: str, url: str) -> list[EventDraft]:
+    """Fill group and stage on drafts whose page names them.
+
+    Best effort, like add_formats: a failed call leaves the drafts as they
+    were, because a night with no festival is still a night.
+    """
+    if not drafts:
+        return drafts
+    events = "\n".join(
+        json.dumps(
+            {
+                "i": i,
+                "name": d.name or ", ".join(d.artists),
+                "venue": d.venue,
+                "start_at": (d.start_at or "")[:10],
+                "description": (d.description or "")[:200],
+            },
+            ensure_ascii=False,
+        )
+        for i, d in enumerate(drafts)
+    )
+    try:
+        response = _client.chat.completions.create(
+            model=settings.extraction_model,
+            messages=[
+                {
+                    "role": "user",
+                    "content": GROUP_PROMPT.format(
+                        url=url, head=head, kinds=", ".join(GROUP_KINDS), events=events
+                    ),
+                }
+            ],
+            temperature=0.0,
+            response_format={"type": "json_object"},
+        )
+        data = json.loads(response.choices[0].message.content)
+        groups, stages = data.get("groups") or [], data.get("stages") or []
+    except Exception as e:  # noqa: BLE001 - groups are optional
+        logger.warning(f"Group labelling failed: {e}")
+        return drafts
+    for row in groups:
+        try:
+            group = EventGroupDraft(
+                name=row["name"],
+                kind=row.get("kind"),
+                aliases=[a for a in row.get("aliases") or [] if isinstance(a, str)],
+            )
+        except (KeyError, TypeError, ValueError):
+            continue
+        # A number off the list is the model's slip, not a reason to drop the
+        # nights it did number right.
+        members = [
+            drafts[i]
+            for i in row.get("members") or []
+            if isinstance(i, int) and 0 <= i < len(drafts)
+        ]
+        if not group.name.strip():
+            continue
+        for draft in members:
+            draft.group = draft.group or group
+    for row in stages:
+        i = row.get("i") if isinstance(row, dict) else None
+        if not (isinstance(i, int) and 0 <= i < len(drafts)) or not row.get("stage"):
+            continue
+        draft, stage = drafts[i], str(row["stage"]).strip()
+        # A stage named like its venue is the venue, not a room inside it.
+        if stage and stage.lower() != (draft.venue or "").lower():
+            draft.stage = stage
     return drafts
 
 
