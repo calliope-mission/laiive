@@ -154,6 +154,8 @@ def _draft(event: dict, now: datetime) -> EventDraft:
         # "festival", "tribute"...: the executor filters a format word asked
         # as a genre on e.format, so the fixture has to store it.
         format=event.get("format"),
+        group=event.get("group"),
+        stage=event.get("stage"),
     )
 
 

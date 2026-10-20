@@ -217,6 +217,49 @@ def test_created_event_carries_identity_and_provenance():
     assert write_params["artists"][0]["name_norm"] == "ana beck quartet"
 
 
+def test_a_group_is_keyed_by_name_and_home_city_unless_it_is_distributed():
+    geocoder = FakeGeocoder(
+        {
+            "Berlin": GeocodeResult(
+                lat=52.52, lng=13.405, country_code="DE", display_name="Berlin"
+            ),
+        }
+    )
+
+    def params(**draft):
+        session = FakeSession()
+        write_event(
+            session,
+            EventDraft(**{**DRAFT.model_dump(), **draft}),
+            source="pro_submission",
+            geocoder=geocoder,
+        )
+        return session.queries[1][1]
+
+    p = params(
+        group={
+            "name": " Festa Major ",
+            "kind": "Town Celebration",
+            "aliases": ["FM", " ", "FM"],
+        }
+    )
+    assert (p["group_norm"], p["group_kind"], p["group_home"]) == (
+        "festa major",
+        "town_celebration",
+        "DE:berlin",
+    )
+    assert p["group_aliases"] == ["FM"]
+    assert p["place_kind"] == "venue" and p["stage_norm"] == ""
+
+    p = params(
+        group={"name": "Jazz Across", "kind": "distributed festival"}, stage="Sala B"
+    )
+    assert (p["group_kind"], p["group_home"]) == ("distributed_festival", "")
+    assert p["stage"] == "Sala B"
+
+    assert params()["group_norm"] == ""
+
+
 PICKED_NODE = {
     "name": "Quasimodo",
     "name_norm": "quasimodo",

@@ -1,7 +1,7 @@
 ---
-status: todo
+status: active
 step: supply
-next: fifth in the owner's order; the Scenario migration design and DDL (step 1) for the owner's OK
+next: owner runs the Aura migration (two lines below, in step 1); then step 2, the reading path
 ---
 # Event groups (festivals, celebrations, conventions) and scenarios
 
@@ -57,9 +57,19 @@ Writing:
 - Ownership: a group can be claimed like a venue (`owner_id`), later.
 
 ## Steps
-- [ ] 1. Migration design for the owner's OK (two labels, then drop Venue); the kinds; DDL
+- [x] 1. Migration design for the owner's OK (two labels, then drop Venue); the kinds; DDL
       in `setup_schema`, the writer, the frozen graph (the C2C cluster as a group, Lingotto
-      with its stages).
+      with its stages). Done 2026-10-20, code only. Kinds: `normalize.GROUP_KINDS`,
+      `PLACE_KINDS`. DDL: `scenario_uid`, `group_uid`, `group_key` (name_norm, home), three
+      indexes. The writer still MERGEs on `Venue` and then sets `:Scenario` and `kind`, so it
+      makes no duplicates before or after the migration. `EventDraft` takes `place_kind`,
+      `stage` and `group {name, kind, aliases}` (TS mirror too). Frozen graph: the three C2C
+      nights are one group; the Lingotto night is on "Sala Gialla" (one stage: a second one
+      needs a fourth night, which would shift every Torino case list).
+      **Aura migration, owner's OK** (from `services/retriever`):
+      `uv run --no-sync python -m agent.scripts.setup_schema`, then in the Aura console
+      `MATCH (v:Venue) WHERE NOT v:Scenario SET v:Scenario, v.kind = coalesce(v.kind, 'venue')`.
+      Until it runs, old venues carry no `Scenario` label; nothing reads it yet.
 - [ ] 2. Reading path: classifier field, resolver, executor, composer, card line; the four
       xfail cases turn green; frozen-graph cases by group name and by alias.
 - [ ] 3. Writing path: extraction and pusher; the first backfill on Aura (owner's OK).
@@ -71,3 +81,17 @@ Writing:
   with a kind (venue, park, square...), because public spaces are not venues. Step: supply
   (confirmed), with the reading path in the same plan. Fifth of the five plans from the
   eval findings.
+- 2026-10-20, owner: one EventGroup per name across the years, not one per edition. No
+  `date_from`/`date_to` on the node: its dates are its nights' dates, read when asked, so
+  nothing goes stale; "this year" is a date filter on the nights. Key: `name_norm` + `home`
+  (`"<CC>:<city name_norm>"`), so two towns' Festa Major stay two groups; a
+  `distributed_festival` has `home: ""`, so every city's night joins one node and adds an
+  `IN` edge.
+- 2026-10-20, owner: stages now, in step 1. A stage is `(:Scenario {kind: 'stage'})
+  -[:INSIDE]->(building)`, keyed by its name inside the building. The night stays
+  `HOSTED_AT` the building and gains `(:Event)-[:AT_STAGE]->(stage)`: every reader that
+  walks `HOSTED_AT` to a Venue keeps finding it, and a stage never shows up as a venue.
+- 2026-10-20: the embedding backfill sorts an event's artists. `collect()` order follows
+  the query plan, and the new edges flipped "Vetro Nero, Lumen" in the frozen graph, so
+  its frozen vector missed. Sorted, every frozen text matches again; no re-freeze needed.
+- `venue_type` (club, bar, festival_site...) stays as the finer type of a kind-venue place.

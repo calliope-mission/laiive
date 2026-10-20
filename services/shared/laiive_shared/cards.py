@@ -97,6 +97,14 @@ class ArtistLookupResult(BaseModel):
     artists: list[ArtistHit] = []
 
 
+class EventGroupDraft(BaseModel):
+    """The festival, celebration or convention a night is part of."""
+
+    name: str
+    kind: str | None = None  # one of normalize.GROUP_KINDS
+    aliases: list[str] = []  # "C2C" for Club to Club
+
+
 class EventDraft(BaseModel):
     """A (possibly partial) event as extracted by the pusher, pre-publication."""
 
@@ -111,6 +119,11 @@ class EventDraft(BaseModel):
     start_at_claim: str | None = None
     venue: str | None = None
     venue_type: str | None = None
+    # One of normalize.PLACE_KINDS for the place itself; unstated is a venue.
+    place_kind: str | None = None
+    # A stage inside the place, when the page names one ("Sala Gialla").
+    stage: str | None = None
+    group: EventGroupDraft | None = None
     address: str | None = None
     city: str | None = None
     price_min: float | None = None

@@ -97,6 +97,13 @@ export interface ArtistLookupResult {
   artists: ArtistHit[];
 }
 
+/** The festival, celebration or convention a night is part of. */
+export interface EventGroupDraft {
+  name: string;
+  kind?: string | null;
+  aliases?: string[];
+}
+
 export interface EventDraft {
   name?: string | null;
   artists: string[];
@@ -105,6 +112,11 @@ export interface EventDraft {
   start_at_claim?: string | null;
   venue?: string | null;
   venue_type?: string | null;
+  /** What the place is: venue, park, square, street, hall, stage, other. */
+  place_kind?: string | null;
+  /** A stage inside the place, when the page names one. */
+  stage?: string | null;
+  group?: EventGroupDraft | null;
   address?: string | null;
   city?: string | null;
   price_min?: number | null;

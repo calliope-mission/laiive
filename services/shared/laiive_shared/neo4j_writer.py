@@ -30,7 +30,9 @@ from .normalize import (
     clean_city_name,
     event_format,
     genre_slug,
+    group_kind,
     norm,
+    place_kind,
     source_domain,
 )
 
@@ -417,6 +419,9 @@ def write_event(
                     CASE WHEN $venue_lat IS NULL THEN NULL
                          ELSE point({latitude: $venue_lat, longitude: $venue_lng}) END),
                 v.geocode_precision = coalesce(v.geocode_precision, $geocode_precision)
+            // Scenario beside Venue while the readers move over (owner,
+            // 2026-10-18); a place keeps the kind it was first given.
+            SET v:Scenario, v.kind = coalesce(v.kind, $place_kind)
         """
         if ident.uid is not None
         else """
@@ -433,6 +438,7 @@ def write_event(
                           v.geocode_precision = $geocode_precision,
                           v.source = $source, v.owner_id = $owner_id,
                           v.created_at = datetime()
+            SET v:Scenario, v.kind = coalesce(v.kind, $place_kind)
         """
     )
     # Only the head differs between creating and adopting: the genre, the
@@ -491,12 +497,40 @@ def write_event(
             })
         """
     )
+    group = draft.group if draft.group and draft.group.name.strip() else None
+    gkind = group_kind(group.kind) if group else ""
     try:
         record = session.run(
             venue_clause
             + event_clause
             + """
             MERGE (e)-[:HOSTED_AT]->(v)
+
+            // A stage is a place inside the place, keyed by its name there:
+            // every festival has a "Main Stage". The night stays HOSTED_AT the
+            // building, so every reader still finds it.
+            FOREACH (_ IN CASE WHEN $stage_norm <> '' THEN [1] ELSE [] END |
+                MERGE (s:Scenario {name_norm: $stage_norm})-[:INSIDE]->(v)
+                ON CREATE SET s.uid = $stage_uid, s.name = $stage, s.kind = 'stage',
+                              s.source = $source, s.created_at = datetime()
+                MERGE (e)-[:AT_STAGE]->(s)
+            )
+
+            // One group per name and home city across the years (owner,
+            // 2026-10-18): two towns' Festa Major stay two groups. A
+            // distributed festival has no home, so each city's night joins
+            // the same node and adds its city.
+            FOREACH (_ IN CASE WHEN $group_norm <> '' THEN [1] ELSE [] END |
+                MERGE (grp:EventGroup {name_norm: $group_norm, home: $group_home})
+                ON CREATE SET grp.uid = $group_uid, grp.name = $group_name,
+                              grp.kind = $group_kind, grp.aliases = [],
+                              grp.source = $source, grp.owner_id = $owner_id,
+                              grp.created_at = datetime()
+                SET grp.aliases = grp.aliases
+                    + [x IN $group_aliases WHERE NOT x IN grp.aliases]
+                MERGE (grp)-[:IN]->(c)
+                MERGE (e)-[:PART_OF]->(grp)
+            )
 
             FOREACH (_ IN CASE WHEN $genre <> '' THEN [1] ELSE [] END |
                 MERGE (g:Genre {slug: $genre})
@@ -541,6 +575,20 @@ def write_event(
             venue_norm=ident.name_norm,
             venue_uid=proposed_venue_uid,
             venue_type=draft.venue_type,
+            place_kind=place_kind(draft.place_kind),
+            stage=(draft.stage or "").strip(),
+            stage_norm=norm(draft.stage or ""),
+            stage_uid=str(uuid.uuid4()),
+            group_name=group.name.strip() if group else "",
+            group_norm=norm(group.name) if group else "",
+            group_kind=gkind,
+            group_home=""
+            if gkind == "distributed_festival"
+            else f"{country_code}:{norm(city)}",
+            group_aliases=sorted(
+                {a.strip() for a in (group.aliases if group else []) if a.strip()}
+            ),
+            group_uid=str(uuid.uuid4()),
             address=draft.address,
             venue_lat=venue_geo.lat if venue_geo else None,
             venue_lng=venue_geo.lng if venue_geo else None,
@@ -1067,6 +1115,7 @@ def update_event(
                       v.geocode_precision = $geocode_precision,
                       v.source = e.source, v.created_at = datetime()
         ON MATCH SET v.address = coalesce(v.address, $address)
+        SET v:Scenario, v.kind = coalesce(v.kind, 'venue')
         DELETE old
         MERGE (e)-[:HOSTED_AT]->(v)
         """
@@ -1463,7 +1512,9 @@ def backfill_embeddings(
                 row["uid"],
                 event_text(
                     row["name"],
-                    artists=row["artists"],
+                    # Sorted: collect() order follows the query plan, and a
+                    # new edge on the event once flipped it (2026-10-20).
+                    artists=sorted(row["artists"]),
                     venue=row["venue"],
                     city=row["city"],
                     genres=[g for g in row["genres"] if g],
