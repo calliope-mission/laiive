@@ -275,3 +275,37 @@ describe("edit mode", () => {
     expect(onSave.mock.calls[0]![0].price_min).toBe(15);
   });
 });
+
+describe("the festival line", () => {
+  it("publishes the festival a promoter names, with its kind", async () => {
+    api.fetch.mockResolvedValue(jsonResponse({ venues: [] }));
+    const user = userEvent.setup();
+    const { onSave } = renderForm();
+    const kind = screen.getByRole("combobox", { name: en.form.groupKind });
+    expect(kind).toBeDisabled();
+
+    await user.type(screen.getByLabelText(/^venue/i), "Nuovo Posto");
+    await user.type(screen.getByLabelText(/^address/i), "Via Roma 1");
+    await user.type(screen.getByLabelText(en.form.groupLabel), "Club to Club");
+    await user.selectOptions(kind, "season");
+    await user.click(screen.getByRole("button", { name: en.form.publish }));
+
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ group: { name: "Club to Club", kind: "season" } }),
+      null,
+    );
+  });
+
+  it("shows the festival the chat found, and an emptied name is a single night", async () => {
+    api.fetch.mockResolvedValue(jsonResponse({ venues: [] }));
+    const user = userEvent.setup();
+    const { onSave, refresh } = renderForm();
+    refresh({ ...DRAFT, venue: "Nuovo Posto", address: "Via Roma 1", group: { name: "C2C", kind: "festival" } });
+    const name = screen.getByLabelText(en.form.groupLabel);
+    expect(name).toHaveValue("C2C");
+
+    await user.clear(name);
+    await user.click(screen.getByRole("button", { name: en.form.publish }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ group: null }), null);
+  });
+});

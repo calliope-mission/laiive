@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: step 3e, the form's group line and the admin report
+next: step 3f, the backfill on Aura (owner's OK)
 ---
 # Event groups (festivals, celebrations, conventions) and scenarios
 
@@ -137,9 +137,13 @@ Writing:
         read as its name, any other bad shape is dropped (`drafts.entry_to_draft`), so
         a bad group never costs the night. Seen in passing: an English text full of
         Italian street names gets an Italian reply (language detection, not this step).
-  - [ ] 3e. Form. A "Part of" line: the group's name (text) and its kind (a select of
+  - [x] 3e. Form. A "Part of" line: the group's name (text) and its kind (a select of
         GROUP_KINDS), empty for a single night; through `translations.ts` in the five
-        languages. The admin report shows the group on each draft.
+        languages. The admin report shows the group on each draft. Done 2026-10-20:
+        the kind select stays disabled until a name is typed, and an emptied name is no
+        group. An owner's edit on the org page sends `group` only when touched; the card
+        carries the name but not the kind, so the select shows "festival" until the
+        owner picks.
   - [ ] 3f. Backfill on Aura, owner's OK: read the three rows' uids (C2C at Lingotto,
         Temporada Alta, Oltre le Barre Fest), then one admin PATCH per row through the
         gateway with `{"group": {...}}`. Commands handed to the owner.

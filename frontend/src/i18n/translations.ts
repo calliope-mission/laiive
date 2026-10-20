@@ -315,6 +315,11 @@ export interface Translations {
     artistPlaceholder: string;
     addressOnFile: string;
     venueSuggestionsAria: string;
+    /** The festival or series a night is part of: a name and a kind. */
+    groupLabel: string;
+    groupPlaceholder: string;
+    groupKind: string;
+    groupKinds: Record<string, string>;
   };
   cards: {
     free: string;
@@ -685,6 +690,10 @@ export const translations: Record<Language, Translations> = {
       artistPlaceholder: "artist or band name",
       addressOnFile: "on file at laiive",
       venueSuggestionsAria: "venues laiive already knows",
+      groupLabel: "part of a festival or series",
+      groupPlaceholder: "empty for a single night",
+      groupKind: "kind",
+      groupKinds: { festival: "festival", town_celebration: "town celebration", convention: "convention", distributed_festival: "festival in several towns", season: "season or series", other: "other" },
     },
     cards: {
       free: "free",
@@ -1044,6 +1053,10 @@ export const translations: Record<Language, Translations> = {
       artistPlaceholder: "nombre del artista o grupo",
       addressOnFile: "registrada en laiive",
       venueSuggestionsAria: "salas que laiive ya conoce",
+      groupLabel: "parte de un festival o ciclo",
+      groupPlaceholder: "vacío si es una noche suelta",
+      groupKind: "tipo",
+      groupKinds: { festival: "festival", town_celebration: "fiesta local", convention: "convención", distributed_festival: "festival en varias ciudades", season: "temporada o ciclo", other: "otro" },
     },
     cards: {
       free: "gratis",
@@ -1403,6 +1416,10 @@ export const translations: Record<Language, Translations> = {
       artistPlaceholder: "nome dell'artista o del gruppo",
       addressOnFile: "registrato su laiive",
       venueSuggestionsAria: "locali che laiive già conosce",
+      groupLabel: "parte di un festival o rassegna",
+      groupPlaceholder: "vuoto se è una serata singola",
+      groupKind: "tipo",
+      groupKinds: { festival: "festival", town_celebration: "festa cittadina", convention: "convention", distributed_festival: "festival in più città", season: "stagione o rassegna", other: "altro" },
     },
     cards: {
       free: "gratis",
@@ -1762,6 +1779,10 @@ export const translations: Record<Language, Translations> = {
       artistPlaceholder: "nom de l'artista o del grup",
       addressOnFile: "registrada a laiive",
       venueSuggestionsAria: "sales que laiive ja coneix",
+      groupLabel: "part d'un festival o cicle",
+      groupPlaceholder: "buit si és una nit sola",
+      groupKind: "tipus",
+      groupKinds: { festival: "festival", town_celebration: "festa major", convention: "convenció", distributed_festival: "festival en diverses ciutats", season: "temporada o cicle", other: "altre" },
     },
     cards: {
       free: "gratuït",
@@ -2121,6 +2142,10 @@ export const translations: Record<Language, Translations> = {
       artistPlaceholder: "nom de l'artiste ou du groupe",
       addressOnFile: "enregistrée sur laiive",
       venueSuggestionsAria: "salles que laiive connaît déjà",
+      groupLabel: "partie d'un festival ou d'un cycle",
+      groupPlaceholder: "vide pour une soirée unique",
+      groupKind: "type",
+      groupKinds: { festival: "festival", town_celebration: "fête locale", convention: "convention", distributed_festival: "festival dans plusieurs villes", season: "saison ou cycle", other: "autre" },
     },
     cards: {
       free: "gratuit",
