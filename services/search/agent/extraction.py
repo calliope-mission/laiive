@@ -127,12 +127,17 @@ _EN_MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec"
 # Only the French months the Italian and English prefixes miss (Marseille,
 # scheduled 2026-10-14): "mars", "sept", "oct" and the rest already match.
 _FR_MONTHS = "fév|avr|mai|juin|juil|août|déc"
+# And the Spanish and Catalan ones the others miss (enero, abril, desembre):
+# since every page is gated on its dates (2026-10-20), a Barcelona or Girona
+# listing must not read as dateless.
+_ES_CA_MONTHS = "ene|abr|des"
 _WEEKDAYS = "lun|mar|mer|gio|ven|sab|dom|jeu|sam|dim"
-_MONTHS = f"{_IT_MONTHS}|{_EN_MONTHS}|{_FR_MONTHS}"
+_MONTHS = f"{_IT_MONTHS}|{_EN_MONTHS}|{_FR_MONTHS}|{_ES_CA_MONTHS}"
 _DATE = re.compile(
     r"\b\d{4}-\d{2}-\d{2}\b"
     r"|\b(?:0?[1-9]|[12]\d|3[01])[./](?:0?[1-9]|1[0-2])(?![\d:])"
-    rf"|\b\d{{1,2}}°?\s+(?:(?:{_WEEKDAYS})[a-zì]*\s+)?(?:{_MONTHS})[a-z]*\b"
+    # "24 de octubre", "24 d'octubre": the Spanish and Catalan "of".
+    rf"|\b\d{{1,2}}°?\s+(?:de\s+|d['’])?(?:(?:{_WEEKDAYS})[a-zì]*\s+)?(?:{_MONTHS})[a-z]*\b"
     rf"|\b(?:{_EN_MONTHS})[a-z]*\s+\d{{1,2}}(?!\d)"
     rf"|\b(?:{_WEEKDAYS})[a-zì]*\.?\s+\d{{1,2}}(?!\d)",
     re.IGNORECASE,
@@ -148,8 +153,16 @@ def _dated(text: str) -> bool:
     Tavily's advanced extract sometimes answers with its basic text, and
     Eppen's then has 2 date-like tokens in 10,854 characters. Read anyway, the
     model invents a date for every title — Oct 1, Oct 2, Oct 3, down the list.
+
+    Measured on the words only: an inline image is thousands of base64
+    characters and no date, and it made Vinile Torino's dated home page read
+    as dateless (2026-10-20).
     """
-    return len(_DATE.findall(text)) * 2000 >= len(text)
+    words = _DATA_URI.sub("", text)
+    return len(_DATE.findall(words)) * 2000 >= len(words)
+
+
+_DATA_URI = re.compile(r"data:[\w/+.-]+;base64,[A-Za-z0-9+/=]+")
 
 
 def _entry_chunks(text: str) -> list[str]:
@@ -201,12 +214,16 @@ def extract_events_from_page(
     that puts the title first, a cut at a date line parts every title from its
     date. Anything else is one call over the first page_max_chars.
     """
-    if vouched and not _dated(text):
-        # Loud, because somebody vouched for this page: read in silence as
-        # "nothing on", it is how Daste and Druso went unnoticed for weeks.
-        logger.warning(
+    if not _dated(text):
+        # Every page, not only a vouched one (owner, 2026-10-20): Temporada
+        # Alta's programme carries no date at all, and read anyway it came
+        # back as four nights on consecutive days from tomorrow, which a sweep
+        # then writes on its own. Loud for a vouched page, because read in
+        # silence as "nothing on" is how Daste and Druso went unnoticed for
+        # weeks; a search hit without dates is just not a listing.
+        (logger.warning if vouched else logger.info)(
             f"{url}: its text carries almost no dates, so it was not read - "
-            "any date taken from it would be invented. A bad fetch, most likely."
+            "any date taken from it would be invented."
         )
         return []
     if not (vouched and date_first):

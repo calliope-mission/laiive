@@ -211,5 +211,13 @@ Writing:
   "Temporada Alta" as the venue. `_dated` refuses such a page only when it is vouched;
   a page a search finds is read anyway, and sweeps write on their own since 2026-10-08.
   The one-line fix is to apply `_dated` to every page.
+  Fixed 2026-10-20 (owner): every page is gated on its dates, vouched or not; the date
+  pattern also reads "24 de octubre", "24 d'octubre", enero, abril and desembre, and the
+  density is measured without inline base64 images. Measured on 24 live search hits
+  (Barcelona, Girona, Torino): 10 read, 14 refused, of which 8 were ~150-character
+  snippets and 6 news, index or home pages with 0-2 dates; no listing refused. The
+  Temporada Alta programme page is refused from the saved extract.
+- 2026-10-20, owner: Aura writes are in `.claude/settings.json` `permissions.ask`
+  (agent.scripts, backfill, the Aura host, the production gateway), so each one asks.
 - The clarifier is unchanged: a festival the graph holds is settled in code before it,
   and one it does not hold still comes back as `free_text`, which reaches the vector leg.

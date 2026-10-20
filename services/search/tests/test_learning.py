@@ -560,6 +560,12 @@ class TestVouchedPagesAreReadInWholeEntries:
             "mer 2 déc",
             "jeu 5 févr.",
             "ven 24 avril",
+            # Spanish and Catalan, since every page is gated (2026-10-20).
+            "viernes 24 de octubre",
+            "dissabte 24 d'octubre",
+            "12 d’abril",
+            "3 de enero de 2027",
+            "20 desembre",
         ):
             assert extraction._dated(dated), dated
         # An hour is not a date, and nor is a year on its own.
@@ -572,6 +578,9 @@ class TestVouchedPagesAreReadInWholeEntries:
             "entrée 10 euros",
         ):
             assert not extraction._dated(undated), undated
+        # An inline image is length, not words: it must not dilute the dates.
+        blob = "data:image/gif;base64," + "R0lGOD" * 2000
+        assert extraction._dated(f"![]({blob}) 15 Ott 2026 Jazz night")
 
     def test_a_searched_page_is_still_one_call_cut_at_the_cap(
         self, mock_learning_http, mock_tavily, mock_openai
