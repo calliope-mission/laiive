@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: the PR for steps 1-3; after the release, the owner runs the 3f backfill
+next: PR #212 review and release; then step 4, the live checks
 ---
 # Event groups (festivals, celebrations, conventions) and scenarios
 
@@ -144,7 +144,7 @@ Writing:
         group. An owner's edit on the org page sends `group` only when touched; the card
         carries the name but not the kind, so the select shows "festival" until the
         owner picks.
-  - [ ] 3f. Backfill on Aura, owner's OK: read the three rows' uids (C2C at Lingotto,
+  - [x] 3f. Backfill on Aura, owner's OK: read the three rows' uids (C2C at Lingotto,
         Temporada Alta, Oltre le Barre Fest), then one admin PATCH per row through the
         gateway with `{"group": {...}}`. Commands handed to the owner.
         Rows read 2026-10-20 (read only). It runs AFTER the release: production's
@@ -166,6 +166,14 @@ Writing:
         Two more temporada-alta.com rows are past (Delíric 16 Oct, Anna Andreu 18 Oct)
         and left out. The temporada-alta.com rows all start at midnight with no time:
         given the invented dates found in 3c, their dates are worth a look first.
+        Done 2026-10-20 with the owner's OK, before the release, through
+        `agent/scripts/backfill_group.py` (the writer's `update_event`, run against
+        Aura; no Supabase edit audit, so this line is the record). The three upcoming
+        Temporada Alta dates checked against the festival's own listings first: 25 Oct,
+        8 Nov and 4 Dec are right, only the hour is missing. Read back: Club to Club
+        (IT:torino, aliases C2C and C2C Festival, 1 night), Oltre le Barre Fest
+        (IT:torino, 2 nights), Temporada Alta (distributed, Girona and Salt, 3 nights).
+        Production reads none of it until the release.
   - [x] 3g. Tests: writer update and duplicate-completion (fake session + graph tier),
         `add_groups` with a patched client, the pusher asking once and not twice, the
         form round trip; `make check`; then the PR. `make check` green 2026-10-20.
