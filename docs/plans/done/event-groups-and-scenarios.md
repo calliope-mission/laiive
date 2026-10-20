@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: supply
-next: PR #212 review and release; then step 4, the live checks
+next: none; the C2C page's next sweep should add its other nights to the group
 ---
 # Event groups (festivals, celebrations, conventions) and scenarios
 
@@ -179,8 +179,22 @@ Writing:
         form round trip; `make check`; then the PR. `make check` green 2026-10-20.
       Not in step 3: claiming a group (`owner_id` on EventGroup is written, nothing
       reads it), editing a stage from the form, a group's own page.
-- [ ] 4. Live: "Club to Club this year?", "programma del C2C", "festivals in Torino this
-      month" answer from the group.
+- [x] 4. Live: "Club to Club this year?", "programma del C2C", "festivals in Torino this
+      month" answer from the group. Done 2026-10-20 on production (pusher, retriever and
+      gateway deployed from `develop` for v0.13.0), read only:
+
+      | ask | search | cards | reply |
+      |---|---|---|---|
+      | Club to Club this year? | group Club to Club | the one C2C row | names the festival in Torino |
+      | programma del C2C a Torino? | city Torino, group Club to Club (alias) | the same row | Italian, "dal 29 ottobre" |
+      | festivals in Torino this month | genre festival, the month | 2 Oltre le Barre + C2C + a format-festival night | names both festivals |
+      | any Temporada Alta concerts? | group Temporada Alta | 3, Girona and Salt | "three concerts", both towns |
+      | what's on at Oltre le Barre Fest? | group Oltre le Barre Fest | 2 | two nights, Thursday and Friday |
+
+      Seen: the graph holds one C2C row, so "runs one night" is true of the graph and not
+      of the festival (four nights); one run called Thursday-Friday "this weekend"; one
+      reply named the venue, which the composer rules forbid. None blocks; the first is
+      the next sweep's, the other two the composer's.
 
 ## Decisions
 - 2026-10-18, owner: a group entity with kind and name; Scenario is the main place node,
