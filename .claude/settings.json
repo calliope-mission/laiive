@@ -31,6 +31,16 @@
       "Read(**/*.ttf)",
       "Read(**/*.pdf)",
       "Read(./docs/pm-log.jsonl)"
+    ],
+    "ask": [
+      "Bash(*agent.scripts.*)",
+      "Bash(*backfill*)",
+      "Bash(*databases.neo4j.io*)",
+      "Bash(*laiive-gateway.fly.dev*)",
+      "PowerShell(*agent.scripts.*)",
+      "PowerShell(*backfill*)",
+      "PowerShell(*databases.neo4j.io*)",
+      "PowerShell(*laiive-gateway.fly.dev*)"
     ]
   },
   "enabledPlugins": {
