@@ -161,7 +161,8 @@ export async function startSupabaseStub() {
           const changes = JSON.parse(raw) as Record<string, unknown>;
           const hit = joinRequests.filter((row) => matches(row, f));
           for (const row of hit) Object.assign(row, changes);
-          json(res, 200, hit);
+          res.statusCode = 204;
+          res.end();
         });
         return;
       }
@@ -252,14 +253,16 @@ export async function startSupabaseStub() {
           const changes = JSON.parse(raw) as Record<string, unknown>;
           const hit = invitations.filter((row) => matches(row, f));
           for (const row of hit) Object.assign(row, changes);
-          json(res, 200, hit);
+          res.statusCode = 204;
+          res.end();
         });
         return;
       }
       if (req.method === "DELETE") {
         const hit = invitations.filter((row) => matches(row, f));
         for (const row of hit) invitations.splice(invitations.indexOf(row), 1);
-        json(res, 200, hit);
+        res.statusCode = 204;
+        res.end();
         return;
       }
     }
@@ -319,7 +322,8 @@ export async function startSupabaseStub() {
           const changes = JSON.parse(raw) as Record<string, unknown>;
           const hit = ownership.filter((row) => matches(row, f));
           for (const row of hit) Object.assign(row, changes);
-          json(res, 200, hit);
+          res.statusCode = 204;
+          res.end();
         });
         return;
       }
