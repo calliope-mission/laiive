@@ -5,7 +5,7 @@ import { createSupabaseAdmin } from "./supabaseAdmin.js";
 const LOGGED_ROUTES = [
   /^\/api\/chat(\/|$)/,
   /^\/api\/push\/chat(\/|$)/,
-  // The only pro write path: the submissions themselves.
+  // The pro create path: the submissions themselves.
   /^\/api\/publish(\/|$)/,
 ];
 // /api/chat/feedback sits under the chat prefix but is not a conversation:

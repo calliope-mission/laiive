@@ -1,7 +1,7 @@
 ---
 status: active
 step: foundation
-next: owner runs the phase 1 and 2 commands by hand, then the PR from chore/repo-cleanup
+next: owner pushes chore/repo-cleanup and opens the phase 5 PR, then runs the phase 1 and 2 commands
 ---
 # Repo cleanup
 
@@ -60,7 +60,8 @@ deletes, so the owner runs the command from the final reply of 2026-10-20.
 - [x] `retriever/agent/scripts/backfill_group.py`: kept (owner).
 - [x] `retriever/tests/test_llm_api.py`: "is OpenAI up" smoke test on gpt-4o; nothing ran it.
 - [x] Frontend typecheck + 302 tests, retriever 401 unit tests: green.
-- [ ] `make check` green (the pre-push hook runs it), then the PR to `develop`.
+- [x] `make check` green (the pre-push hook runs it), then the PR to `develop`: #216, merged
+      2026-10-20.
 
 ## Phase 5: close the direct write route (same branch, own commit)
 The gateway proxied `/api/push/validate-event` straight to the pusher's write. The frontend
@@ -73,6 +74,7 @@ so a pro could write an event with no owner, which nothing repairs later.
 - [x] Auth tests use `/api/push/ingest` for the role gate; a new test pins the old route at 404
       with nothing reaching the pusher. `DEPLOY.md` kill-switch list fixed.
 - [x] Gateway: 119 tests, typecheck, lint green.
+- [ ] `make check` green (the pre-push hook runs it), then a second PR to `develop`.
 
 ## Not doing (looked, kept)
 - `services/search/evals/inkclub_dates/`: `inkclub-music-rule.md` (blocked) still reads it.
@@ -91,3 +93,5 @@ so a pro could write an event with no owner, which nothing repairs later.
   behaviour change, so a second PR would only add a second review of the same kind.
 - Owner, 2026-10-20: the direct write route closes inside this plan and this PR (phase 5),
   not in a plan of its own. `.history/` stays.
+- 2026-10-21: #216 merged phases 3 and 4 before the phase 5 commit existed, so phase 5 reaches
+  `develop` in a second PR from the same branch.
