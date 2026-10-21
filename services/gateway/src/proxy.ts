@@ -103,12 +103,9 @@ export function registerProxies(app: FastifyInstance, config: GatewayConfig): vo
       proxyPayloads: false,
       replyOptions,
     });
-    scope.register(httpProxy, {
-      upstream: config.pusherUrl,
-      prefix: "/api/push/validate-event",
-      rewritePrefix: "/validate-event",
-      replyOptions,
-    });
+    // No /api/push/validate-event: the pusher's write is reached only through
+    // /api/publish (orgs.ts), which checks the org seat and records ownership.
+    // A direct proxy wrote events nobody owned.
     scope.register(httpProxy, {
       upstream: config.pusherUrl,
       prefix: "/api/push/ingest",
