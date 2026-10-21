@@ -73,7 +73,7 @@ _geocoder = NominatimGeocoder(
 
 
 def verify_connectivity() -> bool:
-    """One round-trip to Aura, for the readiness probe and `/health`.
+    """One round-trip to Aura, for `/health`.
 
     Reads `_driver` at call time so tests patching the module attribute still
     take effect (see tests/conftest.py).

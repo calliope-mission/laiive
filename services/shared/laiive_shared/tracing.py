@@ -17,7 +17,6 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from urllib.parse import urlparse
 
-from opentelemetry import trace
 from opentelemetry.trace import Span, Tracer, set_span_in_context, use_span
 
 logger = logging.getLogger(__name__)
@@ -93,11 +92,6 @@ def setup_tracing(
 # is made current only for the stretch of blocking work inside it, which never
 # spans a `yield` — that is what puts the auto-instrumented OpenAI spans
 # underneath the right stage instead of at the root.
-
-
-def get_tracer(service: str) -> Tracer:
-    """The tracer for a service. A no-op unless setup_tracing() registered one."""
-    return trace.get_tracer(f"laiive.{service}")
 
 
 def start_child(

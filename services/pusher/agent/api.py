@@ -46,12 +46,9 @@ app = FastAPI(title="laiive pusher API", version="0.3.0")
 # binds 127.0.0.1). The SERVICE_CORS_ALLOW_ORIGINS escape hatch existed for the
 # Phase 3 frontend that still called 8002/8003 directly; that frontend is gone.
 
-# /livez and /readyz for the kubelet — the deep `/health` below stays for humans.
-register_health(
-    app,
-    service="pusher",
-    ready_check=graph.verify_connectivity,
-)
+# /livez for Fly's checks and the compose healthcheck — the deep `/health` below
+# stays for humans.
+register_health(app, service="pusher")
 
 # Defence in depth behind the NetworkPolicy — matters most here, since this is
 # the service that writes. Unset key = no-op (local runs, compose, tests).

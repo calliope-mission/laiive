@@ -55,14 +55,6 @@ class Neo4jClient:
             logger.error("Check if Neo4j is running and NEO4J_URI is correct")
             raise
 
-    def verify_connectivity(self) -> bool:
-        try:
-            self._driver.verify_connectivity()
-            return True
-        except Exception as e:
-            logger.error(f"Neo4j connectivity check failed: {e}")
-            return False
-
     def execute_read_once(self, cypher: str, params: dict | None = None) -> list[dict]:
         """One attempt, no retry ladder — for typeahead lookups, where the next
         keystroke IS the retry and three backoff attempts would pin a

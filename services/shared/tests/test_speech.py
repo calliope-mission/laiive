@@ -47,7 +47,8 @@ class TestValidation:
 class TestTranscribe:
     def test_returns_stripped_text(self):
         client = fake_client()
-        assert transcribe(client, b"audio-bytes", "audio.webm") == "jazz in madrid"
+        text = transcribe(client, b"audio-bytes", "audio.webm", "whisper-1")
+        assert text == "jazz in madrid"
 
     def test_passes_model_and_filename_through(self):
         client = fake_client()
@@ -59,5 +60,5 @@ class TestTranscribe:
     def test_does_not_call_the_api_when_validation_fails(self):
         client = fake_client()
         with pytest.raises(AudioTooLarge):
-            transcribe(client, b"x" * (MAX_AUDIO_BYTES + 1), "audio.webm")
+            transcribe(client, b"x" * (MAX_AUDIO_BYTES + 1), "audio.webm", "whisper-1")
         client.audio.transcriptions.create.assert_not_called()

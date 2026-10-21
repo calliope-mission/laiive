@@ -91,7 +91,7 @@ class FakeSession:
             )
         if "MERGE (a)-[:HAS_GENRE]->(g)" in query:
             return FakeResult(single={"tagged": len(params["rows"])})
-        if "RETURN 1" in query:  # search's readiness ping
+        if "RETURN 1" in query:  # search's /health ping
             return FakeResult(single={"1": 1})
         return FakeResult(rows=[])  # backfill selects — nothing to embed
 

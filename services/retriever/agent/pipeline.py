@@ -18,9 +18,9 @@ from laiive_shared import (
 )
 from laiive_shared.geocode import NominatimGeocoder
 from laiive_shared.geocode_store import RedisGeocodeStore
-from laiive_shared.tracing import get_tracer, stage, start_child
+from laiive_shared.tracing import stage, start_child
 from loguru import logger
-from opentelemetry.trace import use_span
+from opentelemetry.trace import get_tracer, use_span
 
 from config import settings
 
@@ -44,7 +44,8 @@ from .tools.query_builder import QUERY_BUILDER_PROMPT_VERSION, QueryBuilderTool
 from .tools.safety_guard import SafetyGuardTool
 from .utils.llm_utils import get_openai_client
 
-tracer = get_tracer("retriever")
+# A no-op tracer unless setup_tracing() registered a provider.
+tracer = get_tracer("laiive.retriever")
 
 
 @dataclass

@@ -93,13 +93,9 @@ app = FastAPI(title="laiive retriever API", version="0.3.0")
 # binds 127.0.0.1). The SERVICE_CORS_ALLOW_ORIGINS escape hatch existed for the
 # Phase 3 frontend that still called 8002/8003 directly; that frontend is gone.
 
-# /livez and /readyz for the kubelet. Neo4j is the only thing this service cannot
-# serve without; OpenAI deliberately is not checked — see laiive_shared.health.
-register_health(
-    app,
-    service="retriever",
-    ready_check=neo4j_client.verify_connectivity,
-)
+# /livez for Fly's checks and the compose healthcheck; it checks nothing, OpenAI
+# least of all — see laiive_shared.health.
+register_health(app, service="retriever")
 
 # Defence in depth behind the NetworkPolicy: the gateway injects the key, the
 # probes are exempt, and an unset key is a no-op (local runs, compose, tests).

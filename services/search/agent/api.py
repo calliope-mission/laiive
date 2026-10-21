@@ -45,12 +45,8 @@ async def _lifespan(app: FastAPI):
 
 app = FastAPI(title="laiive search", version="0.1.0", lifespan=_lifespan)
 
-# /livez and /readyz for the kubelet — the `/health` below stays for humans.
-register_health(
-    app,
-    service="search",
-    ready_check=graph.check_neo4j,
-)
+# /livez for the compose healthcheck — the `/health` below stays for humans.
+register_health(app, service="search")
 
 # Defence in depth behind the NetworkPolicy; unset key = no-op.
 install_internal_auth(app, expected=settings.internal_api_key)

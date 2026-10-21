@@ -14,7 +14,7 @@ authentication of the end user (the JWT already did that) and it is not a
 defence against someone who can read the pod's environment.
 
 Deliberately middleware and not a `Depends`: an app-wide dependency would also
-gate `/livez` and `/readyz`, and the kubelet cannot send a header.
+gate `/livez`, and Fly's checks and the compose healthchecks cannot send a header.
 
 No key configured means no check, so local runs, compose and the whole test
 suite behave exactly as before.
@@ -28,16 +28,16 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
-from .health import LIVENESS_PATH, READINESS_PATH
+from .health import LIVENESS_PATH
 
 logger = logging.getLogger(__name__)
 
 HEADER = "x-internal-key"
 
-# Probes are exempt because the kubelet cannot authenticate; `/health` and `/`
-# are exempt because they are the operator's window into a service that may be
-# misconfigured — including misconfigured keys.
-EXEMPT_PATHS = frozenset({LIVENESS_PATH, READINESS_PATH, "/health", "/"})
+# The probe is exempt because Fly's checks and the compose healthchecks cannot
+# authenticate; `/health` is exempt because it is the operator's window into a
+# service that may be misconfigured — including misconfigured keys.
+EXEMPT_PATHS = frozenset({LIVENESS_PATH, "/health"})
 
 
 def install_internal_auth(app: FastAPI, *, expected: str) -> None:

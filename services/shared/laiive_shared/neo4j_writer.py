@@ -9,6 +9,7 @@ Clients (services) inject their own OpenAI embedding call and geocoder so this
 module owns no API clients — that keeps test patching in one place per service.
 """
 
+import functools
 import logging
 import math
 import re
@@ -108,7 +109,9 @@ def has_explicit_time(raw: str) -> bool:
 
 # Building the finder reads its boundary tables off disk, so it is built once
 # per process and shared. It is documented as thread-safe for lookups.
-_timezone_finder: TimezoneFinder | None = None
+@functools.cache
+def _finder() -> TimezoneFinder:
+    return TimezoneFinder()
 
 
 def event_name(name: str | None, artists: list[str]) -> str:
@@ -133,11 +136,19 @@ def resolve_timezone(lat: float | None, lng: float | None) -> str | None:
     """
     if lat is None or lng is None:
         return None
-    global _timezone_finder
-    if _timezone_finder is None:
-        _timezone_finder = TimezoneFinder()
     # Returns None over open water, which for a venue means a bad pin.
-    return _timezone_finder.timezone_at(lat=lat, lng=lng)
+    return _finder().timezone_at(lat=lat, lng=lng)
+
+
+def _on_venue_clock(start_at: datetime, timezone: str) -> datetime:
+    """A naive reading is the venue's wall clock: "22:00" means 22:00 at the
+    door. An aware one keeps its instant: fromisoformat keeps an explicit
+    offset ("...+02:00", "...Z"), and replace() on an aware value would relabel
+    the digits into the venue zone and shift the stored instant, so it is only
+    re-expressed on the venue's clock."""
+    if start_at.tzinfo is None:
+        return start_at.replace(tzinfo=ZoneInfo(timezone))
+    return start_at.astimezone(ZoneInfo(timezone))
 
 
 def parse_start_at(raw: str) -> datetime | None:
@@ -428,14 +439,7 @@ def write_event(
         ident.lng if already_pinned else (venue_geo.lng if venue_geo else None),
     )
     if timezone is not None:
-        if start_at.tzinfo is None:
-            start_at = start_at.replace(tzinfo=ZoneInfo(timezone))
-        else:
-            # fromisoformat keeps an explicit offset ("...+02:00", "...Z"), and
-            # replace() on an aware value would relabel the digits into the
-            # venue zone and shift the stored instant. The draft already stated
-            # an instant; keep it, and only re-express it on the venue's clock.
-            start_at = start_at.astimezone(ZoneInfo(timezone))
+        start_at = _on_venue_clock(start_at, timezone)
     else:
         # Storing it as UTC is what this did for every event written before
         # this existed. Keep that rather than refuse the write, but say so and
@@ -1028,12 +1032,7 @@ def update_event(
             )
         timezone = resolve_timezone(current["cur_venue_lat"], current["cur_venue_lng"])
         if timezone is not None:
-            if parsed.tzinfo is None:
-                # An owner typing "22:00" means 22:00 at the door — the
-                # venue's wall clock, the same rule write_event applies.
-                parsed = parsed.replace(tzinfo=ZoneInfo(timezone))
-            else:
-                parsed = parsed.astimezone(ZoneInfo(timezone))
+            parsed = _on_venue_clock(parsed, timezone)
         else:
             warnings.append(
                 "Could not resolve the venue's timezone; the start time is stored as UTC."
