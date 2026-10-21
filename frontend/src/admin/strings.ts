@@ -23,17 +23,11 @@ export const A = {
     loading: "Reading the queue…",
     failed: "Could not read the queue.",
     retry: "Try again",
-    city: "City",
-    when: "Swept",
-    found: "New",
-    credits: "Credits",
-    status: "Status",
     backfillKind: "backfill",
   },
 
   report: {
     back: "All reports",
-    candidates: "Candidates",
     selected: (n: number) => `${n} selected`,
     selectAll: "Select all new",
     clear: "Clear",
@@ -52,8 +46,6 @@ export const A = {
     colSource: "Source",
     colVerdict: "Verdict",
 
-    missing: (fields: string[]) => `missing ${fields.join(", ")}`,
-    noVenue: "no venue",
     // The writer refuses a draft without a venue, so saying so up front beats
     // an "invalid" row in the result afterwards.
     willBeRefused: "will be refused — no venue",

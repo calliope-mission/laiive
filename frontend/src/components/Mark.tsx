@@ -1,5 +1,18 @@
-import { LiveAccent } from "@/components/LiveAccent";
 import { cn } from "@/lib/cn";
+
+/**
+ * A live accent: a hole in the black window onto the one moving world that
+ * styles/live-accents.css paints and useLiveAccents keeps aligned. Consumer
+ * side only — pro screens, focus rings, amber and cyan stay flat.
+ *
+ * - By default a fuchsia fill (primary button, FREE chip, account chip). Dark
+ *   ink stays on top.
+ * - `mark`: the mark's shape cut from its stencil. (The header's saved glyph
+ *   was one too, until pink came to mean "something is saved", 2026-10-15.)
+ */
+export function liveAccent(mark = false): string {
+  return mark ? "live-accent live-accent--mask live-mark" : "live-accent";
+}
 
 /**
  * The mark plus the wordmark, the one lockup the app uses. The PNG is the
@@ -27,11 +40,9 @@ export function Mark({
       {/* Hidden from assistive tech either way: the wordmark beside it
           already says laiive. */}
       {live ? (
-        <LiveAccent
-          variant="mask"
-          mask="mark"
+        <span
           aria-hidden="true"
-          className="block"
+          className={cn(liveAccent(true), "block")}
           style={{ width: size, height: size }}
         />
       ) : (

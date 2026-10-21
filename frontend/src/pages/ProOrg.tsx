@@ -28,7 +28,6 @@ import {
   type EntityType,
   type IssuedInvitation,
   type MemberRelation,
-  type OrgKind,
   type OrgMembership,
   type OrgRole,
 } from "@/api/organizations";
@@ -38,16 +37,16 @@ import { useAuth } from "@/auth/AuthProvider";
 // they are built on pro.* and status.* tokens, not on anything admin-specific.
 // Reused rather than copied.
 import { Badge, Panel } from "@/admin/ui";
-import { formatWhen } from "@/components/EventCardView";
 import { EventForm } from "@/components/EventForm";
 import { Icon } from "@/components/Icon";
 import { Mark } from "@/components/Mark";
-import { OrgIdentity, RelationSelect } from "@/components/OrgIdentity";
+import { kindLabel, OrgIdentity, relationLabel, RelationSelect } from "@/components/OrgIdentity";
 import { Button } from "@/components/ui/Button";
 import { FIELD, Input, PRO_FIELD } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
+import { formatDay, formatTime } from "@/lib/eventText";
 
 export default function ProOrg() {
   const { user, role, isLoading } = useAuth();
@@ -200,12 +199,6 @@ function OrgDetails({ org, mayEdit }: { org: OrgMembership; mayEdit: boolean }) 
   const [phone, setPhone] = useState(org.phone ?? "");
   const [email, setEmail] = useState(org.contact_email ?? "");
   const [address, setAddress] = useState(org.address ?? "");
-  const kindLabel: Record<OrgKind, string> = {
-    venue: t.org.kindVenue,
-    artist: t.org.kindArtist,
-    promoter: t.org.kindPromoter,
-    agency: t.org.kindAgency,
-  };
 
   const save = async () => {
     try {
@@ -253,7 +246,7 @@ function OrgDetails({ org, mayEdit }: { org: OrgMembership; mayEdit: boolean }) 
         <span className="font-bebas text-xl tracking-[0.03em] text-pro-fg">
           {org.display_name}
         </span>
-        <Badge>{kindLabel[org.kind]}</Badge>
+        <Badge>{kindLabel(org.kind, t)}</Badge>
       </div>
       {!mayEdit && <p className="text-sm text-pro-muted">{t.org.readOnlyNote}</p>}
 
@@ -480,7 +473,10 @@ function EventRow({
   onEdit: () => void;
 }) {
   const { t } = useTranslation();
-  const when = formatWhen(card.start_at, language, card.start_time_known !== false, card.timezone);
+  // No hour for a listing that gave only a date: its 00:00 is a default, not the doors.
+  const day = formatDay(card.start_at, language, card.timezone);
+  const time = card.start_time_known !== false && formatTime(card.start_at, language, card.timezone);
+  const when = [day, time].filter(Boolean).join(", ");
   // Group, venue, date — in that order, because two of a promoter's nights at
   // the same venue are told apart by who is playing.
   const line = [card.artists.join(", "), card.venue, when].filter(Boolean).join(" · ");
@@ -983,12 +979,6 @@ function Roster({
   const isOwner = org.role === "owner";
   // The one state the database refuses outright: the only owner's seat going.
   const lastOwner = isOwner && (seats ?? []).filter((seat) => seat.role === "owner").length === 1;
-  const relationLabel: Record<MemberRelation, string> = {
-    owner: t.org.relationOwner,
-    employee: t.org.relationEmployee,
-    freelance: t.org.relationFreelance,
-    member: t.org.relationMember,
-  };
   // A refused seat write carries the trigger's own sentence ("an organization
   // keeps at least one owner"), which is the right thing to show.
   const failed = (error: Error) => toast.error(error.message);
@@ -1031,7 +1021,7 @@ function Roster({
                 </span>
               ) : (
                 seat.relation && (
-                  <span className="text-sm text-pro-dim">{relationLabel[seat.relation]}</span>
+                  <span className="text-sm text-pro-dim">{relationLabel(seat.relation, t)}</span>
                 )
               )}
               {/* The seat: a select for an owner looking at somebody else, a

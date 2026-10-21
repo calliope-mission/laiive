@@ -1,13 +1,13 @@
-import type {
-  Done,
-  Error as ProtocolError,
-  EventsResult,
-  FormExtracted,
-  MessageDelta,
-  SearchContext,
-  SSEEventName,
-  Status,
-  WalkState,
+import {
+  SSE_EVENTS,
+  type Done,
+  type Error as ProtocolError,
+  type EventsResult,
+  type FormExtracted,
+  type MessageDelta,
+  type SearchContext,
+  type Status,
+  type WalkState,
 } from "@shared/protocol";
 
 /**
@@ -30,16 +30,7 @@ export type ProtocolFrame =
   | { event: "error"; data: ProtocolError }
   | { event: "done"; data: Done };
 
-const KNOWN: ReadonlySet<string> = new Set<SSEEventName>([
-  "message.delta",
-  "events.result",
-  "form.extracted",
-  "walk.state",
-  "search.context",
-  "status",
-  "error",
-  "done",
-]);
+const KNOWN: ReadonlySet<string> = new Set<string>(SSE_EVENTS);
 
 /** Split one raw SSE block into its event name and JSON payload. */
 function parseBlock(block: string): ProtocolFrame | null {

@@ -6,8 +6,6 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
-    /** Set when the gateway invited an anonymous caller to sign in. */
-    readonly loginUpsell = false,
   ) {
     super(message);
     this.name = "ApiError";
@@ -44,11 +42,7 @@ export async function apiFetch(
   const response = await fetch(`${env.apiUrl}${path}`, { ...init, headers });
 
   if (!response.ok) {
-    throw new ApiError(
-      response.status,
-      await errorMessage(response),
-      response.headers.get("x-login-upsell") !== null,
-    );
+    throw new ApiError(response.status, await errorMessage(response));
   }
   return response;
 }

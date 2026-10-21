@@ -38,7 +38,6 @@ export default {
     // Two named corners (owner, 2026-10-15): the pill every control is, and the
     // card. Everything else stays a literal off the reference screens.
     borderRadius: {
-      none: "0",
       full: "9999px",
       pill: "var(--radius-pill)",
       lg: "var(--radius-lg)",
@@ -47,11 +46,8 @@ export default {
       colors: {
         // The named hex tokens, same colours as the HSL pairs below them.
         pink: "var(--pink)",
-        "pink-hi": "var(--pink-hi)",
         text: "var(--text)",
         "text-muted": "var(--text-muted)",
-        ground: "var(--ground)",
-        surface: "var(--surface)",
         pill: "var(--pill)",
         border: "hsl(var(--border))",
         ring: "hsl(var(--ring))",

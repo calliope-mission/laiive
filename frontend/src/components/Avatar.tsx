@@ -1,5 +1,5 @@
 import { Icon } from "@/components/Icon";
-import { liveAccent } from "@/components/LiveAccent";
+import { liveAccent } from "@/components/Mark";
 import { cn } from "@/lib/cn";
 
 /**

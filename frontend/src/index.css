@@ -24,7 +24,6 @@
     --text: #F4EDE1;                /* = --foreground, the one text white */
     --text-muted: #A69696;          /* = --ink-dim, the one grey */
     --ground: #0B0909;              /* = --background */
-    --surface: #1A1414;             /* = --chrome */
     /* --card and --field stay HSL triplets below (#231A1A and #2F2523): Tailwind
        reads them through hsl(), so they cannot carry a hex. */
     --radius-pill: 9999px;
@@ -68,7 +67,7 @@
     --control: 0 12% 9%;            /* #1A1414  round composer controls */
     --rule: 0 14% 11%;              /* #221A1A  header / composer separators */
 
-    /* card and chip edge: 1.5px hsl(var(--primary) / .8), lib/edge.ts
+    /* the question chip's edge: EDGE in pages/Chat.tsx
        a card's price: --muted-foreground at text-xs, no badge */
 
     /* ---- promoter (pro) · same warmth, pop removed ---- */
