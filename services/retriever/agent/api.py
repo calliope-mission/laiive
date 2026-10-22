@@ -42,28 +42,6 @@ from .pipeline import Pipeline, TurnResult
 from .utils.llm_utils import get_openai_client
 
 
-def log_turn(
-    request_id: str,
-    user_message: str,
-    cypher: str | None = None,
-    card_count: int = 0,
-    error: str | None = None,
-):
-    """One structured line per turn, to stdout.
-
-    This used to append to `logs/requests.jsonl`, which is per-replica ephemeral
-    storage and the last thing keeping the container from a read-only root
-    filesystem. The eval-ready request record lives gateway-side in Supabase
-    `conversation_logs` instead.
-    """
-    logger.bind(
-        request_id=request_id,
-        cypher=cypher,
-        card_count=card_count,
-        error=error,
-    ).info("turn: {}", user_message)
-
-
 # _request_id used to live here; it is laiive_shared.request_id_from now, so the
 # pusher can hold the same contract instead of minting its own id. That module
 # says why the header is trustworthy.
@@ -156,18 +134,6 @@ class ChatRequestSSE(BaseModel):
     profile: Optional[dict] = None
 
 
-def _history_dicts(messages: Optional[List[Message]]) -> list[dict] | None:
-    if not messages:
-        return None
-    return [m.model_dump() for m in messages]
-
-
-def _location_dict(location: Optional[UserLocation]) -> dict | None:
-    if location is None:
-        return None
-    return location.model_dump()
-
-
 # ============== Health & Info Endpoints ==============
 
 
@@ -183,8 +149,6 @@ def health():
         checks["neo4j"] = "error"
 
     try:
-        from .utils.llm_utils import get_openai_client
-
         get_openai_client().models.list()
         checks["openai"] = "ok"
     except Exception as e:
@@ -219,11 +183,7 @@ def _wanted_uids(raw: str) -> list[str]:
     gateway forwards, and refusing beats silently truncating, because a short
     answer to a long question looks like missing data.
     """
-    wanted: list[str] = []
-    for part in raw.split(","):
-        uid = part.strip()
-        if uid and uid not in wanted:
-            wanted.append(uid)
+    wanted = list(dict.fromkeys(u for p in raw.split(",") if (u := p.strip())))
     if len(wanted) > EVENT_LOOKUP_MAX_UIDS:
         raise HTTPException(400, f"at most {EVENT_LOOKUP_MAX_UIDS} uids per request")
     return wanted
@@ -381,8 +341,8 @@ async def chat_stream(request: ChatRequestSSE, raw: Request):
         raise HTTPException(400, "No messages provided")
 
     user_message = request.messages[-1].content
-    history = _history_dicts(request.messages[:-1])
-    location = _location_dict(request.location)
+    history = [m.model_dump() for m in request.messages[:-1]] or None
+    location = request.location.model_dump() if request.location else None
 
     return StreamingResponse(
         _generate(
@@ -442,13 +402,17 @@ def _generate(
         logger.opt(exception=True).error("[{}] SSE stream error: {}", request_id, e)
         yield sse_frame(Error(code="internal_error", message="Something went wrong."))
     finally:
-        log_turn(
-            request_id,
-            user_message,
+        # One structured line per turn, to stdout. It used to append to
+        # `logs/requests.jsonl`, which is per-replica ephemeral storage and the
+        # last thing keeping the container from a read-only root filesystem.
+        # The eval-ready request record lives gateway-side in Supabase
+        # `conversation_logs` instead.
+        logger.bind(
+            request_id=request_id,
             cypher=result.cyphers[0] if result.cyphers else None,
             card_count=len(result.cards),
             error="; ".join(result.errors) or None,
-        )
+        ).info("turn: {}", user_message)
         _write_eval_record(request_id, result, start)
     yield sse_frame(Done(request_id=request_id))
 

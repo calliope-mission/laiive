@@ -7,11 +7,11 @@ READ_ACCESS, so it cannot write. A paused Aura shows up as a DNS failure.
 Run: cd services/retriever && uv run --no-sync python -m agent.scripts.census
 """
 
-import time
-
-from neo4j import READ_ACCESS, GraphDatabase
+from neo4j import READ_ACCESS
 
 from config import settings
+
+from .genre_tree import driver
 
 QUERIES = {
     "nodes by label": """
@@ -48,23 +48,8 @@ QUERIES = {
 
 
 def main() -> None:
-    driver = GraphDatabase.driver(
-        settings.neo4j_uri,
-        auth=(settings.neo4j_user, settings.neo4j_password),
-        connection_timeout=15,
-    )
-    # This machine's DNS flaps (docs/dev-box.md): retry the first contact.
-    for attempt in range(1, 6):
-        try:
-            driver.verify_connectivity()
-            break
-        except Exception as e:  # noqa: BLE001 - report and retry any failure
-            print(f"connect attempt {attempt} failed: {e}")
-            if attempt == 5:
-                raise SystemExit("graph unreachable (Aura paused?)") from e
-            time.sleep(4)
-
-    with driver.session(
+    d = driver()
+    with d.session(
         database=settings.neo4j_database, default_access_mode=READ_ACCESS
     ) as session:
         for title, cypher in QUERIES.items():
@@ -75,7 +60,7 @@ def main() -> None:
                     print(f"  {row['n']:>5}  {row['key']}")
                 else:
                     print("  " + "  ".join(f"{k}={v}" for k, v in row.items()))
-    driver.close()
+    d.close()
 
 
 if __name__ == "__main__":

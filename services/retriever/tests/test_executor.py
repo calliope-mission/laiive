@@ -292,7 +292,7 @@ class TestExecutorDispatch:
         )
         assert neo4j.execute_read.call_count == 1
         assert neo4j.execute_read.call_args[0][1]["radius_m"] == (
-            settings.location_max_radius_km * 1000
+            settings.location_radius_steps[-1] * 1000
         )
         assert outcome.within_km == 3.0
         assert [c.distance_km for c in outcome.cards] == [0.5, 1.5, 1.8, 2.5, 2.9]

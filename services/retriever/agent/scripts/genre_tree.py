@@ -187,8 +187,7 @@ def tree_score(a: str, b: str, wd: dict[str, dict], children: dict) -> float:
 
 
 def cosine(u: list[float], v: list[float]) -> float:
-    dot = sum(x * y for x, y in zip(u, v))
-    return dot / (math.sqrt(sum(x * x for x in u)) * math.sqrt(sum(y * y for y in v)))
+    return math.sumprod(u, v) / (math.hypot(*u) * math.hypot(*v))
 
 
 def embed(texts: list[str]) -> list[list[float]]:

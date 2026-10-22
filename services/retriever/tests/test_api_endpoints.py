@@ -82,7 +82,7 @@ class TestHealthEndpoints:
     def test_health_all_ok(self, client):
         with (
             patch.object(api_module, "neo4j_client") as neo4j,
-            patch("agent.utils.llm_utils.get_openai_client") as get_client,
+            patch.object(api_module, "get_openai_client") as get_client,
         ):
             neo4j._driver.verify_connectivity.return_value = True
             get_client.return_value.models.list.return_value = []
@@ -97,7 +97,7 @@ class TestHealthEndpoints:
     def test_health_neo4j_down(self, client):
         with (
             patch.object(api_module, "neo4j_client") as neo4j,
-            patch("agent.utils.llm_utils.get_openai_client") as get_client,
+            patch.object(api_module, "get_openai_client") as get_client,
         ):
             neo4j._driver.verify_connectivity.side_effect = Exception("refused")
             get_client.return_value.models.list.return_value = []
@@ -108,7 +108,7 @@ class TestHealthEndpoints:
     def test_health_openai_down(self, client):
         with (
             patch.object(api_module, "neo4j_client") as neo4j,
-            patch("agent.utils.llm_utils.get_openai_client") as get_client,
+            patch.object(api_module, "get_openai_client") as get_client,
         ):
             neo4j._driver.verify_connectivity.return_value = True
             get_client.return_value.models.list.side_effect = Exception("bad key")

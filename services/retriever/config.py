@@ -69,7 +69,6 @@ class Settings(BaseSettings):
     llm_temperature_classifier: float = 0.0
 
     # Location settings
-    location_max_radius_km: float = 50.0
     location_min_events: int = 5
     # Rings a distance search grows through until one holds min_events (owner,
     # 2026-10-14): start close, so "near me" in a dense centre answers from the

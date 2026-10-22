@@ -64,10 +64,12 @@ vector_indexes = [
 ]
 
 
-def setup(uri, user, password, database="neo4j"):
-    driver = GraphDatabase.driver(uri, auth=(user, password))
+def setup():
+    driver = GraphDatabase.driver(
+        settings.neo4j_uri, auth=(settings.neo4j_user, settings.neo4j_password)
+    )
     try:
-        with driver.session(database=database) as session:
+        with driver.session(database=settings.neo4j_database) as session:
             print("Creating constraints...")
             for q in constraints:
                 session.run(q)
@@ -89,9 +91,4 @@ def setup(uri, user, password, database="neo4j"):
 
 
 if __name__ == "__main__":
-    setup(
-        uri=settings.neo4j_uri,
-        user=settings.neo4j_user,
-        password=settings.neo4j_password,
-        database=settings.neo4j_database,
-    )
+    setup()
