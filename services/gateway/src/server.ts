@@ -16,6 +16,15 @@ import "./types.js";
 // are also the only routes that must answer while a dependency is down.
 const PROBE_PATHS = new Set(["/healthz", "/readyz"]);
 
+// What the chat answers while CHAT_DISABLED is on, in the UI's languages.
+const MAINTENANCE_NOTE: Record<string, string> = {
+  en: "We're doing some maintenance on laiive right now, so the chat is paused. Please come back a little later.",
+  es: "Estamos haciendo tareas de mantenimiento en laiive y el chat está en pausa. Vuelve un poco más tarde.",
+  it: "Stiamo facendo dei lavori di manutenzione su laiive e la chat è in pausa. Torna un po' più tardi.",
+  ca: "Estem fent tasques de manteniment a laiive i el xat està en pausa. Torna una mica més tard.",
+  fr: "Nous faisons des travaux de maintenance sur laiive et le chat est en pause. Revenez un peu plus tard.",
+};
+
 export async function buildServer(config: GatewayConfig): Promise<FastifyInstance> {
   const app = Fastify({
     logger: { level: config.logLevel },
@@ -135,6 +144,23 @@ export async function buildServer(config: GatewayConfig): Promise<FastifyInstanc
     if (!WRITE_ROUTES.some((route) => route.test(request.url))) return;
     request.log.warn({ url: request.url }, "writes disabled");
     return reply.code(503).send({ error: "publishing is paused" });
+  });
+
+  // The chat kill switch, for when the graph's answers cannot be trusted: every
+  // chat turn gets a maintenance note and the retriever is never called. It is
+  // a normal reply stream, not a 503, so the chat shows it as an answer. The
+  // language follows the browser's, as the UI's default does.
+  app.addHook("onRequest", async (request, reply) => {
+    if (!config.chatDisabled) return;
+    if (request.method !== "POST" || !/^\/api\/chat\/stream(\?|$)/.test(request.url)) return;
+    const language = (request.headers["accept-language"] ?? "").slice(0, 2).toLowerCase();
+    const text = MAINTENANCE_NOTE[language] ?? MAINTENANCE_NOTE.en;
+    return reply
+      .header("content-type", "text/event-stream")
+      .send(
+        `event: message.delta\ndata: ${JSON.stringify({ text })}\n\n` +
+          `event: done\ndata: ${JSON.stringify({ request_id: request.id })}\n\n`,
+      );
   });
 
   app.addHook("onSend", async (request, reply) => {

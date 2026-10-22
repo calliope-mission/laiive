@@ -72,6 +72,19 @@ flyctl secrets unset -a laiive-gateway WRITES_DISABLED       # a second rollout
 Both are rollouts, not instant flips. The writer has no delete path, which is
 why the switch exists at all: stopping is the only reversible move there is.
 
+### The chat kill switch
+
+`CHAT_DISABLED=true` on **laiive-gateway** answers every `/api/chat/stream`
+turn with a short maintenance note, in the browser's language, and never calls
+the retriever. It is a normal reply stream, so the chat shows the note as an
+answer, not an error. Event links, saved events, voice input and the pro side
+keep serving. Same rules as the write switch: exactly `"true"`, read at boot.
+
+```
+flyctl secrets set -a laiive-gateway CHAT_DISABLED=true      # restarts the machines
+flyctl secrets unset -a laiive-gateway CHAT_DISABLED         # chat back on, a second rollout
+```
+
 `INTERNAL_API_KEY` must be the **same value** on all three service apps (and in the root `.env` the
 local search container reads) —
 it is the gateway↔service trust boundary now that no NetworkPolicy exists.
