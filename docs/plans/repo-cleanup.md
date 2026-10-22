@@ -1,7 +1,7 @@
 ---
 status: active
 step: foundation
-next: owner pushes chore/repo-cleanup and opens the phase 5 PR, then runs the phase 1 and 2 commands
+next: owner pushes refactor/cleanup-phase-6 (make check), then the PR; owner runs db push; phases 1 and 2 still the owner's
 ---
 # Repo cleanup
 
@@ -74,12 +74,68 @@ so a pro could write an event with no owner, which nothing repairs later.
 - [x] Auth tests use `/api/push/ingest` for the role gate; a new test pins the old route at 404
       with nothing reaching the pusher. `DEPLOY.md` kill-switch list fixed.
 - [x] Gateway: 119 tests, typecheck, lint green.
-- [ ] `make check` green (the pre-push hook runs it), then a second PR to `develop`.
+- [x] `make check` green (the pre-push hook runs it), then a second PR to `develop`: #217, merged
+      2026-10-21.
+
+## Phase 6: over-engineering cuts (branch `refactor/cleanup-phase-6`, one commit per service)
+A whole-repo audit on 2026-10-21 found about 1,280 lines and 9 dependencies that could go. This
+phase takes the cuts that change no behaviour, about 550 lines. The rest come after it, one by one.
+- [x] Python `/readyz`: the readiness cache and `ready_check` in `shared/health.py`, the
+      `verify_connectivity` it alone called, `/readyz` in `EXEMPT_PATHS`, their tests. Fly and
+      compose probe only `/livez`; `/readyz` was for the k3s kubelet. Rides with the shared commit,
+      call sites included, so every commit stays green.
+- [x] Shared: one helper for the `neo4j_writer` venue clock; knobs nobody sets become constants
+      (geocoder `timeout_s`, `max_km`, `UVICORN_BIN`, the `transcribe` defaults, `"/"` in
+      `EXEMPT_PATHS`); `get_tracer` and `language_name` inlined; `_timezone_finder` becomes
+      `functools.cache`; `neo4j` leaves shared's `pyproject.toml` (shared never imports it).
+      Shared 253, retriever 401, pusher 95, search 161 green.
+- [x] Retriever: the `neo4j_client.py` setup (bare driver call, one `isinstance` for dates);
+      `api.py`'s one-caller wrappers; `census.py` reuses `genre_tree`'s `driver()`; `WEEKDAYS`,
+      `_wanted_uids`, `setup_schema.setup()`, the status filter inside `_constraint_clauses`,
+      `location_max_radius_km`, `cosine` through `math.sumprod`. 401 unit and 77 graph tests
+      green; the five builders' Cypher is byte-identical before and after.
+- [x] Pusher: one PATCH handler and one update helper for events, venues and artists; one walk
+      model; one `_ask_json`; `write_event`'s `source` and `_write_once`; `PusherTurn.truncated`.
+      95 tests green. The handler sits on three named paths, not `/{collection}/{uid}`: a
+      catch-all answered 405 or 422 on other two-segment paths, where 404 is right.
+- [x] Search: `preparse.MONTHS` in place of `_ITALIAN_MONTHS`; report and stats parameters no
+      caller varies; one 404 and one 409 check for approve and dismiss; `SearchHit.score`;
+      `QUERY_TEMPLATES[4]`, which can never run. 160 tests green (the `italian_month_year` test
+      went with it; its check moved into the Italian-queries test). A before-and-after snapshot
+      of every Tavily body, store call, report row and route answer is byte-identical.
+- [x] Gateway: `/readyz`; the `x-login-upsell` header and the CORS exposure of it and of
+      `x-ratelimit-*`; supabaseAdmin `patch` and `del` ask for `return=minimal`. 118 tests green
+      (the one `/readyz` test went); `e2e-live.mjs` lost its two upsell checks.
+- [x] Frontend: `formatWhen`, `LiveAccent`, the twice-written lookups in `organizations.ts`, one
+      admin date formatter, the EventMap leftovers (MapView `still`/`label`, `map.of`), the org
+      label maps built once, `ApiError.loginUpsell`, `sse.ts` reads `SSE_EVENTS` (the CLAUDE.md
+      protocol rule), 8 admin strings and 4 Tailwind tokens nothing uses, `lib/edge.ts` and
+      `lib/splitList.ts` moved into their one caller; `clsx` and `eslint-plugin-react-refresh` go.
+      302 tests, typecheck, lint (12 warnings fewer) and build green.
+- [x] `.pre-commit-config.yaml`: `detect-private-key` goes; detect-secrets runs
+      `PrivateKeyDetector` (`.secrets.baseline`).
+- [x] Supabase: `20261021000032_drop_quotas.sql` drops `role_quotas` and `user_quotas` (nothing
+      reads them; the limits come from `RATE_LIMIT_*`). Applied cleanly after migration 5 on a
+      throwaway Postgres; sqlfluff green.
+- [ ] Owner applies it: `npx supabase db push`.
+- [ ] Unit suites green per service; `make check` green (the pre-push hook runs it), then the PR.
+
+### After phase 6, one by one (each changes behaviour or needs a run)
+- `e2e-live.mjs`, its npm script and the `/api/push/health` proxy kept for it (~-336).
+- `GET /api/claims` (~-100): `pro-account.md`'s "later" list names it.
+- `get_schema` to `STATIC_SCHEMA` (~-95) and `flexible_rows_to_cards` (~-60): run the Cypher evals.
+- The compose override's three idle dev shells (~-94).
+- `Chat.tsx` `send()`, pro voice through `transcribe()`, `<details>` toggles (~-31).
+- `dompurify`, `pytest-timeout`, `ENABLE_MODERATION`, the search reports' `city` filter, the
+  prompt-version constants nothing records, `*_NEO4J_MAX_POOL_SIZE`.
+- `search_sources.mean_score`: nothing reads or writes it (it stays 0); dropping it is a migration.
+- loguru to stdlib `logging` in three services (about 29 files, +20 lines, -3 deps).
 
 ## Not doing (looked, kept)
 - `services/search/evals/inkclub_dates/`: `inkclub-music-rule.md` (blocked) still reads it.
 - `services/search/flows/`: `scheduler.md` still plans to run it.
-- npm and Python dependencies: every one has a use.
+- npm and Python dependencies: the 2026-10-20 survey found a use for each; the 2026-10-21 audit
+  found three it missed (phase 6).
 - Exports used only in their own file, and shared `__init__` re-exports: cosmetic.
 - The Supabase REST helpers copied four times (`_url`, `_headers`) and `_embed_texts` twice: worth
   moving into `shared` one day, but that is a refactor, not a cleanup.
@@ -95,3 +151,16 @@ so a pro could write an event with no owner, which nothing repairs later.
   not in a plan of its own. `.history/` stays.
 - 2026-10-21: #216 merged phases 3 and 4 before the phase 5 commit existed, so phase 5 reaches
   `develop` in a second PR from the same branch.
+- Owner, 2026-10-21: phase 6 takes the audit's cuts that change no behaviour, one commit per
+  service, on a new branch (#217's is gone). The rest follow one by one.
+- 2026-10-21: loguru waits with the one-by-one list. It touches 29 files and adds lines, which is
+  a migration, not a cleanup commit.
+- 2026-10-21: the writer's dedup probe and venue geocode fallback stay twins. As helpers they
+  added 14 lines (a 7-parameter helper that appends to the caller's warnings, a Cypher query
+  pieced together from strings); only the venue-clock rule became one helper.
+- 2026-10-21: the pro page's event rows now print dates the way the event cards do, through
+  `formatDay` + `formatTime`. English moves to the 24-hour clock ("Sun 15 Nov, 21:00", was
+  "Sun, Nov 15, 09:00 PM"); the other languages lose a comma or an abbreviation dot.
+- 2026-10-21: `LiveAccent` went although `frontend-tweaks.md` records the wrapper as the owner's
+  call (2026-10-07): the phase 6 list named it and the owner approved the list. The rendered class
+  is unchanged; restoring it means reverting the LiveAccent and Mark files of the frontend commit.
