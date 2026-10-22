@@ -74,17 +74,9 @@ class Message(BaseModel):
     content: str
 
 
-class WalkModel(BaseModel):
-    """The client-carried walk state: the draft set walk.state handed the
-    browser, echoed back with the cursor so the server stays stateless."""
-
-    drafts: List[EventDraft]
-    cursor: int = 0
-
-
 class ChatStreamRequest(BaseModel):
     messages: List[Message]
-    walk: Optional[WalkModel] = None
+    walk: Optional[WalkInput] = None
 
 
 class ValidateEventRequest(BaseModel):
@@ -236,13 +228,8 @@ async def chat_stream(request: ChatStreamRequest, raw: Request):
     # retriever now.
     request_id = request_id_from(raw)
     messages = [{"role": m.role, "content": m.content} for m in request.messages]
-    walk = (
-        WalkInput(drafts=request.walk.drafts, cursor=request.walk.cursor)
-        if request.walk
-        else None
-    )
     return StreamingResponse(
-        _generate(request_id, messages, walk),
+        _generate(request_id, messages, request.walk),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
@@ -391,7 +378,7 @@ async def validate_event(
 
 # ============== Owner edits (Phase E) ==============
 #
-# Thin wrappers over the shared update functions, reachable only through the
+# One thin handler over the shared update functions, reachable only through the
 # gateway (internal key + explicit named routes there): authorization is the
 # gateway's user_may_edit question, asked BEFORE it calls here, and the audit
 # row is its to write AFTER — this service only performs the graph write.
@@ -403,37 +390,25 @@ class EditRequest(BaseModel):
     fields: dict
 
 
+# Three named paths, not one /{collection}/{uid}: a catch-all would answer 405
+# or 422 on every other two-segment path, where these answer 404.
 @app.patch("/events/{uid}")
-async def edit_event(
-    uid: str,
-    request: EditRequest,
-    raw: Request,
-    x_user_id: Optional[str] = Header(None),
-):
-    start = time.perf_counter()
-    result = await asyncio.to_thread(graph.update_event, uid, request.fields)
-    return _updated_or_raise(result, request_id_from(raw), "event", x_user_id, start)
-
-
 @app.patch("/venues/{uid}")
-async def edit_venue(
-    uid: str,
-    request: EditRequest,
-    raw: Request,
-    x_user_id: Optional[str] = Header(None),
-):
-    start = time.perf_counter()
-    result = await asyncio.to_thread(graph.update_venue, uid, request.fields)
-    return _updated_or_raise(result, request_id_from(raw), "venue", x_user_id, start)
-
-
 @app.patch("/artists/{uid}")
-async def edit_artist(
+async def edit(
     uid: str,
     request: EditRequest,
     raw: Request,
     x_user_id: Optional[str] = Header(None),
 ):
     start = time.perf_counter()
-    result = await asyncio.to_thread(graph.update_artist, uid, request.fields)
-    return _updated_or_raise(result, request_id_from(raw), "artist", x_user_id, start)
+    # Looked up per call, so tests patching graph's functions take effect.
+    update, entity_type = {
+        "events": (graph.update_event, "event"),
+        "venues": (graph.update_venue, "venue"),
+        "artists": (graph.update_artist, "artist"),
+    }[raw.url.path.split("/")[1]]
+    result = await asyncio.to_thread(update, uid, request.fields)
+    return _updated_or_raise(
+        result, request_id_from(raw), entity_type, x_user_id, start
+    )

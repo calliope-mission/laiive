@@ -28,6 +28,7 @@ from laiive_shared import (
 )
 from loguru import logger
 from openai import OpenAI
+from pydantic import BaseModel
 
 from config import settings
 
@@ -106,15 +107,14 @@ _FIELD_LABELS = {
 DEFAULT_CURRENCY = "EUR"
 
 
-@dataclass
-class WalkInput:
+class WalkInput(BaseModel):
     """The client-carried walk state, echoed back with each message.
 
     The browser persists the draft set walk.state gave it and sends it up with
     the cursor; the numbering cannot drift and the server holds nothing.
     """
 
-    drafts: list[EventDraft] = field(default_factory=list)
+    drafts: list[EventDraft]
     cursor: int = 0
 
 
@@ -124,7 +124,6 @@ class PusherTurn:
     missing: list[list[str]]  # parallel to drafts
     show_form: bool
     reply: str
-    truncated: bool = False
     walk: bool = False  # emit walk.state; the form is drafts[cursor] only
     cursor: int = 0
     # Both parallel to drafts, like `missing`. Corrections are already applied
@@ -211,7 +210,6 @@ def process_turn(
                 truncated=truncated,
                 doubts=doubts[0],
             ),
-            truncated=truncated,
             walk=True,
             cursor=0,
         )
@@ -228,7 +226,6 @@ def process_turn(
             doubts=doubts,
             show_form=False,
             reply=_clarify(messages, missing[0], doubts[0], language, ask_group),
-            truncated=truncated,
         )
     return PusherTurn(
         drafts=drafts,
@@ -237,7 +234,6 @@ def process_turn(
         doubts=doubts,
         show_form=True,
         reply=_handoff(messages, missing[0], doubts[0], language, ask_group),
-        truncated=truncated,
     )
 
 
