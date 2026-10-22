@@ -287,19 +287,19 @@ def test_a_sweep_spends_one_tavily_credit_per_query_template(mock_tavily):
     # Ivrea, because it has no vouched agenda: this is about the search
     # budget, and a city with seeds spends on extract as well.
     discovery.sweep_city("Ivrea")
-    assert mock_tavily.post.call_count == len(discovery.QUERY_TEMPLATES) == 5
+    assert mock_tavily.post.call_count == discovery.QUERY_SLOTS == 5
 
 
 def test_the_sweep_reports_what_it_spent(mock_tavily):
     result = discovery.sweep_city("Ivrea")
-    assert result.stats["tavily_credits"] == len(discovery.QUERY_TEMPLATES)
+    assert result.stats["tavily_credits"] == discovery.QUERY_SLOTS
 
 
 def test_max_pages_does_not_reduce_the_tavily_spend(mock_tavily):
     """It is applied after the calls, so it bounds the OpenAI extraction bill
     and nothing else. Easy to reach for as a cost control and wrong."""
     discovery.sweep_city("Ivrea", max_pages=1)
-    assert mock_tavily.post.call_count == len(discovery.QUERY_TEMPLATES)
+    assert mock_tavily.post.call_count == discovery.QUERY_SLOTS
 
 
 def test_the_search_is_biased_to_the_swept_country(mock_tavily):
@@ -378,6 +378,10 @@ def test_the_queries_are_italian_all_the_way_through(mock_tavily):
     of the sites reached -- measured 3/9 Italian domains for an English query
     against 7/9 for an Italian one. An English month name inside them is the
     same mistake in miniature, and strftime("%B") answers in the C locale."""
+    from datetime import datetime
+
+    from agent import preparse
+
     discovery.sweep_city("Ivrea")
     queries = [call.kwargs["json"]["query"] for call in mock_tavily.post.call_args_list]
     assert queries, "no query was issued"
@@ -400,14 +404,9 @@ def test_the_queries_are_italian_all_the_way_through(mock_tavily):
                 "December",
             )
         ), f"English month leaked into {query!r}"
-
-
-def test_italian_month_year_does_not_depend_on_the_process_locale():
-    from datetime import datetime as dt
-
-    assert discovery.italian_month_year(dt(2026, 8, 23)) == "agosto 2026"
-    assert discovery.italian_month_year(dt(2027, 1, 5)) == "gennaio 2027"
-    assert discovery.italian_month_year(dt(2026, 12, 31)) == "dicembre 2026"
+    # And the month that is there is Italian, whatever the process locale.
+    month = preparse.MONTHS[datetime.now().month - 1]
+    assert any(month in query for query in queries)
 
 
 def test_an_offset_bearing_start_at_is_compared_not_fatal(mock_openai):

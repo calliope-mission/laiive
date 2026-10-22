@@ -27,22 +27,16 @@ class ReportStoreError(RuntimeError):
     """Supabase refused or failed — the caller turns this into a 502."""
 
 
-def create_report(
-    city: str | None,
-    candidates: list[dict],
-    stats: dict,
-    status: str = "dry_run",
-    kind: str = "sweep",
-) -> dict:
+def create_report(city: str | None, kind: str = "sweep") -> dict:
     response = _http.post(
         _url(),
         headers=_headers(Prefer="return=representation"),
         json={
             "city": city,
-            "status": status,
+            "status": "running",
             "kind": kind,
-            "candidates": candidates,
-            "stats": stats,
+            "candidates": [],
+            "stats": {},
         },
     )
     if response.status_code != 201:
@@ -94,7 +88,7 @@ def list_reports(
     return response.json()
 
 
-def stats_rows(limit: int = 500, since: str | None = None) -> list[dict]:
+def stats_rows(limit: int, since: str) -> list[dict]:
     """The dashboard's window: reports since a floor, plus every report still
     waiting whatever its age — a row cap alone silently undercounts the credit
     budget once a month holds more sweeps than the cap. Without the heavy
@@ -104,9 +98,8 @@ def stats_rows(limit: int = 500, since: str | None = None) -> list[dict]:
         "select": "id,city,status,kind,error,stats,created_at,approved_at,write_results",
         "order": "created_at.desc",
         "limit": str(limit),
+        "or": f"(created_at.gte.{since},status.eq.dry_run)",
     }
-    if since:
-        params["or"] = f"(created_at.gte.{since},status.eq.dry_run)"
     response = _http.get(
         _url(),
         headers=_headers(),

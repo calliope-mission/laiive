@@ -72,4 +72,4 @@ def _read(browser, url: str) -> SearchHit | None:
     if not text.strip():
         logger.warning(f"Browser read nothing on {url}")
         return None
-    return SearchHit(url=url, raw_content=text, score=1.0)
+    return SearchHit(url=url, raw_content=text)
