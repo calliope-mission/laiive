@@ -88,6 +88,24 @@ class TestTemplateQuery:
         assert "e.start_at >= datetime()" in cypher
         assert "localdatetime" not in cypher
 
+    def test_a_listing_with_no_time_is_placed_by_its_date(self):
+        """Stored at its day's midnight, it read as the night before's 00:30
+        set: on a Friday, "tonight" (18:00 to 06:00) answered Saturday's
+        listings and dropped Friday's (live, 2026-10-23)."""
+        cypher, _ = build_template_query(
+            Constraints(date_from="2026-10-23T18:00:00", date_to="2026-10-24T06:00:00")
+        )
+        assert (
+            "CASE WHEN e.start_time_known = false"
+            " THEN date(e.start_at) >= date(localdatetime($date_from))"
+        ) in cypher
+        assert (
+            "CASE WHEN e.start_time_known = false"
+            " THEN date(e.start_at) < date(localdatetime($date_to))"
+        ) in cypher
+        upcoming, _ = build_template_query(Constraints(city="Berlin"))
+        assert "(e.start_time_known = false AND date(e.start_at) >= date())" in upcoming
+
     def test_a_start_hour_is_a_wall_clock_filter_that_takes_the_small_hours(self):
         cypher, params = build_template_query(
             Constraints(city="Madrid", start_after="22:00")

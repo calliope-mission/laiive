@@ -136,15 +136,33 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
     # venue's offset, cutting a 19:00 Madrid gig out of "tonight" and pulling
     # the next local morning in. localdatetime() drops back to the wall clock
     # the offset was stored for, so both sides are read at the venue.
+    #
+    # A listing with no time sits at its day's midnight (start_time_known
+    # false) and means "some time that day", so it is placed by its date. Read
+    # as 00:00 it fell out of its own "tonight" (from 18:00) and into the
+    # night before's, which runs to 06:00 (live, 2026-10-23: two Saturday
+    # listings answered "stasera" on the Friday).
     if c.date_from:
-        where.append("localdatetime(e.start_at) >= localdatetime($date_from)")
+        where.append(
+            "CASE WHEN e.start_time_known = false"
+            " THEN date(e.start_at) >= date(localdatetime($date_from))"
+            " ELSE localdatetime(e.start_at) >= localdatetime($date_from) END"
+        )
         params["date_from"] = c.date_from
     else:
         # Not a window but an instant -- "still to come" is the same moment
-        # everywhere, so this one stays a zoned comparison.
-        where.append("e.start_at >= datetime()")  # upcoming only by default
+        # everywhere, so this one stays a zoned comparison. A listing with no
+        # time stays to come all its day, not only until its midnight.
+        where.append(
+            "(e.start_at >= datetime()"
+            " OR (e.start_time_known = false AND date(e.start_at) >= date()))"
+        )
     if c.date_to:
-        where.append("localdatetime(e.start_at) < localdatetime($date_to)")
+        where.append(
+            "CASE WHEN e.start_time_known = false"
+            " THEN date(e.start_at) < date(localdatetime($date_to))"
+            " ELSE localdatetime(e.start_at) < localdatetime($date_to) END"
+        )
         params["date_to"] = c.date_to
     if c.start_after or c.start_before:
         # Wall-clock hours at the venue, read like the date window. A listing
