@@ -1,7 +1,7 @@
 ---
 status: active
 step: urgent-product-fix
-next: owner pushes fix/chat-maintenance-switch (make check), then the PR to develop; unset CHAT_DISABLED once the dates are fixed
+next: once the event dates are fixed, owner runs flyctl secrets unset -a laiive-gateway CHAT_DISABLED, then ask the live chat
 ---
 # Chat maintenance switch
 
@@ -19,7 +19,8 @@ tonight's plans. Until they are fixed, the chat answers with a maintenance note 
       note (it, en) and CORS for laiive.com. The live SPA calls this gateway's `/api/chat/stream`;
       an event lookup still reaches the retriever (200), and the pro chat
       (`/api/push/chat/stream`) is outside the switch.
-- [ ] Owner pushes the branch (the pre-push hook runs `make check`), then the PR to `develop`.
+- [x] Owner pushes the branch (the pre-push hook runs `make check`), then the PR to `develop`:
+      #218, merged 2026-10-23.
 - [ ] Dates fixed: `flyctl secrets unset -a laiive-gateway CHAT_DISABLED`, and the chat answers again.
 
 ## Decisions
@@ -33,4 +34,4 @@ tonight's plans. Until they are fixed, the chat answers with a maintenance note 
 - The deploy ships `develop`'s gateway, so #216 and #217 ride along (the direct write route
   closes); the production SPA never calls that route.
 - Until this branch merges into `develop`, a gateway deploy from `develop` drops the switch and the
-  chat comes back.
+  chat comes back. Merged in #218 (2026-10-23): `develop` carries the switch now.

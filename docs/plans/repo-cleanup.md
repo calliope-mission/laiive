@@ -1,7 +1,7 @@
 ---
 status: active
 step: foundation
-next: owner pushes refactor/cleanup-phase-6 (make check), then the PR; owner runs db push; phases 1 and 2 still the owner's
+next: owner unsets the retriever's LANGFUSE_* Fly secrets (phase 3); then the one-by-one list after phase 6
 ---
 # Repo cleanup
 
@@ -11,28 +11,30 @@ junk, old branches, handoff docs and a few dead files.
 
 ## Phase 1: local only, nothing in git (owner runs it)
 All of these are git-ignored, so deleting them changes no commit. Auto mode blocks local
-deletes, so the owner runs the command from the final reply of 2026-10-20.
-- [ ] `.agents/` (eval-audit, langfuse, supabase, supabase-postgres-best-practices) and `skills-lock.json`.
-- [ ] `audit-report.json`, `audit-report-after.json`, `audit-baseline.json` (~2 MB of old aisg output).
-- [ ] `desktop.ini`, `.playwright-mcp/`, `supabase/.temp/`, `services/retriever/logs/`.
-- [ ] Caches: every `.ruff_cache`, `.pytest_cache`, `.mypy_cache`, `__pycache__`.
-      They come back on the next run; this only reclaims disk.
-- [ ] Root `.venv/` (from 2026-08-14). Checked: the git hooks run pre-commit from the uv tool
+deletes, so the owner ran them, on 2026-10-23.
+- [x] `.agents/` (eval-audit, langfuse, supabase, supabase-postgres-best-practices) and `skills-lock.json`.
+- [x] `audit-report.json`, `audit-report-after.json`, `audit-baseline.json` (~2 MB of old aisg output).
+- [x] `desktop.ini`, `.playwright-mcp/`, `services/retriever/logs/`. `supabase/.temp/` stays: it
+      holds the CLI's link to the project, which `npx supabase db push` needs.
+- [x] Caches (`.ruff_cache`, `.pytest_cache`, `.mypy_cache`, `__pycache__`): left alone. They come
+      back on the next run, so deleting them only reclaims disk for a while.
+- [x] Root `.venv/` (from 2026-08-14). Checked: the git hooks run pre-commit from the uv tool
       env, and each service has its own `.venv`. The shell's `VIRTUAL_ENV` points at it, which is
       only the harmless `uv run` warning `docs/dev-box.md` already names.
-- [ ] Worktree `.claude/worktrees/agent-a5fb3a4f44bc69b84` (branch `docs/explain-eval-layer`,
-      merged, clean): `git worktree remove`.
-- [ ] Untracked `frontend/vite.screens.config.ts` and `docs/2609.24972v3.pdf`.
+- [x] Worktree `.claude/worktrees/agent-a5fb3a4f44bc69b84` (branch `docs/explain-eval-layer`,
+      merged, clean): git no longer listed it, so the folder went by hand.
+- [x] Untracked `frontend/vite.screens.config.ts` and `docs/2609.24972v3.pdf`.
 - [x] `.history/`: kept (owner, 2026-10-20). Never read.
 
 ## Phase 2: git branches (owner runs it)
-- [ ] Delete the local branches merged into `develop` (keep `develop`, `main`,
-      `legacy/pre-refactor`, `experiment/k3s`).
-- [ ] Drop the 6 unmerged local branches and the stash (`handoff.md` from 2026-09-20).
+- [x] Delete the local branches merged into `develop` (keep `develop`, `main`,
+      `legacy/pre-refactor`, `experiment/k3s`): about 125, on 2026-10-23.
+- [x] Drop the 6 unmerged local branches and the stash (`handoff.md` from 2026-09-20).
       Four are already in `develop` under other hashes. Two are not:
       `feat/type-scale-at-owner-size` (1 commit, 19 frontend files) and `fix/placeless-events`
-      (5 commits, the Girona sweep and its reports).
-- [ ] Delete the merged branches on `origin`.
+      (5 commits, the Girona sweep and its reports). Already gone on 2026-10-23.
+- [x] Delete the merged branches on `origin`: none left on 2026-10-23 (GitHub deletes a merged
+      PR's branch); `legacy/pre-refactor` stays as an archive.
 
 ## Phase 3: docs and assets (branch `chore/repo-cleanup`)
 - [x] `prefect.yaml`: dead. `serve.py` does the scheduling; its deployment names are stale and its
@@ -117,8 +119,10 @@ phase takes the cuts that change no behaviour, about 550 lines. The rest come af
 - [x] Supabase: `20261021000032_drop_quotas.sql` drops `role_quotas` and `user_quotas` (nothing
       reads them; the limits come from `RATE_LIMIT_*`). Applied cleanly after migration 5 on a
       throwaway Postgres; sqlfluff green.
-- [ ] Owner applies it: `npx supabase db push`.
-- [ ] Unit suites green per service; `make check` green (the pre-push hook runs it), then the PR.
+- [x] Owner applies it: `npx supabase db push` (2026-10-23).
+- [x] Unit suites green per service; `make check` green (the pre-push hook runs it), then the PR:
+      #219, merged 2026-10-23. #218 reached `develop` first and also changes three gateway files;
+      a trial merge kept the gateway's typecheck, lint and 119 tests green.
 
 ### After phase 6, one by one (each changes behaviour or needs a run)
 - `e2e-live.mjs`, its npm script and the `/api/push/health` proxy kept for it (~-336).
