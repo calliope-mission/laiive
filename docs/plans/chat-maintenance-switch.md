@@ -1,7 +1,7 @@
 ---
 status: active
 step: urgent-product-fix
-next: owner runs fly auth login; then deploy the gateway with CHAT_DISABLED=true and check the live chat
+next: owner pushes fix/chat-maintenance-switch (make check), then the PR to develop; unset CHAT_DISABLED once the dates are fixed
 ---
 # Chat maintenance switch
 
@@ -13,8 +13,12 @@ tonight's plans. Until they are fixed, the chat answers with a maintenance note 
       maintenance note in the browser's language (en/es/it/ca/fr), as a normal reply stream, and
       never calls the retriever. 120 gateway tests, typecheck and lint green. `DEPLOY.md` and
       `.example.env` document it; the root `.env` holds `CHAT_DISABLED=false` for local runs.
-- [ ] Deploy the gateway from `fix/chat-maintenance-switch` with the secret staged first
+- [x] Deploy the gateway from `fix/chat-maintenance-switch` with the secret staged first
       (`flyctl secrets set -a laiive-gateway CHAT_DISABLED=true --stage`), then ask the live chat.
+      Done 2026-10-23: release 28 on both machines, checks passing. The live chat answers with the
+      note (it, en) and CORS for laiive.com. The live SPA calls this gateway's `/api/chat/stream`;
+      an event lookup still reaches the retriever (200), and the pro chat
+      (`/api/push/chat/stream`) is outside the switch.
 - [ ] Owner pushes the branch (the pre-push hook runs `make check`), then the PR to `develop`.
 - [ ] Dates fixed: `flyctl secrets unset -a laiive-gateway CHAT_DISABLED`, and the chat answers again.
 
