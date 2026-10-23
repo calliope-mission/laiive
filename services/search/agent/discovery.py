@@ -56,9 +56,6 @@ QUERY_TEMPLATES = [
     "{city} circolo arci centro culturale live band concerti",
     # Venue programming and ticketing.
     "concerti {city} {month_year} biglietti programmazione stagione",
-    # How a person actually asks, which reaches the municipal and city-guide
-    # listings the other four phrasings miss.
-    "cosa fare a {city} {month_year} spettacoli musicali eventi",
 ]
 
 
@@ -81,11 +78,9 @@ QUERY_SLOTS = 5
 SWEEP_COUNTRY = "italy"
 
 TRIAL_TEMPLATES = [
-    # The fifth QUERY_TEMPLATES entry. plan_queries gives the file-fallback
-    # only slots-1 standing places, so with the default five slots this one
-    # never ran and — never having run — could never be promoted into the
-    # store. The trial slot is the door back in: if it earns its keep it
-    # stands on its own, which is what the comment above it always claimed.
+    # How a person actually asks, which reaches the municipal and city-guide
+    # listings the standing phrasings miss. First in line, so a fresh store
+    # tries it before the others; if it earns its keep it stands on its own.
     "cosa fare a {city} {month_year} spettacoli musicali eventi",
     "{city} musica indipendente concerti emergenti",
     "{city} festival musicale rassegna {month_year}",
@@ -95,30 +90,6 @@ TRIAL_TEMPLATES = [
     "{city} Piemonte Lombardia eventi musicali {month_year}",
     "{city} cartellone concerti stagione musicale",
 ]
-
-
-# strftime("%B") answers in the process locale, which is C on both this box and
-# the container -- so it was putting "August 2026" inside otherwise-Italian
-# queries, the exact mistake the templates above exist to avoid. Spelled out
-# rather than fixed with setlocale, which is process-global and not thread-safe.
-_ITALIAN_MONTHS = (
-    "gennaio",
-    "febbraio",
-    "marzo",
-    "aprile",
-    "maggio",
-    "giugno",
-    "luglio",
-    "agosto",
-    "settembre",
-    "ottobre",
-    "novembre",
-    "dicembre",
-)
-
-
-def italian_month_year(when: datetime) -> str:
-    return f"{_ITALIAN_MONTHS[when.month - 1]} {when.year}"
 
 
 # A city outside Italy is swept with its own phrasings, per the note above
@@ -238,15 +209,19 @@ def plan_queries() -> list[str]:
 def sweep_city(city: str, max_pages: int | None = None) -> SweepResult:
     """Dry-run discovery for one city. Never writes to the graph."""
     max_pages = max_pages or settings.sweep_max_pages
+    now = datetime.now()
     foreign = FOREIGN_CITIES.get(city)
     if foreign:
         country, language, templates, months = foreign
-        now = datetime.now()
-        month_year = f"{months[now.month - 1]} {now.year}"
     else:
-        country, language = SWEEP_COUNTRY, SWEEP_LANGUAGE
-        month_year = italian_month_year(datetime.now())
+        country, language, months = SWEEP_COUNTRY, SWEEP_LANGUAGE, preparse.MONTHS
         templates = plan_queries()
+    # Month names are spelled out, never strftime("%B"): that answers in the
+    # process locale, which is C on both this box and the container -- so it was
+    # putting "August 2026" inside otherwise-Italian queries, the exact mistake
+    # the templates above exist to avoid. Not setlocale either, which is
+    # process-global and not thread-safe.
+    month_year = f"{months[now.month - 1]} {now.year}"
     include, exclude = learning.domain_filters(city)
 
     # One credit per call regardless of how many rows come back, so this counts

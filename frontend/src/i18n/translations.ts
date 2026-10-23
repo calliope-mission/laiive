@@ -21,8 +21,6 @@ export interface Translations {
   map: {
     /** The accessible name of the map itself. */
     region: string;
-    /** The card's map of one place, for a screen reader. */
-    of: (place: string) => string;
     legend: string;
     /** No WebGL (an old in-app browser): an answer, not an apology. */
     unsupported: string;
@@ -404,7 +402,6 @@ export const translations: Record<Language, Translations> = {
   en: {
     map: {
       region: "Map of the events",
-      of: (place: string) => `Map showing ${place}`,
       legend: "Genres",
       unsupported: "This browser can't draw the map. The list still works.",
       // Short, so the legend's plate stays a plate (owner, 2026-10-15).
@@ -767,7 +764,6 @@ export const translations: Record<Language, Translations> = {
   es: {
     map: {
       region: "Mapa de los eventos",
-      of: (place: string) => `Mapa de ${place}`,
       legend: "Géneros",
       unsupported: "Este navegador no puede dibujar el mapa. La lista sigue funcionando.",
       families: { rock: "rock", electronic: "electro", urban: "urbano", latin: "latino", jazz: "jazz", pop: "pop", other: "otros" },
@@ -1128,7 +1124,6 @@ export const translations: Record<Language, Translations> = {
   it: {
     map: {
       region: "Mappa degli eventi",
-      of: (place: string) => `Mappa di ${place}`,
       legend: "Generi",
       unsupported: "Questo browser non può disegnare la mappa. La lista funziona lo stesso.",
       families: { rock: "rock", electronic: "electro", urban: "urban", latin: "latino", jazz: "jazz", pop: "pop", other: "altro" },
@@ -1489,7 +1484,6 @@ export const translations: Record<Language, Translations> = {
   ca: {
     map: {
       region: "Mapa dels esdeveniments",
-      of: (place: string) => `Mapa de ${place}`,
       legend: "Gèneres",
       unsupported: "Aquest navegador no pot dibuixar el mapa. La llista continua funcionant.",
       families: { rock: "rock", electronic: "electro", urban: "urbà", latin: "llatí", jazz: "jazz", pop: "pop", other: "altres" },
@@ -1850,7 +1844,6 @@ export const translations: Record<Language, Translations> = {
   fr: {
     map: {
       region: "Carte des événements",
-      of: (place: string) => `Carte de ${place}`,
       legend: "Genres",
       unsupported: "Ce navigateur ne peut pas afficher la carte. La liste fonctionne toujours.",
       families: { rock: "rock", electronic: "électro", urban: "urbain", latin: "latino", jazz: "jazz", pop: "pop", other: "autres" },

@@ -15,7 +15,7 @@
      base (--live-base #D4007F), the violet counter-light (--live-2 #8A2BE2)
      and the white-hot core are gone, so every frame of a filled button sits
      between the two pinks, and dark ink (#0B0909) stays above 4.5:1 on all of
-     it: 5.7:1 on --pink, 6.6:1 on --pink-hi (LiveAccent.test.tsx pins both).
+     it: 5.7:1 on --pink, 6.6:1 on --pink-hi (Mark.test.tsx pins both).
      --live-flat was --pink under another name. The itinerary and its 5s loop
      are as they were. */
   --live-duration: 5s;
@@ -46,13 +46,6 @@
   background-size: 100vw 100dvh;
   background-position: calc(var(--hx, 0px) * -1) calc(var(--hy, 0px) * -1);
   background-repeat: no-repeat;
-}
-
-/* Text hole: headline accent words ("TONIGHT") — Bebas ≥ 28px only */
-.live-accent--text {
-  color: transparent;
-  -webkit-background-clip: text;
-  background-clip: text;
 }
 
 /* Shape hole: mark and icons. Set --live-mask to a black-on-transparent asset. */

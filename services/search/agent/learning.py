@@ -623,7 +623,7 @@ def record_writes(domains: list[str]) -> None:
         logger.warning(f"Could not record writes by source: {e}")
 
 
-def domain_filters(city: str, limit: int = 50) -> tuple[list[str], list[str]]:
+def domain_filters(city: str) -> tuple[list[str], list[str]]:
     """(include, exclude) for the next Tavily call, for this city's sweep.
 
     Include is deliberately capped and never used alone — the caller keeps
@@ -636,7 +636,7 @@ def domain_filters(city: str, limit: int = 50) -> tuple[list[str], list[str]]:
                 "status": "in.(trusted,blocked)",
                 "select": "domain,status",
                 "order": "candidates_new.desc",
-                "limit": str(limit),
+                "limit": "50",
             },
         )
     except Exception as e:

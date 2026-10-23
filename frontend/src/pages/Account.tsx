@@ -12,7 +12,6 @@ import { Label } from "@/components/ui/Label";
 import { useLanguagePreference } from "@/i18n/useLanguagePreference";
 import { LANGUAGES, useTranslation, type Language } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
-import { splitList } from "@/lib/splitList";
 
 const LANGUAGE_LABELS: Record<Language, string> = {
   en: "english",
@@ -47,6 +46,16 @@ function OrgList() {
       ))}
     </ul>
   );
+}
+
+/** "Torino, Girona" → ["Torino", "Girona"]: trimmed, empties and repeats dropped. */
+export function splitList(text: string): string[] {
+  const out: string[] = [];
+  for (const part of text.split(",")) {
+    const item = part.trim();
+    if (item && !out.some((seen) => seen.toLowerCase() === item.toLowerCase())) out.push(item);
+  }
+  return out;
 }
 
 /** A genre as the chat names it: "Indie Rock" → "indie-rock". */

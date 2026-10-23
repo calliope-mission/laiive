@@ -10,7 +10,7 @@ their own licences. None of them is copyleft in a way that binds laiive's own co
 | react, react-dom, react-router-dom | MIT |
 | @supabase/supabase-js | MIT |
 | @tanstack/react-query | MIT |
-| sonner, clsx, tailwind-merge | MIT |
+| sonner, tailwind-merge | MIT |
 | dompurify | Apache-2.0 (dual MPL-2.0 / Apache-2.0; used under Apache-2.0) |
 | maplibre-gl (map mode; bundles supercluster, earcut, gl-matrix, pbf and the @mapbox helpers) | BSD-3-Clause; helpers ISC, MIT, BSD-2 |
 

@@ -189,20 +189,6 @@ describe("rate limits", () => {
     });
     expect(otherClient.statusCode).toBe(200);
   });
-
-  it("builds with no REDIS_URL and keeps the in-memory store", async () => {
-    // The Redis store is what makes the quota correct across replicas, but a
-    // missing REDIS_URL must never be a startup failure — that is the local and
-    // single-process path.
-    app = await buildServer(
-      testConfig({ supabaseUrl: supabase.url, retrieverUrl: retriever.url, redisUrl: "" }),
-    );
-    await app.ready();
-
-    const ready = await app.inject({ method: "GET", url: "/readyz" });
-    expect(ready.statusCode).toBe(200);
-    expect(JSON.parse(ready.body).status).toBe("ready");
-  });
 });
 
 describe("conversation logging", () => {

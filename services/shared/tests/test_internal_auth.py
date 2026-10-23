@@ -1,4 +1,4 @@
-"""The internal-key layer must fail closed — and must not lock out the kubelet."""
+"""The internal-key layer must fail closed — and must not lock out the probe."""
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -10,7 +10,7 @@ KEY = "s3cret-shared-with-the-gateway"
 
 def build(key: str) -> TestClient:
     app = FastAPI()
-    register_health(app, service="test", ready_check=lambda: True)
+    register_health(app, service="test")
 
     @app.post("/chat")
     def chat():
@@ -42,10 +42,9 @@ def test_a_request_with_the_key_passes_through():
 
 
 def test_probes_answer_without_the_key():
-    """The kubelet cannot authenticate; gating the probes would kill every pod."""
+    """Fly's checks cannot authenticate; gating the probe would fail them all."""
     client = build(KEY)
     assert client.get("/livez").status_code == 200
-    assert client.get("/readyz").status_code == 200
     # /health is the operator's window into a service whose key may be wrong.
     assert client.get("/health").status_code == 200
 

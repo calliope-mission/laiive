@@ -23,6 +23,8 @@ A batch of small frontend changes the owner asked for on 2026-10-07, ahead of st
   grey LAIIVE). The `text` variant is ready for when one does.
 - The header saved icon goes live (owner's call), so it is fuchsia now, not grey.
 - `<LiveAccent>` wrapper built (owner's call); `liveAccent()` gives the class string for Button.
+- 2026-10-21: the wrapper, its `as` prop and its `text` variant went in `repo-cleanup.md` phase 6
+  (one caller, no live text yet). `liveAccent()` lives in `Mark.tsx`; the rendered class is unchanged.
 - The waiting send stays flat fuchsia at 45%; disabled buttons drop the world (`disabled:bg-none`).
 - The hook reads all positions before writing any, and skips unchanged ones.
 - Risk to watch: the locked CSS animates two inherited properties on `:root`, which restyles the

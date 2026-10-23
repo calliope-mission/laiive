@@ -1,5 +1,5 @@
 import { A } from "@/admin/strings";
-import { Badge, Empty, Panel, type Tone } from "@/admin/ui";
+import { adminWhen, Badge, Empty, Panel, type Tone } from "@/admin/ui";
 import { useStats, type SchedulerDeployment, type SearchStats } from "@/api/admin";
 import { Icon } from "@/components/Icon";
 import { Label } from "@/components/ui/Label";
@@ -15,19 +15,6 @@ import { cn } from "@/lib/cn";
  * checked against the pro surface); amber and green appear only as labelled
  * status, never as series.
  */
-
-function when(iso: string | null | undefined): string {
-  if (!iso) return "—";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat("en-GB", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
 
 function Tile({
   label,
@@ -152,7 +139,7 @@ function Scheduler({ scheduler }: { scheduler: SearchStats["scheduler"] }) {
                 : "text-pro-muted",
             )}
           >
-            {when(deployment.next_run)}
+            {adminWhen(deployment.next_run)}
           </span>
           <Badge
             tone={
@@ -268,7 +255,7 @@ export function AdminStats() {
               items={sweeps.map((report) => ({
                 key: report.id,
                 value: Number(report.stats?.new ?? 0),
-                title: `${report.city ?? "sweep"} · ${when(report.created_at)}: ${report.stats?.new ?? 0} new`,
+                title: `${report.city ?? "sweep"} · ${adminWhen(report.created_at)}: ${report.stats?.new ?? 0} new`,
               }))}
             />
           )}

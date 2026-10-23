@@ -12,9 +12,10 @@ import { registerConversationLogging } from "./logging.js";
 import { registerProxies } from "./proxy.js";
 import "./types.js";
 
-// The kubelet cannot authenticate, so these are exempt from the rate limit. They
-// are also the only routes that must answer while a dependency is down.
-const PROBE_PATHS = new Set(["/healthz", "/readyz"]);
+// Health checks (Fly, compose) cannot authenticate, so the probe is exempt from
+// the rate limit. It is also the only route that must answer while a dependency
+// is down.
+const PROBE_PATHS = new Set(["/healthz"]);
 
 // What the chat answers while CHAT_DISABLED is on, in the UI's languages.
 const MAINTENANCE_NOTE: Record<string, string> = {
@@ -47,13 +48,7 @@ export async function buildServer(config: GatewayConfig): Promise<FastifyInstanc
     origin: config.corsAllowOrigins,
     methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["content-type", "authorization"],
-    exposedHeaders: [
-      "x-request-id",
-      "x-login-upsell",
-      "x-ratelimit-limit",
-      "x-ratelimit-remaining",
-      "x-ratelimit-reset",
-    ],
+    exposedHeaders: ["x-request-id"],
   });
 
   registerAuth(app, config);
@@ -165,30 +160,12 @@ export async function buildServer(config: GatewayConfig): Promise<FastifyInstanc
 
   app.addHook("onSend", async (request, reply) => {
     reply.header("x-request-id", request.id);
-    if (!request.user && request.url.startsWith("/api/")) {
-      reply.header("x-login-upsell", "sign in for a higher quota");
-    }
   });
 
   // Liveness: is the process wedged? Checks nothing on purpose — a liveness
   // probe that touches a dependency turns someone else's outage into a restart
-  // loop. Same split the Python services get from laiive_shared.health.
+  // loop. Same rule as the Python services' /livez in laiive_shared.health.
   app.get("/healthz", async () => ({ status: "ok", service: "gateway" }));
-
-  // Readiness: should this replica take traffic? Redis is the only dependency
-  // the gateway holds itself; auth uses a remote JWKS it caches, and the
-  // services have their own probes.
-  app.get("/readyz", async (_request, reply) => {
-    if (!redis) return { status: "ready", service: "gateway" };
-    try {
-      await redis.ping();
-      return { status: "ready", service: "gateway" };
-    } catch (error) {
-      return reply
-        .code(503)
-        .send({ status: "not_ready", service: "gateway", reason: String(error) });
-    }
-  });
 
   registerFeedback(app, config);
   registerOrgs(app, config);

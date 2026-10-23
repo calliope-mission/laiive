@@ -1,7 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import Account from "./Account";
-import { splitList } from "@/lib/splitList";
+import Account, { splitList } from "./Account";
 import { translations } from "@/i18n/translations";
 import { renderWith } from "@/test/renderWith";
 

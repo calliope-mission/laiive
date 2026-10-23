@@ -106,10 +106,8 @@ class NominatimGeocoder:
         self,
         cache_path: Path | str | None = None,
         min_interval_s: float = 1.0,
-        timeout_s: float = 10.0,
         store: GeocodeStore | None = None,
     ):
-        self._timeout_s = timeout_s
         # The cache and the rate gate belong to the store — pass a
         # RedisGeocodeStore when more than one process geocodes. `cache_path` is
         # kept so existing call sites and tests read unchanged.
@@ -149,7 +147,6 @@ class NominatimGeocoder:
         address: str | None = None,
         city: str | None = None,
         near: GeocodeResult | None = None,
-        max_km: float = VENUE_MAX_KM,
         address_resolver: AddressResolver | None = None,
     ) -> GeocodeResult | None:
         """Locate a venue, trying the query forms Nominatim actually answers.
@@ -196,7 +193,7 @@ class NominatimGeocoder:
 
         def consider(query: str) -> GeocodeResult | None:
             """A form's answer, unless it is far enough out to want a second one."""
-            result = self._try_form(query, seen, near, max_km, city)
+            result = self._try_form(query, seen, near, city)
             if result is None or near is None:
                 return result
             off_km = haversine_km(result.lat, result.lng, near.lat, near.lng)
@@ -242,7 +239,6 @@ class NominatimGeocoder:
         query: str,
         seen: set[str],
         near: GeocodeResult | None,
-        max_km: float,
         city: str | None = None,
     ) -> GeocodeResult | None:
         """One candidate query: skip duplicates, reject implausible answers.
@@ -261,7 +257,7 @@ class NominatimGeocoder:
             return None
         if near is not None:
             off_km = haversine_km(result.lat, result.lng, near.lat, near.lng)
-            if off_km > max_km:
+            if off_km > VENUE_MAX_KM:
                 logger.warning(
                     "Geocode for %r landed %.0f km away (%r) — rejected",
                     query,
@@ -314,7 +310,7 @@ class NominatimGeocoder:
                     "limit": 5 if settlement else 1,
                 },
                 headers={"User-Agent": USER_AGENT},
-                timeout=self._timeout_s,
+                timeout=10.0,
             )
             resp.raise_for_status()
             hits = resp.json()

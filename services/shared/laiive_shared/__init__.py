@@ -12,13 +12,12 @@ from .cards import (
     missing_required,
 )
 from .checks import Correction, Doubt, check_draft
-from .health import LIVENESS_PATH, READINESS_PATH, register_health
+from .health import LIVENESS_PATH, register_health
 from .internal_auth import install_internal_auth
 from .language import (
     DEFAULT_LANGUAGE,
     DETECTION_RULE,
     detect_language,
-    language_name,
     normalize_language,
     reply_language_instruction,
 )
@@ -31,7 +30,7 @@ from .speech import (
     transcribe,
     validate_audio,
 )
-from .tracing import get_tracer, setup_tracing, stage, start_child
+from .tracing import setup_tracing, stage, start_child
 from .protocol import (
     Done,
     Error,
@@ -59,13 +58,11 @@ __all__ = [
     "check_draft",
     "register_health",
     "install_internal_auth",
-    "get_tracer",
     "setup_tracing",
     "stage",
     "start_child",
     "request_id_from",
     "LIVENESS_PATH",
-    "READINESS_PATH",
     "MessageDelta",
     "EventsResult",
     "FormExtracted",
@@ -84,7 +81,6 @@ __all__ = [
     "DEFAULT_LANGUAGE",
     "DETECTION_RULE",
     "detect_language",
-    "language_name",
     "normalize_language",
     "reply_language_instruction",
 ]

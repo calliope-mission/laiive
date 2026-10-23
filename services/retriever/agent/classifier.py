@@ -410,15 +410,6 @@ def previous_searches(raw: list[dict] | None) -> list[Constraints]:
     return out
 
 
-WEEKDAYS = [
-    "monday",
-    "tuesday",
-    "wednesday",
-    "thursday",
-    "friday",
-    "saturday",
-    "sunday",
-]
 # A night out ends at 06:00 the next morning, so a 01:00 DJ set is "tonight".
 NIGHT_END = 6
 
@@ -476,6 +467,7 @@ _WEEKDAY_WORDS = {
     ),
     "sunday": ("sunday", "domingo", "domenica", "dom", "diumenge", "dimanche"),
 }
+WEEKDAYS = list(_WEEKDAY_WORDS)  # Monday first, as datetime.weekday() counts
 _WORD_TO_WEEKDAY = {
     word: day for day, words in _WEEKDAY_WORDS.items() for word in words
 }

@@ -31,10 +31,9 @@ afterAll(async () => {
 });
 
 describe("auth", () => {
-  it("lets anonymous users chat (D7) and marks the response with an upsell header", async () => {
+  it("lets anonymous users chat (D7)", async () => {
     const res = await app.inject({ method: "POST", url: "/api/chat", payload: { message: "hi" } });
     expect(res.statusCode).toBe(200);
-    expect(res.headers["x-login-upsell"]).toBeDefined();
     expect(res.headers["x-request-id"]).toBeDefined();
   });
 
@@ -217,9 +216,8 @@ describe("uploads", () => {
     expect(res.statusCode).toBe(200);
     const upstream = JSON.parse(res.body) as SeenRequest;
     expect(upstream.url).toBe("/transcribe");
-    // Anonymous: no identity headers are injected, but the upsell still fires.
+    // Anonymous: no identity headers are injected.
     expect(upstream.headers["x-user-id"]).toBeUndefined();
-    expect(res.headers["x-login-upsell"]).toBeDefined();
   });
 
   it("routes pro ingestion to the pusher", async () => {

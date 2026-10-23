@@ -85,17 +85,16 @@ export function createSupabaseAdmin(config: GatewayConfig) {
       });
     },
 
-    async patch<T>(table: string, query: string, changes: unknown): Promise<T[]> {
-      const response = await call(`${base}/${table}?${query}`, {
+    async patch(table: string, query: string, changes: unknown): Promise<void> {
+      await call(`${base}/${table}?${query}`, {
         method: "PATCH",
-        headers: { ...headers, prefer: "return=representation" },
+        headers: { ...headers, prefer: "return=minimal" },
         body: JSON.stringify(changes),
       });
-      return (await response.json()) as T[];
     },
 
     /**
-     * Deletes every row the query matches, and answers with them.
+     * Deletes every row the query matches.
      *
      * The only caller is revoking a pending invitation, where a delete is the
      * right verb and a status column would be the wrong one: the partial
@@ -105,15 +104,11 @@ export function createSupabaseAdmin(config: GatewayConfig) {
      * revokes in place - an ownership claim is a record worth keeping, an
      * invitation nobody accepted is not.
      */
-    async del<T>(table: string, query: string): Promise<T[]> {
-      const response = await call(`${base}/${table}?${query}`, {
+    async del(table: string, query: string): Promise<void> {
+      await call(`${base}/${table}?${query}`, {
         method: "DELETE",
-        headers: { ...headers, prefer: "return=representation" },
+        headers: { ...headers, prefer: "return=minimal" },
       });
-      // Representation so the caller can tell "deleted nothing" from "deleted
-      // one" — PostgREST answers both with 200, and the difference is the
-      // whole 404 branch on a revoke.
-      return (await response.json()) as T[];
     },
 
     async rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {

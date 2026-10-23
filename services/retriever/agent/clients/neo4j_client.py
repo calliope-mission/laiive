@@ -4,17 +4,9 @@ import time
 from config import settings
 from loguru import logger
 
-# TODO  7. No structured logging
-# Current: Mix of loguru and print statements
-# Recommendation: Standardize on structured logging throughout. Configure loguru with JSON formatting for production to enable proper log aggregation and monitoring.
-
 
 def convert_neo4j_types(value):
-    if isinstance(value, DateTime):
-        return value.isoformat()
-    elif isinstance(value, Date):
-        return value.isoformat()
-    elif isinstance(value, Time):
+    if isinstance(value, (DateTime, Date, Time)):
         return value.isoformat()
     elif isinstance(value, Duration):
         return str(value)
@@ -27,41 +19,21 @@ def convert_neo4j_types(value):
 
 class Neo4jClient:
     def __init__(self):
-        logger.info("Initializing Neo4j client...")
-        logger.debug(f"Connecting to: {settings.neo4j_uri}")
-        logger.debug(f"Database: {settings.neo4j_database}")
-        logger.debug(f"User: {settings.neo4j_user}")
-
-        try:
-            logger.info("Creating Neo4j driver...")
-            self._driver = GraphDatabase.driver(
-                settings.neo4j_uri,
-                auth=(settings.neo4j_user, settings.neo4j_password),
-                connection_timeout=10,
-                # Per *process*, and the retriever is the one service that runs
-                # several replicas — the cap is a share of Aura's connection
-                # budget, not this pod's appetite. A turn holds a session for one
-                # read out of ~15 s dominated by OpenAI, so hold time is a small
-                # fraction of the 40 threadpool slots. Env-tunable because Aura
-                # Free's real ceiling is undocumented: lower it if load testing
-                # produces ServiceUnavailable or acquisition timeouts.
-                max_connection_pool_size=settings.neo4j_max_pool_size,
-                connection_acquisition_timeout=60,
-            )
-            logger.debug("Neo4j driver created")
-            self._schema_cache: str | None = None
-        except Exception as e:
-            logger.error(f"Failed to create Neo4j driver: {e}")
-            logger.error("Check if Neo4j is running and NEO4J_URI is correct")
-            raise
-
-    def verify_connectivity(self) -> bool:
-        try:
-            self._driver.verify_connectivity()
-            return True
-        except Exception as e:
-            logger.error(f"Neo4j connectivity check failed: {e}")
-            return False
+        self._driver = GraphDatabase.driver(
+            settings.neo4j_uri,
+            auth=(settings.neo4j_user, settings.neo4j_password),
+            connection_timeout=10,
+            # Per *process*, and the retriever is the one service that runs
+            # several replicas — the cap is a share of Aura's connection
+            # budget, not this pod's appetite. A turn holds a session for one
+            # read out of ~15 s dominated by OpenAI, so hold time is a small
+            # fraction of the 40 threadpool slots. Env-tunable because Aura
+            # Free's real ceiling is undocumented: lower it if load testing
+            # produces ServiceUnavailable or acquisition timeouts.
+            max_connection_pool_size=settings.neo4j_max_pool_size,
+            connection_acquisition_timeout=60,
+        )
+        self._schema_cache: str | None = None
 
     def execute_read_once(self, cypher: str, params: dict | None = None) -> list[dict]:
         """One attempt, no retry ladder — for typeahead lookups, where the next
@@ -194,10 +166,4 @@ class Neo4jClient:
             return f"# Error: {error_msg}\n"
 
 
-logger.debug("Creating global neo4j_client instance...")
-try:
-    neo4j_client = Neo4jClient()
-    logger.debug("Global neo4j_client created")
-except Exception as e:
-    logger.error(f"Failed to create global neo4j_client: {e}")
-    raise
+neo4j_client = Neo4jClient()

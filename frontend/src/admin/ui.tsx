@@ -42,6 +42,20 @@ export function statusTone(status: string): Tone {
   return "quiet";
 }
 
+/** A moment as the admin screens print it, on the reader's clock: "Sun 15 Nov, 21:00". */
+export function adminWhen(iso: string | null | undefined, weekday = true): string {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat("en-GB", {
+    weekday: weekday ? "short" : undefined,
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
 export function Panel({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <div

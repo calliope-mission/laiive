@@ -23,7 +23,7 @@ import os
 import socket
 import sys
 
-UVICORN = os.environ.get("UVICORN_BIN", "/app/.venv/bin/uvicorn")
+UVICORN = "/app/.venv/bin/uvicorn"
 
 # Deep enough that a burst of connections queues rather than being refused
 # while the app is busy; the kernel caps it at net.core.somaxconn anyway.

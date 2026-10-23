@@ -193,8 +193,6 @@ export function MapView({
   events,
   position,
   onSelect,
-  still = false,
-  label,
   className,
 }: {
   /** The latest answer's events; the map fits to the ones it can place. */
@@ -203,10 +201,6 @@ export function MapView({
   position: UserLocation | null;
   /** A tap: one event, or every night of a venue when its ring cannot split further. */
   onSelect?: (events: EventCard[]) => void;
-  /** A picture, not a map to drive: no pan, zoom or tap (the card's map). */
-  still?: boolean;
-  /** What the map shows, for a screen reader; the events, by default. */
-  label?: string;
   className?: string;
 }) {
   const { t } = useTranslation();
@@ -238,8 +232,6 @@ export function MapView({
         maxZoom: MAX_ZOOM,
         // The licence line is drawn below, in the DOM, in the brand's chrome.
         attributionControl: false,
-        // A still map is a picture: no pan, zoom or tap.
-        interactive: !still,
       });
     } catch {
       // No WebGL: an old in-app browser. The list is one tap away.
@@ -328,7 +320,6 @@ export function MapView({
 
       readyRef.current = true;
       fit(map, eventsRef.current, false);
-      if (still) return;
 
       const select = (uids: string[]) => {
         const byUid = new Map(eventsRef.current.map((e) => [e.uid, e]));
@@ -385,7 +376,7 @@ export function MapView({
       youRef.current = null;
       map.remove();
     };
-  }, [still]);
+  }, []);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -410,8 +401,8 @@ export function MapView({
   }, [position]);
 
   useEffect(() => {
-    mapRef.current?.getCanvas().setAttribute("aria-label", label ?? t.map.region);
-  }, [label, t.map.region]);
+    mapRef.current?.getCanvas().setAttribute("aria-label", t.map.region);
+  }, [t.map.region]);
 
   if (failed) {
     return (

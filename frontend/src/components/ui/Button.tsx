@@ -1,5 +1,5 @@
 import { forwardRef, type ButtonHTMLAttributes } from "react";
-import { liveAccent } from "@/components/LiveAccent";
+import { liveAccent } from "@/components/Mark";
 import { cn } from "@/lib/cn";
 
 /**

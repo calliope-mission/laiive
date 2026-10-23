@@ -189,7 +189,6 @@ async function main() {
       body: chatBody("v2"),
     });
     check("anon POST /api/chat/stream 200", anon.status === 200, `got ${anon.status}`);
-    check("x-login-upsell header on anon", Boolean(anon.headers.get("x-login-upsell")));
     check("x-request-id header", Boolean(anon.headers.get("x-request-id")));
     const anonStream = await readStream(anon);
     check(
@@ -263,7 +262,6 @@ async function main() {
       body: chatBody(),
     });
     check("pro POST /api/chat/stream 200", authed.status === 200, `got ${authed.status}`);
-    check("no upsell header when authed", !authed.headers.get("x-login-upsell"));
     // Drain: the log row is written in onResponse, i.e. after the last frame.
     await readStream(authed, 500);
 

@@ -29,6 +29,28 @@ import { cn } from "@/lib/cn";
 const KINDS: OrgKind[] = ["artist", "promoter", "venue", "agency"];
 const RELATIONS: MemberRelation[] = ["owner", "employee", "freelance", "member"];
 
+/** An organisation's kind, as its badge names it. */
+export function kindLabel(kind: OrgKind, t: ReturnType<typeof useTranslation>["t"]) {
+  const label: Record<OrgKind, string> = {
+    venue: t.org.kindVenue,
+    artist: t.org.kindArtist,
+    promoter: t.org.kindPromoter,
+    agency: t.org.kindAgency,
+  };
+  return label[kind];
+}
+
+/** A seat's relation to the organisation, as the roster and its select name it. */
+export function relationLabel(relation: MemberRelation, t: ReturnType<typeof useTranslation>["t"]) {
+  const label: Record<MemberRelation, string> = {
+    owner: t.org.relationOwner,
+    employee: t.org.relationEmployee,
+    freelance: t.org.relationFreelance,
+    member: t.org.relationMember,
+  };
+  return label[relation];
+}
+
 /** Native select in the pro skin; the roster on /pro/org edits a seat's relation with it. */
 export function RelationSelect({
   value,
@@ -40,12 +62,6 @@ export function RelationSelect({
   disabled?: boolean;
 }) {
   const { t } = useTranslation();
-  const label: Record<MemberRelation, string> = {
-    owner: t.org.relationOwner,
-    employee: t.org.relationEmployee,
-    freelance: t.org.relationFreelance,
-    member: t.org.relationMember,
-  };
   return (
     <select
       required
@@ -65,7 +81,7 @@ export function RelationSelect({
       </option>
       {RELATIONS.map((option) => (
         <option key={option} value={option}>
-          {label[option]}
+          {relationLabel(option, t)}
         </option>
       ))}
     </select>
@@ -139,12 +155,6 @@ export function OrgIdentity() {
     promoter: t.org.namePromoter,
     venue: t.org.nameVenue,
     agency: t.org.nameAgency,
-  };
-  const kindLabel: Record<OrgKind, string> = {
-    venue: t.org.kindVenue,
-    artist: t.org.kindArtist,
-    promoter: t.org.kindPromoter,
-    agency: t.org.kindAgency,
   };
 
   const toForm = () => setStep("form");
@@ -366,7 +376,7 @@ export function OrgIdentity() {
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-2">
               <Label htmlFor={`${id}-display`}>{t.org.name}</Label>
-              <Badge>{kindLabel[kind]}</Badge>
+              <Badge>{kindLabel(kind, t)}</Badge>
             </div>
             <Input
               id={`${id}-display`}

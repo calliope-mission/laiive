@@ -96,6 +96,22 @@ Rules:
 - JSON only. No explanation, no markdown fences."""
 
 
+def _ask_json(prompt: str, what: str) -> object:
+    """The model's JSON answer to one prompt, or None (logged) when the reply
+    does not parse."""
+    response = _client.chat.completions.create(
+        model=settings.conversation_model,
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.0,
+    )
+    content = strip_fences(response.choices[0].message.content.strip())
+    try:
+        return json.loads(content)
+    except json.JSONDecodeError:
+        logger.warning(f"Failed to parse {what} response: {content[:200]}")
+        return None
+
+
 def refine_draft(draft: EventDraft, text: str) -> EventDraft:
     """Merge the promoter's latest message into one draft — the walk's turn.
 
@@ -104,26 +120,14 @@ def refine_draft(draft: EventDraft, text: str) -> EventDraft:
     set is. Anything unparseable falls back to the draft unchanged — a bad
     model reply must never eat the promoter's data.
     """
-    response = _client.chat.completions.create(
-        model=settings.conversation_model,
-        messages=[
-            {
-                "role": "user",
-                "content": REFINE_PROMPT.format(
-                    today=date.today().isoformat(),
-                    draft=draft.model_dump_json(exclude_none=True),
-                    text=text,
-                ),
-            }
-        ],
-        temperature=0.0,
+    data = _ask_json(
+        REFINE_PROMPT.format(
+            today=date.today().isoformat(),
+            draft=draft.model_dump_json(exclude_none=True),
+            text=text,
+        ),
+        "refine",
     )
-    content = strip_fences(response.choices[0].message.content.strip())
-    try:
-        data = json.loads(content)
-    except json.JSONDecodeError:
-        logger.warning(f"Failed to parse refine response: {content[:200]}")
-        return draft
     if not isinstance(data, dict):
         return draft
     return entry_to_draft(data) or draft
@@ -137,25 +141,11 @@ def extract_drafts_from_text(text: str) -> list[EventDraft]:
     at Sala Clamores", "the third one starts at 21:00") lands on the right
     drafts without any merge rules on either side of the wire.
     """
-    response = _client.chat.completions.create(
-        model=settings.conversation_model,
-        messages=[
-            {
-                "role": "user",
-                "content": EXTRACTION_PROMPT.format(
-                    today=date.today().isoformat(), text=text
-                ),
-            }
-        ],
-        temperature=0.0,
+    data = _ask_json(
+        EXTRACTION_PROMPT.format(today=date.today().isoformat(), text=text),
+        "extraction",
     )
-    content = strip_fences(response.choices[0].message.content.strip())
-    try:
-        data = json.loads(content)
-    except json.JSONDecodeError:
-        logger.warning(f"Failed to parse extraction response: {content[:200]}")
-        return []
-
+    # An unparseable reply (None) has no entries, so it gives no drafts.
     drafts = [
         draft
         for entry in entries_from_json(data)

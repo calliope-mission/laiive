@@ -28,7 +28,6 @@ import { useAuth } from "@/auth/AuthProvider";
 import { claimTarget } from "@/auth/claimTarget";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
-import { EDGE } from "@/lib/edge";
 import { LINK } from "@/lib/link";
 import { dedupeEvents } from "@/lib/eventText";
 import { familiesOf, placeable } from "@/lib/mapFeatures";
@@ -563,6 +562,8 @@ const RESULTS_PAGE = 10;
  * 2026-10-16; they are filled pills now, with their city names capitalised
  * (see `examples` in Chat).
  */
+// The question chip's outline: the pink at 80%, 0.8px.
+const EDGE = "border-[0.8px] border-pink/80";
 const ASK = cn("rounded-pill lowercase text-text transition-colors hover:bg-muted", EDGE);
 const ACT =
   "inline-flex h-11 items-center gap-1.5 self-start rounded-pill bg-pill px-4 text-sm lowercase " +

@@ -252,32 +252,45 @@ export function useRoster(orgId: string | undefined) {
         .select("user_id, role, relation, created_at")
         .eq("org_id", orgId!);
       if (error) throw new Error(error.message);
-      const seats = (data ?? []) as Omit<RosterSeat, "display_name">[];
-      if (!seats.length) return [];
-
-      const { data: profiles, error: nameError } = await supabase
-        .from("profiles")
-        .select("id, display_name")
-        .in(
-          "id",
-          seats.map((seat) => seat.user_id),
-        );
-      // A failed name lookup is not a failed roster: the seats are the answer,
-      // the names are the courtesy.
-      if (nameError) return seats.map((seat) => ({ ...seat, display_name: null }));
-
-      const named = new Map(
-        ((profiles ?? []) as { id: string; display_name: string | null }[]).map((row) => [
-          row.id,
-          row.display_name,
-        ]),
-      );
-      return seats.map((seat) => ({
-        ...seat,
-        display_name: named.get(seat.user_id) ?? null,
-      }));
+      return withNames((data ?? []) as Omit<RosterSeat, "display_name">[]);
     },
   });
+}
+
+/**
+ * Each row with its person's name, from one profiles query. A failed lookup
+ * leaves every name null rather than failing: the rows are the answer, the
+ * names are the courtesy.
+ */
+async function withNames<Row extends { user_id: string }>(
+  rows: Row[],
+): Promise<(Row & { display_name: string | null })[]> {
+  if (!rows.length) return [];
+  const { data } = await supabase
+    .from("profiles")
+    .select("id, display_name")
+    .in(
+      "id",
+      rows.map((row) => row.user_id),
+    );
+  const named = new Map(
+    ((data ?? []) as { id: string; display_name: string | null }[]).map((row) => [
+      row.id,
+      row.display_name,
+    ]),
+  );
+  return rows.map((row) => ({ ...row, display_name: named.get(row.user_id) ?? null }));
+}
+
+/** Venues or artists from the gateway's pro-gated proxy to the retriever, by `q=` or `uids=`. */
+async function fetchEntities(
+  type: Exclude<EntityType, "event">,
+  query: string,
+): Promise<(VenueHit | ArtistHit)[]> {
+  const path = type === "venue" ? "venues" : "artists";
+  const response = await apiFetch(`/api/${path}?${query}`);
+  const body = (await response.json()) as Record<string, (VenueHit | ArtistHit)[]>;
+  return body[path] ?? [];
 }
 
 /**
@@ -292,12 +305,7 @@ export function useEntitySearch(type: Exclude<EntityType, "event">, query: strin
     // The retriever refuses a one-character fragment; asking anyway would
     // spend a round trip to be told so.
     enabled: fragment.length >= 2,
-    queryFn: async (): Promise<(VenueHit | ArtistHit)[]> => {
-      const path = type === "venue" ? "venues" : "artists";
-      const response = await apiFetch(`/api/${path}?q=${encodeURIComponent(fragment)}`);
-      const body = (await response.json()) as Record<string, (VenueHit | ArtistHit)[]>;
-      return body[path] ?? [];
-    },
+    queryFn: () => fetchEntities(type, `q=${encodeURIComponent(fragment)}`),
   });
 }
 
@@ -313,13 +321,8 @@ export function useEntitiesByUid(type: Exclude<EntityType, "event">, uids: strin
   return useQuery({
     queryKey: orgKeys.entities(type, uids),
     enabled: uids.length > 0,
-    queryFn: async (): Promise<(VenueHit | ArtistHit)[]> => {
-      const path = type === "venue" ? "venues" : "artists";
-      const query = uids.map((uid) => encodeURIComponent(uid)).join(",");
-      const response = await apiFetch(`/api/${path}?uids=${query}`);
-      const body = (await response.json()) as Record<string, (VenueHit | ArtistHit)[]>;
-      return body[path] ?? [];
-    },
+    queryFn: () =>
+      fetchEntities(type, `uids=${uids.map((uid) => encodeURIComponent(uid)).join(",")}`),
   });
 }
 
@@ -559,22 +562,7 @@ export function usePendingJoinRequests(orgId: string | undefined) {
         .eq("status", "pending")
         .order("created_at", { ascending: true });
       if (error) throw new Error(error.message);
-      const rows = (data ?? []) as Omit<PendingJoinRequest, "display_name">[];
-      if (!rows.length) return [];
-      const { data: profiles } = await supabase
-        .from("profiles")
-        .select("id, display_name")
-        .in(
-          "id",
-          rows.map((row) => row.user_id),
-        );
-      const named = new Map(
-        ((profiles ?? []) as { id: string; display_name: string | null }[]).map((row) => [
-          row.id,
-          row.display_name,
-        ]),
-      );
-      return rows.map((row) => ({ ...row, display_name: named.get(row.user_id) ?? null }));
+      return withNames((data ?? []) as Omit<PendingJoinRequest, "display_name">[]);
     },
   });
 }

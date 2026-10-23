@@ -55,7 +55,7 @@ RETURN e.uid AS uid, e.name AS name, e.description AS description,
 
 def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
     """WHERE fragments + params shared by the template, nearby, and vector paths."""
-    where: list[str] = []
+    where = ["e.status = 'scheduled'"]
     params: dict = {}
     if c.city:
         where.append("c.name_norm = $city_norm")
@@ -203,7 +203,6 @@ def _hour_clauses(c: Constraints, params: dict) -> list[str]:
 
 def build_template_query(c: Constraints) -> tuple[str, dict]:
     where, params = _constraint_clauses(c)
-    where.insert(0, "e.status = 'scheduled'")
     params["limit"] = settings.fetch_results_limit
     cypher = (
         "MATCH (e:Event)-[:HOSTED_AT]->(v:Venue)-[:LOCATED_IN]->(c:City)\n"
@@ -221,7 +220,6 @@ def _nearby_where(
 ) -> tuple[list[str], dict]:
     """The WHERE of a circle: the constraints, a trusted pin, the distance."""
     where, params = _constraint_clauses(c)
-    where.insert(0, "e.status = 'scheduled'")
     where.insert(0, "v.location IS NOT NULL")
     # A pin the repair sweep flagged as being in the wrong metro area is worse
     # than no pin: it would place the event confidently somewhere it is not.
@@ -246,7 +244,6 @@ def build_count_query(
         where, params = _nearby_where(c, *centre)
     else:
         where, params = _constraint_clauses(c)
-        where.insert(0, "e.status = 'scheduled'")
     cypher = (
         "MATCH (e:Event)-[:HOSTED_AT]->(v:Venue)-[:LOCATED_IN]->(c:City)\n"
         "WHERE " + "\n  AND ".join(where) + "\n"
@@ -362,7 +359,6 @@ def build_bbox_query(
     """
     south, north, west, east = bbox
     where, params = _constraint_clauses(c.model_copy(update={"city": None}))
-    where.insert(0, "e.status = 'scheduled'")
     where.insert(0, "v.location IS NOT NULL")
     where.insert(1, "coalesce(v.geocode_precision, 'venue') = 'venue'")
     where.append(
@@ -398,7 +394,6 @@ def build_bbox_query(
 
 def build_vector_query(c: Constraints) -> tuple[str, dict]:
     where, params = _constraint_clauses(c)
-    where.insert(0, "e.status = 'scheduled'")
     params.update(
         k=settings.vector_k,
         threshold=settings.vector_score_threshold,
@@ -923,7 +918,7 @@ class Executor:
         out to the cap and `ring_cut` picks the ring, 1, 2, 3, 5, 10 km..., so
         a dense centre answers from the street and a quiet town from the region.
         """
-        cap = settings.location_max_radius_km
+        cap = settings.location_radius_steps[-1]
         if c.radius_km:
             ring = min(c.radius_km, cap)
             cypher, params = build_nearby_query(c, lat, lng, ring)
@@ -955,7 +950,7 @@ class Executor:
         places and liked genres are counted too (plans/user-places.md), so the
         reply can say "nothing in Bergamo; 4 in Torino".
         """
-        cap = settings.location_max_radius_km
+        cap = settings.location_radius_steps[-1]
         centre = None
         if kind == PlanKind.NEARBY:
             if not location:

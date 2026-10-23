@@ -324,7 +324,8 @@ class TestWalk:
         set_extraction(mock_openai, {"events": [COMPLETE] * (MAX_EVENTS_PER_TURN + 3)})
         turn = process_turn([{"role": "user", "content": "a whole season"}])
         assert len(turn.drafts) == MAX_EVENTS_PER_TURN
-        assert turn.truncated is True
+        # the reply is the flag: it asks the promoter for the rest
+        assert any("send the rest" in p for p in _system_prompts(mock_openai))
         assert turn.walk is True
 
     def test_nothing_extracted_still_makes_one_draft(self, mock_openai):
