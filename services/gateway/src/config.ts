@@ -8,6 +8,7 @@ export interface GatewayConfig {
   pusherUrl: string;
   searchUrl: string;
   writesDisabled: boolean;
+  chatDisabled: boolean;
   supabaseUrl: string;
   supabaseServiceRoleKey: string;
   jwksUrl: string;
@@ -64,6 +65,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): GatewayConfig 
     // silently stop publishing. Exactly "true" pauses every route that mutates
     // the graph; chat, transcribe and every read keep serving.
     writesDisabled: env.WRITES_DISABLED === "true",
+    // The chat kill switch, same rule: exactly "true" answers every chat turn
+    // with a maintenance note and never reaches the retriever.
+    chatDisabled: env.CHAT_DISABLED === "true",
     supabaseUrl,
     supabaseServiceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY!,
     jwksUrl: env.SUPABASE_JWKS_URL ?? `${supabaseUrl}/auth/v1/.well-known/jwks.json`,
