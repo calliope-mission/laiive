@@ -39,8 +39,8 @@ existing tokens and components; no backend or fetch change.
   4.5:1 on the map base, not on dark ink: the cluster count that needed the ink goes in
   step 4. `--lime` was already #C8F23A; only its comment said #C6F23A. The family names
   are capitalised in five languages, as the chips show them.
-- Map mode shows only map, chips and cards: the answer text, thumbs, look-further and
-  share-location chips stay in list mode.
+- Map mode: map, chips and cards, with the thumbs, look-further and share-location pills
+  under the cards (owner); the answer text and the "without a place" line stay in list mode.
 - §7 fields missing from `EventCard`: `artist` = first of `artists[]` else the title;
   `descriptionLang` dropped, no `lang` attribute. No protocol change.
 - Provenance stays: the web/verified mark beside the expanded title, the claim link under Details.
