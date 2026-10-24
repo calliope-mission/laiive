@@ -476,6 +476,7 @@ export default function Chat() {
                 <MapView
                   events={visible}
                   position={location}
+                  selectedUid={openUid}
                   onSelect={pick}
                   className="h-full w-full"
                 />

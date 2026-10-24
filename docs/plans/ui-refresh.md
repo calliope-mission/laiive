@@ -1,7 +1,7 @@
 ---
 status: active
 step: launch
-next: owner checks step 3 at 390px, then step 4 (neon markers and labels)
+next: owner checks step 4 on the map, then step 5 (expanded card: calendar, also nearby)
 ---
 # UI refresh: list mode, map mode, acid genre palette
 
@@ -25,8 +25,9 @@ existing tokens and components; no backend or fetch change.
       one card open at a time (§4) (2026-10-24).
 - [x] 3. Map mode layout: map 384 px down to the cards, genre chips that filter map and list,
       floating switch, C2 date-rail cards in place of the sheet (§5) (2026-10-24).
-- [ ] 4. Neon DOM markers, 14 px at zoom ≥ 15 and 9 px below, "time artist" labels at street
-      zoom, selected label only at city zoom, same-venue offsets, cream ring on the selected (§5).
+- [x] 4. Neon DOM markers, 14 px at zoom ≥ 15 and 9 px below, "time artist" labels at street
+      zoom, selected label only at city zoom, same-venue offsets, cream ring on the selected (§5)
+      (2026-10-24).
 - [ ] 5. Expanded card: Header / Details / Actions / Also-nearby (§6).
 
 ## Decisions
@@ -64,6 +65,18 @@ existing tokens and components; no backend or fetch change.
   leaves 72px for the chips. Checked at 390px with a stubbed eight-night week: chips 36px at
   the top, switch 16px/8px from the corner, cards 62px with a 56px `--pill` rail, the unplaced
   line and the pills under the cards, a chip tap hiding its family from both.
+- Step 4: the points are DOM markers (`MapView`'s `draw`/`refresh`, the look in `index.css`
+  under `.map-point`): a 44px tap target around the dot, the glow and the cream ring as
+  inline box-shadows from `neon()`, the label "time artist" (the first artist, else the
+  title) beside it. Every pan or zoom runs `refresh`: street from zoom 15 (14px, every label,
+  a venue's nights fanned 20px apart by `stackIndex`), city below it (9px, only the open
+  card's label); a label flips left when its point is in the right half of the view. The
+  circle layers, the clustering, the ring counts and the old padded tap are gone, and with
+  them `toFeatures`, `FAMILY_COUNTS` and `DOMINANT_COLOR`; the map's top zoom is 18. The
+  licence label moved bottom-left, since the switch has the right. Checked at 390px: seven
+  points at 9px with labels hidden at city zoom; at street zoom 14px, labels on, the two
+  Le Molotov nights 20px apart, "Baroque sans frontières" cut at 168px; a tap rings the
+  point, bolds its label and opens its card under the map.
 - Map mode: map, chips and cards, with the thumbs, look-further and share-location pills
   under the cards (owner); the answer text and the "without a place" line stay in list mode.
 - §7 fields missing from `EventCard`: `artist` = first of `artists[]` else the title;

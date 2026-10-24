@@ -1,44 +1,18 @@
 import type { EventCard } from "@shared/protocol";
-import type { FeatureCollection, Point } from "geojson";
-import type { ExpressionSpecification } from "maplibre-gl";
-import { FAMILY_COLOR, GENRE_FAMILIES, genreFamily, type GenreFamily } from "./genreFamily";
-
-/** What a point on the map carries, enough to draw it and to find its card again. */
-export interface PointProps {
-  uid: string;
-  family: GenreFamily;
-  /** The colour, on the feature so the layer reads it with ["get", "color"]. */
-  color: string;
-}
+import { GENRE_FAMILIES, genreFamily, type GenreFamily } from "./genreFamily";
 
 /**
  * The events a map can place: both coordinates present and finite, and not a
  * city centre. The retriever already drops a centroid's coordinates; this
  * keeps a card from any other path off the middle of town too (owner,
  * 2026-10-15: twenty nights on one spot read as a venue, not as "somewhere
- * in Bergamo"). Such nights are counted in the sheet instead.
+ * in Bergamo"). Such nights are counted under the cards instead.
  */
 export function placeable(events: EventCard[]): EventCard[] {
   return events.filter(
     (e) =>
       Number.isFinite(e.lat) && Number.isFinite(e.lng) && e.geocode_precision !== "city_centroid",
   );
-}
-
-/** One point per placeable event, longitude first as GeoJSON wants it. */
-export function toFeatures(events: EventCard[]): FeatureCollection<Point, PointProps> {
-  return {
-    type: "FeatureCollection",
-    features: placeable(events).map((e, id) => {
-      const family = genreFamily(e.genres);
-      return {
-        type: "Feature",
-        id,
-        geometry: { type: "Point", coordinates: [e.lng as number, e.lat as number] },
-        properties: { uid: e.uid, family, color: FAMILY_COLOR[family] },
-      };
-    }),
-  };
 }
 
 /** [[west, south], [east, north]] around the placeable events, or null when there are none. */
@@ -54,24 +28,24 @@ export function boundsOf(events: EventCard[]): [[number, number], [number, numbe
 }
 
 /**
- * A ring counts its nights per family (MapLibre's clusterProperties) so it can
- * wear the colour of the biggest one.
+ * Each placeable event's place in its venue's stack (spec §5): the first
+ * night at a spot is 0, the next 1, and so on, in the answer's order. At
+ * street zoom the map offsets a night 20px down per step so each keeps its
+ * own label; at city zoom they sit on the venue. Keyed by uid.
  */
-export const FAMILY_COUNTS = Object.fromEntries(
-  GENRE_FAMILIES.map((family) => [
-    family,
-    ["+", ["case", ["==", ["get", "family"], family], 1, 0]],
-  ]),
-);
-
-const MOST = ["max", ...GENRE_FAMILIES.map((family) => ["get", family])];
-
-/** The colour of a ring's biggest family; a tie goes to the one first in the legend. */
-export const DOMINANT_COLOR = [
-  "case",
-  ...GENRE_FAMILIES.flatMap((family) => [["==", ["get", family], MOST], FAMILY_COLOR[family]]),
-  FAMILY_COLOR.other,
-] as unknown as ExpressionSpecification;
+export function stackIndex(events: EventCard[]): Map<string, number> {
+  const seen = new Map<string, number>();
+  const index = new Map<string, number>();
+  for (const e of placeable(events)) {
+    // Five decimals is about a metre: two pins at one venue share a key, two
+    // venues on one street do not.
+    const spot = `${(e.lat as number).toFixed(5)},${(e.lng as number).toFixed(5)}`;
+    const n = seen.get(spot) ?? 0;
+    index.set(e.uid, n);
+    seen.set(spot, n + 1);
+  }
+  return index;
+}
 
 /** The families in the answer, in spec order, each once: the chips filter the cards too, placed or not. */
 export function familiesOf(events: EventCard[]): GenreFamily[] {
