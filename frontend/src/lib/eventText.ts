@@ -132,6 +132,35 @@ export function formatDay(
   return `${part(parts, "weekday")} ${part(parts, "day")} ${part(parts, "month")}`;
 }
 
+/** "Friday" in the reader's language, at the venue's clock; null without a date that parses. */
+export function weekdayOf(
+  startAt: string | null | undefined,
+  language: string,
+  timeZone?: string | null,
+): string | null {
+  if (!startAt) return null;
+  const date = new Date(startAt);
+  if (Number.isNaN(date.getTime())) return null;
+  return part(partsOf(date, language, { weekday: "long" }, timeZone), "weekday") || null;
+}
+
+/** The date rail's parts, upper-cased: "FRI", "23", "OCT"; null without a date that parses. */
+export function dayParts(
+  startAt: string | null | undefined,
+  language: string,
+  timeZone?: string | null,
+): { dow: string; day: string; month: string } | null {
+  if (!startAt) return null;
+  const date = new Date(startAt);
+  if (Number.isNaN(date.getTime())) return null;
+  const parts = partsOf(date, language, { weekday: "short", day: "numeric", month: "short" }, timeZone);
+  return {
+    dow: part(parts, "weekday").toLocaleUpperCase(language),
+    day: part(parts, "day"),
+    month: part(parts, "month").toLocaleUpperCase(language),
+  };
+}
+
 /** "20:00", the 24-hour clock whatever the language; null without a date. */
 export function formatTime(
   startAt: string | null | undefined,

@@ -1,7 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { EventCard } from "@shared/protocol";
-import { ResultCards } from "./Chat";
+import { DayGroups, ResultCards } from "./Chat";
 import { translations } from "@/i18n/translations";
 import { renderWith } from "@/test/renderWith";
 
@@ -11,7 +11,7 @@ vi.mock("@/api/chat", () => ({ sendFeedback: vi.fn() }));
 
 const cards = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ uid: `e${i}`, name: `Gig ${i}` }) as EventCard);
-const render = (card: EventCard) => <p key={card.uid}>{card.name}</p>;
+const render = (page: EventCard[]) => page.map((card) => <p key={card.uid}>{card.name}</p>);
 
 describe("ResultCards", () => {
   it("shows ten, then the next page on click", () => {
@@ -35,16 +35,46 @@ describe("ResultCards", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("hands the renderer the card and nothing else", () => {
-    // `.map(render)` passed the index second, and the chat's renderer reads
-    // its second argument as `selected`: every card but the first wore the
-    // in-hand edge (found 2026-10-16).
-    const extra: unknown[][] = [];
-    const spy = (card: EventCard, ...rest: unknown[]) => {
-      extra.push(rest);
-      return render(card);
+  it("hands the renderer the page shown so far, as one list", () => {
+    // The day groups need the whole page at once, not one card at a time.
+    const pages: number[] = [];
+    const spy = (page: EventCard[]) => {
+      pages.push(page.length);
+      return render(page);
     };
-    renderWith(<ResultCards events={cards(3)} capped={false} render={spy} />);
-    expect(extra).toEqual([[], [], []]);
+    renderWith(<ResultCards events={cards(12)} capped={false} render={spy} />);
+    expect(pages).toEqual([10]);
+  });
+});
+
+describe("DayGroups", () => {
+  const night = (uid: string, start_at: string | null): EventCard =>
+    ({ uid, name: uid, artists: [], source: "seed", start_at, timezone: "Europe/Rome" }) as EventCard;
+
+  it("labels each run of nights on the same day, upper-cased in pink", () => {
+    renderWith(
+      <DayGroups
+        events={[
+          night("a", "2026-10-23T20:00:00Z"),
+          night("b", "2026-10-23T19:00:00Z"), // 21:00 in Rome, still the Friday
+          night("c", "2026-10-24T20:00:00Z"),
+        ]}
+        language="en"
+        render={(card) => <p key={card.uid}>{card.name}</p>}
+      />,
+    );
+    const labels = screen.getAllByText(/^(FRI|SAT) 2[34] OCT$/);
+    expect(labels.map((l) => l.textContent)).toEqual(["FRI 23 OCT", "SAT 24 OCT"]);
+    expect(labels[0]?.className).toContain("text-pink-hi");
+    // Two nights under the first label, one under the second.
+    expect(labels[0]?.parentElement?.querySelectorAll("p")).toHaveLength(3);
+  });
+
+  it("gives a night with no date no label", () => {
+    renderWith(
+      <DayGroups events={[night("a", null)]} language="en" render={(card) => <p key={card.uid}>{card.name}</p>} />,
+    );
+    expect(screen.getByText("a")).toBeInTheDocument();
+    expect(screen.queryByText(/OCT/)).not.toBeInTheDocument();
   });
 });

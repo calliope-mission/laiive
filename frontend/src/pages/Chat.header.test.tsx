@@ -1,5 +1,4 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import Chat from "./Chat";
@@ -37,8 +36,9 @@ beforeAll(() => {
 
 /**
  * Pink means "on" in the header (owner, 2026-10-15): the bookmark is pink
- * only once something is saved, map mode only while the map is up, and the
- * account only when signed in. At rest every item is the muted grey.
+ * only once something is saved and the account only when signed in. At rest
+ * every item is the muted grey. The map toggle left the header for the
+ * List/Map switch (spec §4, 2026-10-24; Chat.map.test covers it).
  */
 describe("the header icons", () => {
   it("are grey at rest, the bookmark included", () => {
@@ -46,7 +46,6 @@ describe("the header icons", () => {
     open();
     expect(screen.getByRole("link", { name: en.menu.saved }).className).toContain("text-text-muted");
     expect(screen.getByRole("link", { name: en.menu.saved }).className).not.toContain("text-pink");
-    expect(screen.getByRole("button", { name: /map mode/ }).className).toContain("text-text-muted");
     expect(screen.getByRole("link", { name: en.menu.signIn }).className).toContain("text-text-muted");
   });
 
@@ -54,16 +53,5 @@ describe("the header icons", () => {
     saved.uids = ["e1"];
     open();
     expect(screen.getByRole("link", { name: en.menu.saved }).className).toContain("text-pink");
-  });
-
-  it("map mode turns pink while the map is up", async () => {
-    saved.uids = [];
-    localStorage.removeItem("laiive-view");
-    open();
-    const toggle = screen.getByRole("button", { name: /map mode/ });
-    await userEvent.click(toggle);
-    expect(toggle.className).toContain("text-pink");
-    await userEvent.click(toggle);
-    expect(toggle.className).not.toContain("text-pink");
   });
 });

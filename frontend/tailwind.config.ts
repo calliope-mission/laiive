@@ -46,9 +46,13 @@ export default {
       colors: {
         // The named hex tokens, same colours as the HSL pairs below them.
         pink: "var(--pink)",
+        "pink-hi": "var(--pink-hi)",
         text: "var(--text)",
         "text-muted": "var(--text-muted)",
         pill: "var(--pill)",
+        line: "var(--line)",
+        "rail-strong": "var(--rail-strong)",
+        "map-base": "var(--map-base)",
         border: "hsl(var(--border))",
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
