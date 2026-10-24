@@ -24,7 +24,11 @@
     --text: #F4EDE1;                /* = --foreground, the one text white */
     --text-muted: #A69696;          /* = --ink-dim, the one grey */
     --ground: #0B0909;              /* = --background */
-    /* --card and --field stay HSL triplets below (#231A1A and #2F2523): Tailwind
+    /* The UI refresh's surfaces (design/laiive-ui/laiive-ui-spec.md §1). */
+    --map-base: #141010;            /* the map's ground under the tiles */
+    --rail-strong: #352828;         /* the date column in an expanded card's header */
+    --line: #3A2E2E;                /* 1px borders and dividers; = --muted */
+    /* --card and --field stay HSL triplets below (#211919 and #2F2523): Tailwind
        reads them through hsl(), so they cannot carry a hex. */
     --radius-pill: 9999px;
     --radius-lg: 22px;
@@ -35,7 +39,7 @@
     /* ---- consumer app · dark-first, warm-black ---- */
     --background: 0 9% 4%;          /* #0B0909  app ground, everywhere, no gradients */
     --foreground: 37 45% 92%;       /* #F4EDE1  every answer laiive gives — never #fff */
-    --card: 0 14% 12%;              /* #231A1A  event cards, sheets */
+    --card: 0 14% 11%;              /* #211919  event cards, sheets (spec §1, 2026-10-24; was #231A1A) */
     --card-foreground: 37 45% 92%;  /* #F4EDE1  the same cream: one text white, nothing is #fff (owner, 2026-10-15) */
     --popover: 0 14% 12%;
     --popover-foreground: 37 45% 92%;
@@ -44,7 +48,7 @@
     --primary-foreground: 0 9% 4%;  /* dark ink on fuchsia — never white below 18px */
     --secondary: 42 100% 50%;       /* #FFB100  a live mic */
     --secondary-foreground: 0 9% 4%;
-    --lime: 74 88% 59%;             /* #C6F23A  "other" on the map; dark ink on it */
+    --lime: 74 88% 59%;             /* #C8F23A  price chips and the electronic family; dark ink on it */
 
     --muted: 0 12% 20%;             /* #3A2E2E  user's own messages, borders */
     --muted-foreground: 0 8% 62%;   /* #A69696  one grey for secondary copy (owner, 2026-10-15; #B5A6A6 retired) */
@@ -122,6 +126,14 @@
   html, body, #root {
     @apply bg-background text-foreground min-h-screen;
     -webkit-font-smoothing: antialiased;
+  }
+
+  /* No visible scrollbars anywhere (spec §3); everything still scrolls by swipe or wheel. */
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
   }
 
   /* Bebas Neue is caps-only by design; the browser must not fake a bold for it. */

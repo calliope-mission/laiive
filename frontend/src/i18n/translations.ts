@@ -405,7 +405,7 @@ export const translations: Record<Language, Translations> = {
       legend: "Genres",
       unsupported: "This browser can't draw the map. The list still works.",
       // Short, so the legend's plate stays a plate (owner, 2026-10-15).
-      families: { rock: "rock", electronic: "electro", urban: "urban", latin: "latin", jazz: "jazz", pop: "pop", other: "other" },
+      families: { electronic: "Electronic", hiphop: "Hip-hop & R&B", rock: "Rock & Punk", world: "World & Latin", jazz: "Jazz & Soul", folk: "Folk & Pop", classical: "Classical", other: "Other" },
     },
     chat: {
       placeholder: "search your event here…",
@@ -766,7 +766,7 @@ export const translations: Record<Language, Translations> = {
       region: "Mapa de los eventos",
       legend: "Géneros",
       unsupported: "Este navegador no puede dibujar el mapa. La lista sigue funcionando.",
-      families: { rock: "rock", electronic: "electro", urban: "urbano", latin: "latino", jazz: "jazz", pop: "pop", other: "otros" },
+      families: { electronic: "Electrónica", hiphop: "Hip-hop y R&B", rock: "Rock y punk", world: "World y latino", jazz: "Jazz y soul", folk: "Folk y pop", classical: "Clásica", other: "Otros" },
     },
     chat: {
       placeholder: "busca tu evento aquí…",
@@ -1126,7 +1126,7 @@ export const translations: Record<Language, Translations> = {
       region: "Mappa degli eventi",
       legend: "Generi",
       unsupported: "Questo browser non può disegnare la mappa. La lista funziona lo stesso.",
-      families: { rock: "rock", electronic: "electro", urban: "urban", latin: "latino", jazz: "jazz", pop: "pop", other: "altro" },
+      families: { electronic: "Elettronica", hiphop: "Hip-hop e R&B", rock: "Rock e punk", world: "World e latino", jazz: "Jazz e soul", folk: "Folk e pop", classical: "Classica", other: "Altro" },
     },
     chat: {
       placeholder: "cerca il tuo evento qui…",
@@ -1486,7 +1486,7 @@ export const translations: Record<Language, Translations> = {
       region: "Mapa dels esdeveniments",
       legend: "Gèneres",
       unsupported: "Aquest navegador no pot dibuixar el mapa. La llista continua funcionant.",
-      families: { rock: "rock", electronic: "electro", urban: "urbà", latin: "llatí", jazz: "jazz", pop: "pop", other: "altres" },
+      families: { electronic: "Electrònica", hiphop: "Hip-hop i R&B", rock: "Rock i punk", world: "World i llatí", jazz: "Jazz i soul", folk: "Folk i pop", classical: "Clàssica", other: "Altres" },
     },
     chat: {
       placeholder: "cerca el teu esdeveniment aquí…",
@@ -1846,7 +1846,7 @@ export const translations: Record<Language, Translations> = {
       region: "Carte des événements",
       legend: "Genres",
       unsupported: "Ce navigateur ne peut pas afficher la carte. La liste fonctionne toujours.",
-      families: { rock: "rock", electronic: "électro", urban: "urbain", latin: "latino", jazz: "jazz", pop: "pop", other: "autres" },
+      families: { electronic: "Électro", hiphop: "Hip-hop & R&B", rock: "Rock & punk", world: "World & latino", jazz: "Jazz & soul", folk: "Folk & pop", classical: "Classique", other: "Autres" },
     },
     chat: {
       placeholder: "cherche ton événement ici…",

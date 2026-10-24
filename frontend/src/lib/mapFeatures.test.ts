@@ -46,7 +46,7 @@ describe("mapFeatures", () => {
 
   it("lists the families present, in legend order, once each", () => {
     const pop = card("f", 45.7, 9.67, { genres: ["pop"] });
-    expect(familiesOf([pop, bergamo, pop, noLat])).toEqual(["rock", "pop"]);
+    expect(familiesOf([pop, bergamo, pop, noLat])).toEqual(["rock", "folk"]);
   });
 
   it("a ring wears its biggest family; a tie goes to the legend's order", () => {
@@ -57,7 +57,7 @@ describe("mapFeatures", () => {
       return String(parsed.value.evaluate({ zoom: 12 }, { type: "Point", properties }));
     };
     expect(colorOf({ jazz: 3, rock: 1 })).toBe(FAMILY_COLOR.jazz);
-    expect(colorOf({ pop: 2, electronic: 2 })).toBe(FAMILY_COLOR.electronic);
+    expect(colorOf({ folk: 2, electronic: 2 })).toBe(FAMILY_COLOR.electronic);
     expect(colorOf({ other: 1 })).toBe(FAMILY_COLOR.other);
   });
 });

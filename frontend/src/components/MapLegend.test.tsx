@@ -9,10 +9,10 @@ const en = translations.en;
 
 describe("MapLegend", () => {
   it("names the families present, in legend order whatever the input order", () => {
-    renderWith(<MapLegend families={["pop", "rock"]} />);
+    renderWith(<MapLegend families={["folk", "rock"]} />);
     expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
       en.map.families.rock,
-      en.map.families.pop,
+      en.map.families.folk,
     ]);
   });
 
@@ -22,7 +22,7 @@ describe("MapLegend", () => {
   });
 
   it("on a phone is one chip that opens the key on tap", async () => {
-    renderWith(<MapLegend families={["jazz", "rock", "pop"]} />);
+    renderWith(<MapLegend families={["jazz", "rock", "folk"]} />);
     const chip = screen.getByRole("button", { name: `${en.map.legend.toLowerCase()} · 3` });
     expect(chip).toHaveAttribute("aria-expanded", "false");
     // jsdom knows no breakpoints: the desk's plate is in the DOM too, so the
