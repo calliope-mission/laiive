@@ -24,15 +24,15 @@ import {
 
 /** OpenFreeMap's dark style: no key, free for commercial use, no SLA (docs/plans/map-mode.md). */
 const STYLE = "https://tiles.openfreemap.org/styles/dark";
-// Hex, because a canvas cannot read CSS variables. The basemap in the warm
-// chrome (owner, 2026-10-15): hue 0, low saturation, the ground a step above
-// the app's, the streets and outlines one dark grey, the place names a dimmer
-// grey than the UI's. Thin lines still (the widths below); casings hidden,
-// since a casing is what made them bands. Nothing here touches the markers.
-const GROUND = "#171212";
-const WATER = "#211A1A"; // one step up from the ground: a quiet shape, not a hole
-const ROAD = "#3E3232";
-const ROAD_MAJOR = "#3E3232";
+// Hex, because a canvas cannot read CSS variables. The basemap in the spec's
+// colours (design/laiive-ui/laiive-ui-spec.md §5, 2026-10-24): the map base
+// under the tiles, streets two dark warm greys, water the app's own black.
+// Thin lines still (the widths below); casings hidden, since a casing is what
+// made them bands. Nothing here touches the markers.
+const GROUND = "#141010"; // = --map-base
+const WATER = "#0B0909"; // = --ground
+const ROAD = "#221A1A";
+const ROAD_MAJOR = "#261D1D";
 const LABEL = "#7A6A6A";
 /** Street widths by zoom, in place of the style's: a hair in a town, a line in a street. */
 const THIN: ExpressionSpecification = [
@@ -174,9 +174,9 @@ function fit(map: MapLibre, events: EventCard[], animate: boolean) {
   const bounds = boundsOf(events);
   if (!bounds) return;
   map.fitBounds(bounds, {
-    // Room for the legend (a chip over the top edge on a phone, a plate over
-    // the bottom one on a desk) and for a dot right at the edge.
-    padding: { top: 64, bottom: 64, left: 40, right: 40 },
+    // Room for the genre chips over the top edge, the List/Map switch over
+    // the bottom right, and for a dot right at the edge.
+    padding: { top: 72, bottom: 64, left: 40, right: 40 },
     // One point is a venue, not a street corner; a city centre is not even that.
     maxZoom: placeable(events).every((e) => e.geocode_precision === "city_centroid") ? 12 : 15,
     duration: animate && !reducedMotion() ? 600 : 0,

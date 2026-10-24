@@ -21,8 +21,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { Composer } from "@/components/Composer";
 import { Button } from "@/components/ui/Button";
 import { DAY_LABEL, EventCardView } from "@/components/EventCardView";
-import { Icon } from "@/components/Icon";
-import { MapLegend } from "@/components/MapLegend";
+import { GenreChips } from "@/components/GenreChips";
 import { Markdown } from "@/components/Markdown";
 import { ViewSwitch } from "@/components/ViewSwitch";
 import { useAuth } from "@/auth/AuthProvider";
@@ -31,6 +30,7 @@ import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
 import { LINK } from "@/lib/link";
 import { dedupeEvents, formatDay } from "@/lib/eventText";
+import { genreFamily, type GenreFamily } from "@/lib/genreFamily";
 import { familiesOf, placeable } from "@/lib/mapFeatures";
 
 /**
@@ -70,9 +70,9 @@ export default function Chat() {
   const remember = (here: UserLocation) => setLocation(rememberLocation(here));
   const abortRef = useRef<AbortController | null>(null);
   const [view, setView] = useState<View>(storedView);
-  // What a tap on the map picked: one night, or a venue's several. Cleared by
-  // the close, by the next question and by leaving the map.
-  const [picked, setPicked] = useState<EventCard[] | null>(null);
+  // The families the genre chips hid from the map and the cards (spec §5);
+  // the next question shows everything again.
+  const [hidden, setHidden] = useState<Set<GenreFamily>>(() => new Set());
   // The one open card (spec §5: one at a time); the next question closes it.
   const [openUid, setOpenUid] = useState<string | null>(null);
 
@@ -134,11 +134,28 @@ export default function Chat() {
     );
   const mapEvents = mapTurn?.events ?? NONE;
   const families = useMemo(() => familiesOf(mapEvents), [mapEvents]);
-  const unplaced = mapEvents.length - placeable(mapEvents).length;
+  const visible = useMemo(
+    () => (hidden.size ? mapEvents.filter((e) => !hidden.has(genreFamily(e.genres))) : mapEvents),
+    [mapEvents, hidden],
+  );
+  const unplaced = visible.length - placeable(visible).length;
+  const toggleFamily = (family: GenreFamily) =>
+    setHidden((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(family)) next.add(family);
+      return next;
+    });
 
-  const changeView = (next: View) => {
-    setView(rememberView(next));
-    setPicked(null);
+  const changeView = (next: View) => setView(rememberView(next));
+
+  // A tap on the map opens that night's card under it and brings it into view.
+  const pick = (picked: EventCard[]) => {
+    const uid = picked[0]?.uid;
+    if (!uid) return;
+    setOpenUid(uid);
+    requestAnimationFrame(() =>
+      document.getElementById(`event-${uid}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }),
+    );
   };
 
   const stop = () => {
@@ -163,7 +180,7 @@ export default function Chat() {
     const history: ChatMessage[] = [...messages, { role: "user", content: text }];
     setMessages(history);
     setInput("");
-    setPicked(null);
+    setHidden(new Set());
     setOpenUid(null);
     setIsStreaming(true);
     // The line shows the instant the question is posted, chip or keyboard
@@ -355,6 +372,13 @@ export default function Chat() {
           />
         </>
       )}
+      {turnExtras(message, index)}
+    </div>
+  );
+
+  /** What hangs under an answer: the location ask, look further, the thumbs. On the map too (owner, 2026-10-24). */
+  const turnExtras = (message: ChatMessage, index: number) => (
+    <>
       {message.needsLocation && message.requestId && !location && index === lastIndex && (
         <ShareLocation
           onShared={(here) => {
@@ -373,7 +397,7 @@ export default function Chat() {
         />
       )}
       {message.requestId && <TurnFeedback requestId={message.requestId} />}
-    </div>
+    </>
   );
 
   /* Three real queries, sent verbatim. An empty chat gives no clue what it
@@ -445,46 +469,38 @@ export default function Chat() {
 
         {view === "map" ? (
           <>
-            <div className="relative min-h-0 flex-1">
+            {/* The map (spec §5): 384px, straight down to the cards, with
+                only the genre chips and the List/Map switch over it. */}
+            <div className="relative h-[384px] flex-none bg-map-base">
               <Suspense fallback={<div className="h-full w-full" />}>
                 <MapView
-                  events={mapEvents}
+                  events={visible}
                   position={location}
-                  onSelect={setPicked}
+                  onSelect={pick}
                   className="h-full w-full"
                 />
               </Suspense>
-              {/* Places itself: a plate bottom-left on a desk, a chip top-left
-                  on a phone (owner, 2026-10-15). */}
-              <MapLegend families={families} />
+              <GenreChips families={families} hidden={hidden} onToggle={toggleFamily} />
               <ViewSwitch view={view} onChange={changeView} floating />
             </div>
-            {/* The sheet under the map: the answer, or the tapped night(s).
-                Never more than two fifths of the screen; past that it scrolls.
-                The gutter is always reserved, so expanding a card does not
-                shift the layout when the scrollbar appears (owner, 2026-10-15). */}
-            <div className="relative z-10 max-h-[40dvh] flex-shrink-0 overflow-y-auto border-t border-rule bg-background px-4 [scrollbar-gutter:stable] sm:px-5">
-              <div className="mx-auto flex max-w-3xl flex-col gap-2.5 py-3">
-                {picked ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setPicked(null)}
-                      aria-label={t.chat.close}
-                      title={t.chat.close}
-                      className="-ml-3 flex h-11 w-11 items-center justify-center self-start text-ink-dim transition-colors hover:text-foreground"
-                    >
-                      <Icon name="close" />
-                    </button>
-                    {picked.map((card) => eventCard(card))}
-                  </>
-                ) : isEmpty ? (
+            {/* The answer's nights as date-rail cards, all of them (the map
+                takes fifty), then what hangs under the answer. */}
+            <div className="relative z-10 min-h-0 flex-1 overflow-y-auto bg-background px-3">
+              <div className="mx-auto flex max-w-3xl flex-col gap-2 py-3">
+                {isEmpty ? (
                   <div className="flex justify-center py-2">{examples}</div>
                 ) : (
                   <>
-                    {last?.role === "assistant" && assistantTurn(last, lastIndex, false)}
+                    {visible.map((card) => (
+                      <div key={card.uid} id={`event-${card.uid}`}>
+                        {eventCard(card)}
+                      </div>
+                    ))}
                     {unplaced > 0 && (
-                      <p className="text-sm text-ink-dim">{t.chat.withoutPlace(unplaced)}</p>
+                      <p className="pt-1 text-sm text-ink-dim">{t.chat.withoutPlace(unplaced)}</p>
+                    )}
+                    {last?.role === "assistant" && (
+                      <div className="flex flex-col gap-2.5 pt-1">{turnExtras(last, lastIndex)}</div>
                     )}
                     {statusLine}
                   </>

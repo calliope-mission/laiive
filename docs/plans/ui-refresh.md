@@ -1,7 +1,7 @@
 ---
 status: active
 step: launch
-next: owner checks step 2 at 390px, then step 3 (map mode layout)
+next: owner checks step 3 at 390px, then step 4 (neon markers and labels)
 ---
 # UI refresh: list mode, map mode, acid genre palette
 
@@ -23,8 +23,8 @@ existing tokens and components; no backend or fetch change.
       (2026-10-24).
 - [x] 2. List mode: pill bubble, 17 px answer, count + List/Map switch row, day-grouped C1 rows,
       one card open at a time (§4) (2026-10-24).
-- [ ] 3. Map mode layout: map 384 px down to the cards, genre chips that filter map and list,
-      floating switch, C2 date-rail cards in place of the sheet (§5).
+- [x] 3. Map mode layout: map 384 px down to the cards, genre chips that filter map and list,
+      floating switch, C2 date-rail cards in place of the sheet (§5) (2026-10-24).
 - [ ] 4. Neon DOM markers, 14 px at zoom ≥ 15 and 9 px below, "time artist" labels at street
       zoom, selected label only at city zoom, same-venue offsets, cream ring on the selected (§5).
 - [ ] 5. Expanded card: Header / Details / Actions / Also-nearby (§6).
@@ -54,6 +54,16 @@ existing tokens and components; no backend or fetch change.
   (es/ca "p.c.", it "t.b.d.", fr "à conf.") are the agent's guess for the owner to correct.
   Checked at 390px with a stubbed stream: row 60px, time column 48px, lime chip, switch 36px,
   the group box `--card` with a `--line` hairline, radius 16.
+- Step 3: `MapLegend` became `GenreChips` (a git rename): one chip per family in the answer,
+  placed or not, since the chips filter the cards too; `familiesOf` reads all events now. The
+  hidden set lives in Chat, filters the map's events and the cards, and the next question
+  clears it. The sheet and `picked` are gone: a tap on the map opens that night's card under
+  the map and scrolls it into view (the card list wraps each card in a div with its uid as
+  id). The map is a fixed 384px; the cards take the rest and scroll. The map's own colours
+  are now the spec's (base #141010, roads #261D1D/#221A1A, water #0B0909); the fit padding
+  leaves 72px for the chips. Checked at 390px with a stubbed eight-night week: chips 36px at
+  the top, switch 16px/8px from the corner, cards 62px with a 56px `--pill` rail, the unplaced
+  line and the pills under the cards, a chip tap hiding its family from both.
 - Map mode: map, chips and cards, with the thumbs, look-further and share-location pills
   under the cards (owner); the answer text and the "without a place" line stay in list mode.
 - §7 fields missing from `EventCard`: `artist` = first of `artists[]` else the title;

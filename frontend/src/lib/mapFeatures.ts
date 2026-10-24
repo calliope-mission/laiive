@@ -73,8 +73,8 @@ export const DOMINANT_COLOR = [
   FAMILY_COLOR.other,
 ] as unknown as ExpressionSpecification;
 
-/** The families on the map, in legend order, each once. */
+/** The families in the answer, in spec order, each once: the chips filter the cards too, placed or not. */
 export function familiesOf(events: EventCard[]): GenreFamily[] {
-  const present = new Set(placeable(events).map((e) => genreFamily(e.genres)));
+  const present = new Set(events.map((e) => genreFamily(e.genres)));
   return GENRE_FAMILIES.filter((family) => present.has(family));
 }

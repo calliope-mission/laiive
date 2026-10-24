@@ -76,9 +76,8 @@ describe("map mode", () => {
     expect(await screen.findByTestId("map")).toHaveAttribute("data-points", "1");
     // Over the map the same switch floats, the map segment pressed now.
     expect(screen.getByRole("button", { name: en.chat.viewMap })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.queryByRole("heading", { name: "BobSin" })).not.toBeInTheDocument();
-    // The answer's text stays, under the map.
-    expect(screen.getByText(en.chat.shared)).toBeInTheDocument();
+    // Under the map the night is a card, not the answer's text (spec §5).
+    expect(screen.getByRole("button", { name: "BobSin" })).toBeInTheDocument();
     expect(localStorage.getItem("laiive-view")).toBe("map");
 
     fireEvent.click(screen.getByRole("button", { name: en.chat.viewList }));
@@ -87,29 +86,35 @@ describe("map mode", () => {
     expect(localStorage.getItem("laiive-view")).toBe("list");
   });
 
-  it("opens the tapped night's card in the sheet, and closes it", async () => {
+  it("lists the nights as cards under the map, and a tap on the map opens one", async () => {
     localStorage.setItem("laiive-view", "map");
     api.fetchEventsByUid.mockResolvedValue([GIG]);
     open();
     expect(await screen.findByTestId("map")).toHaveAttribute("data-points", "1");
-    expect(screen.queryByRole("heading", { name: "BobSin" })).not.toBeInTheDocument();
+    // The card is there, closed: the date rail, not the answer's text.
+    const title = screen.getByRole("button", { name: "BobSin" });
+    expect(title).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText(en.chat.shared)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "tap" }));
-    expect(screen.getByRole("heading", { name: "BobSin" })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: en.chat.close }));
-    expect(screen.queryByRole("heading", { name: "BobSin" })).not.toBeInTheDocument();
-    expect(screen.getByText(en.chat.shared)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "BobSin" })).toHaveAttribute("aria-expanded", "true");
+    // The title closes it again.
+    fireEvent.click(screen.getByRole("button", { name: "BobSin" }));
+    expect(screen.getByRole("button", { name: "BobSin" })).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("counts the nights it cannot place, and keys the colours it can", async () => {
+  it("counts the nights it cannot place, and a chip hides its family from map and cards", async () => {
     localStorage.setItem("laiive-view", "map");
     api.fetchEventsByUid.mockResolvedValue([GIG, NOWHERE]);
     open();
     expect(await screen.findByTestId("map")).toHaveAttribute("data-points", "2");
     expect(screen.getByText(en.chat.withoutPlace(1))).toBeInTheDocument();
-    expect(screen.getByRole("list", { name: en.map.legend })).toHaveTextContent(
-      en.map.families.rock,
-    );
+    const rock = screen.getByRole("button", { name: en.map.families.rock });
+    expect(rock).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(rock);
+    expect(rock).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId("map")).toHaveAttribute("data-points", "1");
+    expect(screen.queryByRole("button", { name: "BobSin" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Somewhere" })).toBeInTheDocument();
   });
 });

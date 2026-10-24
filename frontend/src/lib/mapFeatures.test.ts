@@ -44,9 +44,9 @@ describe("mapFeatures", () => {
     expect(boundsOf([noLat, noLng])).toBeNull();
   });
 
-  it("lists the families present, in legend order, once each", () => {
+  it("lists the families present, placed or not, in spec order, once each", () => {
     const pop = card("f", 45.7, 9.67, { genres: ["pop"] });
-    expect(familiesOf([pop, bergamo, pop, noLat])).toEqual(["rock", "folk"]);
+    expect(familiesOf([pop, bergamo, pop, noLat])).toEqual(["rock", "folk", "other"]);
   });
 
   it("a ring wears its biggest family; a tie goes to the legend's order", () => {
