@@ -64,6 +64,11 @@ export interface Translations {
     lookFurther: (km: number) => string;
     /** The header toggle, an icon and this word: the same answer as a map; aria-pressed says which. */
     mapView: string;
+    /** The List/Map segmented switch (spec §4). */
+    viewList: string;
+    viewMap: string;
+    /** The line above the cards: "2 events", "50+ events". */
+    resultCount: (total: string) => string;
     /** The sheet's close: back from a tapped night to the answer. */
     close: string;
     /** Under the map: the answer's events that have no coordinates. */
@@ -348,6 +353,15 @@ export interface Translations {
     fieldPrice: string;
     fieldLocation: string;
     share: string;
+    /** The price chip when the listing gave no price. */
+    priceNa: string;
+    /** The time column when the listing gave no start time; must fit 48px. */
+    tbc: string;
+    /** The expanded card's detail labels and its primary action. */
+    genre: string;
+    lineup: string;
+    about: string;
+    directions: string;
     /** Instagram has no share link, so the label says what the tap really does. */
     shareInstagram: string;
     shareMore: string;
@@ -441,6 +455,9 @@ export const translations: Record<Language, Translations> = {
       locationDenied: "Your browser did not share the location. Type your city or town instead.",
       lookFurther: (km) => `Look up to ${km} km`,
       mapView: "map mode",
+      viewList: "List",
+      viewMap: "Map",
+      resultCount: (total) => (total === "1" ? "1 event" : `${total} events`),
       close: "close",
       withoutPlace: (count) =>
         `${count} ${count === 1 ? "event" : "events"} without a place on the map`,
@@ -715,6 +732,12 @@ export const translations: Record<Language, Translations> = {
       fieldPrice: "price",
       fieldLocation: "exact address",
       share: "share",
+      priceNa: "n/a",
+      tbc: "tbc",
+      genre: "genre",
+      lineup: "line-up",
+      about: "about",
+      directions: "Directions",
       shareInstagram: "copy and open Instagram",
       shareMore: "more ways to share",
       shareCopy: "copy",
@@ -799,6 +822,9 @@ export const translations: Record<Language, Translations> = {
       locationDenied: "Tu navegador no compartió la ubicación. Escribe tu ciudad o pueblo.",
       lookFurther: (km) => `Buscar hasta ${km} km`,
       mapView: "modo mapa",
+      viewList: "Lista",
+      viewMap: "Mapa",
+      resultCount: (total) => (total === "1" ? "1 evento" : `${total} eventos`),
       close: "cerrar",
       withoutPlace: (count) =>
         `${count} evento${count === 1 ? "" : "s"} sin lugar en el mapa`,
@@ -1075,6 +1101,12 @@ export const translations: Record<Language, Translations> = {
       fieldPrice: "precio",
       fieldLocation: "dirección exacta",
       share: "compartir",
+      priceNa: "n/d",
+      tbc: "p.c.",
+      genre: "género",
+      lineup: "cartel",
+      about: "sobre",
+      directions: "Cómo llegar",
       shareInstagram: "copiar y abrir Instagram",
       shareMore: "más formas de compartir",
       shareCopy: "copiar",
@@ -1159,6 +1191,9 @@ export const translations: Record<Language, Translations> = {
       locationDenied: "Il browser non ha condiviso la posizione. Scrivi la tua città o il tuo paese.",
       lookFurther: (km) => `Cerca fino a ${km} km`,
       mapView: "modalità mappa",
+      viewList: "Lista",
+      viewMap: "Mappa",
+      resultCount: (total) => (total === "1" ? "1 evento" : `${total} eventi`),
       close: "chiudi",
       withoutPlace: (count) =>
         `${count} event${count === 1 ? "o" : "i"} senza un luogo sulla mappa`,
@@ -1435,6 +1470,12 @@ export const translations: Record<Language, Translations> = {
       fieldPrice: "prezzo",
       fieldLocation: "indirizzo esatto",
       share: "condividi",
+      priceNa: "n/d",
+      tbc: "t.b.d.",
+      genre: "genere",
+      lineup: "line-up",
+      about: "info",
+      directions: "Indicazioni",
       shareInstagram: "copia e apri Instagram",
       shareMore: "altri modi per condividere",
       shareCopy: "copia",
@@ -1519,6 +1560,9 @@ export const translations: Record<Language, Translations> = {
       locationDenied: "El navegador no ha compartit la ubicació. Escriu la teva ciutat o poble.",
       lookFurther: (km) => `Busca fins a ${km} km`,
       mapView: "mode mapa",
+      viewList: "Llista",
+      viewMap: "Mapa",
+      resultCount: (total) => (total === "1" ? "1 esdeveniment" : `${total} esdeveniments`),
       close: "tanca",
       withoutPlace: (count) =>
         `${count} esdeveniment${count === 1 ? "" : "s"} sense lloc al mapa`,
@@ -1795,6 +1839,12 @@ export const translations: Record<Language, Translations> = {
       fieldPrice: "preu",
       fieldLocation: "adreça exacta",
       share: "comparteix",
+      priceNa: "n/d",
+      tbc: "p.c.",
+      genre: "gènere",
+      lineup: "cartell",
+      about: "sobre",
+      directions: "Com arribar",
       shareInstagram: "copia i obre Instagram",
       shareMore: "més maneres de compartir",
       shareCopy: "copia",
@@ -1879,6 +1929,9 @@ export const translations: Record<Language, Translations> = {
       locationDenied: "Le navigateur n'a pas partagé ta position. Écris ta ville ou ton village.",
       lookFurther: (km) => `Chercher jusqu'à ${km} km`,
       mapView: "mode carte",
+      viewList: "Liste",
+      viewMap: "Carte",
+      resultCount: (total) => (total === "1" ? "1 événement" : `${total} événements`),
       close: "fermer",
       withoutPlace: (count) =>
         `${count} événement${count === 1 ? "" : "s"} sans lieu sur la carte`,
@@ -2155,6 +2208,12 @@ export const translations: Record<Language, Translations> = {
       fieldPrice: "prix",
       fieldLocation: "adresse exacte",
       share: "partager",
+      priceNa: "n/c",
+      tbc: "à conf.",
+      genre: "genre",
+      lineup: "line-up",
+      about: "à propos",
+      directions: "Itinéraire",
       shareInstagram: "copier et ouvrir Instagram",
       shareMore: "plus de façons de partager",
       shareCopy: "copier",

@@ -20,16 +20,17 @@ import { fetchEventsByUid, useSavedUids, useToggleSaved } from "@/api/savedEvent
 import { AppHeader } from "@/components/AppHeader";
 import { Composer } from "@/components/Composer";
 import { Button } from "@/components/ui/Button";
-import { EventCardView } from "@/components/EventCardView";
+import { DAY_LABEL, EventCardView } from "@/components/EventCardView";
 import { Icon } from "@/components/Icon";
 import { MapLegend } from "@/components/MapLegend";
 import { Markdown } from "@/components/Markdown";
+import { ViewSwitch } from "@/components/ViewSwitch";
 import { useAuth } from "@/auth/AuthProvider";
 import { claimTarget } from "@/auth/claimTarget";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
 import { LINK } from "@/lib/link";
-import { dedupeEvents } from "@/lib/eventText";
+import { dedupeEvents, formatDay } from "@/lib/eventText";
 import { familiesOf, placeable } from "@/lib/mapFeatures";
 
 /**
@@ -72,6 +73,8 @@ export default function Chat() {
   // What a tap on the map picked: one night, or a venue's several. Cleared by
   // the close, by the next question and by leaving the map.
   const [picked, setPicked] = useState<EventCard[] | null>(null);
+  // The one open card (spec §5: one at a time); the next question closes it.
+  const [openUid, setOpenUid] = useState<string | null>(null);
 
   // One query for every card on the page rather than one per card, which
   // is why EventCardView takes the state as a prop instead of reading it.
@@ -133,8 +136,8 @@ export default function Chat() {
   const families = useMemo(() => familiesOf(mapEvents), [mapEvents]);
   const unplaced = mapEvents.length - placeable(mapEvents).length;
 
-  const toggleView = () => {
-    setView(rememberView(view === "map" ? "list" : "map"));
+  const changeView = (next: View) => {
+    setView(rememberView(next));
     setPicked(null);
   };
 
@@ -161,6 +164,7 @@ export default function Chat() {
     setMessages(history);
     setInput("");
     setPicked(null);
+    setOpenUid(null);
     setIsStreaming(true);
     // The line shows the instant the question is posted, chip or keyboard
     // (owner, 2026-10-15), not when the retriever's first frame says so.
@@ -301,13 +305,15 @@ export default function Chat() {
   const lastIndex = messages.length - 1;
   const last = messages[lastIndex];
 
-  // `selected` is the card the map's tap picked: pink edge (owner, 2026-10-15).
-  const eventCard = (card: EventCard, selected = false) => (
+  // `time` rows sit in a day group (list mode); `date` cards stand alone.
+  const eventCard = (card: EventCard, variant: "time" | "date" = "date") => (
     <EventCardView
       key={card.uid}
       card={card}
       language={language}
-      selected={selected}
+      variant={variant}
+      open={openUid === card.uid}
+      onToggle={() => setOpenUid(openUid === card.uid ? null : card.uid)}
       saved={savedSet.has(card.uid)}
       claimTo={claimTarget(Boolean(user), role)}
       // No control at all when signed out, rather than a pill
@@ -317,25 +323,37 @@ export default function Chat() {
   );
 
   /**
-   * An assistant turn: the answer first, at 22px over the reader's own 18px
-   * messages (owner, 2026-10-15: body 15/18, the answer 22), the cards second
-   * (the list only; on the map they are the points), then what hangs under
-   * it. The map's sheet shows the last one.
+   * An assistant turn (spec §4): the answer at 17px, the count with the
+   * List/Map switch on the turn the map draws, the cards in day groups (the
+   * list only; on the map they are the points), then what hangs under it.
+   * The map's sheet shows the last one.
    */
   const assistantTurn = (message: ChatMessage, index: number, withCards: boolean) => (
-    <div key={index} className="flex flex-col gap-2.5">
+    <div key={index} className="flex flex-col gap-3.5">
       {message.content && (
         <Markdown
           text={message.content}
-          className="whitespace-pre-wrap text-xl leading-[1.55] text-foreground"
+          className="whitespace-pre-wrap text-sm leading-[1.45] text-foreground"
         />
       )}
       {withCards && message.events && message.events.length > 0 && (
-        <ResultCards
-          events={message.events}
-          capped={Boolean(message.capped)}
-          render={eventCard}
-        />
+        <>
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <span className="text-[13px] text-text-muted">
+              {t.chat.resultCount(
+                message.capped ? `${message.events.length}+` : String(message.events.length),
+              )}
+            </span>
+            {message === mapTurn && <ViewSwitch view={view} onChange={changeView} />}
+          </div>
+          <ResultCards
+            events={message.events}
+            capped={Boolean(message.capped)}
+            render={(page) => (
+              <DayGroups events={page} language={language} render={(card) => eventCard(card, "time")} />
+            )}
+          />
+        </>
       )}
       {message.needsLocation && message.requestId && !location && index === lastIndex && (
         <ShareLocation
@@ -387,25 +405,10 @@ export default function Chat() {
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
-      {/* The app header (mark, map, saved, account); the map toggle is the
-          chat's own item. The same answer as a map: a pressed toggle, not a
-          route, so the conversation stays where it is. Icon and word (owner,
-          2026-10-15): the icon alone did not say what it switched. Pink
-          while the map is up, the muted grey otherwise. */}
-      <AppHeader>
-        <button
-          type="button"
-          onClick={toggleView}
-          aria-pressed={view === "map"}
-          className={cn(
-            "flex h-11 items-center gap-1 pl-2 pr-3 text-sm leading-none transition-colors",
-            view === "map" ? "text-pink" : "text-text-muted hover:text-text",
-          )}
-        >
-          <Icon name="map" />
-          {t.chat.mapView}
-        </button>
-      </AppHeader>
+      {/* The app header (mark, saved, account). The map is the same answer
+          drawn differently, switched on the results row or over the map
+          (spec §4-§5), not in the header any more. */}
+      <AppHeader />
 
       <div className="relative flex min-h-0 flex-1 flex-col">
         {isEmpty && view === "list" && (
@@ -454,6 +457,7 @@ export default function Chat() {
               {/* Places itself: a plate bottom-left on a desk, a chip top-left
                   on a phone (owner, 2026-10-15). */}
               <MapLegend families={families} />
+              <ViewSwitch view={view} onChange={changeView} floating />
             </div>
             {/* The sheet under the map: the answer, or the tapped night(s).
                 Never more than two fifths of the screen; past that it scrolls.
@@ -472,7 +476,7 @@ export default function Chat() {
                     >
                       <Icon name="close" />
                     </button>
-                    {picked.map((card) => eventCard(card, true))}
+                    {picked.map((card) => eventCard(card))}
                   </>
                 ) : isEmpty ? (
                   <div className="flex justify-center py-2">{examples}</div>
@@ -506,12 +510,12 @@ export default function Chat() {
                 )}
               </div>
             ) : (
-              <div className="mx-auto flex max-w-3xl flex-col gap-4 py-4">
+              <div className="mx-auto flex max-w-3xl flex-col gap-3.5 py-4">
                 {messages.map((message, index) =>
                   message.role === "user" ? (
                     <p
                       key={index}
-                      className="max-w-[85%] self-end whitespace-pre-wrap rounded-[22px] bg-muted px-4 py-2.5 text-md leading-[1.45] text-text"
+                      className="max-w-[85%] self-end whitespace-pre-wrap rounded-[22px] bg-pill px-4 py-2.5 text-[15px] leading-[1.45] text-text"
                     >
                       {message.content}
                     </p>
@@ -577,19 +581,16 @@ export function ResultCards({
 }: {
   events: EventCard[];
   capped: boolean;
-  render: (card: EventCard) => ReactNode;
+  /** Draws the page of cards shown so far, as one list: the day groups need the whole page. */
+  render: (events: EventCard[]) => ReactNode;
 }) {
   const { t } = useTranslation();
   const [shown, setShown] = useState(RESULTS_PAGE);
   const left = events.length - shown;
   const total = capped ? `${events.length}+` : String(events.length);
-  // No rail beside the cards (owner, 2026-10-15): their edges group them.
   return (
     <div className="flex flex-col gap-2">
-      {/* Not `.map(render)`: map passes the index second, and eventCard's
-          second argument is `selected`, so every card but the first wore the
-          in-hand edge (found 2026-10-16, there since the pink edge). */}
-      {events.slice(0, shown).map((card) => render(card))}
+      {render(events.slice(0, shown))}
       {events.length > 2 * RESULTS_PAGE && (
         <p className="text-sm text-ink-dim">{t.chat.manyResults(total)}</p>
       )}
@@ -598,6 +599,40 @@ export function ResultCards({
           {t.chat.showMore(Math.min(left, RESULTS_PAGE))}
         </button>
       )}
+    </div>
+  );
+}
+
+/**
+ * The cards in one box, grouped under their day (spec §4: "FRI 23 OCT" in
+ * pink over each run of nights on that day, a hairline between groups). The
+ * order is the answer's; a run is consecutive cards on the same day. Nights
+ * with no date get no label.
+ */
+export function DayGroups({
+  events,
+  language,
+  render,
+}: {
+  events: EventCard[];
+  language: string;
+  render: (card: EventCard) => ReactNode;
+}) {
+  const groups: { label: string | null; events: EventCard[] }[] = [];
+  for (const event of events) {
+    const label = formatDay(event.start_at, language, event.timezone)?.toLocaleUpperCase(language) ?? null;
+    const last = groups[groups.length - 1];
+    if (last && last.label === label) last.events.push(event);
+    else groups.push({ label, events: [event] });
+  }
+  return (
+    <div className="divide-y divide-line overflow-hidden rounded-[16px] border border-line bg-card">
+      {groups.map((group, index) => (
+        <section key={index} className="pt-3">
+          {group.label && <p className={cn(DAY_LABEL, "px-3.5 pb-1")}>{group.label}</p>}
+          {group.events.map(render)}
+        </section>
+      ))}
     </div>
   );
 }

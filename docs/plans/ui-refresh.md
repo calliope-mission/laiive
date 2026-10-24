@@ -1,7 +1,7 @@
 ---
 status: active
 step: launch
-next: owner checks step 1, then step 2 (list mode)
+next: owner checks step 2 at 390px, then step 3 (map mode layout)
 ---
 # UI refresh: list mode, map mode, acid genre palette
 
@@ -21,8 +21,8 @@ existing tokens and components; no backend or fetch change.
 ## Steps
 - [x] 1. Tokens (§1) and the 8-family acid palette + genre→family lookup (§2). Hide scrollbars
       (2026-10-24).
-- [ ] 2. List mode: pill bubble, 17 px answer, count + List/Map switch row, day-grouped C1 rows,
-      one card open at a time (§4).
+- [x] 2. List mode: pill bubble, 17 px answer, count + List/Map switch row, day-grouped C1 rows,
+      one card open at a time (§4) (2026-10-24).
 - [ ] 3. Map mode layout: map 384 px down to the cards, genre chips that filter map and list,
       floating switch, C2 date-rail cards in place of the sheet (§5).
 - [ ] 4. Neon DOM markers, 14 px at zoom ≥ 15 and 9 px below, "time artist" labels at street
@@ -39,6 +39,21 @@ existing tokens and components; no backend or fetch change.
   4.5:1 on the map base, not on dark ink: the cluster count that needed the ink goes in
   step 4. `--lime` was already #C8F23A; only its comment said #C6F23A. The family names
   are capitalised in five languages, as the chips show them.
+- Step 2: `EventCardView` is one component with two collapsed shapes (`time` for the list's
+  day groups, `date` for a card on its own) and one open body, which already carries the §6
+  header, details (genre, line-up, about, source) and the actions minus Calendar and
+  "also nearby", so a tapped row shows something finished; step 5 adds the two. The title is
+  the one tap, stretched over the row, so the heading keeps its name for screen readers. The
+  page owns which card is open (`openUid`, cleared by the next question); the saved list lets
+  each card open itself. The header's map toggle went: the switch sits on the results row of
+  the turn the map draws and floats over the map, so map mode is never a dead end. "Read
+  more" is gone: open shows the whole description. The provenance note sits in the details
+  as a red "source" row for a web find, muted for a confirmed night; the mark beside the
+  title is red or green. Prices drop their ".00". The format and festival tag ride on the
+  genre line ("Club to Club · festival · electronic"). Short "tbc" strings per language
+  (es/ca "p.c.", it "t.b.d.", fr "à conf.") are the agent's guess for the owner to correct.
+  Checked at 390px with a stubbed stream: row 60px, time column 48px, lime chip, switch 36px,
+  the group box `--card` with a `--line` hairline, radius 16.
 - Map mode: map, chips and cards, with the thumbs, look-further and share-location pills
   under the cards (owner); the answer text and the "without a place" line stay in list mode.
 - §7 fields missing from `EventCard`: `artist` = first of `artists[]` else the title;

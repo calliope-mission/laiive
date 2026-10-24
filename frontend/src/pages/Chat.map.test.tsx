@@ -70,17 +70,18 @@ describe("map mode", () => {
     open();
     expect(await screen.findByRole("heading", { name: "BobSin" })).toBeInTheDocument();
 
-    const toggle = screen.getByRole("button", { name: en.chat.mapView });
-    expect(toggle).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    // The List/Map switch sits on the results row (spec §4), the list segment pressed.
+    expect(screen.getByRole("button", { name: en.chat.viewList })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: en.chat.viewMap }));
     expect(await screen.findByTestId("map")).toHaveAttribute("data-points", "1");
+    // Over the map the same switch floats, the map segment pressed now.
+    expect(screen.getByRole("button", { name: en.chat.viewMap })).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByRole("heading", { name: "BobSin" })).not.toBeInTheDocument();
     // The answer's text stays, under the map.
     expect(screen.getByText(en.chat.shared)).toBeInTheDocument();
     expect(localStorage.getItem("laiive-view")).toBe("map");
 
-    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole("button", { name: en.chat.viewList }));
     expect(screen.getByRole("heading", { name: "BobSin" })).toBeInTheDocument();
     expect(screen.queryByTestId("map")).not.toBeInTheDocument();
     expect(localStorage.getItem("laiive-view")).toBe("list");
