@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: launch
-next: owner checks on a phone and merges PR #222, then status done and move to done/
+next: nothing; merged in PR #222 (2026-10-24)
 ---
 # UI refresh: list mode, map mode, acid genre palette
 
@@ -29,8 +29,7 @@ existing tokens and components; no backend or fetch change.
       zoom, selected label only at city zoom, same-venue offsets, cream ring on the selected (§5)
       (2026-10-24).
 - [x] 5. Expanded card: Header / Details / Actions / Also-nearby (§6) (2026-10-24).
-- [ ] 6. PR #222 to `develop` opened 2026-10-24 after a green `make check`. Owner on a real
-      phone, merge, then `status: done` and move to `done/`.
+- [x] 6. PR #222 to `develop`, opened and merged 2026-10-24 after a green `make check`.
 
 ## Acceptance (spec §8, checked 2026-10-24 at 390px against a stubbed stream)
 - [x] No pink outlines on cards; cards use `--card` + `--line`.
