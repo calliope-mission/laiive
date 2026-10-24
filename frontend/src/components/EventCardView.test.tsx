@@ -40,6 +40,8 @@ function renderCard(
     variant?: "time" | "date";
     open?: boolean;
     onToggle?: () => void;
+    others?: EventCard[];
+    onOpen?: (uid: string) => void;
   } = {},
 ) {
   return renderWith(
@@ -520,5 +522,48 @@ describe("sharing a card", () => {
     } finally {
       delete (navigator as { share?: unknown }).share;
     }
+  });
+});
+
+describe("the calendar and the other nights the same day", () => {
+  it("offers the night as a calendar file, and not without a date", async () => {
+    const { rerender } = renderCard(BERGAMO);
+    await expand();
+    const link = screen.getByRole("link", { name: en.cards.calendar });
+    expect(link.getAttribute("href")?.startsWith("data:text/calendar")).toBe(true);
+    expect(link.getAttribute("download")).toBe("laiive-e1.ics");
+    expect(link.className).toContain("h-12");
+    rerender(<EventCardView card={{ ...BERGAMO, start_at: null }} language="en" claimTo="/auth?kind=pro" />);
+    expect(screen.queryByRole("link", { name: en.cards.calendar })).toBeNull();
+  });
+
+  it("lists up to two other nights the same day, nearest first, and a tap opens one", async () => {
+    const onOpen = vi.fn();
+    const same = (uid: string, name: string, lat: number, hour = "21"): EventCard => ({
+      ...BERGAMO,
+      uid,
+      name,
+      lat,
+      lng: 9.67,
+      start_at: `2026-08-22T${hour}:00:00Z`,
+    });
+    renderCard({ ...BERGAMO, lat: 45.7, lng: 9.67 }, undefined, {
+      others: [
+        same("far", "Far Gig", 45.9),
+        same("near", "Near Gig", 45.71),
+        same("mid", "Mid Gig", 45.75),
+        { ...same("tomorrow", "Tomorrow Gig", 45.7), start_at: "2026-08-23T20:00:00Z" },
+      ],
+      onOpen,
+    });
+    const user = await expand();
+    expect(screen.getByText(en.cards.alsoNearby("Saturday"))).toBeInTheDocument();
+    const rows = screen.getAllByRole("listitem").map((li) => li.textContent);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain("Near Gig");
+    expect(rows[1]).toContain("Mid Gig");
+    expect(screen.queryByText("Tomorrow Gig")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Near Gig" }));
+    expect(onOpen).toHaveBeenCalledWith("near");
   });
 });

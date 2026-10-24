@@ -148,14 +148,16 @@ export default function Chat() {
 
   const changeView = (next: View) => setView(rememberView(next));
 
-  // A tap on the map opens that night's card under it and brings it into view.
-  const pick = (picked: EventCard[]) => {
-    const uid = picked[0]?.uid;
-    if (!uid) return;
+  // A tap on the map, or on an "also nearby" row, opens that night's card
+  // and brings it into view.
+  const show = (uid: string) => {
     setOpenUid(uid);
     requestAnimationFrame(() =>
       document.getElementById(`event-${uid}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }),
     );
+  };
+  const pick = (picked: EventCard[]) => {
+    if (picked[0]) show(picked[0].uid);
   };
 
   const stop = () => {
@@ -323,7 +325,8 @@ export default function Chat() {
   const last = messages[lastIndex];
 
   // `time` rows sit in a day group (list mode); `date` cards stand alone.
-  const eventCard = (card: EventCard, variant: "time" | "date" = "date") => (
+  // `others` is the answer the card belongs to, for its "also nearby" rows.
+  const eventCard = (card: EventCard, variant: "time" | "date", others: EventCard[]) => (
     <EventCardView
       key={card.uid}
       card={card}
@@ -331,6 +334,8 @@ export default function Chat() {
       variant={variant}
       open={openUid === card.uid}
       onToggle={() => setOpenUid(openUid === card.uid ? null : card.uid)}
+      others={others}
+      onOpen={show}
       saved={savedSet.has(card.uid)}
       claimTo={claimTarget(Boolean(user), role)}
       // No control at all when signed out, rather than a pill
@@ -367,7 +372,11 @@ export default function Chat() {
             events={message.events}
             capped={Boolean(message.capped)}
             render={(page) => (
-              <DayGroups events={page} language={language} render={(card) => eventCard(card, "time")} />
+              <DayGroups
+                events={page}
+                language={language}
+                render={(card) => eventCard(card, "time", message.events ?? NONE)}
+              />
             )}
           />
         </>
@@ -492,11 +501,7 @@ export default function Chat() {
                   <div className="flex justify-center py-2">{examples}</div>
                 ) : (
                   <>
-                    {visible.map((card) => (
-                      <div key={card.uid} id={`event-${card.uid}`}>
-                        {eventCard(card)}
-                      </div>
-                    ))}
+                    {visible.map((card) => eventCard(card, "date", visible))}
                     {unplaced > 0 && (
                       <p className="pt-1 text-sm text-ink-dim">{t.chat.withoutPlace(unplaced)}</p>
                     )}

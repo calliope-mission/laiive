@@ -132,6 +132,18 @@ export function formatDay(
   return `${part(parts, "weekday")} ${part(parts, "day")} ${part(parts, "month")}`;
 }
 
+/** "Friday" in the reader's language, at the venue's clock; null without a date that parses. */
+export function weekdayOf(
+  startAt: string | null | undefined,
+  language: string,
+  timeZone?: string | null,
+): string | null {
+  if (!startAt) return null;
+  const date = new Date(startAt);
+  if (Number.isNaN(date.getTime())) return null;
+  return part(partsOf(date, language, { weekday: "long" }, timeZone), "weekday") || null;
+}
+
 /** The date rail's parts, upper-cased: "FRI", "23", "OCT"; null without a date that parses. */
 export function dayParts(
   startAt: string | null | undefined,

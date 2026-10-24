@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { Icon } from "@/components/Icon";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
-import { dayParts, formatDay, formatTime, hasPlace, placeOf, titleCase } from "@/lib/eventText";
+import { calendarLink } from "@/lib/calendar";
+import { dayParts, formatDay, formatTime, hasPlace, placeOf, titleCase, weekdayOf } from "@/lib/eventText";
 import { FAMILY_COLOR, genreFamily, neon } from "@/lib/genreFamily";
 import { SocialIcon } from "./SocialIcon";
 
@@ -116,6 +117,8 @@ export function EventCardView({
   variant = "date",
   open,
   onToggle,
+  others,
+  onOpen,
 }: {
   card: EventCard;
   language: string;
@@ -137,6 +140,10 @@ export function EventCardView({
   variant?: "time" | "date";
   open?: boolean;
   onToggle?: () => void;
+  /** The answer's other nights, for "also <weekday> nearby" (spec §6): the same day, nearest first. */
+  others?: EventCard[];
+  /** A tap on one of those rows opens that night instead. */
+  onOpen?: (uid: string) => void;
 }) {
   const { t } = useTranslation();
   const [openSelf, setOpenSelf] = useState(false);
@@ -201,6 +208,20 @@ export function EventCardView({
 
   const day = formatDay(card.start_at, language, card.timezone);
   const link = shareLink(card);
+  const calendar = calendarLink(card, place, link);
+  // Up to two other nights the same day, the nearest first when both have a
+  // pin, else in the answer's order.
+  const weekday = weekdayOf(card.start_at, language, card.timezone);
+  const apart = (other: EventCard) =>
+    exact && typeof other.lat === "number" && typeof other.lng === "number"
+      ? Math.hypot(other.lat - (card.lat as number), other.lng - (card.lng as number))
+      : Number.POSITIVE_INFINITY;
+  const nearby = day
+    ? (others ?? [])
+        .filter((o) => o.uid !== card.uid && formatDay(o.start_at, language, o.timezone) === day)
+        .sort((a, b) => apart(a) - apart(b))
+        .slice(0, 2)
+    : [];
   const message = shareMessage(card, place, [day, day && time].filter(Boolean).join(" · ") || null);
 
   const copy = async (text: string, done: string) => {
@@ -245,7 +266,10 @@ export function EventCardView({
   if (!expanded && variant === "time") {
     // C1 (spec §4): the hour, the title over the venue, the price.
     return (
-      <article className="relative flex min-h-[60px] items-center gap-3 py-1.5 pb-3 pl-3.5 pr-2.5">
+      <article
+        id={`event-${card.uid}`}
+        className="relative flex min-h-[60px] items-center gap-3 py-1.5 pb-3 pl-3.5 pr-2.5"
+      >
         <span className="w-12 flex-none font-bebas text-[26px] leading-none text-text">{time}</span>
         <div className="min-w-0 flex-1">
           <h4 className="truncate text-[16px] font-bold leading-tight text-text">
@@ -261,7 +285,10 @@ export function EventCardView({
   if (!expanded) {
     // C2 (spec §5): the date rail, the title over "dot · time · venue", the price.
     return (
-      <article className="relative flex min-h-[62px] overflow-hidden rounded-[16px] border border-line bg-card">
+      <article
+        id={`event-${card.uid}`}
+        className="relative flex min-h-[62px] overflow-hidden rounded-[16px] border border-line bg-card"
+      >
         <div className="flex w-14 flex-none flex-col items-center justify-center gap-0.5 bg-pill py-1.5">
           {when ? (
             <>
@@ -293,6 +320,7 @@ export function EventCardView({
   // Expanded (spec §6): header, details, actions, share.
   return (
     <article
+      id={`event-${card.uid}`}
       className={cn(
         "p-2.5",
         variant === "date" && "rounded-[16px] border border-line bg-card",
@@ -407,6 +435,28 @@ export function EventCardView({
             <p className="flex h-12 flex-1 items-center justify-center rounded-pill bg-pill text-[15px] leading-none text-text-muted">
               {t.cards.noDirections}
             </p>
+          )}
+          {calendar && (
+            <a
+              href={calendar}
+              download={`laiive-${card.uid}.ics`}
+              className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-pill bg-text text-[15px] font-bold leading-none text-background hover:brightness-110"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-[18px] w-[18px]"
+                aria-hidden="true"
+              >
+                <rect x="3" y="5" width="18" height="16" rx="2" />
+                <path d="M3 10h18M8 3v4M16 3v4" />
+              </svg>
+              {t.cards.calendar}
+            </a>
           )}
         </div>
         <div className="flex gap-2">
@@ -570,6 +620,42 @@ export function EventCardView({
               {t.cards.shareCopy}
             </button>
           </div>
+        </div>
+      )}
+
+      {/* 4. Also <weekday> nearby: up to two other nights the same day; a tap opens that one. */}
+      {nearby.length > 0 && weekday && (
+        <div className="mt-3 border-t border-line pt-3">
+          <p className={cn(SECTION_LABEL, "px-1.5")}>{t.cards.alsoNearby(weekday)}</p>
+          <ul className="flex flex-col">
+            {nearby.map((other) => {
+              const otherColor = FAMILY_COLOR[genreFamily(other.genres)];
+              const otherTime =
+                (other.start_time_known !== false &&
+                  formatTime(other.start_at, language, other.timezone)) ||
+                t.cards.tbc;
+              return (
+                <li key={other.uid} className="relative flex min-h-11 items-center gap-2.5 px-1.5 py-1.5">
+                  <span className="w-12 flex-none font-bebas text-[22px] leading-none text-text">
+                    {otherTime}
+                  </span>
+                  <GenreDot color={otherColor} />
+                  <span className="min-w-0 flex-1">
+                    <button
+                      type="button"
+                      onClick={() => onOpen?.(other.uid)}
+                      className={cn(STRETCH, "block w-full truncate text-[15px] font-bold leading-tight text-text")}
+                    >
+                      {other.name}
+                    </button>
+                    <span className="block truncate text-[13px] leading-tight text-text-muted">
+                      {other.venue || other.city || ""}
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
     </article>

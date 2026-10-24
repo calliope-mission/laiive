@@ -1,7 +1,7 @@
 ---
 status: active
 step: launch
-next: owner checks step 4 on the map, then step 5 (expanded card: calendar, also nearby)
+next: owner checks step 5 and the checklist on a phone, then the PR to develop
 ---
 # UI refresh: list mode, map mode, acid genre palette
 
@@ -28,7 +28,22 @@ existing tokens and components; no backend or fetch change.
 - [x] 4. Neon DOM markers, 14 px at zoom ≥ 15 and 9 px below, "time artist" labels at street
       zoom, selected label only at city zoom, same-venue offsets, cream ring on the selected (§5)
       (2026-10-24).
-- [ ] 5. Expanded card: Header / Details / Actions / Also-nearby (§6).
+- [x] 5. Expanded card: Header / Details / Actions / Also-nearby (§6) (2026-10-24).
+- [ ] 6. Owner on a real phone, then PR to `develop`, then `status: done` and move to `done/`.
+
+## Acceptance (spec §8, checked 2026-10-24 at 390px against a stubbed stream)
+- [x] No pink outlines on cards; cards use `--card` + `--line`.
+- [x] List mode: day labels, compact C1 rows, lime price chips, List/Map switch.
+- [x] Map mode: map fills the space down to the cards; only genre chips (top) and List/Map
+      switch (bottom-right) overlay it, plus the 11px licence label the tile terms require.
+- [x] 8 acid genre colours with neon glow; chips filter map + list.
+- [x] Street zoom shows plain-text "time artist" labels; city zoom shows points only (plus
+      the selected label).
+- [x] C2 date-rail cards under the map; expanded card has Header / Details / Actions / Nearby
+      in that order.
+- [x] No visible scrollbars; all touch targets ≥ 44px (the 36px chips and switch segments sit
+      in 44px+ rows, as the spec draws them); text contrast ≥ 4.5:1 (family colours on the map
+      base and dark ink on the pink, lime and cream pills are pinned by tests).
 
 ## Decisions
 - Owner, 2026-10-24: branch and step OK; map mode keeps the thumbs, share-location and
@@ -77,6 +92,14 @@ existing tokens and components; no backend or fetch change.
   points at 9px with labels hidden at city zoom; at street zoom 14px, labels on, the two
   Le Molotov nights 20px apart, "Baroque sans frontières" cut at 168px; a tap rings the
   point, bolds its label and opens its card under the map.
+- Step 5: the Calendar action is an `.ics` `data:` link (`lib/calendar.ts`): two hours
+  long since a listing never says when it ends, an all-day entry when the time was not
+  stated, hidden without a date. "Also <weekday> nearby" takes the answer's other nights the
+  same day at the venue's clock, the nearest first when both have a pin, two at most; a row
+  opens that card and scrolls to it. Each card's article carries `id="event-<uid>"` for that
+  scroll, in both modes. Checked at 390px: header rail 64px with Bebas 34, title Bebas 26,
+  the red mark and red source row on a web find, Directions and Calendar at 48px, the three
+  pills at 44px, two nearby rows, the open card's point ringed with its label kept.
 - Map mode: map, chips and cards, with the thumbs, look-further and share-location pills
   under the cards (owner); the answer text and the "without a place" line stay in list mode.
 - §7 fields missing from `EventCard`: `artist` = first of `artists[]` else the title;
