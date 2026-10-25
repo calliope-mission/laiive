@@ -240,3 +240,10 @@ the map. Tune on the phone, not the monitor.
   opened card, from a point or from its title, scrolls to the top of the list so its
   header sits right under the map (`block: "start"`); the list keeps half a screen of room
   under the last card so the last ones can get there too. List mode scrolls only as needed.
+- 2026-10-25 (owner, second ask of the day), three: the list under the map is empty until
+  a point is tapped, with one line asking for the tap (`map.tapPoint`, five languages);
+  a tap lists that point's nights and only those (one night opens, several stay closed,
+  a list to pick from; the genre chips filter them too; a new answer clears the list);
+  the streets go back to the third look's light thin lines (`#8E8282`, `#B5A6A6`) and
+  the labels to the ink floor, because the spec's dark greys (2026-10-24) were not
+  visible on the phone. Branch `fix/map-point-list`.

@@ -14,14 +14,17 @@ import { boundsOf, nightsAt, placeable, stackIndex } from "@/lib/mapFeatures";
 const STYLE = "https://tiles.openfreemap.org/styles/dark";
 // Hex, because a canvas cannot read CSS variables. The basemap in the spec's
 // colours (design/laiive-ui/laiive-ui-spec.md §5, 2026-10-24): the map base
-// under the tiles, streets two dark warm greys, water the app's own black.
-// Thin lines still (the widths below); casings hidden, since a casing is what
-// made them bands. Nothing here touches the markers.
+// under the tiles, water the app's own black. The streets are not the spec's
+// two dark greys (#221A1A, #261D1D): on a phone they were not visible at all
+// (owner, 2026-10-25), so they are the third look's light thin lines again,
+// and the labels sit at the ink floor. Thin lines still (the widths below);
+// casings hidden, since a casing is what made them bands. Nothing here
+// touches the markers.
 const GROUND = "#141010"; // = --map-base
 const WATER = "#0B0909"; // = --ground
-const ROAD = "#221A1A";
-const ROAD_MAJOR = "#261D1D";
-const LABEL = "#7A6A6A";
+const ROAD = "#8E8282";
+const ROAD_MAJOR = "#B5A6A6";
+const LABEL = "#A79797";
 /** Street widths by zoom, in place of the style's: a hair in a town, a line in a street. */
 const THIN: ExpressionSpecification = [
   "interpolate",
