@@ -148,12 +148,15 @@ export default function Chat() {
 
   const changeView = (next: View) => setView(rememberView(next));
 
-  // A tap on the map, or on an "also nearby" row, opens that night's card
-  // and brings it into view.
+  // Opening a card brings it into view: in map mode to the top of the list,
+  // so its header sits right under the map (owner, 2026-10-25); in list
+  // mode only as far as needed.
   const show = (uid: string) => {
     setOpenUid(uid);
     requestAnimationFrame(() =>
-      document.getElementById(`event-${uid}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }),
+      document
+        .getElementById(`event-${uid}`)
+        ?.scrollIntoView({ block: view === "map" ? "start" : "nearest", behavior: "smooth" }),
     );
   };
   const pick = (picked: EventCard[]) => {
@@ -333,7 +336,7 @@ export default function Chat() {
       language={language}
       variant={variant}
       open={openUid === card.uid}
-      onToggle={() => setOpenUid(openUid === card.uid ? null : card.uid)}
+      onToggle={() => (openUid === card.uid ? setOpenUid(null) : show(card.uid))}
       others={others}
       onOpen={show}
       saved={savedSet.has(card.uid)}
@@ -496,7 +499,9 @@ export default function Chat() {
             {/* The answer's nights as date-rail cards, all of them (the map
                 takes fifty), then what hangs under the answer. */}
             <div className="relative z-10 min-h-0 flex-1 overflow-y-auto bg-background px-3">
-              <div className="mx-auto flex max-w-3xl flex-col gap-2 py-3">
+              {/* Half a screen of room under the last card, so an opened card
+                  near the end can still scroll up to sit under the map. */}
+              <div className="mx-auto flex max-w-3xl flex-col gap-2 pb-[50vh] pt-3">
                 {isEmpty ? (
                   <div className="flex justify-center py-2">{examples}</div>
                 ) : (

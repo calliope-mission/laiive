@@ -37,14 +37,21 @@ export function stackIndex(events: EventCard[]): Map<string, number> {
   const seen = new Map<string, number>();
   const index = new Map<string, number>();
   for (const e of placeable(events)) {
-    // Five decimals is about a metre: two pins at one venue share a key, two
-    // venues on one street do not.
-    const spot = `${(e.lat as number).toFixed(5)},${(e.lng as number).toFixed(5)}`;
+    const spot = spotOf(e);
     const n = seen.get(spot) ?? 0;
     index.set(e.uid, n);
     seen.set(spot, n + 1);
   }
   return index;
+}
+
+/** Five decimals is about a metre: two pins at one venue share a key, two venues on one street do not. */
+const spotOf = (e: EventCard) => `${(e.lat as number).toFixed(5)},${(e.lng as number).toFixed(5)}`;
+
+/** Every placeable night at the same spot as `night`, itself included, in the answer's order. */
+export function nightsAt(events: EventCard[], night: EventCard): EventCard[] {
+  const spot = spotOf(night);
+  return placeable(events).filter((e) => spotOf(e) === spot);
 }
 
 /** The families in the answer, in spec order, each once: the chips filter the cards too, placed or not. */

@@ -234,3 +234,9 @@ the map. Tune on the phone, not the monitor.
   delays, scale 1 to 6 over 3 s, fading from 90% to nothing (a scaled border thickens
   as it goes, hidden under the fade; sizing the ring instead would cost a layout a
   frame).
+- 2026-10-25 (owner): a tap on a stacked point at city zoom is every night at that venue,
+  not the top one. The map goes down to street zoom so the nights fan out with their
+  labels, the first night's card opens; at street zoom a tap is one night. In map mode an
+  opened card, from a point or from its title, scrolls to the top of the list so its
+  header sits right under the map (`block: "start"`); the list keeps half a screen of room
+  under the last card so the last ones can get there too. List mode scrolls only as needed.

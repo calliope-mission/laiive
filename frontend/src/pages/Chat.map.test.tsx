@@ -59,9 +59,10 @@ function open() {
   );
 }
 
+// The page scrolls to its last turn, and jsdom has no scrollIntoView.
+const scrollIntoView = vi.fn();
 beforeAll(() => {
-  // The page scrolls to its last turn, and jsdom has no scrollIntoView.
-  Element.prototype.scrollIntoView = () => undefined;
+  Element.prototype.scrollIntoView = scrollIntoView;
 });
 
 describe("map mode", () => {
@@ -101,6 +102,28 @@ describe("map mode", () => {
     // The title closes it again.
     fireEvent.click(screen.getByRole("button", { name: "BobSin" }));
     expect(screen.getByRole("button", { name: "BobSin" })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("an open card goes to the top of the list, under the map, from a point and from its title", async () => {
+    localStorage.setItem("laiive-view", "map");
+    api.fetchEventsByUid.mockResolvedValue([GIG]);
+    open();
+    await screen.findByTestId("map");
+    scrollIntoView.mockClear();
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => (cb(0), 0));
+
+    fireEvent.click(screen.getByRole("button", { name: "tap" }));
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "start", behavior: "smooth" });
+    expect(scrollIntoView.mock.instances[scrollIntoView.mock.calls.length - 1]).toHaveAttribute(
+      "id",
+      "event-e1",
+    );
+    // Closed from the title, opened again from it: the same scroll.
+    fireEvent.click(screen.getByRole("button", { name: "BobSin" }));
+    scrollIntoView.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "BobSin" }));
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "smooth" });
+    vi.restoreAllMocks();
   });
 
   it("counts the nights it cannot place, and a chip hides its family from map and cards", async () => {
