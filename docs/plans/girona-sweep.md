@@ -56,6 +56,12 @@ Owner (2026-10-25): a search for Girona and Banyoles for the next weeks. Fires d
 - [x] 8. Census after: 1056 events, 570 upcoming; Girona 55 upcoming (37 in 14 days), Salt 30,
       Banyoles 2. Container back without the override.
 - [x] 9. Commit on `feat/girona-sweep`, PR #225 to `develop`.
+- [x] 10. Owner (2026-10-25): geocode the venues. Four sat on the centroid (Sunset Jazz Club,
+      La Copeta, Envelat (plaça Miquel de Palol), Teatre Municipal de Girona): OSM has no POI
+      for them by name. Given a street address through `PATCH /api/venues/{uid}` on the prod
+      gateway as admin, the writer's chain re-geocoded each to `venue` precision: Carrer de
+      Jaume Pons i Martí 12, Plaça de Miquel de Palol, Passeig de la Devesa, Plaça del Vi 1.
+      Plaça de Sant Pere, La Copa, Parc del Migdia and the rest were already placed right.
 
 ## Decisions
 - Not added to the weekly schedule (`city_sweep.py`); the owner owns that list. The
