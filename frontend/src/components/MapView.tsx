@@ -8,7 +8,7 @@ import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
 import { formatTime } from "@/lib/eventText";
 import { FAMILY_COLOR, genreFamily, neon } from "@/lib/genreFamily";
-import { boundsOf, placeable, stackIndex } from "@/lib/mapFeatures";
+import { boundsOf, nightsAt, placeable, stackIndex } from "@/lib/mapFeatures";
 
 /** OpenFreeMap's dark style: no key, free for commercial use, no SLA (docs/plans/map-mode.md). */
 const STYLE = "https://tiles.openfreemap.org/styles/dark";
@@ -173,7 +173,7 @@ export function MapView({
   position: UserLocation | null;
   /** The open card's night: a cream ring on its point, its label kept at every zoom. */
   selectedUid?: string | null;
-  /** A tap on a point: that one night. */
+  /** A tap on a point: that night, or at city zoom every night at that venue, first night first. */
   onSelect?: (events: EventCard[]) => void;
   className?: string;
 }) {
@@ -243,7 +243,18 @@ export function MapView({
       el.append(dot, label);
       el.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        onSelectRef.current?.([e]);
+        // At street zoom a venue's nights are fanned out, so a tap is one
+        // night. At city zoom they sit on one point: a tap is all of them,
+        // and the map goes down to the street so each shows with its label.
+        const stack = map.getZoom() >= STREET_ZOOM ? [e] : nightsAt(eventsRef.current, e);
+        if (stack.length > 1) {
+          map.easeTo({
+            center: [e.lng as number, e.lat as number],
+            zoom: STREET_ZOOM,
+            duration: reducedMotion() ? 0 : 600,
+          });
+        }
+        onSelectRef.current?.(stack);
       });
       const marker = new Marker({ element: el })
         .setLngLat([e.lng as number, e.lat as number])

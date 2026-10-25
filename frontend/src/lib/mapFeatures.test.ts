@@ -1,6 +1,6 @@
 import type { EventCard } from "@shared/protocol";
 import { describe, expect, it } from "vitest";
-import { boundsOf, familiesOf, placeable, stackIndex } from "./mapFeatures";
+import { boundsOf, familiesOf, nightsAt, placeable, stackIndex } from "./mapFeatures";
 
 const card = (
   uid: string,
@@ -44,5 +44,7 @@ describe("mapFeatures", () => {
       ["h", 0],
       ["g", 1],
     ]);
+    // A tap on the stack is every night at that door, first night first.
+    expect(nightsAt([same, near, bergamo, noLat], same).map((e) => e.uid)).toEqual(["g", "a"]);
   });
 });
