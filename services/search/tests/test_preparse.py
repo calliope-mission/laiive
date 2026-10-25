@@ -63,3 +63,23 @@ def test_only_an_upper_case_weekday_opens_an_entry():
 def test_nothing_is_touched_before_a_month_heading():
     page = "GIO 2club\nLuglio\n"
     assert preparse.resolve(page, date(2026, 6, 30)) == (page.rstrip("\n"), [])
+
+
+def test_a_catalan_day_heading_dates_the_rows_under_it():
+    """Girona's Fires programme: a heading line, then rows with only an hour.
+    Dissabte 24 d'octubre is a Saturday in 2026 alone among the neighbours."""
+    page = (
+        "| Dissabte 24 d'octubre;) |\n"
+        "|  | 13 h | Sant Rocs Concert La Copa |\n"
+        "| Diumenge 1 de novembre;) |\n"
+        "|  | 17.30 h | Orquestra Maribel Concert La Copa |\n"
+    )
+    stamped = preparse.stamp_day_headings(page, date(2026, 10, 25))
+    assert "2026-10-24 |  | 13 h | Sant Rocs" in stamped
+    assert "2026-11-01 |  | 17.30 h | Orquestra Maribel" in stamped
+    # The headings and anything before the first one stay as printed.
+    assert stamped.startswith("| Dissabte 24 d'octubre;) |")
+    assert (
+        preparse.stamp_day_headings("Logo\nPrograma", date(2026, 10, 25))
+        == "Logo\nPrograma"
+    )

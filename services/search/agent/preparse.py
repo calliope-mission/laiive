@@ -65,6 +65,73 @@ def _on(year: int, month: int, day: int, weekday: int) -> date | None:
     return found if found.weekday() == weekday else None
 
 
+# Catalan day headings (Girona's Fires programme, 2026-10-25): "Dissabte 24
+# d'octubre" on its own line, then the day's rows carrying only an hour
+# ("| 13 h | Nyisquels Concert La Copa |"). Shown such a chunk, the model
+# dated every row today, twice in two runs, so the heading's date is written
+# onto each row here and the model is left nothing to resolve. The weekday
+# picks the year as above; a heading that fits no neighbouring year stamps
+# nothing and its rows reach the model as printed.
+CA_WEEKDAYS = {
+    "dilluns": 0,
+    "dimarts": 1,
+    "dimecres": 2,
+    "dijous": 3,
+    "divendres": 4,
+    "dissabte": 5,
+    "diumenge": 6,
+}
+CA_MONTHS = (
+    "gener",
+    "febrer",
+    "març",
+    "abril",
+    "maig",
+    "juny",
+    "juliol",
+    "agost",
+    "setembre",
+    "octubre",
+    "novembre",
+    "desembre",
+)
+_CA_HEADING = re.compile(
+    r"("
+    + "|".join(CA_WEEKDAYS)
+    + r")\s+(\d{1,2})\s+(?:de\s+|d['’])("
+    + "|".join(CA_MONTHS)
+    + r")\b",
+    re.IGNORECASE,
+)
+
+
+def stamp_day_headings(text: str, today: date) -> str:
+    """The text with each line under a Catalan day heading prefixed by its ISO date."""
+    current: date | None = None
+    out = []
+    for line in text.splitlines():
+        if found := _CA_HEADING.search(line):
+            weekday = CA_WEEKDAYS[found.group(1).lower()]
+            day, month = (
+                int(found.group(2)),
+                CA_MONTHS.index(found.group(3).lower()) + 1,
+            )
+            current = next(
+                (
+                    on
+                    for year in (today.year - 1, today.year, today.year + 1)
+                    if (on := _on(year, month, day, weekday))
+                ),
+                None,
+            )
+            out.append(line)
+        elif current and line.strip(" |-"):
+            out.append(f"{current.isoformat()} {line}")
+        else:
+            out.append(line)
+    return "\n".join(out)
+
+
 def resolve(text: str, today: date) -> tuple[str, list[str]]:
     """(the text with every entry line dated, the entry lines that fit no date)."""
     month: int | None = None

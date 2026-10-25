@@ -102,6 +102,27 @@ def test_marseille_is_searched_in_french_and_teaches_the_store_nothing(
     assert recorded == []
 
 
+def test_girona_is_searched_in_catalan_in_spain(mock_tavily, monkeypatch):
+    """Girona and Banyoles share the Catalan set; neither teaches the store."""
+    from agent import learning
+
+    recorded = []
+    monkeypatch.setattr(learning, "record_queries", recorded.append)
+    for city in ("Girona", "Banyoles"):
+        mock_tavily.post.reset_mock()
+        discovery.sweep_city(city)
+        bodies = [c.kwargs["json"] for c in mock_tavily.post.call_args_list]
+        searches = [b for b in bodies if "query" in b]
+        assert len(searches) == len(discovery.CATALAN_TEMPLATES)
+        assert all(b["country"] == "spain" for b in searches)
+        assert all(city in b["query"] for b in searches)
+        assert all(
+            "octubre 2026" in b["query"] or "{month_year}" not in t
+            for b, t in zip(searches, discovery.CATALAN_TEMPLATES, strict=True)
+        )
+    assert recorded == []
+
+
 def test_browser_sources_are_rendered_not_extracted(mock_tavily, mock_browser):
     """Shotgun & co. go to the browser, cost no credit, and are read as vouched."""
     from agent import learning, tavily
