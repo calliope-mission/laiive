@@ -55,7 +55,7 @@ Owner (2026-10-25): a search for Girona and Banyoles for the next weeks. Fires d
       La Copeta, Plaça de Sant Pere...).
 - [x] 8. Census after: 1056 events, 570 upcoming; Girona 55 upcoming (37 in 14 days), Salt 30,
       Banyoles 2. Container back without the override.
-- [ ] 9. Commit on `feat/girona-sweep`, PR to `develop`.
+- [x] 9. Commit on `feat/girona-sweep`, PR #225 to `develop`.
 
 ## Decisions
 - Not added to the weekly schedule (`city_sweep.py`); the owner owns that list. The
