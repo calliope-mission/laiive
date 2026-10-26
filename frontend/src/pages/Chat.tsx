@@ -20,7 +20,7 @@ import { fetchEventsByUid, useSavedUids, useToggleSaved } from "@/api/savedEvent
 import { AppHeader } from "@/components/AppHeader";
 import { Composer } from "@/components/Composer";
 import { Button } from "@/components/ui/Button";
-import { DAY_LABEL, EventCardView } from "@/components/EventCardView";
+import { DAY_LABEL, EventCardView, isVerified } from "@/components/EventCardView";
 import { GenreChips } from "@/components/GenreChips";
 import { Markdown } from "@/components/Markdown";
 import { ViewSwitch } from "@/components/ViewSwitch";
@@ -376,19 +376,16 @@ export default function Chat() {
       {message.content && (
         <Markdown
           text={message.content}
-          className="whitespace-pre-wrap text-sm leading-[1.45] text-foreground"
+          className="whitespace-pre-wrap text-md leading-[1.45] text-foreground"
         />
       )}
       {withCards && message.events && message.events.length > 0 && (
         <>
-          <div className="flex min-h-11 items-center justify-between gap-3">
-            <span className="text-[13px] text-text-muted">
-              {t.chat.resultCount(
-                message.capped ? `${message.events.length}+` : String(message.events.length),
-              )}
-            </span>
-            {message === mapTurn && <ViewSwitch view={view} onChange={changeView} />}
-          </div>
+          <p className="flex min-h-11 items-center text-[14px] text-text-muted">
+            {t.chat.resultCount(
+              message.capped ? `${message.events.length}+` : String(message.events.length),
+            )}
+          </p>
           <ResultCards
             events={message.events}
             capped={Boolean(message.capped)}
@@ -459,10 +456,12 @@ export default function Chat() {
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
-      {/* The app header (mark, saved, account). The map is the same answer
-          drawn differently, switched on the results row or over the map
-          (spec §4-§5), not in the header any more. */}
-      <AppHeader />
+      {/* The app header (mark, saved, account) with the List/Map switch: the
+          map is the same answer drawn differently (owner, 2026-10-26; the
+          switch sat on the results row and over the map before). */}
+      <AppHeader>
+        <ViewSwitch view={view} onChange={changeView} />
+      </AppHeader>
 
       <div className="relative flex min-h-0 flex-1 flex-col">
         {isEmpty && view === "list" && (
@@ -500,7 +499,7 @@ export default function Chat() {
         {view === "map" ? (
           <>
             {/* The map (spec §5): 384px, straight down to the cards, with
-                only the genre chips and the List/Map switch over it. */}
+                only the genre chips over it. */}
             <div className="relative h-[384px] flex-none bg-map-base">
               <Suspense fallback={<div className="h-full w-full" />}>
                 <MapView
@@ -512,7 +511,6 @@ export default function Chat() {
                 />
               </Suspense>
               <GenreChips families={families} hidden={hidden} onToggle={toggleFamily} />
-              <ViewSwitch view={view} onChange={changeView} floating />
             </div>
             {/* The tapped point's nights as date-rail cards, a line asking for
                 the tap before one, then what hangs under the answer. */}
@@ -529,10 +527,10 @@ export default function Chat() {
                         .filter((card) => visible.includes(card))
                         .map((card) => eventCard(card, "date", visible))
                     ) : (
-                      <p className="pt-1 text-sm text-ink-dim">{t.map.tapPoint}</p>
+                      <p className="pt-1 text-md text-ink-dim">{t.map.tapPoint}</p>
                     )}
                     {unplaced > 0 && (
-                      <p className="pt-1 text-sm text-ink-dim">{t.chat.withoutPlace(unplaced)}</p>
+                      <p className="pt-1 text-md text-ink-dim">{t.chat.withoutPlace(unplaced)}</p>
                     )}
                     {last?.role === "assistant" && (
                       <div className="flex flex-col gap-2.5 pt-1">{turnExtras(last, lastIndex)}</div>
@@ -552,7 +550,7 @@ export default function Chat() {
                     of the consumer chat that speaks to the other side. The
                     owner's words (2026-10-16); /promote says how it works. */}
                 {role !== "pro" && role !== "admin" && (
-                  <p className="max-w-sm text-center text-sm leading-[1.4] text-text-muted">
+                  <p className="max-w-sm text-center text-md leading-[1.4] text-text-muted">
                     {t.chat.promoteAsk}{" "}
                     <Link to="/promote" className={cn("inline-flex min-h-11 items-center", LINK)}>
                       {t.chat.promoteCta}
@@ -566,7 +564,7 @@ export default function Chat() {
                   message.role === "user" ? (
                     <p
                       key={index}
-                      className="max-w-[85%] self-end whitespace-pre-wrap rounded-[22px] bg-pill px-4 py-2.5 text-[15px] leading-[1.45] text-text"
+                      className="max-w-[85%] self-end whitespace-pre-wrap rounded-[22px] bg-pill px-4 py-2.5 text-[16px] leading-[1.45] text-text"
                     >
                       {message.content}
                     </p>
@@ -621,9 +619,9 @@ const RESULTS_PAGE = 10;
 const EDGE = "border-[0.8px] border-pink/80";
 const ASK = cn("rounded-pill lowercase text-text transition-colors hover:bg-muted", EDGE);
 const ACT =
-  "inline-flex h-11 items-center gap-1.5 self-start rounded-pill bg-pill px-4 text-sm lowercase " +
+  "inline-flex h-11 items-center gap-1.5 self-start rounded-pill bg-pill px-4 text-md lowercase " +
   "text-text transition-colors hover:bg-muted";
-const LOOK = cn(ASK, "self-start px-4 py-1.5 text-sm");
+const LOOK = cn(ASK, "self-start px-4 py-1.5 text-md");
 
 export function ResultCards({
   events,
@@ -643,7 +641,7 @@ export function ResultCards({
     <div className="flex flex-col gap-2">
       {render(events.slice(0, shown))}
       {events.length > 2 * RESULTS_PAGE && (
-        <p className="text-sm text-ink-dim">{t.chat.manyResults(total)}</p>
+        <p className="text-md text-ink-dim">{t.chat.manyResults(total)}</p>
       )}
       {left > 0 && (
         <button type="button" onClick={() => setShown((n) => n + RESULTS_PAGE)} className={ACT}>
@@ -675,6 +673,12 @@ export function DayGroups({
     const last = groups[groups.length - 1];
     if (last && last.label === label) last.events.push(event);
     else groups.push({ label, events: [event] });
+  }
+  // Inside a day the verified nights come first, then the rest, each in the
+  // time order the retriever sent (owner, 2026-10-26). Per day, not per list:
+  // the retriever's date order and its cap decide which nights are here.
+  for (const group of groups) {
+    group.events.sort((a, b) => Number(isVerified(b)) - Number(isVerified(a)));
   }
   return (
     <div className="divide-y divide-line overflow-hidden rounded-[16px] border border-line bg-card">
@@ -724,7 +728,7 @@ export function ShareLocation({ onShared }: { onShared: (here: UserLocation) => 
   const { t } = useTranslation();
   const [denied, setDenied] = useState(false);
   if (!navigator.geolocation) return null;
-  if (denied) return <p className="text-sm text-ink-dim">{t.chat.locationDenied}</p>;
+  if (denied) return <p className="text-md text-ink-dim">{t.chat.locationDenied}</p>;
   const ask = () =>
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => onShared({ latitude: coords.latitude, longitude: coords.longitude }),

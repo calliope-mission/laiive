@@ -34,7 +34,7 @@ export function GenreChips({
             onClick={() => onToggle(family)}
             aria-pressed={on}
             className={cn(
-              "flex h-9 flex-none items-center gap-2 rounded-pill border px-3.5 text-[13px] font-medium leading-none",
+              "flex h-9 flex-none items-center gap-2 rounded-pill border px-3.5 text-[14px] font-medium leading-none",
               on
                 ? "border-line bg-[rgba(33,25,25,.92)] text-text"
                 : "border-pill bg-[rgba(11,9,9,.7)] text-text-muted",

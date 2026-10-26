@@ -247,3 +247,6 @@ the map. Tune on the phone, not the monitor.
   the streets go back to the third look's light thin lines (`#8E8282`, `#B5A6A6`) and
   the labels to the ink floor, because the spec's dark greys (2026-10-24) were not
   visible on the phone. Branch `fix/map-point-list`.
+- 2026-10-26 (owner, sixth look, `docs/plans/frontend-tweaks.md` step 3): a tap on a point's
+  label opens the night like a tap on its dot (the label no longer swallows pointer events);
+  the List/Map switch leaves the map for the header; the label text is 14px.
