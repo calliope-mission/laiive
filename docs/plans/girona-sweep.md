@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: owner merges PR; decide whether Girona joins the weekly schedule
+next: owner runs the alias edit (step 11), then asks "Concerts at barraques de Girona?"
 ---
 # Girona and Banyoles sweep
 
@@ -62,6 +62,25 @@ Owner (2026-10-25): a search for Girona and Banyoles for the next weeks. Fires d
       gateway as admin, the writer's chain re-geocoded each to `venue` precision: Carrer de
       Jaume Pons i Martí 12, Plaça de Miquel de Palol, Passeig de la Devesa, Plaça del Vi 1.
       Plaça de Sant Pere, La Copa, Parc del Migdia and the rest were already placed right.
+- [x] 11. "Concerts at barraques de Girona?" found nothing (owner, 2026-10-26). Read:
+      the classifier files "barraques de Girona", "fires de Girona", "festes de Girona" and
+      "fires de sant narcis" as `group` (live, 4 of 4; "barraques de girona tonight" lost the
+      name and became Girona tonight, which lists the same nights). The graph's group is
+      `Fires de Girona` (festival, ES:girona, 30 nights, 28 upcoming) with NO aliases, so the
+      resolver matched none of the other names and sent them to the vector leg. The fix is
+      data: the group's aliases. The writer's `update_event` ignored an edit that kept the
+      group's name and only added aliases ("Nothing changed"), so now new aliases count as
+      a change (`cur_group_aliases` read, `changed["group"].new` lists them; test in
+      `test_updates.py`). Offline, with the aliases, the resolver reads every phrasing as
+      `Fires de Girona`. The edit itself is an Aura write, run by the owner through the
+      writer's edit path (one night is enough, the clause appends the aliases to the group):
+      `cd services/retriever && uv run --no-sync python -m agent.scripts.backfill_group
+      '{"name": "Fires de Girona", "kind": "festival", "aliases": ["Fires de Sant Narcís",
+      "Fires i Festes de Sant Narcís", "Festes de Girona", "Barraques de Girona",
+      "Barraques"]}' b05e6312-f04c-4a4e-aed0-eee0d8697aad`.
+      Not in the group: Pink Martini, Cobla La Principal de la Bisbal, Música Antiga de
+      Girona, Cor Maragall (Palau de Congressos, from its own agenda) and the Sunset's
+      Alejandro Esperanza Trio (its own group `JAZZ FIRES`); left as they are.
 
 ## Decisions
 - Not added to the weekly schedule (`city_sweep.py`); the owner owns that list. The

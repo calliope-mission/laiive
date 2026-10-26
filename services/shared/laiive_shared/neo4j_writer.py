@@ -981,7 +981,8 @@ def update_event(
                    v.location.longitude AS cur_venue_lng,
                    c.name AS cur_city,
                    collect(DISTINCT g.slug) AS cur_genres,
-                   collect(DISTINCT cg.name) AS cur_groups
+                   collect(DISTINCT cg.name) AS cur_groups,
+                   head(collect(cg.aliases)) AS cur_group_aliases
             """,
             uid=uid,
         ).single()
@@ -1108,8 +1109,28 @@ def update_event(
             )
         old_groups = sorted(n for n in (current.get("cur_groups") or []) if n)
         new_name = group.name.strip() if group else ""
-        if [norm(n) for n in old_groups] != ([norm(new_name)] if new_name else []):
-            changed["group"] = {"old": ", ".join(old_groups), "new": new_name}
+        # A name the group did not go by is an edit too: "Fires de Girona"
+        # could not be asked for as "Barraques de Girona" or "Fires de Sant
+        # Narcís" until it had those aliases, and the same name with new
+        # aliases used to answer "Nothing changed" (owner, 2026-10-26).
+        known = {
+            norm(n) for n in [*old_groups, *(current.get("cur_group_aliases") or [])]
+        }
+        new_aliases = sorted(
+            {
+                a.strip()
+                for a in (group.aliases if group else [])
+                if norm(a) not in known
+            }
+        )
+        renamed = [norm(n) for n in old_groups] != (
+            [norm(new_name)] if new_name else []
+        )
+        if renamed or new_aliases:
+            changed["group"] = {
+                "old": ", ".join(old_groups),
+                "new": ", ".join([new_name, *new_aliases]),
+            }
             # A group an edit brings into existence says so; nobody owns it
             # yet (claiming a group is later, plans/event-groups-and-scenarios.md).
             params.update(_group_params(group), source="owner_edit", owner_id=None)
