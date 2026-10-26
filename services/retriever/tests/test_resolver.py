@@ -22,6 +22,8 @@ VENUES = {
     "Forge": "Bergamo",  # an act and a venue of one name
 }
 ARTISTS = ["Klangfeld", "Trio Nocturno", "Forge"]
+# The names people use for a place that are not in its name.
+ALIASES = {"Chorus Life Arena": ["Palabau"]}
 
 
 def graph():
@@ -33,7 +35,10 @@ def graph():
         if "(c:City)" in cypher and "Venue" not in cypher:
             return [{"name": n} for n in CITIES]
         if "Venue" in cypher:
-            return [{"name": n, "city": c} for n, c in VENUES.items()]
+            return [
+                {"name": n, "city": c, "aliases": ALIASES.get(n, [])}
+                for n, c in VENUES.items()
+            ]
         return [{"name": n} for n in ARTISTS]
 
     neo4j.execute_read.side_effect = read
@@ -48,6 +53,24 @@ def resolve(geocoder=None, **fields):
     )
     notes = Resolver(graph(), geocoder=geocoder).resolve(c)
     return c.sub_queries[0], notes
+
+
+class TestAliases:
+    def test_a_venues_nickname_is_a_name_and_stays_as_typed(self):
+        # The executor matches v.aliases_norm, so "palabau" needs no rewrite.
+        q, notes = resolve(venue="palabau", city="Bergamo")
+        assert (q.venue, notes) == ("palabau", [])
+
+    def test_the_words_of_a_name_in_any_order_reach_it(self):
+        names = ["Fires de Girona", "Festes de Sant Narcís", "Sala Apolo"]
+        assert closest("girona fires", names) == ("Fires de Girona", "words")
+        assert closest("festes sant narcis", names) == (
+            "Festes de Sant Narcís",
+            "words",
+        )
+        # One word is "contains"; a word the name does not have is nothing.
+        assert closest("apolo", names) == ("Sala Apolo", "contains")
+        assert closest("fires barcelona", names) == (None, "none")
 
 
 class TestClosest:

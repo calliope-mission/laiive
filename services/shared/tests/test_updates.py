@@ -560,3 +560,23 @@ class TestUpdateArtist:
     def test_rename_is_refused(self):
         result = update_artist(FakeSession(), "a-1", {"name": "New Name"})
         assert result.status == "invalid"
+
+
+def test_venue_aliases_replace_the_list_and_carry_their_match_key():
+    # The names people use for a place ("BAU" for a Bau Bau Arena); the
+    # resolver and the executor match on aliases_norm (plans/name-aliases.md).
+    node = dict(VENUE_NODE, cur_aliases=["Quasi"])
+    session = FakeSession(update_node=node)
+    result = update_venue(session, "v-1", {"aliases": ["BAU", " Bau Bau ", "Narcís"]})
+    assert result.status == "updated"
+    assert result.changed == {
+        "aliases": {"old": "Quasi", "new": "BAU, Bau Bau, Narcís"}
+    }
+    write = next(p for q, p in session.queries if "AS updated_uid" in q)
+    assert write["aliases_norm"] == ["bau", "bau bau", "narcis"]
+    same = update_venue(FakeSession(update_node=node), "v-1", {"aliases": ["Quasi"]})
+    assert same.message == "Nothing changed."
+    cleared = update_venue(FakeSession(update_node=node), "v-1", {"aliases": None})
+    assert cleared.changed == {"aliases": {"old": "Quasi", "new": ""}}
+    bad = update_venue(FakeSession(update_node=node), "v-1", {"aliases": "BAU"})
+    assert bad.status == "invalid"

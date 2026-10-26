@@ -37,6 +37,9 @@ NEAR = 0.6
 # A leading article is not part of the name people type: "molotof" scored
 # "le molotov" 0.70 and "molotov" 0.86 (live, 2026-10-14).
 ARTICLE = re.compile(r"^(the|le|la|les|l'|el|los|las|il|lo|gli|i|der|die|das)\s+")
+# Words that carry no name, for the word-set rung below; anything under three
+# letters (de, i, of, la, el, di...) is dropped before this list is read.
+FILLER = {"the", "and", "del", "les", "los", "las", "gli", "der", "die", "das", "dels"}
 
 
 def _core(name: str) -> str:
@@ -65,6 +68,14 @@ def closest(asked: str, names: list[str]) -> tuple[str | None, str]:
         hits := [n for k, n in by_norm.items() if squeezed in k.replace(" ", "")]
     ):
         return min(hits, key=len), "squeezed"
+    # Word order is the user's, not the graph's: "girona fires" is Fires de
+    # Girona (owner, 2026-10-26). Every real word of the ask is a word of the
+    # name; a one-word ask is "contains" above, so this is for two or more.
+    words = {w for w in key.split() if len(w) >= 3 and w not in FILLER}
+    if len(words) >= 2 and (
+        hits := [n for k, n in by_norm.items() if words <= set(k.split())]
+    ):
+        return min(hits, key=len), "words"
     for close in difflib.get_close_matches(key, list(by_norm), n=1, cutoff=CUTOFF):
         first_words_apart = _ratio(key.split()[0], close.split()[0]) < CUTOFF
         if first_words_apart and _ratio(key, close) < FIRST_WORD_CUTOFF:
@@ -230,12 +241,21 @@ class Resolver:
         return [f"no festival called {asked!r} is known; say so if nothing matches"]
 
     def _venue_rows(self, city: str | None) -> list[dict]:
-        return self.neo4j.execute_read(
+        """One row per name a venue goes by: its name and each alias ("BAU"
+        for a Bau Bau Arena, owner 2026-10-26), so a nickname is found by every
+        rung `closest` has. The executor matches aliases too, so the typed
+        nickname can stay in the field (plans/name-aliases.md)."""
+        rows = self.neo4j.execute_read(
             "MATCH (v:Venue)-[:LOCATED_IN]->(c:City)\n"
             "WHERE $city_norm IS NULL OR c.name_norm = $city_norm\n"
-            "RETURN v.name AS name, c.name AS city",
+            "RETURN v.name AS name, c.name AS city, v.aliases AS aliases",
             {"city_norm": norm(city) if city else None},
         )
+        return [
+            {"name": name, "city": row["city"]}
+            for row in rows
+            for name in [row["name"], *(row.get("aliases") or [])]
+        ]
 
     def _venues(self, city: str | None) -> list[str]:
         return [row["name"] for row in self._venue_rows(city)]

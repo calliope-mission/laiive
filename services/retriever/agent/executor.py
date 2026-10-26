@@ -64,7 +64,12 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
         where.append("c.country_code = $country_code")
         params["country_code"] = c.country_code.upper()
     if c.venue:
-        where.append("v.name_norm CONTAINS $venue_norm")
+        # By its name or one of the names people use for it ("BAU" for a Bau
+        # Bau Arena, v.aliases_norm; plans/name-aliases.md).
+        where.append(
+            "(v.name_norm CONTAINS $venue_norm"
+            " OR $venue_norm IN coalesce(v.aliases_norm, []))"
+        )
         params["venue_norm"] = norm(c.venue)
     if c.venue_type:
         where.append("v.venue_type = $venue_type")
@@ -443,7 +448,8 @@ def build_venue_search(q: str, city: str | None) -> tuple[str, dict]:
     """
     cypher = (
         "MATCH (v:Venue)-[:LOCATED_IN]->(c:City)\n"
-        "WHERE v.name_norm CONTAINS $q_norm\n"
+        "WHERE (v.name_norm CONTAINS $q_norm"
+        " OR any(a IN coalesce(v.aliases_norm, []) WHERE a CONTAINS $q_norm))\n"
         + ("AND c.name_norm = $city_norm\n" if city else "")
         + "RETURN v.uid AS uid, v.name AS name, v.venue_type AS venue_type,\n"
         "       v.address AS address, c.name AS city,\n"
