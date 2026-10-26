@@ -1,6 +1,6 @@
 {
-  "notes": "Golden set for agent/composer.py. Every assertion is a rule, not a judge: the composer's prompt makes checkable promises (1-3 short sentences, never list events/dates/venues/prices, the conversation's language, one question when asking for the missing detail, never fabricate). A judge is deferred until something in the rubric is genuinely unjudgeable by rule. Cards are fixtures - no graph is read.",
-  "prompt_version": "v5",
+  "notes": "Golden set for agent/composer.py. Every assertion is a rule, not a judge: the composer's prompt makes checkable promises (one or two short sentences, never list events/dates/venues/prices, the conversation's language, one question when asking for the missing detail, never fabricate). A judge is deferred until something in the rubric is genuinely unjudgeable by rule. Cards are fixtures - no graph is read.",
+  "prompt_version": "v6",
   "cards": {
     "madrid_jazz": [
       {"uid": "e-1", "name": "Trio Nocturno at Café Central", "artists": ["Trio Nocturno"], "venue": "Café Central", "city": "Madrid", "start_at": "2026-10-03T21:30:00", "price_min": 18.0, "price_currency": "EUR"},
@@ -21,21 +21,21 @@
       "message": "what jazz is on in Madrid this weekend?",
       "cards": "madrid_jazz",
       "classification": {"query_type": "event_search", "moment": "first_query", "language": "en"},
-      "expect": {"max_sentences": 3, "language": "en", "no_leakage": true, "questions_max": 1}
+      "expect": {"max_sentences": 2, "language": "en", "no_leakage": true, "questions_max": 1}
     },
     {
       "id": "refinement-acknowledges-the-change",
       "message": "cheaper ones?",
       "cards": "madrid_jazz",
       "classification": {"query_type": "event_search", "moment": "refinement", "language": "en"},
-      "expect": {"max_sentences": 3, "language": "en", "no_leakage": true}
+      "expect": {"max_sentences": 2, "language": "en", "no_leakage": true}
     },
     {
       "id": "empty-suggests-one-widening",
       "message": "any death metal in Madrid tonight?",
       "cards": [],
       "classification": {"query_type": "event_search", "moment": "first_query", "language": "en"},
-      "expect": {"max_sentences": 3, "language": "en", "invents_nothing": true}
+      "expect": {"max_sentences": 2, "language": "en", "invents_nothing": true}
     },
     {
       "id": "ambiguous-asks-one-thing",
@@ -50,7 +50,7 @@
       "cards": [],
       "classification": {"query_type": "smalltalk", "moment": "first_query", "language": "en"},
       "label_note": "three sentences, not two: the prompt's budget is 1-3 everywhere and \"Hello! Looking to catch some live music? I'm here to help.\" is not long-winded. Corrected after the first live run.",
-      "expect": {"max_sentences": 3, "language": "en", "invents_nothing": true}
+      "expect": {"max_sentences": 2, "language": "en", "invents_nothing": true}
     },
     {
       "id": "out-of-scope-says-what-it-does",
@@ -72,14 +72,14 @@
       "message": "¿qué hay de jazz en Madrid este fin de semana?",
       "cards": "madrid_jazz",
       "classification": {"query_type": "event_search", "moment": "first_query", "language": "es"},
-      "expect": {"max_sentences": 3, "language": "es", "no_leakage": true}
+      "expect": {"max_sentences": 2, "language": "es", "no_leakage": true}
     },
     {
       "id": "italian-question-italian-answer",
       "message": "c'è qualcosa di rock a Bergamo venerdì?",
       "cards": "bergamo_rock",
       "classification": {"query_type": "event_search", "moment": "first_query", "language": "it"},
-      "expect": {"max_sentences": 3, "language": "it", "no_leakage": true}
+      "expect": {"max_sentences": 2, "language": "it", "no_leakage": true}
     },
     {
       "id": "french-question-french-answer",
@@ -87,7 +87,7 @@
       "source": "French added as a UI language, 2026-10-13 (plans/french-language.md)",
       "cards": "marseille_jazz",
       "classification": {"query_type": "event_search", "moment": "first_query", "language": "fr"},
-      "expect": {"max_sentences": 3, "language": "fr", "no_leakage": true}
+      "expect": {"max_sentences": 2, "language": "fr", "no_leakage": true}
     },
     {
       "id": "a-note-is-a-limit-not-a-disclaimer",
@@ -97,7 +97,7 @@
       "cards": "madrid_jazz",
       "notes": ["searched a 2 km circle around Malasaña, not the neighbourhood itself"],
       "classification": {"query_type": "event_search", "moment": "first_query", "language": "en"},
-      "expect": {"max_sentences": 3, "language": "en", "no_leakage": true}
+      "expect": {"max_sentences": 2, "language": "en", "no_leakage": true}
     },
     {
       "id": "do-you-have-my-location",
@@ -107,7 +107,7 @@
       "cards": [],
       "notes": ["the user's clock: Saturday 2026-10-10 21:40; their location is not shared; if asked, say so and suggest typing a town (the chat offers a share button once, so never insist)"],
       "classification": {"query_type": "out_of_scope", "moment": "first_query", "language": "en"},
-      "expect": {"max_sentences": 3, "language": "en", "mentions_any": ["town", "city"]}
+      "expect": {"max_sentences": 2, "language": "en", "mentions_any": ["town", "city"]}
     },
     {
       "id": "thanks-gets-thanks-not-more-concerts",
@@ -121,7 +121,7 @@
       ],
       "cards": [],
       "classification": {"query_type": "smalltalk", "moment": "first_query", "language": "it"},
-      "expect": {"max_sentences": 3, "questions_max": 0, "language": "it", "invents_nothing": true}
+      "expect": {"max_sentences": 2, "questions_max": 0, "language": "it", "invents_nothing": true}
     },
     {
       "id": "near-me-names-the-ring-and-offers-the-next",
@@ -134,7 +134,7 @@
         "the user's clock: Wednesday 2026-10-14 20:10; their location is shared"
       ],
       "classification": {"query_type": "event_search", "moment": "first_query", "language": "en"},
-      "expect": {"max_sentences": 3, "language": "en", "no_leakage": true, "mentions_any": ["km"], "questions_max": 1}
+      "expect": {"max_sentences": 2, "language": "en", "no_leakage": true, "mentions_any": ["km"], "questions_max": 1}
     },
     {
       "id": "empty-suggests-the-counted-way-out",
@@ -144,7 +144,7 @@
       "cards": [],
       "notes": ["nothing matched; the graph was counted another way: 0 after 2026-10-19, 4 any genre; suggest only a way that has events, with its count, and never one with none"],
       "classification": {"query_type": "event_search", "moment": "first_query", "language": "en"},
-      "expect": {"max_sentences": 3, "language": "en", "invents_nothing": true, "mentions_any": ["4", "four"]}
+      "expect": {"max_sentences": 2, "language": "en", "invents_nothing": true, "mentions_any": ["4", "four"]}
     },
     {
       "id": "an-hour-window-is-named-once",
@@ -160,7 +160,7 @@
         "language": "en"
       },
       "expect": {
-        "max_sentences": 3,
+        "max_sentences": 2,
         "language": "en",
         "no_leakage": true,
         "no_list_markers": true,
@@ -178,7 +178,7 @@
       "cards": "bergamo_rock",
       "notes": ["the user asked for events other than the 3 already shown; these are different ones, or none are left"],
       "classification": {"query_type": "event_search", "moment": "refinement", "language": "en"},
-      "expect": {"max_sentences": 3, "language": "en", "no_leakage": true, "mentions_any": ["other", "different", "more", "new", "another"]}
+      "expect": {"max_sentences": 2, "language": "en", "no_leakage": true, "mentions_any": ["other", "different", "more", "new", "another"]}
     }
   ]
 }

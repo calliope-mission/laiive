@@ -340,6 +340,8 @@ export interface Translations {
     save: string;
     saved: string;
     webTitle: string;
+    /** In lime under the red line: what a verified night is. */
+    webVerifiedNote: string;
     webAria: string;
     webMissing: string;
     webSourceFallback: string;
@@ -729,8 +731,8 @@ export const translations: Record<Language, Translations> = {
       verifiedAria: "Who confirmed this?",
       verifiedTitle:
         "Confirmed by a promoter of this event, from their own account — the times, the price and the door are as they entered them.",
-      webTitle:
-        "We found this listing with our own web search. The promoter has not confirmed it, so anything the page did not state is left blank rather than guessed.",
+      webTitle: "Attention: this event is not verified.",
+      webVerifiedNote: "Events published from a pro account show as verified.",
       webMissing: "Not stated on the page",
       fieldTime: "start time",
       timeUnknown: "time tbc",
@@ -1101,8 +1103,8 @@ export const translations: Record<Language, Translations> = {
       verifiedAria: "¿Quién lo ha confirmado?",
       verifiedTitle:
         "Confirmado por un promotor de este evento, desde su propia cuenta: la hora, el precio y la puerta son los que él indicó.",
-      webTitle:
-        "Encontramos este anuncio con nuestra propia búsqueda web. El promotor no lo ha confirmado, así que lo que la página no decía se deja en blanco en vez de inventarlo.",
+      webTitle: "Atención: este evento no está verificado.",
+      webVerifiedNote: "Los eventos publicados desde una cuenta pro se muestran como verificados.",
       webMissing: "La página no lo indicaba",
       fieldTime: "hora de inicio",
       timeUnknown: "hora por confirmar",
@@ -1473,8 +1475,8 @@ export const translations: Record<Language, Translations> = {
       verifiedAria: "Chi lo ha confermato?",
       verifiedTitle:
         "Confermato da un promoter di questo evento, dal suo account: orario, prezzo e ingresso sono quelli che ha inserito.",
-      webTitle:
-        "Abbiamo trovato questo annuncio con la nostra ricerca sul web. Il promoter non lo ha confermato, quindi ciò che la pagina non diceva resta vuoto invece di essere inventato.",
+      webTitle: "Attenzione: questo evento non è verificato.",
+      webVerifiedNote: "Gli eventi pubblicati da un account pro sono mostrati come verificati.",
       webMissing: "Non indicato sulla pagina",
       fieldTime: "orario di inizio",
       timeUnknown: "orario da confermare",
@@ -1845,8 +1847,8 @@ export const translations: Record<Language, Translations> = {
       verifiedAria: "Qui ho ha confirmat?",
       verifiedTitle:
         "Confirmat per un promotor d'aquest esdeveniment, des del seu compte: l'hora, el preu i la porta són els que va indicar.",
-      webTitle:
-        "Hem trobat aquest anunci amb la nostra cerca web. El promotor no l'ha confirmat, així que allò que la pàgina no deia es deixa en blanc en lloc d'inventar-ho.",
+      webTitle: "Atenció: aquest esdeveniment no està verificat.",
+      webVerifiedNote: "Els esdeveniments publicats des d'un compte pro es mostren com a verificats.",
       webMissing: "La pàgina no ho indicava",
       fieldTime: "hora d'inici",
       timeUnknown: "hora per confirmar",
@@ -2217,8 +2219,8 @@ export const translations: Record<Language, Translations> = {
       verifiedAria: "Qui l'a confirmé ?",
       verifiedTitle:
         "Confirmé par un promoteur de cet événement, depuis son compte : l'heure, le prix et l'entrée sont ceux qu'il a indiqués.",
-      webTitle:
-        "Nous avons trouvé cette annonce avec notre recherche web. Le promoteur ne l'a pas confirmée, donc ce que la page ne disait pas est laissé vide au lieu d'être inventé.",
+      webTitle: "Attention : cet événement n'est pas vérifié.",
+      webVerifiedNote: "Les événements publiés depuis un compte pro apparaissent comme vérifiés.",
       webMissing: "La page ne l'indiquait pas",
       fieldTime: "heure de début",
       timeUnknown: "heure à confirmer",

@@ -54,12 +54,12 @@ export function shareMessage(card: EventCard, place: string, when: string | null
 }
 
 /** A day label: "FRI 23 OCT" over a list group, "WED" on a date rail (spec §1). */
-export const DAY_LABEL = "text-[11px] font-bold uppercase leading-none tracking-[1.6px] text-pink-hi";
+export const DAY_LABEL = "text-[12px] font-bold uppercase leading-none tracking-[1.6px] text-pink-hi";
 /** The 11px tracked label of a detail row and of the nearby block. */
-const SECTION_LABEL = "text-[11px] font-bold uppercase leading-none tracking-[1.4px] text-text-muted";
+const SECTION_LABEL = "text-[12px] font-bold uppercase leading-none tracking-[1.4px] text-text-muted";
 /** A 44px pill in the expanded card's second action row. */
 const ACTION =
-  "flex h-11 flex-1 items-center justify-center gap-1.5 rounded-pill border border-line text-[15px] font-medium leading-none text-text transition-colors hover:bg-pill";
+  "flex h-11 flex-1 items-center justify-center gap-1.5 rounded-pill border border-line text-[16px] font-medium leading-none text-text transition-colors hover:bg-pill";
 /** The 48px share targets: a circle each, in the filled secondary. */
 const ROUND =
   "inline-flex h-11 w-11 flex-none items-center justify-center rounded-full bg-pill text-text transition-colors hover:bg-muted";
@@ -70,10 +70,10 @@ const STRETCH = "text-left after:absolute after:inset-0 after:content-['']";
 export function PriceChip({ price }: { price: string | null }) {
   const { t } = useTranslation();
   if (!price) {
-    return <span className="flex-none text-[13px] font-bold text-text-muted">{t.cards.priceNa}</span>;
+    return <span className="flex-none text-[14px] font-bold text-text-muted">{t.cards.priceNa}</span>;
   }
   return (
-    <span className="flex-none whitespace-nowrap rounded-pill bg-lime px-[9px] py-[5px] text-[13px] font-bold leading-none text-background">
+    <span className="flex-none whitespace-nowrap rounded-pill bg-lime px-[9px] py-[5px] text-[14px] font-bold leading-none text-background">
       {price}
     </span>
   );
@@ -272,10 +272,10 @@ export function EventCardView({
       >
         <span className="w-12 flex-none font-bebas text-[26px] leading-none text-text">{time}</span>
         <div className="min-w-0 flex-1">
-          <h4 className="truncate text-[16px] font-bold leading-tight text-text">
+          <h4 className="truncate text-[17px] font-bold leading-tight text-text">
             {titleButton("w-full truncate")}
           </h4>
-          <p className="truncate text-[13px] leading-tight text-text-muted">{venue}</p>
+          <p className="truncate text-[14px] leading-tight text-text-muted">{venue}</p>
         </div>
         <PriceChip price={price} />
       </article>
@@ -300,10 +300,10 @@ export function EventCardView({
           )}
         </div>
         <div className="min-w-0 flex-1 py-2 pl-3 pr-2.5">
-          <h4 className="truncate text-[15px] font-bold leading-tight text-text">
+          <h4 className="truncate text-[16px] font-bold leading-tight text-text">
             {titleButton("w-full truncate")}
           </h4>
-          <p className="flex items-center gap-1.5 pt-0.5 text-[13px] leading-tight text-text-muted">
+          <p className="flex items-center gap-1.5 pt-0.5 text-[14px] leading-tight text-text-muted">
             <GenreDot color={color} />
             <span className="font-bold text-text">{time}</span>
             <span>·</span>
@@ -341,7 +341,7 @@ export function EventCardView({
             </h4>
             {mark}
           </div>
-          <p className="truncate pt-1.5 text-[13px] leading-tight text-text-muted">
+          <p className="truncate pt-1.5 text-[14px] leading-tight text-text-muted">
             <span className="font-bold text-text">{time}</span>
             {venue && ` · ${venue}`}
           </p>
@@ -368,30 +368,32 @@ export function EventCardView({
         <Row label={t.cards.genre}>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <GenreDot color={color} />
-            <span className="text-[14px] font-bold leading-tight text-text">{t.map.families[family]}</span>
-            {genre && <span className="text-[14px] leading-tight text-text-muted">{genre}</span>}
+            <span className="text-[15px] font-bold leading-tight text-text">{t.map.families[family]}</span>
+            {genre && <span className="text-[15px] leading-tight text-text-muted">{genre}</span>}
           </span>
         </Row>
         {lineup.length > 0 && (
           <Row label={t.cards.lineup}>
-            <p className="text-[15px] font-medium leading-[1.4] text-text">{lineup.join(" · ")}</p>
+            <p className="text-[16px] font-medium leading-[1.4] text-text">{lineup.join(" · ")}</p>
           </Row>
         )}
         {card.description && (
           <Row label={t.cards.about}>
-            <p className="whitespace-pre-wrap text-[15px] leading-[1.5] text-text">{card.description}</p>
+            <p className="whitespace-pre-wrap text-[16px] leading-[1.5] text-text">{card.description}</p>
           </Row>
         )}
-        {/* Where it came from: a web find says the risk in red (owner,
-            2026-10-24), with the page and the claim door; a confirmed night
+        {/* Where it came from: a web find says the risk in red and what a
+            verified night is in lime (owner, 2026-10-24 and 2026-10-26: short
+            and direct), with the page and the claim door; a confirmed night
             says who vouched for it. */}
         {fromSearch && (
           <Row label={t.cards.source}>
-            <div className="flex flex-col gap-1 text-[14px] leading-[1.45] text-mark-unverified">
-              <p>
+            <div className="flex flex-col gap-1 text-[15px] leading-[1.45] text-mark-unverified">
+              <p className="font-bold">
                 {t.cards.webTitle}
                 {notStated.length > 0 && ` ${t.cards.webMissing}: ${notStated.join(", ")}.`}
               </p>
+              <p className="text-lime">{t.cards.webVerifiedNote}</p>
               {card.source_url && (
                 <a
                   href={card.source_url}
@@ -413,7 +415,7 @@ export function EventCardView({
         )}
         {verified && (
           <Row label={t.cards.source}>
-            <p className="text-[14px] leading-[1.45] text-text-muted">{t.cards.verifiedTitle}</p>
+            <p className="text-[15px] leading-[1.45] text-text-muted">{t.cards.verifiedTitle}</p>
           </Row>
         )}
       </dl>
@@ -426,13 +428,13 @@ export function EventCardView({
               href={`https://www.google.com/maps/search/?api=1&query=${mapsQuery}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-pill bg-pink text-[15px] font-bold leading-none text-background hover:brightness-110"
+              className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-pill bg-pink text-[16px] font-bold leading-none text-background hover:brightness-110"
             >
               <Icon name="send" className="h-[18px] w-[18px]" />
               {t.cards.directions}
             </a>
           ) : (
-            <p className="flex h-12 flex-1 items-center justify-center rounded-pill bg-pill text-[15px] leading-none text-text-muted">
+            <p className="flex h-12 flex-1 items-center justify-center rounded-pill bg-pill text-[16px] leading-none text-text-muted">
               {t.cards.noDirections}
             </p>
           )}
@@ -440,7 +442,7 @@ export function EventCardView({
             <a
               href={calendar}
               download={`laiive-${card.uid}.ics`}
-              className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-pill bg-text text-[15px] font-bold leading-none text-background hover:brightness-110"
+              className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-pill bg-text text-[16px] font-bold leading-none text-background hover:brightness-110"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -644,11 +646,11 @@ export function EventCardView({
                     <button
                       type="button"
                       onClick={() => onOpen?.(other.uid)}
-                      className={cn(STRETCH, "block w-full truncate text-[15px] font-bold leading-tight text-text")}
+                      className={cn(STRETCH, "block w-full truncate text-[16px] font-bold leading-tight text-text")}
                     >
                       {other.name}
                     </button>
-                    <span className="block truncate text-[13px] leading-tight text-text-muted">
+                    <span className="block truncate text-[14px] leading-tight text-text-muted">
                       {other.venue || other.city || ""}
                     </span>
                   </span>
