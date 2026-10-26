@@ -777,7 +777,7 @@ _VENUE_TEXT_FIELDS = {"venue_type", "address", "description"}
 # image_url is a plain string property, not text: it never re-embeds. The
 # gateway has already refused anything outside our own bucket and the
 # entity's folder by the time it reaches here.
-_VENUE_EDITABLE = _VENUE_TEXT_FIELDS | {"capacity", "image_url"}
+_VENUE_EDITABLE = _VENUE_TEXT_FIELDS | {"capacity", "image_url", "aliases"}
 _ARTIST_TEXT_FIELDS = {"description", "genres"}
 _ARTIST_EDITABLE = _ARTIST_TEXT_FIELDS | {"image_url"}
 
@@ -1323,7 +1323,9 @@ def update_venue(
 ) -> UpdateResult:
     """Edit a venue in place, PATCH-style.
 
-    Editable: address, venue_type, description, capacity. This is the owner's
+    Editable: address, venue_type, description, capacity, aliases (the names
+    people use for the place, "BAU" for a Bau Bau Arena; the list replaces
+    the list, null clears it; plans/name-aliases.md). This is the owner's
     door the write path defers to: write_event only ever *completes* an empty
     address, while changing a stated one happens here. An address change
     re-geocodes under geocode_venue's own plausibility guard; when no new pin
@@ -1350,6 +1352,7 @@ def update_venue(
             RETURN v.name AS cur_name, v.venue_type AS cur_venue_type,
                    v.address AS cur_address, v.description AS cur_description,
                    v.capacity AS cur_capacity, v.image_url AS cur_image_url,
+                   v.aliases AS cur_aliases,
                    c.name AS cur_city,
                    v.location.latitude AS cur_lat,
                    v.location.longitude AS cur_lng,
@@ -1379,6 +1382,25 @@ def update_venue(
         return UpdateResult(
             status="invalid", uid=uid, message=f"Invalid value for {bad}."
         )
+
+    if "aliases" in fields:
+        raw = [] if fields["aliases"] is None else fields["aliases"]
+        if not isinstance(raw, list) or not all(isinstance(a, str) for a in raw):
+            return UpdateResult(
+                status="invalid", uid=uid, message="Invalid value for aliases."
+            )
+        # aliases_norm is the key the resolver and the executor match on,
+        # because Cypher has no `norm` (toLower keeps the accents).
+        aliases = sorted({a.strip() for a in raw if a.strip()})
+        old_aliases = sorted(a for a in (current.get("cur_aliases") or []) if a)
+        if aliases != old_aliases:
+            changed["aliases"] = {
+                "old": ", ".join(old_aliases),
+                "new": ", ".join(aliases),
+            }
+            sets.append("v.aliases = $aliases, v.aliases_norm = $aliases_norm")
+            params["aliases"] = aliases
+            params["aliases_norm"] = [norm(a) for a in aliases]
 
     if "address" in changed:
         repinned = False

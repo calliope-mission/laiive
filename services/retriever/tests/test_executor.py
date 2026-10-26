@@ -53,6 +53,11 @@ class TestTemplateQuery:
         assert "e.status = 'scheduled'" in cypher
         assert "e.start_at >= datetime()" in cypher  # upcoming by default
 
+    def test_a_venue_is_matched_by_its_name_or_a_nickname(self):
+        cypher, params = build_template_query(Constraints(city="Bergamo", venue="BAU"))
+        assert "$venue_norm IN coalesce(v.aliases_norm, [])" in cypher
+        assert params["venue_norm"] == "bau"
+
     def test_date_range_replaces_default_upcoming(self):
         cypher, params = build_template_query(
             Constraints(

@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: owner runs the alias edit (step 11), then asks "Concerts at barraques de Girona?"
+next: owner merges PR #228; decide whether Girona joins the weekly schedule
 ---
 # Girona and Banyoles sweep
 
@@ -81,6 +81,11 @@ Owner (2026-10-25): a search for Girona and Banyoles for the next weeks. Fires d
       Not in the group: Pink Martini, Cobla La Principal de la Bisbal, Música Antiga de
       Girona, Cor Maragall (Palau de Congressos, from its own agenda) and the Sunset's
       Alejandro Esperanza Trio (its own group `JAZZ FIRES`); left as they are.
+      Ran 2026-10-26 (owner's OK) with six names: Barraques, Barraques de Girona, Festes de
+      Girona, Festes de Sant Narcís, Fires de Sant Narcís, Girona Fires; the group kept its
+      30 nights. Live through the pipeline: "Concerts at barraques de Girona?" and "festes de
+      sant narcis concerts" both answer the 28 upcoming Fires nights. Word order ("girona
+      fires") is plans/name-aliases.md.
 
 ## Decisions
 - Not added to the weekly schedule (`city_sweep.py`); the owner owns that list. The
