@@ -95,10 +95,6 @@ def normalize_language(value: Optional[str]) -> str:
     return DEFAULT_LANGUAGE
 
 
-def language_name(code: str) -> str:
-    return LANGUAGE_NAMES.get(code, code)
-
-
 def reply_language_instruction(code: str) -> str:
     """The line a reply prompt ends with, naming the decided language.
 
@@ -107,8 +103,9 @@ def reply_language_instruction(code: str) -> str:
     used to win.
     """
     code = normalize_language(code)
+    name = LANGUAGE_NAMES.get(code, code)
     return (
-        f"Write your reply in {language_name(code)} ({code}). This is decided: "
+        f"Write your reply in {name} ({code}). This is decided: "
         "the language of the event names, venues and cities is irrelevant to it."
     )
 

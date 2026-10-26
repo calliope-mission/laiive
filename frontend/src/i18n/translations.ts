@@ -21,11 +21,11 @@ export interface Translations {
   map: {
     /** The accessible name of the map itself. */
     region: string;
-    /** The card's map of one place, for a screen reader. */
-    of: (place: string) => string;
     legend: string;
     /** No WebGL (an old in-app browser): an answer, not an apology. */
     unsupported: string;
+    /** Under the map before any tap: the list there is the tapped point's nights. */
+    tapPoint: string;
     /** The colour families on the map (lib/genreFamily.ts). */
     families: Record<GenreFamily, string>;
   };
@@ -66,6 +66,11 @@ export interface Translations {
     lookFurther: (km: number) => string;
     /** The header toggle, an icon and this word: the same answer as a map; aria-pressed says which. */
     mapView: string;
+    /** The List/Map segmented switch (spec §4). */
+    viewList: string;
+    viewMap: string;
+    /** The line above the cards: "2 events", "50+ events". */
+    resultCount: (total: string) => string;
     /** The sheet's close: back from a tapped night to the answer. */
     close: string;
     /** Under the map: the answer's events that have no coordinates. */
@@ -329,7 +334,6 @@ export interface Translations {
     openMaps: string;
     /** In its place when the listing named no venue, or only the town. */
     noDirections: string;
-    tickets: string;
     /** The night's page on the web, under the directions in the read-more:
      * the ticket link when there is one, else the listing it was read off. */
     source: string;
@@ -351,6 +355,18 @@ export interface Translations {
     fieldPrice: string;
     fieldLocation: string;
     share: string;
+    /** The price chip when the listing gave no price. */
+    priceNa: string;
+    /** The time column when the listing gave no start time; must fit 48px. */
+    tbc: string;
+    /** The expanded card's detail labels and its primary action. */
+    genre: string;
+    lineup: string;
+    about: string;
+    directions: string;
+    calendar: string;
+    /** The label over the other nights the same day: "also Friday nearby". */
+    alsoNearby: (weekday: string) => string;
     /** Instagram has no share link, so the label says what the tap really does. */
     shareInstagram: string;
     shareMore: string;
@@ -372,7 +388,6 @@ export interface Translations {
   };
   menu: {
     saved: string;
-    account: string;
     settings: string;
     pro: string;
     toLaiive: string;
@@ -406,11 +421,11 @@ export const translations: Record<Language, Translations> = {
   en: {
     map: {
       region: "Map of the events",
-      of: (place: string) => `Map showing ${place}`,
       legend: "Genres",
       unsupported: "This browser can't draw the map. The list still works.",
+      tapPoint: "Tap a point to see what's on there.",
       // Short, so the legend's plate stays a plate (owner, 2026-10-15).
-      families: { rock: "rock", electronic: "electro", urban: "urban", latin: "latin", jazz: "jazz", pop: "pop", other: "other" },
+      families: { electronic: "Electronic", hiphop: "Hip-hop & R&B", rock: "Rock & Punk", world: "World & Latin", jazz: "Jazz & Soul", folk: "Folk & Pop", classical: "Classical", other: "Other" },
     },
     chat: {
       placeholder: "search your event here…",
@@ -446,6 +461,9 @@ export const translations: Record<Language, Translations> = {
       locationDenied: "Your browser did not share the location. Type your city or town instead.",
       lookFurther: (km) => `Look up to ${km} km`,
       mapView: "map mode",
+      viewList: "List",
+      viewMap: "Map",
+      resultCount: (total) => (total === "1" ? "1 event" : `${total} events`),
       close: "close",
       withoutPlace: (count) =>
         `${count} ${count === 1 ? "event" : "events"} without a place on the map`,
@@ -701,7 +719,6 @@ export const translations: Record<Language, Translations> = {
       less: "− less",
       openMaps: "directions on Google Maps",
       noDirections: "no directions found",
-      tickets: "tickets",
       source: "source",
       save: "save",
       saved: "saved",
@@ -721,6 +738,14 @@ export const translations: Record<Language, Translations> = {
       fieldPrice: "price",
       fieldLocation: "exact address",
       share: "share",
+      priceNa: "n/a",
+      tbc: "tbc",
+      genre: "genre",
+      lineup: "line-up",
+      about: "about",
+      directions: "Directions",
+      calendar: "Calendar",
+      alsoNearby: (weekday) => `also ${weekday} nearby`,
       shareInstagram: "copy and open Instagram",
       shareMore: "more ways to share",
       shareCopy: "copy",
@@ -739,7 +764,6 @@ export const translations: Record<Language, Translations> = {
       back: "back",
     },
     menu: {
-      account: "account",
       signOut: "sign out",
       signIn: "sign in",
       settings: "settings",
@@ -771,10 +795,10 @@ export const translations: Record<Language, Translations> = {
   es: {
     map: {
       region: "Mapa de los eventos",
-      of: (place: string) => `Mapa de ${place}`,
       legend: "Géneros",
       unsupported: "Este navegador no puede dibujar el mapa. La lista sigue funcionando.",
-      families: { rock: "rock", electronic: "electro", urban: "urbano", latin: "latino", jazz: "jazz", pop: "pop", other: "otros" },
+      tapPoint: "Toca un punto para ver qué hay allí.",
+      families: { electronic: "Electrónica", hiphop: "Hip-hop y R&B", rock: "Rock y punk", world: "World y latino", jazz: "Jazz y soul", folk: "Folk y pop", classical: "Clásica", other: "Otros" },
     },
     chat: {
       placeholder: "busca tu evento aquí…",
@@ -807,6 +831,9 @@ export const translations: Record<Language, Translations> = {
       locationDenied: "Tu navegador no compartió la ubicación. Escribe tu ciudad o pueblo.",
       lookFurther: (km) => `Buscar hasta ${km} km`,
       mapView: "modo mapa",
+      viewList: "Lista",
+      viewMap: "Mapa",
+      resultCount: (total) => (total === "1" ? "1 evento" : `${total} eventos`),
       close: "cerrar",
       withoutPlace: (count) =>
         `${count} evento${count === 1 ? "" : "s"} sin lugar en el mapa`,
@@ -1064,7 +1091,6 @@ export const translations: Record<Language, Translations> = {
       less: "− menos",
       openMaps: "cómo llegar en Google Maps",
       noDirections: "no hemos encontrado cómo llegar",
-      tickets: "entradas",
       source: "fuente",
       save: "guardar",
       saved: "guardado",
@@ -1084,6 +1110,14 @@ export const translations: Record<Language, Translations> = {
       fieldPrice: "precio",
       fieldLocation: "dirección exacta",
       share: "compartir",
+      priceNa: "n/d",
+      tbc: "p.c.",
+      genre: "género",
+      lineup: "cartel",
+      about: "sobre",
+      directions: "Cómo llegar",
+      calendar: "Calendario",
+      alsoNearby: (weekday) => `también el ${weekday} cerca`,
       shareInstagram: "copiar y abrir Instagram",
       shareMore: "más formas de compartir",
       shareCopy: "copiar",
@@ -1102,7 +1136,6 @@ export const translations: Record<Language, Translations> = {
       back: "atrás",
     },
     menu: {
-      account: "cuenta",
       signOut: "cerrar sesión",
       signIn: "inicia sesión",
       settings: "ajustes",
@@ -1134,10 +1167,10 @@ export const translations: Record<Language, Translations> = {
   it: {
     map: {
       region: "Mappa degli eventi",
-      of: (place: string) => `Mappa di ${place}`,
       legend: "Generi",
       unsupported: "Questo browser non può disegnare la mappa. La lista funziona lo stesso.",
-      families: { rock: "rock", electronic: "electro", urban: "urban", latin: "latino", jazz: "jazz", pop: "pop", other: "altro" },
+      tapPoint: "Tocca un punto per vedere cosa c'è lì.",
+      families: { electronic: "Elettronica", hiphop: "Hip-hop e R&B", rock: "Rock e punk", world: "World e latino", jazz: "Jazz e soul", folk: "Folk e pop", classical: "Classica", other: "Altro" },
     },
     chat: {
       placeholder: "cerca il tuo evento qui…",
@@ -1170,6 +1203,9 @@ export const translations: Record<Language, Translations> = {
       locationDenied: "Il browser non ha condiviso la posizione. Scrivi la tua città o il tuo paese.",
       lookFurther: (km) => `Cerca fino a ${km} km`,
       mapView: "modalità mappa",
+      viewList: "Lista",
+      viewMap: "Mappa",
+      resultCount: (total) => (total === "1" ? "1 evento" : `${total} eventi`),
       close: "chiudi",
       withoutPlace: (count) =>
         `${count} event${count === 1 ? "o" : "i"} senza un luogo sulla mappa`,
@@ -1427,7 +1463,6 @@ export const translations: Record<Language, Translations> = {
       less: "− meno",
       openMaps: "indicazioni su Google Maps",
       noDirections: "indicazioni non trovate",
-      tickets: "biglietti",
       source: "fonte",
       save: "salva",
       saved: "salvato",
@@ -1447,6 +1482,14 @@ export const translations: Record<Language, Translations> = {
       fieldPrice: "prezzo",
       fieldLocation: "indirizzo esatto",
       share: "condividi",
+      priceNa: "n/d",
+      tbc: "t.b.d.",
+      genre: "genere",
+      lineup: "line-up",
+      about: "info",
+      directions: "Indicazioni",
+      calendar: "Calendario",
+      alsoNearby: (weekday) => `anche ${weekday} qui vicino`,
       shareInstagram: "copia e apri Instagram",
       shareMore: "altri modi per condividere",
       shareCopy: "copia",
@@ -1465,7 +1508,6 @@ export const translations: Record<Language, Translations> = {
       back: "indietro",
     },
     menu: {
-      account: "account",
       signOut: "esci",
       signIn: "accedi",
       settings: "impostazioni",
@@ -1497,10 +1539,10 @@ export const translations: Record<Language, Translations> = {
   ca: {
     map: {
       region: "Mapa dels esdeveniments",
-      of: (place: string) => `Mapa de ${place}`,
       legend: "Gèneres",
       unsupported: "Aquest navegador no pot dibuixar el mapa. La llista continua funcionant.",
-      families: { rock: "rock", electronic: "electro", urban: "urbà", latin: "llatí", jazz: "jazz", pop: "pop", other: "altres" },
+      tapPoint: "Toca un punt per veure què hi ha allà.",
+      families: { electronic: "Electrònica", hiphop: "Hip-hop i R&B", rock: "Rock i punk", world: "World i llatí", jazz: "Jazz i soul", folk: "Folk i pop", classical: "Clàssica", other: "Altres" },
     },
     chat: {
       placeholder: "cerca el teu esdeveniment aquí…",
@@ -1533,6 +1575,9 @@ export const translations: Record<Language, Translations> = {
       locationDenied: "El navegador no ha compartit la ubicació. Escriu la teva ciutat o poble.",
       lookFurther: (km) => `Busca fins a ${km} km`,
       mapView: "mode mapa",
+      viewList: "Llista",
+      viewMap: "Mapa",
+      resultCount: (total) => (total === "1" ? "1 esdeveniment" : `${total} esdeveniments`),
       close: "tanca",
       withoutPlace: (count) =>
         `${count} esdeveniment${count === 1 ? "" : "s"} sense lloc al mapa`,
@@ -1790,7 +1835,6 @@ export const translations: Record<Language, Translations> = {
       less: "− menys",
       openMaps: "com arribar-hi a Google Maps",
       noDirections: "no hem trobat com arribar-hi",
-      tickets: "entrades",
       source: "font",
       save: "desa",
       saved: "desat",
@@ -1810,6 +1854,14 @@ export const translations: Record<Language, Translations> = {
       fieldPrice: "preu",
       fieldLocation: "adreça exacta",
       share: "comparteix",
+      priceNa: "n/d",
+      tbc: "p.c.",
+      genre: "gènere",
+      lineup: "cartell",
+      about: "sobre",
+      directions: "Com arribar",
+      calendar: "Calendari",
+      alsoNearby: (weekday) => `també ${weekday} a prop`,
       shareInstagram: "copia i obre Instagram",
       shareMore: "més maneres de compartir",
       shareCopy: "copia",
@@ -1828,7 +1880,6 @@ export const translations: Record<Language, Translations> = {
       back: "enrere",
     },
     menu: {
-      account: "compte",
       signOut: "tanca la sessió",
       signIn: "inicia sessió",
       settings: "configuració",
@@ -1860,10 +1911,10 @@ export const translations: Record<Language, Translations> = {
   fr: {
     map: {
       region: "Carte des événements",
-      of: (place: string) => `Carte de ${place}`,
       legend: "Genres",
       unsupported: "Ce navigateur ne peut pas afficher la carte. La liste fonctionne toujours.",
-      families: { rock: "rock", electronic: "électro", urban: "urbain", latin: "latino", jazz: "jazz", pop: "pop", other: "autres" },
+      tapPoint: "Touche un point pour voir ce qui s'y passe.",
+      families: { electronic: "Électro", hiphop: "Hip-hop & R&B", rock: "Rock & punk", world: "World & latino", jazz: "Jazz & soul", folk: "Folk & pop", classical: "Classique", other: "Autres" },
     },
     chat: {
       placeholder: "cherche ton événement ici…",
@@ -1896,6 +1947,9 @@ export const translations: Record<Language, Translations> = {
       locationDenied: "Le navigateur n'a pas partagé ta position. Écris ta ville ou ton village.",
       lookFurther: (km) => `Chercher jusqu'à ${km} km`,
       mapView: "mode carte",
+      viewList: "Liste",
+      viewMap: "Carte",
+      resultCount: (total) => (total === "1" ? "1 événement" : `${total} événements`),
       close: "fermer",
       withoutPlace: (count) =>
         `${count} événement${count === 1 ? "" : "s"} sans lieu sur la carte`,
@@ -2153,7 +2207,6 @@ export const translations: Record<Language, Translations> = {
       less: "− moins",
       openMaps: "itinéraire sur Google Maps",
       noDirections: "itinéraire introuvable",
-      tickets: "billets",
       source: "source",
       save: "enregistrer",
       saved: "enregistré",
@@ -2173,6 +2226,14 @@ export const translations: Record<Language, Translations> = {
       fieldPrice: "prix",
       fieldLocation: "adresse exacte",
       share: "partager",
+      priceNa: "n/c",
+      tbc: "à conf.",
+      genre: "genre",
+      lineup: "line-up",
+      about: "à propos",
+      directions: "Itinéraire",
+      calendar: "Agenda",
+      alsoNearby: (weekday) => `aussi ${weekday} à côté`,
       shareInstagram: "copier et ouvrir Instagram",
       shareMore: "plus de façons de partager",
       shareCopy: "copier",
@@ -2191,7 +2252,6 @@ export const translations: Record<Language, Translations> = {
       back: "retour",
     },
     menu: {
-      account: "compte",
       signOut: "se déconnecter",
       signIn: "se connecter",
       settings: "réglages",

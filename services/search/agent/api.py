@@ -45,12 +45,8 @@ async def _lifespan(app: FastAPI):
 
 app = FastAPI(title="laiive search", version="0.1.0", lifespan=_lifespan)
 
-# /livez and /readyz for the kubelet — the `/health` below stays for humans.
-register_health(
-    app,
-    service="search",
-    ready_check=graph.check_neo4j,
-)
+# /livez for the compose healthcheck — the `/health` below stays for humans.
+register_health(app, service="search")
 
 # Defence in depth behind the NetworkPolicy; unset key = no-op.
 install_internal_auth(app, expected=settings.internal_api_key)
@@ -79,7 +75,7 @@ class SweepRequest(BaseModel):
 def sweep(body: SweepRequest, background: BackgroundTasks):
     """Dry-run discovery for one city; 202 now, results land on the report."""
     city = body.city.strip()
-    report = reports.create_report(city, [], {}, status="running")
+    report = reports.create_report(city)
     background.add_task(_run_sweep, report["id"], city, body.max_pages)
     return {"report_id": report["id"], "city": city, "status": "running"}
 
@@ -106,10 +102,7 @@ def _run_sweep(report_id: str, city: str, max_pages: int | None) -> None:
         return
     # The same path a human approve takes with no indices: only candidates the
     # dry run marked "new", claimed first so a racing approve cannot double-write.
-    candidates = [c.model_dump() for c in result.candidates]
-    selected = [
-        (i, c) for i, c in enumerate(candidates) if c.get("dedup_status") == "new"
-    ]
+    selected = _new_candidates([c.model_dump() for c in result.candidates])
     try:
         written = _write_candidates(report_id, selected, approved_by=None)
     except Exception:  # noqa: BLE001 — the report stays as the record either way
@@ -117,6 +110,11 @@ def _run_sweep(report_id: str, city: str, max_pages: int | None) -> None:
         return
     if written is None:
         logger.warning(f"Report {report_id} was approved before the auto-write")
+
+
+def _new_candidates(candidates: list[dict]) -> list[tuple[int, dict]]:
+    """Every candidate the dry run marked "new", with its position."""
+    return [(i, c) for i, c in enumerate(candidates) if c.get("dedup_status") == "new"]
 
 
 def _mark_failed(report_id: str, exc: Exception) -> None:
@@ -138,10 +136,23 @@ def get_reports(limit: int = 20, status: str = "", city: str = ""):
 
 @app.get("/reports/{report_id}")
 def get_report(report_id: str):
+    return _report_or_404(report_id)
+
+
+def _report_or_404(report_id: str) -> dict:
     report = reports.get_report(report_id)
     if report is None:
         raise HTTPException(status_code=404, detail="No such report")
     return report
+
+
+def _conflict(report_id: str, what: str) -> HTTPException:
+    # The CAS matches only dry_run, so say what state actually blocked it.
+    current = reports.get_report(report_id)
+    status = (current or {}).get("status") or "unknown"
+    return HTTPException(
+        status_code=409, detail=f"Report is not {what} (status: {status})"
+    )
 
 
 class DismissRequest(BaseModel):
@@ -156,20 +167,13 @@ def dismiss(report_id: str, body: DismissRequest, x_user_id: str = Header("")):
     A sweep that found only junk had no exit before this: the queue could only
     be emptied by approving, which is the wrong verb and the wrong side effect.
     """
-    report = reports.get_report(report_id)
-    if report is None:
-        raise HTTPException(status_code=404, detail="No such report")
+    _report_or_404(report_id)
 
     reviewed_at = datetime.now(UTC).isoformat()
     if not reports.dismiss_report(
         report_id, _as_uuid(x_user_id), reviewed_at, body.note
     ):
-        current = reports.get_report(report_id)
-        status = (current or {}).get("status") or "unknown"
-        raise HTTPException(
-            status_code=409,
-            detail=f"Report is not dismissable (status: {status})",
-        )
+        raise _conflict(report_id, "dismissable")
     logger.info(f"Report {report_id} dismissed by {x_user_id or 'unknown'}")
     return {"report_id": report_id, "status": "dismissed"}
 
@@ -183,15 +187,9 @@ class ApproveRequest(BaseModel):
 
 @app.post("/reports/{report_id}/approve")
 def approve(report_id: str, body: ApproveRequest, x_user_id: str = Header("")):
-    report = reports.get_report(report_id)
-    if report is None:
-        raise HTTPException(status_code=404, detail="No such report")
-
-    candidates = report.get("candidates") or []
+    candidates = _report_or_404(report_id).get("candidates") or []
     if body.indices is None:
-        selected = [
-            (i, c) for i, c in enumerate(candidates) if c.get("dedup_status") == "new"
-        ]
+        selected = _new_candidates(candidates)
     else:
         bad = [i for i in body.indices if i < 0 or i >= len(candidates)]
         if bad:
@@ -200,13 +198,7 @@ def approve(report_id: str, body: ApproveRequest, x_user_id: str = Header("")):
 
     written = _write_candidates(report_id, selected, _as_uuid(x_user_id))
     if written is None:
-        # The CAS matches only dry_run, so say what state actually blocked it.
-        current = reports.get_report(report_id)
-        status = (current or {}).get("status") or "unknown"
-        raise HTTPException(
-            status_code=409,
-            detail=f"Report is not approvable (status: {status})",
-        )
+        raise _conflict(report_id, "approvable")
     return written
 
 
@@ -305,7 +297,7 @@ def dashboard_stats():
 @app.post("/backfill", status_code=202)
 def backfill(background: BackgroundTasks, body: BackfillRequest | None = None):
     """Fill missing embeddings and venue locations; bounded and idempotent."""
-    report = reports.create_report(None, [], {}, status="running", kind="backfill")
+    report = reports.create_report(None, kind="backfill")
     background.add_task(
         _run_backfill, report["id"], (body or BackfillRequest()).max_venues
     )

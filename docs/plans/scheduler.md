@@ -34,7 +34,7 @@ next: owner starts serve.py with make search-up running, then reviews each Wedne
 - [ ] On first run, delete the stale `backfill-nightly` deployment in Prefect Cloud by hand.
 - [ ] Per-city schedules and priorities, report retention, an alert when sweep quality drops
       below the baselines in `evals-and-monitoring.md`.
-- [ ] Optional: containerize `serve.py`, or move `prefect.yaml` to a managed pool.
+- [ ] Optional: containerize `serve.py`.
 
 ## Decisions
 - Marseille auto-writes like the Italian provinces (owner, 2026-10-14): the weekly report is

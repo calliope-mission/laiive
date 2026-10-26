@@ -298,6 +298,54 @@ SEED_SOURCES: dict[str, dict] = {
     # were dropped as dateless (dry run, 2026-10-13). Le Molotov kept them.
     # Not here: ra.co (403), shotgun.live (429), lemakeda.com and Le Chapiteau
     # (JavaScript, no dates in the text). Fest and JDS carry Makeda's nights.
+    # Girona and Banyoles (2026-10-25), Catalan: the Fires de Sant Narcís run
+    # 23 Oct - 1 Nov, the Festa Major de Sant Martirià 22-26 Oct.
+    "web2.girona.cat": {
+        "cities": ["Girona"],
+        "depth": "advanced",
+        # The council's whole Fires programme, every day on one page, 19,000
+        # characters as a table: a day heading "| Dissabte 17 d'octubre |", then
+        # rows "| 18 h | Orquestra Maravella Concert Envelat |". Read as one
+        # head cut it stopped at the first weekend (2026-10-25); date_first
+        # cuts it at the day headings so every day is read. Concerts sit
+        # beside parades and talks, which the extractor sorts.
+        # Shown a day's rows under their heading, the model dated them all
+        # today (2026-10-25, twice): the heading's date is stamped onto each
+        # row in code first (preparse.stamp_day_headings), and date_first
+        # then cuts the page at rows, every one of them dated.
+        "day_headings": True,
+        "date_first": True,
+        "hint": (
+            "Catalan programme of the Fires de Sant Narcís in Girona. Each row "
+            "opens with its ISO date, then hour, name, kind, venue. Only rows "
+            "whose kind is Concert; 'La Copa' is the Barraques stage at the Parc "
+            "de la Devesa."
+        ),
+        "agenda": ["https://web2.girona.cat/fires/cat/programa.php"],
+    },
+    "lamirona.cat": {
+        "cities": ["Girona"],
+        # The live hall in Salt, next to Girona: "Divendres 06 novembre", artist,
+        # no year. The venue is La Mirona, Salt.
+        "hint": "Every entry is at Sala La Mirona, Salt (Girona).",
+        "agenda": ["https://lamirona.cat/concerts/"],
+    },
+    "surtdecasa.cat": {
+        "cities": ["Girona"],
+        # The Girona edition's music agenda: "Dijous 29 d'octubre, 21h", name,
+        # town only. Short, and the one place the province's small towns appear.
+        "agenda": ["https://surtdecasa.cat/girona/musica"],
+    },
+    # festesbanyoles.cat (the Festa Major's own programme) is not here: Tavily's
+    # text of it keeps the hours but loses the day headings (16 dates in
+    # 50,000 characters, 2026-10-25), so it is refused as dateless.
+    "cultura.banyoles.cat": {
+        "cities": ["Banyoles"],
+        # The council's culture agenda for the Festa Major: "dl. 26.10.26, 11:30 h".
+        "agenda": [
+            "https://cultura.banyoles.cat/ca/programacio/c/34185-festa-major-sant-martiria.html"
+        ],
+    },
     "songkick.com": {
         "cities": ["Marseille"],
         "depth": "advanced",
@@ -518,6 +566,11 @@ def weekday_calendar(domain: str) -> bool:
     return bool(SEED_SOURCES.get(domain, {}).get("weekday_calendar"))
 
 
+def day_headings(domain: str) -> bool:
+    """Whether this vouched source dates its rows by a Catalan day heading above them."""
+    return bool(SEED_SOURCES.get(domain, {}).get("day_headings"))
+
+
 def agenda_urls(city: str, depth: str = "basic") -> list[str]:
     """Pages to fetch outright while sweeping this city, at one extract depth."""
     urls = []
@@ -623,7 +676,7 @@ def record_writes(domains: list[str]) -> None:
         logger.warning(f"Could not record writes by source: {e}")
 
 
-def domain_filters(city: str, limit: int = 50) -> tuple[list[str], list[str]]:
+def domain_filters(city: str) -> tuple[list[str], list[str]]:
     """(include, exclude) for the next Tavily call, for this city's sweep.
 
     Include is deliberately capped and never used alone — the caller keeps
@@ -636,7 +689,7 @@ def domain_filters(city: str, limit: int = 50) -> tuple[list[str], list[str]]:
                 "status": "in.(trusted,blocked)",
                 "select": "domain,status",
                 "order": "candidates_new.desc",
-                "limit": str(limit),
+                "limit": "50",
             },
         )
     except Exception as e:

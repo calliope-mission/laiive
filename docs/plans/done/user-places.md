@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: retrieval
-next: owner pushes the migration (step 4) before the merge; then the plan moves to done/
+next: none
 ---
 # User places: a main place, usual places, interests
 
@@ -50,7 +50,8 @@ the responses.
       among the clarifier's candidates; liked genres counted; prompt v13 carries the
       profile in `{location_note}`. Live check from Bergamo (2026-10-20, read-only, Aura),
       table below.
-- [ ] 4. Owner: `npx supabase db push` before the merge. The SPA selects the new columns,
+- [x] 4. Owner: `npx supabase db push` before the merge. Live on 2026-10-20: the three
+      columns resolve through PostgREST (checked read only before the v0.13.0 deploys). The SPA selects the new columns,
       so a deployed frontend without them fails the profile read for signed-in users
       (the language preference and the account page included).
 

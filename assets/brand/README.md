@@ -9,8 +9,7 @@ it is the checkable version of `brand-guide.pdf`, which is normative.
 |---|---|
 | `brand-rules.md` | Enforceable rules: what's locked, colour meanings, type, voice, pro specifics |
 | `brand-tokens.css` | Drop-in `:root` block for `frontend/src/index.css` (HSL, existing token names) |
-| `icons.svg` | 17 symbols, 24px grid, 1.7px stroke — `<use href="/brand/icons.svg#saved"/>` |
-| `reference-screens.html` | Static markup of the consumer chat and the pro submit screen, real values |
+| `icons.svg` | 17 symbols, 24px grid, 1.7px stroke — inlined by `frontend/src/components/IconSprite.tsx` |
 | `brand-guide.pdf` | The full guide — export from *laiive Brand Guide* and drop it here |
 | `mark-*.png` (14) | The mark, one outline, recoloured per ground. Filenames are the contract |
 | `appicon-1024-*.png` (2) | Launcher / store icon, primary and alternate |

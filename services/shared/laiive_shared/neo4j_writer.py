@@ -9,6 +9,7 @@ Clients (services) inject their own OpenAI embedding call and geocoder so this
 module owns no API clients — that keeps test patching in one place per service.
 """
 
+import functools
 import logging
 import math
 import re
@@ -108,7 +109,9 @@ def has_explicit_time(raw: str) -> bool:
 
 # Building the finder reads its boundary tables off disk, so it is built once
 # per process and shared. It is documented as thread-safe for lookups.
-_timezone_finder: TimezoneFinder | None = None
+@functools.cache
+def _finder() -> TimezoneFinder:
+    return TimezoneFinder()
 
 
 def event_name(name: str | None, artists: list[str]) -> str:
@@ -133,11 +136,19 @@ def resolve_timezone(lat: float | None, lng: float | None) -> str | None:
     """
     if lat is None or lng is None:
         return None
-    global _timezone_finder
-    if _timezone_finder is None:
-        _timezone_finder = TimezoneFinder()
     # Returns None over open water, which for a venue means a bad pin.
-    return _timezone_finder.timezone_at(lat=lat, lng=lng)
+    return _finder().timezone_at(lat=lat, lng=lng)
+
+
+def _on_venue_clock(start_at: datetime, timezone: str) -> datetime:
+    """A naive reading is the venue's wall clock: "22:00" means 22:00 at the
+    door. An aware one keeps its instant: fromisoformat keeps an explicit
+    offset ("...+02:00", "...Z"), and replace() on an aware value would relabel
+    the digits into the venue zone and shift the stored instant, so it is only
+    re-expressed on the venue's clock."""
+    if start_at.tzinfo is None:
+        return start_at.replace(tzinfo=ZoneInfo(timezone))
+    return start_at.astimezone(ZoneInfo(timezone))
 
 
 def parse_start_at(raw: str) -> datetime | None:
@@ -428,14 +439,7 @@ def write_event(
         ident.lng if already_pinned else (venue_geo.lng if venue_geo else None),
     )
     if timezone is not None:
-        if start_at.tzinfo is None:
-            start_at = start_at.replace(tzinfo=ZoneInfo(timezone))
-        else:
-            # fromisoformat keeps an explicit offset ("...+02:00", "...Z"), and
-            # replace() on an aware value would relabel the digits into the
-            # venue zone and shift the stored instant. The draft already stated
-            # an instant; keep it, and only re-express it on the venue's clock.
-            start_at = start_at.astimezone(ZoneInfo(timezone))
+        start_at = _on_venue_clock(start_at, timezone)
     else:
         # Storing it as UTC is what this did for every event written before
         # this existed. Keep that rather than refuse the write, but say so and
@@ -773,7 +777,7 @@ _VENUE_TEXT_FIELDS = {"venue_type", "address", "description"}
 # image_url is a plain string property, not text: it never re-embeds. The
 # gateway has already refused anything outside our own bucket and the
 # entity's folder by the time it reaches here.
-_VENUE_EDITABLE = _VENUE_TEXT_FIELDS | {"capacity", "image_url"}
+_VENUE_EDITABLE = _VENUE_TEXT_FIELDS | {"capacity", "image_url", "aliases"}
 _ARTIST_TEXT_FIELDS = {"description", "genres"}
 _ARTIST_EDITABLE = _ARTIST_TEXT_FIELDS | {"image_url"}
 
@@ -977,7 +981,8 @@ def update_event(
                    v.location.longitude AS cur_venue_lng,
                    c.name AS cur_city,
                    collect(DISTINCT g.slug) AS cur_genres,
-                   collect(DISTINCT cg.name) AS cur_groups
+                   collect(DISTINCT cg.name) AS cur_groups,
+                   head(collect(cg.aliases)) AS cur_group_aliases
             """,
             uid=uid,
         ).single()
@@ -1028,12 +1033,7 @@ def update_event(
             )
         timezone = resolve_timezone(current["cur_venue_lat"], current["cur_venue_lng"])
         if timezone is not None:
-            if parsed.tzinfo is None:
-                # An owner typing "22:00" means 22:00 at the door — the
-                # venue's wall clock, the same rule write_event applies.
-                parsed = parsed.replace(tzinfo=ZoneInfo(timezone))
-            else:
-                parsed = parsed.astimezone(ZoneInfo(timezone))
+            parsed = _on_venue_clock(parsed, timezone)
         else:
             warnings.append(
                 "Could not resolve the venue's timezone; the start time is stored as UTC."
@@ -1109,8 +1109,28 @@ def update_event(
             )
         old_groups = sorted(n for n in (current.get("cur_groups") or []) if n)
         new_name = group.name.strip() if group else ""
-        if [norm(n) for n in old_groups] != ([norm(new_name)] if new_name else []):
-            changed["group"] = {"old": ", ".join(old_groups), "new": new_name}
+        # A name the group did not go by is an edit too: "Fires de Girona"
+        # could not be asked for as "Barraques de Girona" or "Fires de Sant
+        # Narcís" until it had those aliases, and the same name with new
+        # aliases used to answer "Nothing changed" (owner, 2026-10-26).
+        known = {
+            norm(n) for n in [*old_groups, *(current.get("cur_group_aliases") or [])]
+        }
+        new_aliases = sorted(
+            {
+                a.strip()
+                for a in (group.aliases if group else [])
+                if norm(a) not in known
+            }
+        )
+        renamed = [norm(n) for n in old_groups] != (
+            [norm(new_name)] if new_name else []
+        )
+        if renamed or new_aliases:
+            changed["group"] = {
+                "old": ", ".join(old_groups),
+                "new": ", ".join([new_name, *new_aliases]),
+            }
             # A group an edit brings into existence says so; nobody owns it
             # yet (claiming a group is later, plans/event-groups-and-scenarios.md).
             params.update(_group_params(group), source="owner_edit", owner_id=None)
@@ -1303,7 +1323,9 @@ def update_venue(
 ) -> UpdateResult:
     """Edit a venue in place, PATCH-style.
 
-    Editable: address, venue_type, description, capacity. This is the owner's
+    Editable: address, venue_type, description, capacity, aliases (the names
+    people use for the place, "BAU" for a Bau Bau Arena; the list replaces
+    the list, null clears it; plans/name-aliases.md). This is the owner's
     door the write path defers to: write_event only ever *completes* an empty
     address, while changing a stated one happens here. An address change
     re-geocodes under geocode_venue's own plausibility guard; when no new pin
@@ -1330,6 +1352,7 @@ def update_venue(
             RETURN v.name AS cur_name, v.venue_type AS cur_venue_type,
                    v.address AS cur_address, v.description AS cur_description,
                    v.capacity AS cur_capacity, v.image_url AS cur_image_url,
+                   v.aliases AS cur_aliases,
                    c.name AS cur_city,
                    v.location.latitude AS cur_lat,
                    v.location.longitude AS cur_lng,
@@ -1359,6 +1382,25 @@ def update_venue(
         return UpdateResult(
             status="invalid", uid=uid, message=f"Invalid value for {bad}."
         )
+
+    if "aliases" in fields:
+        raw = [] if fields["aliases"] is None else fields["aliases"]
+        if not isinstance(raw, list) or not all(isinstance(a, str) for a in raw):
+            return UpdateResult(
+                status="invalid", uid=uid, message="Invalid value for aliases."
+            )
+        # aliases_norm is the key the resolver and the executor match on,
+        # because Cypher has no `norm` (toLower keeps the accents).
+        aliases = sorted({a.strip() for a in raw if a.strip()})
+        old_aliases = sorted(a for a in (current.get("cur_aliases") or []) if a)
+        if aliases != old_aliases:
+            changed["aliases"] = {
+                "old": ", ".join(old_aliases),
+                "new": ", ".join(aliases),
+            }
+            sets.append("v.aliases = $aliases, v.aliases_norm = $aliases_norm")
+            params["aliases"] = aliases
+            params["aliases_norm"] = [norm(a) for a in aliases]
 
     if "address" in changed:
         repinned = False

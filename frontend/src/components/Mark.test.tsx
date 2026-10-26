@@ -4,7 +4,7 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Button } from "@/components/ui/Button";
 import { contrast, cssToken } from "@/lib/contrast";
-import { LiveAccent } from "./LiveAccent";
+import { Mark } from "./Mark";
 
 // Read off the disk, not imported: vitest hands a .css import back empty,
 // `?raw` or not, and the point is to pin the values the app ships. Relative
@@ -42,9 +42,9 @@ describe("the live world", () => {
  * fails silently: the accent just goes flat.
  */
 describe("live accents", () => {
-  it("cuts a mask from the named stencil", () => {
-    const { container } = render(<LiveAccent variant="mask" mask="mark" />);
-    expect(container.firstElementChild?.className).toMatch(
+  it("cuts the live mark from the named stencil", () => {
+    const { container } = render(<Mark live />);
+    expect(container.querySelector(".live-accent")?.className).toMatch(
       /live-accent .*live-accent--mask.*live-mark/,
     );
   });

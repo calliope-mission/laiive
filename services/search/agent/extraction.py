@@ -131,7 +131,10 @@ _FR_MONTHS = "fév|avr|mai|juin|juil|août|déc"
 # since every page is gated on its dates (2026-10-20), a Barcelona or Girona
 # listing must not read as dateless.
 _ES_CA_MONTHS = "ene|abr|des"
-_WEEKDAYS = "lun|mar|mer|gio|ven|sab|dom|jeu|sam|dim"
+# Catalan weekdays (Girona, 2026-10-25): "Dissabte 24 d'octubre" heads a day
+# of entries that carry only their hour. "dim" already covers Dimarts and
+# Dimecres beside dimanche.
+_WEEKDAYS = "lun|mar|mer|gio|ven|sab|dom|jeu|sam|dim|dil|dij|div|dis|diu"
 _MONTHS = f"{_IT_MONTHS}|{_EN_MONTHS}|{_FR_MONTHS}|{_ES_CA_MONTHS}"
 _DATE = re.compile(
     r"\b\d{4}-\d{2}-\d{2}\b"
@@ -170,7 +173,9 @@ def _entry_chunks(text: str) -> list[str]:
     chunks: list[str] = []
     current = ""
     for line in text.splitlines(keepends=True):
-        opens_entry = _DATE.match(line.lstrip()) is not None
+        # A table row or list item opens with its markup, not its date:
+        # Tavily renders the Girona programme as "| Dissabte 24 d'octubre |".
+        opens_entry = _DATE.match(line.lstrip(" |-*#>")) is not None
         if opens_entry and current and len(current) + len(line) > AGENDA_CHUNK_CHARS:
             chunks.append(current)
             current = ""

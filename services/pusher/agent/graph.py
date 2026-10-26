@@ -72,14 +72,13 @@ _geocoder = NominatimGeocoder(
 )
 
 
-def verify_connectivity() -> bool:
-    """One round-trip to Aura, for the readiness probe and `/health`.
+def verify_connectivity() -> None:
+    """One round-trip to Aura, for `/health`.
 
     Reads `_driver` at call time so tests patching the module attribute still
     take effect (see tests/conftest.py).
     """
     _driver.verify_connectivity()
-    return True
 
 
 def _embed_texts(texts: list[str]) -> list[list[float]]:
@@ -102,70 +101,46 @@ def _retry_transient(once):
 def write_event(
     draft: EventDraft,
     owner_id: str | None = None,
-    source: str = "pro_submission",
     venue_uid: str | None = None,
 ) -> WriteResult:
-    return _retry_transient(lambda: _write_once(draft, owner_id, source, venue_uid))
+    def once() -> WriteResult:
+        with _driver.session(database=settings.neo4j_database) as session:
+            return _shared_write_event(
+                session,
+                draft,
+                source="pro_submission",
+                owner_id=owner_id,
+                embed_texts=_embed_texts,
+                embedding_model=settings.embedding_model,
+                geocoder=_geocoder,
+                venue_uid=venue_uid,
+            )
+
+    return _retry_transient(once)
 
 
-def _write_once(
-    draft: EventDraft,
-    owner_id: str | None,
-    source: str,
-    venue_uid: str | None,
-) -> WriteResult:
-    with _driver.session(database=settings.neo4j_database) as session:
-        return _shared_write_event(
-            session,
-            draft,
-            source=source,
-            owner_id=owner_id,
-            embed_texts=_embed_texts,
-            embedding_model=settings.embedding_model,
-            geocoder=_geocoder,
-            venue_uid=venue_uid,
-        )
+def _update(shared_fn, uid: str, fields: dict, **kw) -> UpdateResult:
+    def once() -> UpdateResult:
+        with _driver.session(database=settings.neo4j_database) as session:
+            return shared_fn(
+                session,
+                uid,
+                fields,
+                embed_texts=_embed_texts,
+                embedding_model=settings.embedding_model,
+                **kw,
+            )
+
+    return _retry_transient(once)
 
 
 def update_event(uid: str, fields: dict) -> UpdateResult:
-    def once() -> UpdateResult:
-        with _driver.session(database=settings.neo4j_database) as session:
-            return _shared_update_event(
-                session,
-                uid,
-                fields,
-                geocoder=_geocoder,
-                embed_texts=_embed_texts,
-                embedding_model=settings.embedding_model,
-            )
-
-    return _retry_transient(once)
+    return _update(_shared_update_event, uid, fields, geocoder=_geocoder)
 
 
 def update_venue(uid: str, fields: dict) -> UpdateResult:
-    def once() -> UpdateResult:
-        with _driver.session(database=settings.neo4j_database) as session:
-            return _shared_update_venue(
-                session,
-                uid,
-                fields,
-                geocoder=_geocoder,
-                embed_texts=_embed_texts,
-                embedding_model=settings.embedding_model,
-            )
-
-    return _retry_transient(once)
+    return _update(_shared_update_venue, uid, fields, geocoder=_geocoder)
 
 
 def update_artist(uid: str, fields: dict) -> UpdateResult:
-    def once() -> UpdateResult:
-        with _driver.session(database=settings.neo4j_database) as session:
-            return _shared_update_artist(
-                session,
-                uid,
-                fields,
-                embed_texts=_embed_texts,
-                embedding_model=settings.embedding_model,
-            )
-
-    return _retry_transient(once)
+    return _update(_shared_update_artist, uid, fields)

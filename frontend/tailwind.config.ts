@@ -1,7 +1,6 @@
 import type { Config } from "tailwindcss";
 
 export default {
-  darkMode: ["class"],
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     // The one type scale, rem so the phone's text-size setting reaches it.
@@ -39,7 +38,6 @@ export default {
     // Two named corners (owner, 2026-10-15): the pill every control is, and the
     // card. Everything else stays a literal off the reference screens.
     borderRadius: {
-      none: "0",
       full: "9999px",
       pill: "var(--radius-pill)",
       lg: "var(--radius-lg)",
@@ -51,9 +49,10 @@ export default {
         "pink-hi": "var(--pink-hi)",
         text: "var(--text)",
         "text-muted": "var(--text-muted)",
-        ground: "var(--ground)",
-        surface: "var(--surface)",
         pill: "var(--pill)",
+        line: "var(--line)",
+        "rail-strong": "var(--rail-strong)",
+        "map-base": "var(--map-base)",
         border: "hsl(var(--border))",
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
@@ -83,7 +82,7 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        // Chrome surfaces off reference-screens.html. Not accents — grounds.
+        // Chrome surfaces. Not accents — grounds.
         "ink-dim": "hsl(var(--ink-dim))",
         hairline: "hsl(var(--hairline))",
         chrome: "hsl(var(--chrome))",

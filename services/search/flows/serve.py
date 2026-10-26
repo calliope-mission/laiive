@@ -1,7 +1,7 @@
 """Run the schedules from this machine, Prefect Cloud only sees the calendar.
 
-`prefect.yaml`'s `git_clone` pull step needs a managed work pool, which has no
-private networking — so it needed a public gateway URL and a `github-laiive-pat`
+A `prefect deploy` with a `git_clone` pull step needs a managed work pool, which
+has no private networking — so it needed a public gateway URL and a `github-laiive-pat`
 Secret block neither of which exist yet (Phase 6 rethink, handoff.md). `serve()`
 needs none of that: it registers the deployments' schedules with Prefect Cloud
 and then blocks, executing runs in this process against whatever `GATEWAY_URL`

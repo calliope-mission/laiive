@@ -24,8 +24,11 @@
     --text: #F4EDE1;                /* = --foreground, the one text white */
     --text-muted: #A69696;          /* = --ink-dim, the one grey */
     --ground: #0B0909;              /* = --background */
-    --surface: #1A1414;             /* = --chrome */
-    /* --card and --field stay HSL triplets below (#231A1A and #2F2523): Tailwind
+    /* The UI refresh's surfaces (design/laiive-ui/laiive-ui-spec.md §1). */
+    --map-base: #141010;            /* the map's ground under the tiles */
+    --rail-strong: #352828;         /* the date column in an expanded card's header */
+    --line: #3A2E2E;                /* 1px borders and dividers; = --muted */
+    /* --card and --field stay HSL triplets below (#211919 and #2F2523): Tailwind
        reads them through hsl(), so they cannot carry a hex. */
     --radius-pill: 9999px;
     --radius-lg: 22px;
@@ -36,7 +39,7 @@
     /* ---- consumer app · dark-first, warm-black ---- */
     --background: 0 9% 4%;          /* #0B0909  app ground, everywhere, no gradients */
     --foreground: 37 45% 92%;       /* #F4EDE1  every answer laiive gives — never #fff */
-    --card: 0 14% 12%;              /* #231A1A  event cards, sheets */
+    --card: 0 14% 11%;              /* #211919  event cards, sheets (spec §1, 2026-10-24; was #231A1A) */
     --card-foreground: 37 45% 92%;  /* #F4EDE1  the same cream: one text white, nothing is #fff (owner, 2026-10-15) */
     --popover: 0 14% 12%;
     --popover-foreground: 37 45% 92%;
@@ -45,7 +48,7 @@
     --primary-foreground: 0 9% 4%;  /* dark ink on fuchsia — never white below 18px */
     --secondary: 42 100% 50%;       /* #FFB100  a live mic */
     --secondary-foreground: 0 9% 4%;
-    --lime: 74 88% 59%;             /* #C6F23A  "other" on the map; dark ink on it */
+    --lime: 74 88% 59%;             /* #C8F23A  price chips and the electronic family; dark ink on it */
 
     --muted: 0 12% 20%;             /* #3A2E2E  user's own messages, borders */
     --muted-foreground: 0 8% 62%;   /* #A69696  one grey for secondary copy (owner, 2026-10-15; #B5A6A6 retired) */
@@ -57,7 +60,7 @@
     --border: 0 12% 20%;
     --ring: 325 100% 57%;
 
-    /* Surfaces the tokens above do not name, taken off reference-screens.html. */
+    /* Surfaces the tokens above do not name. */
     --hairline: 0 0% 100%;          /* used at 7% for the auth and account panels' edge */
     /* The chat's two fixed bars and the field in one of them. Both used to be
        at or below the page ground, which read as holes rather than as chrome
@@ -68,7 +71,7 @@
     --control: 0 12% 9%;            /* #1A1414  round composer controls */
     --rule: 0 14% 11%;              /* #221A1A  header / composer separators */
 
-    /* card and chip edge: 1.5px hsl(var(--primary) / .8), lib/edge.ts
+    /* the question chip's edge: EDGE in pages/Chat.tsx
        a card's price: --muted-foreground at text-xs, no badge */
 
     /* ---- promoter (pro) · same warmth, pop removed ---- */
@@ -125,6 +128,14 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  /* No visible scrollbars anywhere (spec §3); everything still scrolls by swipe or wheel. */
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+
   /* Bebas Neue is caps-only by design; the browser must not fake a bold for it. */
   .font-bebas {
     font-weight: 400;
@@ -169,6 +180,63 @@
 
 .radar {
   animation: radar 3s ease-out infinite;
+}
+
+/* A neon point on the map (spec §2, §5; MapView's markers): a 44px tap target
+   around a 9px dot, 14px once the map is a street, with the "time artist"
+   label beside it. The glow and the selected ring are inline (they carry the
+   family colour). Labels show at street zoom, and at any zoom for the open
+   card's night; they flip left in the right half of the view. */
+.map-point {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+.map-point__dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  transform: translate(-50%, -50%);
+}
+.map-point.is-street .map-point__dot {
+  width: 14px;
+  height: 14px;
+}
+.map-point__label {
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: calc(50% + 14px);
+  transform: translateY(-50%);
+  max-width: 168px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--text);
+  text-shadow: 0 0 3px #0B0909, 0 1px 2px #0B0909, 0 0 10px #0B0909;
+  pointer-events: none;
+}
+.map-point.is-street .map-point__label,
+.map-point.is-selected .map-point__label {
+  display: block;
+}
+.map-point.is-left .map-point__label {
+  left: auto;
+  right: calc(50% + 14px);
+}
+.map-point.is-selected .map-point__label {
+  font-weight: 700;
+}
+.map-point__label b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Less motion: one ring held as a soft halo; the other two go. */

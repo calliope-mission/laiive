@@ -3,23 +3,12 @@ import { Link } from "react-router-dom";
 import { useReports, type ReportSummary } from "@/api/admin";
 import { AdminStats } from "@/admin/AdminStats";
 import { A } from "@/admin/strings";
-import { AdminButton, Badge, Empty, Panel, statusTone } from "@/admin/ui";
+import { AdminButton, adminWhen, Badge, Empty, Panel, statusTone } from "@/admin/ui";
 import { Icon } from "@/components/Icon";
 import { Label } from "@/components/ui/Label";
 
 /** Sweeps only: a backfill report has no candidates to review. */
 const WAITING = "dry_run";
-
-function when(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
 
 function num(stats: ReportSummary["stats"], key: string): number | null {
   const value = stats?.[key];
@@ -38,7 +27,9 @@ function Row({ report }: { report: ReportSummary }) {
       <span className="truncate font-bebas text-xl leading-none tracking-[0.03em] text-pro-fg">
         {report.city ?? A.queue.backfillKind}
       </span>
-      <span className="text-sm tabular-nums text-pro-muted">{when(report.created_at)}</span>
+      <span className="text-sm tabular-nums text-pro-muted">
+        {adminWhen(report.created_at, false)}
+      </span>
       <span className="hidden text-sm tabular-nums text-pro-muted sm:block">
         {isSweep && found !== null ? `${found} new` : "—"}
       </span>

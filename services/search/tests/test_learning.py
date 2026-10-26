@@ -186,10 +186,9 @@ class TestSteeringTheSweep:
         """Nothing learned yet is the normal first-run state, and it must not
         change what the sweep does."""
         templates = discovery.plan_queries()
-        assert templates[:4] == discovery.QUERY_TEMPLATES[:4]
-        # The fifth file template now arrives through the trial slot, so a
-        # fresh store still runs all five phrasings the file promises.
-        assert templates[-1] == discovery.QUERY_TEMPLATES[4]
+        assert templates[:-1] == discovery.QUERY_TEMPLATES
+        # Nothing has run yet, so the trial slot takes the first in line.
+        assert templates[-1] == discovery.TRIAL_TEMPLATES[0]
 
     def test_one_slot_is_always_a_trial(self, mock_learning_http):
         planned = discovery.plan_queries()

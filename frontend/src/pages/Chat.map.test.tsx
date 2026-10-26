@@ -33,6 +33,9 @@ vi.mock("@/components/MapView", () => ({
       <button type="button" onClick={() => onSelect(events.slice(0, 1))}>
         tap
       </button>
+      <button type="button" onClick={() => onSelect(events)}>
+        tap all
+      </button>
     </div>
   ),
 }));
@@ -59,9 +62,10 @@ function open() {
   );
 }
 
+// The page scrolls to its last turn, and jsdom has no scrollIntoView.
+const scrollIntoView = vi.fn();
 beforeAll(() => {
-  // The page scrolls to its last turn, and jsdom has no scrollIntoView.
-  Element.prototype.scrollIntoView = () => undefined;
+  Element.prototype.scrollIntoView = scrollIntoView;
 });
 
 describe("map mode", () => {
@@ -70,45 +74,94 @@ describe("map mode", () => {
     open();
     expect(await screen.findByRole("heading", { name: "BobSin" })).toBeInTheDocument();
 
-    const toggle = screen.getByRole("button", { name: en.chat.mapView });
-    expect(toggle).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    // The List/Map switch sits on the results row (spec §4), the list segment pressed.
+    expect(screen.getByRole("button", { name: en.chat.viewList })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: en.chat.viewMap }));
     expect(await screen.findByTestId("map")).toHaveAttribute("data-points", "1");
-    expect(screen.queryByRole("heading", { name: "BobSin" })).not.toBeInTheDocument();
-    // The answer's text stays, under the map.
-    expect(screen.getByText(en.chat.shared)).toBeInTheDocument();
+    // Over the map the same switch floats, the map segment pressed now.
+    expect(screen.getByRole("button", { name: en.chat.viewMap })).toHaveAttribute("aria-pressed", "true");
+    // Under the map nothing but the ask for a tap: no card, no answer text (owner, 2026-10-25).
+    expect(screen.getByText(en.map.tapPoint)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "BobSin" })).not.toBeInTheDocument();
     expect(localStorage.getItem("laiive-view")).toBe("map");
 
-    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole("button", { name: en.chat.viewList }));
     expect(screen.getByRole("heading", { name: "BobSin" })).toBeInTheDocument();
     expect(screen.queryByTestId("map")).not.toBeInTheDocument();
     expect(localStorage.getItem("laiive-view")).toBe("list");
   });
 
-  it("opens the tapped night's card in the sheet, and closes it", async () => {
+  it("a tap on one night lists it under the map and opens it", async () => {
     localStorage.setItem("laiive-view", "map");
     api.fetchEventsByUid.mockResolvedValue([GIG]);
     open();
     expect(await screen.findByTestId("map")).toHaveAttribute("data-points", "1");
-    expect(screen.queryByRole("heading", { name: "BobSin" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "BobSin" })).not.toBeInTheDocument();
+    expect(screen.queryByText(en.chat.shared)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "tap" }));
-    expect(screen.getByRole("heading", { name: "BobSin" })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: en.chat.close }));
-    expect(screen.queryByRole("heading", { name: "BobSin" })).not.toBeInTheDocument();
-    expect(screen.getByText(en.chat.shared)).toBeInTheDocument();
+    expect(screen.queryByText(en.map.tapPoint)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "BobSin" })).toHaveAttribute("aria-expanded", "true");
+    // The title closes it again.
+    fireEvent.click(screen.getByRole("button", { name: "BobSin" }));
+    expect(screen.getByRole("button", { name: "BobSin" })).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("counts the nights it cannot place, and keys the colours it can", async () => {
+  it("an open card goes to the top of the list, under the map, from a point and from its title", async () => {
+    localStorage.setItem("laiive-view", "map");
+    api.fetchEventsByUid.mockResolvedValue([GIG]);
+    open();
+    await screen.findByTestId("map");
+    scrollIntoView.mockClear();
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => (cb(0), 0));
+
+    fireEvent.click(screen.getByRole("button", { name: "tap" }));
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "start", behavior: "smooth" });
+    expect(scrollIntoView.mock.instances[scrollIntoView.mock.calls.length - 1]).toHaveAttribute(
+      "id",
+      "event-e1",
+    );
+    // Closed from the title, opened again from it: the same scroll.
+    fireEvent.click(screen.getByRole("button", { name: "BobSin" }));
+    scrollIntoView.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "BobSin" }));
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "smooth" });
+    vi.restoreAllMocks();
+  });
+
+  it("a tap on a stacked point lists every night there, closed, and only those", async () => {
+    localStorage.setItem("laiive-view", "map");
+    const twin: EventCard = { ...GIG, uid: "e3", name: "Twin Night" };
+    const elsewhere: EventCard = { ...GIG, uid: "e4", name: "Across Town", lat: 45.71 };
+    api.fetchEventsByUid.mockResolvedValue([GIG, twin, elsewhere]);
+    open();
+    expect(await screen.findByTestId("map")).toHaveAttribute("data-points", "3");
+
+    // The stub hands over what the map would: the nights at the tapped spot.
+    fireEvent.click(screen.getByRole("button", { name: "tap all" }));
+    expect(screen.getByRole("button", { name: "BobSin" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Twin Night" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Across Town" })).toBeInTheDocument();
+    // One tap on one night: only it, open.
+    fireEvent.click(screen.getByRole("button", { name: "tap" }));
+    expect(screen.getByRole("button", { name: "BobSin" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.queryByRole("button", { name: "Twin Night" })).not.toBeInTheDocument();
+  });
+
+  it("counts the nights it cannot place, and a chip hides its family from map and cards", async () => {
     localStorage.setItem("laiive-view", "map");
     api.fetchEventsByUid.mockResolvedValue([GIG, NOWHERE]);
     open();
     expect(await screen.findByTestId("map")).toHaveAttribute("data-points", "2");
     expect(screen.getByText(en.chat.withoutPlace(1))).toBeInTheDocument();
-    expect(screen.getByRole("list", { name: en.map.legend })).toHaveTextContent(
-      en.map.families.rock,
-    );
+    const rock = screen.getByRole("button", { name: en.map.families.rock });
+    expect(rock).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(rock);
+    expect(rock).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId("map")).toHaveAttribute("data-points", "1");
+    // The tapped nights are filtered by the chips too.
+    fireEvent.click(screen.getByRole("button", { name: "tap all" }));
+    expect(screen.queryByRole("button", { name: "BobSin" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Somewhere" })).toBeInTheDocument();
   });
 });

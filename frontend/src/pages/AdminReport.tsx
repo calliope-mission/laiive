@@ -9,22 +9,9 @@ import {
   type WriteResult,
 } from "@/api/admin";
 import { A } from "@/admin/strings";
-import { AdminButton, Badge, Empty, Panel, statusTone } from "@/admin/ui";
+import { AdminButton, adminWhen, Badge, Empty, Panel, statusTone } from "@/admin/ui";
 import { Icon } from "@/components/Icon";
 import { Label } from "@/components/ui/Label";
-
-function startsAt(iso: string | null | undefined): string {
-  if (!iso) return "—";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat("en-GB", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
 
 function domainOf(url: string): string {
   try {
@@ -100,7 +87,7 @@ function CandidateRow({
         )}
       </td>
       <td className="py-3 pr-3 text-sm tabular-nums text-pro-muted">
-        {startsAt(draft.start_at)}
+        {adminWhen(draft.start_at)}
       </td>
       <td className="py-3 pr-3 text-sm">
         {candidate.source_url ? (

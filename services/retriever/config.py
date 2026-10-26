@@ -40,10 +40,9 @@ class Settings(BaseSettings):
     supabase_url: str = Field("", alias="SUPABASE_URL")
     supabase_service_role_key: str = Field("", alias="SUPABASE_SERVICE_ROLE_KEY")
 
-    # Tracing into Arize Phoenix (laiive_shared.tracing). Off unless asked for,
-    # the same posture as the LANGFUSE_ENABLED flag it replaces. The endpoint
-    # default is the local `make phoenix` container; Phoenix Cloud or a hosted
-    # collector needs the key as well.
+    # Tracing into Arize Phoenix (laiive_shared.tracing). Off unless asked for.
+    # The endpoint default is the local `make phoenix` container; Phoenix Cloud
+    # or a hosted collector needs the key as well.
     phoenix_enabled: bool = Field(False, alias="PHOENIX_ENABLED")
     phoenix_collector_endpoint: str = Field(
         "http://localhost:6006", alias="PHOENIX_COLLECTOR_ENDPOINT"
@@ -70,7 +69,6 @@ class Settings(BaseSettings):
     llm_temperature_classifier: float = 0.0
 
     # Location settings
-    location_max_radius_km: float = 50.0
     location_min_events: int = 5
     # Rings a distance search grows through until one holds min_events (owner,
     # 2026-10-14): start close, so "near me" in a dense centre answers from the

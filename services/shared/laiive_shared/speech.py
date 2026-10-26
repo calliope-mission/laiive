@@ -54,12 +54,7 @@ def validate_audio(audio_bytes: bytes, filename: str) -> None:
         )
 
 
-def transcribe(
-    client: Any,
-    audio_bytes: bytes,
-    filename: str = "audio.webm",
-    model: str = "whisper-1",
-) -> str:
+def transcribe(client: Any, audio_bytes: bytes, filename: str, model: str) -> str:
     """Validate, then transcribe. Returns the plain transcript."""
     validate_audio(audio_bytes, filename)
     response = client.audio.transcriptions.create(

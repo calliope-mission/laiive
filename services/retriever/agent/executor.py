@@ -55,7 +55,7 @@ RETURN e.uid AS uid, e.name AS name, e.description AS description,
 
 def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
     """WHERE fragments + params shared by the template, nearby, and vector paths."""
-    where: list[str] = []
+    where = ["e.status = 'scheduled'"]
     params: dict = {}
     if c.city:
         where.append("c.name_norm = $city_norm")
@@ -64,7 +64,12 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
         where.append("c.country_code = $country_code")
         params["country_code"] = c.country_code.upper()
     if c.venue:
-        where.append("v.name_norm CONTAINS $venue_norm")
+        # By its name or one of the names people use for it ("BAU" for a Bau
+        # Bau Arena, v.aliases_norm; plans/name-aliases.md).
+        where.append(
+            "(v.name_norm CONTAINS $venue_norm"
+            " OR $venue_norm IN coalesce(v.aliases_norm, []))"
+        )
         params["venue_norm"] = norm(c.venue)
     if c.venue_type:
         where.append("v.venue_type = $venue_type")
@@ -136,15 +141,33 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
     # venue's offset, cutting a 19:00 Madrid gig out of "tonight" and pulling
     # the next local morning in. localdatetime() drops back to the wall clock
     # the offset was stored for, so both sides are read at the venue.
+    #
+    # A listing with no time sits at its day's midnight (start_time_known
+    # false) and means "some time that day", so it is placed by its date. Read
+    # as 00:00 it fell out of its own "tonight" (from 18:00) and into the
+    # night before's, which runs to 06:00 (live, 2026-10-23: two Saturday
+    # listings answered "stasera" on the Friday).
     if c.date_from:
-        where.append("localdatetime(e.start_at) >= localdatetime($date_from)")
+        where.append(
+            "CASE WHEN e.start_time_known = false"
+            " THEN date(e.start_at) >= date(localdatetime($date_from))"
+            " ELSE localdatetime(e.start_at) >= localdatetime($date_from) END"
+        )
         params["date_from"] = c.date_from
     else:
         # Not a window but an instant -- "still to come" is the same moment
-        # everywhere, so this one stays a zoned comparison.
-        where.append("e.start_at >= datetime()")  # upcoming only by default
+        # everywhere, so this one stays a zoned comparison. A listing with no
+        # time stays to come all its day, not only until its midnight.
+        where.append(
+            "(e.start_at >= datetime()"
+            " OR (e.start_time_known = false AND date(e.start_at) >= date()))"
+        )
     if c.date_to:
-        where.append("localdatetime(e.start_at) < localdatetime($date_to)")
+        where.append(
+            "CASE WHEN e.start_time_known = false"
+            " THEN date(e.start_at) < date(localdatetime($date_to))"
+            " ELSE localdatetime(e.start_at) < localdatetime($date_to) END"
+        )
         params["date_to"] = c.date_to
     if c.start_after or c.start_before:
         # Wall-clock hours at the venue, read like the date window. A listing
@@ -203,7 +226,6 @@ def _hour_clauses(c: Constraints, params: dict) -> list[str]:
 
 def build_template_query(c: Constraints) -> tuple[str, dict]:
     where, params = _constraint_clauses(c)
-    where.insert(0, "e.status = 'scheduled'")
     params["limit"] = settings.fetch_results_limit
     cypher = (
         "MATCH (e:Event)-[:HOSTED_AT]->(v:Venue)-[:LOCATED_IN]->(c:City)\n"
@@ -221,7 +243,6 @@ def _nearby_where(
 ) -> tuple[list[str], dict]:
     """The WHERE of a circle: the constraints, a trusted pin, the distance."""
     where, params = _constraint_clauses(c)
-    where.insert(0, "e.status = 'scheduled'")
     where.insert(0, "v.location IS NOT NULL")
     # A pin the repair sweep flagged as being in the wrong metro area is worse
     # than no pin: it would place the event confidently somewhere it is not.
@@ -246,7 +267,6 @@ def build_count_query(
         where, params = _nearby_where(c, *centre)
     else:
         where, params = _constraint_clauses(c)
-        where.insert(0, "e.status = 'scheduled'")
     cypher = (
         "MATCH (e:Event)-[:HOSTED_AT]->(v:Venue)-[:LOCATED_IN]->(c:City)\n"
         "WHERE " + "\n  AND ".join(where) + "\n"
@@ -362,7 +382,6 @@ def build_bbox_query(
     """
     south, north, west, east = bbox
     where, params = _constraint_clauses(c.model_copy(update={"city": None}))
-    where.insert(0, "e.status = 'scheduled'")
     where.insert(0, "v.location IS NOT NULL")
     where.insert(1, "coalesce(v.geocode_precision, 'venue') = 'venue'")
     where.append(
@@ -398,7 +417,6 @@ def build_bbox_query(
 
 def build_vector_query(c: Constraints) -> tuple[str, dict]:
     where, params = _constraint_clauses(c)
-    where.insert(0, "e.status = 'scheduled'")
     params.update(
         k=settings.vector_k,
         threshold=settings.vector_score_threshold,
@@ -430,7 +448,8 @@ def build_venue_search(q: str, city: str | None) -> tuple[str, dict]:
     """
     cypher = (
         "MATCH (v:Venue)-[:LOCATED_IN]->(c:City)\n"
-        "WHERE v.name_norm CONTAINS $q_norm\n"
+        "WHERE (v.name_norm CONTAINS $q_norm"
+        " OR any(a IN coalesce(v.aliases_norm, []) WHERE a CONTAINS $q_norm))\n"
         + ("AND c.name_norm = $city_norm\n" if city else "")
         + "RETURN v.uid AS uid, v.name AS name, v.venue_type AS venue_type,\n"
         "       v.address AS address, c.name AS city,\n"
@@ -923,7 +942,7 @@ class Executor:
         out to the cap and `ring_cut` picks the ring, 1, 2, 3, 5, 10 km..., so
         a dense centre answers from the street and a quiet town from the region.
         """
-        cap = settings.location_max_radius_km
+        cap = settings.location_radius_steps[-1]
         if c.radius_km:
             ring = min(c.radius_km, cap)
             cypher, params = build_nearby_query(c, lat, lng, ring)
@@ -955,7 +974,7 @@ class Executor:
         places and liked genres are counted too (plans/user-places.md), so the
         reply can say "nothing in Bergamo; 4 in Torino".
         """
-        cap = settings.location_max_radius_km
+        cap = settings.location_radius_steps[-1]
         centre = None
         if kind == PlanKind.NEARBY:
             if not location:

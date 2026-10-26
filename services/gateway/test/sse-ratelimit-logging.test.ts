@@ -50,6 +50,43 @@ describe("sse pass-through", () => {
   });
 });
 
+describe("CHAT_DISABLED", () => {
+  it("answers chat with the maintenance note, never the retriever, and leaves reads alone", async () => {
+    app = await buildServer(
+      testConfig({ supabaseUrl: supabase.url, retrieverUrl: retriever.url, chatDisabled: true }),
+    );
+    await app.ready();
+
+    const italian = await app.inject({
+      method: "POST",
+      url: "/api/chat/stream",
+      headers: { "accept-language": "it-IT,it;q=0.9,en;q=0.8", origin: "http://localhost:8081" },
+      payload: { messages: [{ role: "user", content: "concerti stasera?" }] },
+    });
+    expect(italian.statusCode).toBe(200);
+    expect(italian.headers["content-type"]).toContain("text/event-stream");
+    // Without it the browser drops the answer and the chat shows an error.
+    expect(italian.headers["access-control-allow-origin"]).toBe("http://localhost:8081");
+    expect(italian.body).toMatch(/^event: message\.delta\ndata: \{"text":"Stiamo facendo/);
+    expect(italian.body).toContain(
+      `event: done\ndata: {"request_id":"${String(italian.headers["x-request-id"])}"}\n\n`,
+    );
+
+    const german = await app.inject({
+      method: "POST",
+      url: "/api/chat/stream",
+      headers: { "accept-language": "de-DE" },
+      payload: {},
+    });
+    expect(german.body).toContain("We're doing some maintenance on laiive");
+
+    expect(retriever.seen).toHaveLength(0);
+    const read = await app.inject({ method: "GET", url: "/api/events?uids=e1" });
+    expect(read.statusCode).toBe(200);
+    expect(retriever.seen).toHaveLength(1);
+  });
+});
+
 describe("rate limits", () => {
   it("caps anonymous users per IP with a login upsell, authed users by sub", async () => {
     app = await buildServer(
@@ -151,20 +188,6 @@ describe("rate limits", () => {
       payload: {},
     });
     expect(otherClient.statusCode).toBe(200);
-  });
-
-  it("builds with no REDIS_URL and keeps the in-memory store", async () => {
-    // The Redis store is what makes the quota correct across replicas, but a
-    // missing REDIS_URL must never be a startup failure — that is the local and
-    // single-process path.
-    app = await buildServer(
-      testConfig({ supabaseUrl: supabase.url, retrieverUrl: retriever.url, redisUrl: "" }),
-    );
-    await app.ready();
-
-    const ready = await app.inject({ method: "GET", url: "/readyz" });
-    expect(ready.statusCode).toBe(200);
-    expect(JSON.parse(ready.body).status).toBe("ready");
   });
 });
 

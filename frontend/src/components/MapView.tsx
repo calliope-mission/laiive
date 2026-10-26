@@ -1,39 +1,30 @@
 import type { EventCard } from "@shared/protocol";
-import type { Point } from "geojson";
-import {
-  Map as MapLibre,
-  Marker,
-  setWorkerUrl,
-  type ExpressionSpecification,
-  type GeoJSONSource,
-} from "maplibre-gl";
+import { Map as MapLibre, Marker, setWorkerUrl, type ExpressionSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import type { UserLocation } from "@/api/chat";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
-import {
-  boundsOf,
-  DOMINANT_COLOR,
-  FAMILY_COUNTS,
-  placeable,
-  toFeatures,
-  type PointProps,
-} from "@/lib/mapFeatures";
+import { formatTime } from "@/lib/eventText";
+import { FAMILY_COLOR, genreFamily, neon } from "@/lib/genreFamily";
+import { boundsOf, nightsAt, placeable, stackIndex } from "@/lib/mapFeatures";
 
 /** OpenFreeMap's dark style: no key, free for commercial use, no SLA (docs/plans/map-mode.md). */
 const STYLE = "https://tiles.openfreemap.org/styles/dark";
-// Hex, because a canvas cannot read CSS variables. The basemap in the warm
-// chrome (owner, 2026-10-15): hue 0, low saturation, the ground a step above
-// the app's, the streets and outlines one dark grey, the place names a dimmer
-// grey than the UI's. Thin lines still (the widths below); casings hidden,
-// since a casing is what made them bands. Nothing here touches the markers.
-const GROUND = "#171212";
-const WATER = "#211A1A"; // one step up from the ground: a quiet shape, not a hole
-const ROAD = "#3E3232";
-const ROAD_MAJOR = "#3E3232";
-const LABEL = "#7A6A6A";
+// Hex, because a canvas cannot read CSS variables. The basemap in the spec's
+// colours (design/laiive-ui/laiive-ui-spec.md §5, 2026-10-24): the map base
+// under the tiles, water the app's own black. The streets are not the spec's
+// two dark greys (#221A1A, #261D1D): on a phone they were not visible at all
+// (owner, 2026-10-25), so they are the third look's light thin lines again,
+// and the labels sit at the ink floor. Thin lines still (the widths below);
+// casings hidden, since a casing is what made them bands. Nothing here
+// touches the markers.
+const GROUND = "#141010"; // = --map-base
+const WATER = "#0B0909"; // = --ground
+const ROAD = "#8E8282";
+const ROAD_MAJOR = "#B5A6A6";
+const LABEL = "#A79797";
 /** Street widths by zoom, in place of the style's: a hair in a town, a line in a street. */
 const THIN: ExpressionSpecification = [
   "interpolate",
@@ -59,29 +50,11 @@ const THIN_MAJOR: ExpressionSpecification = [
 ];
 /** Western Europe, for an empty chat with no position to centre on. */
 const FALLBACK = { center: [5, 45] as [number, number], zoom: 4 };
-/** The map's top zoom. Clusters hold up to it, so a venue's nights stay one ring (see the tap). */
-const MAX_ZOOM = 17;
-/** Half of a 44px touch target: a tap looks this far around the finger. */
-const TAP = 22;
-/** A tap on a ring closes in this many zoom levels (owner, 2026-10-15), never a jump to where it splits. */
-const ZOOM_STEP = 3;
-/** One night's dot. */
-const DOT = 7;
-/** A ring grows with its nights: two are a dot and a half, fifty a hub. */
-const RING: ExpressionSpecification = [
-  "interpolate",
-  ["linear"],
-  ["get", "point_count"],
-  2,
-  10,
-  10,
-  15,
-  50,
-  22,
-];
-/** The neon: a soft disc this many times the shape, in its colour, under it. */
-const GLOW = 2.6;
-const GLOW_OPACITY = 0.65;
+const MAX_ZOOM = 18;
+/** From here in it is a street (spec §5): 14px points, every point labelled, a venue's nights fanned out. */
+const STREET_ZOOM = 15;
+/** How far down each further night at the same venue sits at street zoom. */
+const STACK_PX = 20;
 
 // MapLibre looks for its worker file next to its own module URL. Bundled into
 // this chunk, that is nowhere ("Worker failed to load" in dev and in the build),
@@ -128,22 +101,12 @@ function placeYou(
   else slot.current = youMarker().setLngLat(at).addTo(map);
 }
 
-/** The style's own label font, so the cluster counts use glyphs the tile server has. */
-function labelFont(map: MapLibre): string[] {
-  for (const layer of map.getStyle().layers) {
-    if (layer.type !== "symbol") continue;
-    const font = map.getLayoutProperty(layer.id, "text-font") as unknown;
-    if (Array.isArray(font) && font.length > 0) return font as string[];
-  }
-  return ["Noto Sans Regular"];
-}
-
 /**
- * OpenFreeMap's dark style in the brand's warm black: the ground is the chat's own
- * black, the streets thin light lines on it, labels sit at the ink floor, and land
- * uses, relief shading and points of interest go. The neon of the reference is
- * for the events, not the streets. It reads the OpenMapTiles layer names; a layer
- * renamed upstream keeps the style's own dark grey, which is still a dark map.
+ * OpenFreeMap's dark style in the brand's warm black: the ground is the map
+ * base, the streets thin dark lines on it, labels sit at the ink floor, and land
+ * uses, relief shading and points of interest go. The neon is for the events,
+ * not the streets. It reads the OpenMapTiles layer names; a layer renamed
+ * upstream keeps the style's own dark grey, which is still a dark map.
  */
 function repaint(map: MapLibre) {
   for (const { id, type } of map.getStyle().layers) {
@@ -174,56 +137,135 @@ function fit(map: MapLibre, events: EventCard[], animate: boolean) {
   const bounds = boundsOf(events);
   if (!bounds) return;
   map.fitBounds(bounds, {
-    // Room for the legend (a chip over the top edge on a phone, a plate over
-    // the bottom one on a desk) and for a dot right at the edge.
-    padding: { top: 64, bottom: 64, left: 40, right: 40 },
-    // One point is a venue, not a street corner; a city centre is not even that.
-    maxZoom: placeable(events).every((e) => e.geocode_precision === "city_centroid") ? 12 : 15,
+    // Room for the genre chips over the top edge, the List/Map switch over
+    // the bottom right, and for a dot right at the edge.
+    padding: { top: 72, bottom: 64, left: 40, right: 40 },
+    // One point is a venue: a street, with its label. A city centre is not even that.
+    maxZoom: placeable(events).every((e) => e.geocode_precision === "city_centroid")
+      ? 12
+      : STREET_ZOOM,
     duration: animate && !reducedMotion() ? 600 : 0,
   });
 }
 
+/** One neon point with its label, as a DOM marker (spec §2, §5); index.css draws it. */
+interface Point {
+  marker: Marker;
+  el: HTMLElement;
+  color: string;
+  /** This night's place in its venue's stack: 0 sits on the venue, 1 is 20px under it. */
+  stack: number;
+}
+
 /**
- * The answer as a map: one point per event that has coordinates, coloured by
- * genre family (lib/genreFamily.ts), a venue's several nights as one ring with
- * a count, and the reader as a cream dot with a radar pulse. MapLibre draws it;
- * this component owns the one map instance and pushes each new answer into it.
+ * The answer as a map: one neon point per event that has coordinates, coloured
+ * by genre family (lib/genreFamily.ts), labelled "time artist" at street zoom,
+ * and the reader as a cream dot with a radar pulse. MapLibre draws the streets;
+ * the points are DOM markers so CSS can draw the glow, the ring and the text.
  */
 export function MapView({
   events,
   position,
+  selectedUid = null,
   onSelect,
-  still = false,
-  label,
   className,
 }: {
   /** The latest answer's events; the map fits to the ones it can place. */
   events: EventCard[];
   /** The reader, a cream dot with a radar pulse; null draws none. */
   position: UserLocation | null;
-  /** A tap: one event, or every night of a venue when its ring cannot split further. */
+  /** The open card's night: a cream ring on its point, its label kept at every zoom. */
+  selectedUid?: string | null;
+  /** A tap on a point: that night, or at city zoom every night at that venue, first night first. */
   onSelect?: (events: EventCard[]) => void;
-  /** A picture, not a map to drive: no pan, zoom or tap (the card's map). */
-  still?: boolean;
-  /** What the map shows, for a screen reader; the events, by default. */
-  label?: string;
   className?: string;
 }) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibre | null>(null);
   const youRef = useRef<Marker | null>(null);
+  const pointsRef = useRef<Map<string, Point>>(new Map());
   const readyRef = useRef(false);
   const [failed, setFailed] = useState(false);
   // The latest props, for the handlers bound once at mount.
   const eventsRef = useRef(events);
   const positionRef = useRef(position);
+  const selectedRef = useRef(selectedUid);
   const onSelectRef = useRef(onSelect);
   useEffect(() => {
     eventsRef.current = events;
     positionRef.current = position;
+    selectedRef.current = selectedUid;
     onSelectRef.current = onSelect;
   });
+
+  /**
+   * What zoom and position decide, for every point: street or city size,
+   * the label shown or not, flipped left in the right half of the view, the
+   * venue's stack fanned out or collapsed, the selected night's ring.
+   */
+  const refresh = (map: MapLibre) => {
+    const street = map.getZoom() >= STREET_ZOOM;
+    const half = map.getContainer().clientWidth / 2;
+    for (const [uid, point] of pointsRef.current) {
+      const selected = uid === selectedRef.current;
+      point.marker.setOffset([0, street ? point.stack * STACK_PX : 0]);
+      point.el.classList.toggle("is-street", street);
+      point.el.classList.toggle("is-selected", selected);
+      point.el.classList.toggle("is-left", map.project(point.marker.getLngLat()).x > half);
+      point.el.style.zIndex = selected ? "2" : "";
+      (point.el.firstElementChild as HTMLElement).style.boxShadow = neon(
+        point.color,
+        street ? "street" : "city",
+        selected,
+      );
+    }
+  };
+
+  /** The points for an answer: every placeable night, in place of the last answer's. */
+  const draw = (map: MapLibre, events: EventCard[]) => {
+    for (const point of pointsRef.current.values()) point.marker.remove();
+    pointsRef.current = new Map();
+    const stacks = stackIndex(events);
+    for (const e of placeable(events)) {
+      const color = FAMILY_COLOR[genreFamily(e.genres)];
+      const time =
+        (e.start_time_known !== false && formatTime(e.start_at, language, e.timezone)) ||
+        t.cards.tbc;
+      const el = document.createElement("div");
+      el.className = "map-point";
+      const dot = document.createElement("span");
+      dot.className = "map-point__dot";
+      dot.style.backgroundColor = color;
+      const label = document.createElement("span");
+      label.className = "map-point__label";
+      const when = document.createElement("b");
+      when.style.color = color;
+      when.textContent = time;
+      label.append(when, ` ${e.artists[0] || e.name}`);
+      el.append(dot, label);
+      el.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        // At street zoom a venue's nights are fanned out, so a tap is one
+        // night. At city zoom they sit on one point: a tap is all of them,
+        // and the map goes down to the street so each shows with its label.
+        const stack = map.getZoom() >= STREET_ZOOM ? [e] : nightsAt(eventsRef.current, e);
+        if (stack.length > 1) {
+          map.easeTo({
+            center: [e.lng as number, e.lat as number],
+            zoom: STREET_ZOOM,
+            duration: reducedMotion() ? 0 : 600,
+          });
+        }
+        onSelectRef.current?.(stack);
+      });
+      const marker = new Marker({ element: el })
+        .setLngLat([e.lng as number, e.lat as number])
+        .addTo(map);
+      pointsRef.current.set(e.uid, { marker, el, color, stack: stacks.get(e.uid) ?? 0 });
+    }
+    refresh(map);
+  };
 
   useEffect(() => {
     const container = ref.current;
@@ -238,8 +280,6 @@ export function MapView({
         maxZoom: MAX_ZOOM,
         // The licence line is drawn below, in the DOM, in the brand's chrome.
         attributionControl: false,
-        // A still map is a picture: no pan, zoom or tap.
-        interactive: !still,
       });
     } catch {
       // No WebGL: an old in-app browser. The list is one tap away.
@@ -250,150 +290,38 @@ export function MapView({
 
     map.on("load", () => {
       repaint(map);
-      map.addSource("events", {
-        type: "geojson",
-        data: toFeatures(eventsRef.current),
-        cluster: true,
-        clusterRadius: 28,
-        clusterMaxZoom: MAX_ZOOM,
-        clusterProperties: FAMILY_COUNTS,
-      });
-      // The glow first, so every shape sits on its own light. Blur 1 fades the
-      // disc from its centre to nothing at its edge.
-      map.addLayer({
-        id: "points-glow",
-        type: "circle",
-        source: "events",
-        filter: ["!", ["has", "point_count"]],
-        paint: {
-          "circle-color": ["get", "color"],
-          "circle-radius": DOT * GLOW,
-          "circle-blur": 1,
-          "circle-opacity": GLOW_OPACITY,
-        },
-      });
-      map.addLayer({
-        id: "clusters-glow",
-        type: "circle",
-        source: "events",
-        filter: ["has", "point_count"],
-        paint: {
-          "circle-color": DOMINANT_COLOR,
-          "circle-radius": ["*", RING, GLOW],
-          "circle-blur": 1,
-          "circle-opacity": GLOW_OPACITY,
-        },
-      });
-      map.addLayer({
-        id: "points",
-        type: "circle",
-        source: "events",
-        filter: ["!", ["has", "point_count"]],
-        paint: {
-          "circle-radius": DOT,
-          "circle-color": ["get", "color"],
-          // No dark edge on a dot (owner, 2026-10-15): its glow parts it from
-          // a neighbour. A city-centre night is not drawn at all (same day):
-          // it had a hollow ring, and twenty of them on one spot read as a
-          // venue.
-        },
-      });
-      // A ring is a venue's nights: the colour of its biggest family, sized by
-      // how many, the count in dark ink on it.
-      map.addLayer({
-        id: "clusters",
-        type: "circle",
-        source: "events",
-        filter: ["has", "point_count"],
-        paint: {
-          "circle-color": DOMINANT_COLOR,
-          "circle-radius": RING,
-        },
-      });
-      map.addLayer({
-        id: "cluster-count",
-        type: "symbol",
-        source: "events",
-        filter: ["has", "point_count"],
-        layout: {
-          "text-field": ["get", "point_count_abbreviated"],
-          "text-font": labelFont(map),
-          "text-size": 13,
-          "text-allow-overlap": true,
-        },
-        paint: { "text-color": GROUND },
-      });
+      draw(map, eventsRef.current);
       // The reader, above the points: the shape says "you", so no colour has to.
       placeYou(map, youRef, positionRef.current);
-
       readyRef.current = true;
       fit(map, eventsRef.current, false);
-      if (still) return;
-
-      const select = (uids: string[]) => {
-        const byUid = new Map(eventsRef.current.map((e) => [e.uid, e]));
-        const picked = uids.flatMap((uid) => byUid.get(uid) ?? []);
-        if (picked.length > 0) onSelectRef.current?.(picked);
-      };
-      // Layer-scoped listeners only once the layers exist: before that MapLibre
-      // throws on the first move over the map.
-      map.on("click", (e) => {
-        const { x, y } = e.point;
-        const hit = map.queryRenderedFeatures(
-          [
-            [x - TAP, y - TAP],
-            [x + TAP, y + TAP],
-          ],
-          { layers: ["points", "clusters"] },
-        )[0];
-        if (!hit) return;
-        const props = hit.properties as Partial<PointProps> & { cluster_id?: number };
-        if (props.cluster_id === undefined) {
-          if (props.uid) select([props.uid]);
-          return;
-        }
-        const clusterId = props.cluster_id;
-        const source = map.getSource("events") as GeoJSONSource;
-        void source.getClusterExpansionZoom(clusterId).then((splitsAt) => {
-          // Past the top zoom the ring is one venue: its nights, as a list.
-          if (splitsAt > MAX_ZOOM) {
-            return source
-              .getClusterLeaves(clusterId, 100, 0)
-              .then((leaves) => select(leaves.map((leaf) => (leaf.properties as PointProps).uid)));
-          }
-          // Three levels closer, on the ring. It may take another tap to split.
-          map.easeTo({
-            center: (hit.geometry as Point).coordinates as [number, number],
-            zoom: Math.min(map.getZoom() + ZOOM_STEP, MAX_ZOOM),
-            duration: reducedMotion() ? 0 : 400,
-          });
-        });
-      });
-      for (const layer of ["points", "clusters"]) {
-        map.on("mouseenter", layer, () => {
-          map.getCanvas().style.cursor = "pointer";
-        });
-        map.on("mouseleave", layer, () => {
-          map.getCanvas().style.cursor = "";
-        });
-      }
     });
+    // Every pan or zoom can change a label's side, the point size and the stacks.
+    map.on("move", () => refresh(map));
 
     return () => {
       readyRef.current = false;
       mapRef.current = null;
       youRef.current = null;
+      pointsRef.current = new Map();
       map.remove();
     };
-  }, [still]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const map = mapRef.current;
     // Before the style has loaded the load handler reads eventsRef instead.
     if (!map || !readyRef.current) return;
-    (map.getSource("events") as GeoJSONSource).setData(toFeatures(events));
+    draw(map, events);
     fit(map, events, true);
-  }, [events]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events, language]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map && readyRef.current) refresh(map);
+  }, [selectedUid]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -410,8 +338,8 @@ export function MapView({
   }, [position]);
 
   useEffect(() => {
-    mapRef.current?.getCanvas().setAttribute("aria-label", label ?? t.map.region);
-  }, [label, t.map.region]);
+    mapRef.current?.getCanvas().setAttribute("aria-label", t.map.region);
+  }, [t.map.region]);
 
   if (failed) {
     return (
@@ -433,10 +361,10 @@ export function MapView({
           MapLibre's white attribution box: a corner label, 11px, that never
           spans the map over the markers (owner, 2026-10-15). The two links the
           licences ask for stay in the markup; the tile schema's credit sits in
-          the tooltip. */}
+          the tooltip. Bottom-left, since the List/Map switch has the right. */}
       <p
         title="© OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors"
-        className="absolute bottom-1.5 right-2 rounded-full bg-background/70 px-2 py-0.5 text-[11px] leading-none text-text-muted"
+        className="absolute bottom-1.5 left-2 rounded-full bg-background/70 px-2 py-0.5 text-[11px] leading-none text-text-muted"
       >
         {"© "}
         <a href="https://openfreemap.org" target="_blank" rel="noreferrer noopener">

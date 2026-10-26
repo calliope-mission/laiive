@@ -276,7 +276,6 @@ describe("WRITES_DISABLED", () => {
 
     const routes: [string, string][] = [
       ["/api/publish", proToken],
-      ["/api/push/validate-event", proToken],
       ["/api/admin/search/reports/r1/approve", adminToken],
       ["/api/admin/search/backfill", adminToken],
     ];

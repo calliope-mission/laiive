@@ -58,8 +58,8 @@ hand with `flyctl secrets set -a <app> KEY=value ...` if you prefer:
 ### The write kill switch
 
 `WRITES_DISABLED=true` on **laiive-gateway** makes every route that turns
-model output into a graph node answer 503 — `/api/publish`,
-`/api/push/validate-event` and the whole `/api/admin/search` proxy. Chat,
+model output into a graph node answer 503 — `/api/publish`, the owner edit
+routes and the whole `/api/admin/search` proxy. Chat,
 transcribe and every read keep serving. Two things to know before reaching
 for it: it matches the string `"true"` exactly (`1`, `TRUE` and `yes` leave
 writes enabled), and it is read once at boot, so
@@ -71,6 +71,19 @@ flyctl secrets unset -a laiive-gateway WRITES_DISABLED       # a second rollout
 
 Both are rollouts, not instant flips. The writer has no delete path, which is
 why the switch exists at all: stopping is the only reversible move there is.
+
+### The chat kill switch
+
+`CHAT_DISABLED=true` on **laiive-gateway** answers every `/api/chat/stream`
+turn with a short maintenance note, in the browser's language, and never calls
+the retriever. It is a normal reply stream, so the chat shows the note as an
+answer, not an error. Event links, saved events, voice input and the pro side
+keep serving. Same rules as the write switch: exactly `"true"`, read at boot.
+
+```
+flyctl secrets set -a laiive-gateway CHAT_DISABLED=true      # restarts the machines
+flyctl secrets unset -a laiive-gateway CHAT_DISABLED         # chat back on, a second rollout
+```
 
 `INTERNAL_API_KEY` must be the **same value** on all three service apps (and in the root `.env` the
 local search container reads) —
@@ -307,8 +320,6 @@ If that day comes, three things move together or sign-in breaks:
    issuer, so every request 401s until `SUPABASE_URL` moves too — and tokens
    issued just before the switch carry the old one. `SUPABASE_JWKS_URL` and
    `SUPABASE_JWT_ISSUER` exist as explicit overrides for exactly this window.
-
-Sources and access dates: `docs/references.md`.
 
 ## 6. Smoke checklist
 

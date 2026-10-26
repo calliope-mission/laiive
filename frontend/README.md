@@ -1,7 +1,7 @@
 # laiive frontend
 
 Vite + React 18 + TypeScript (strict) SPA. Talks to **one** backend: the gateway
-on :8000 (`/api/chat/*`, `/api/push/*`) — the FastAPI services are not reachable
+on :8000 (every call goes under `/api/`) — the FastAPI services are not reachable
 from the browser.
 
 ## Run

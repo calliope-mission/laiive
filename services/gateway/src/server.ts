@@ -12,9 +12,19 @@ import { registerConversationLogging } from "./logging.js";
 import { registerProxies } from "./proxy.js";
 import "./types.js";
 
-// The kubelet cannot authenticate, so these are exempt from the rate limit. They
-// are also the only routes that must answer while a dependency is down.
-const PROBE_PATHS = new Set(["/healthz", "/readyz"]);
+// Health checks (Fly, compose) cannot authenticate, so the probe is exempt from
+// the rate limit. It is also the only route that must answer while a dependency
+// is down.
+const PROBE_PATHS = new Set(["/healthz"]);
+
+// What the chat answers while CHAT_DISABLED is on, in the UI's languages.
+const MAINTENANCE_NOTE: Record<string, string> = {
+  en: "We're doing some maintenance on laiive right now, so the chat is paused. Please come back a little later.",
+  es: "Estamos haciendo tareas de mantenimiento en laiive y el chat está en pausa. Vuelve un poco más tarde.",
+  it: "Stiamo facendo dei lavori di manutenzione su laiive e la chat è in pausa. Torna un po' più tardi.",
+  ca: "Estem fent tasques de manteniment a laiive i el xat està en pausa. Torna una mica més tard.",
+  fr: "Nous faisons des travaux de maintenance sur laiive et le chat est en pause. Revenez un peu plus tard.",
+};
 
 export async function buildServer(config: GatewayConfig): Promise<FastifyInstance> {
   const app = Fastify({
@@ -38,13 +48,7 @@ export async function buildServer(config: GatewayConfig): Promise<FastifyInstanc
     origin: config.corsAllowOrigins,
     methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["content-type", "authorization"],
-    exposedHeaders: [
-      "x-request-id",
-      "x-login-upsell",
-      "x-ratelimit-limit",
-      "x-ratelimit-remaining",
-      "x-ratelimit-reset",
-    ],
+    exposedHeaders: ["x-request-id"],
   });
 
   registerAuth(app, config);
@@ -110,8 +114,8 @@ export async function buildServer(config: GatewayConfig): Promise<FastifyInstanc
     }
   });
 
-  // Every route that turns model output into a permanent graph node: both pro
-  // publish paths and the admin sweep's approve/backfill. The writer has no
+  // Every route that turns model output into a permanent graph node: the pro
+  // publish and the admin sweep's approve/backfill. The writer has no
   // delete path, so "stop writing" is the only reversible move there is — and
   // it stops here, at the one door both the pusher and search paths cross,
   // rather than in either service. Reads keep serving on purpose: a switch
@@ -123,7 +127,6 @@ export async function buildServer(config: GatewayConfig): Promise<FastifyInstanc
   // direction — you flipped it because something was already wrong.
   const WRITE_ROUTES = [
     /^\/api\/publish(\/|\?|$)/,
-    /^\/api\/push\/validate-event(\/|\?|$)/,
     /^\/api\/admin\/search(\/|\?|$)/,
     // The owner edit routes: a PATCH writes to the graph like a publish does,
     // so the switch's own rule ("every route that turns model output into a
@@ -138,32 +141,31 @@ export async function buildServer(config: GatewayConfig): Promise<FastifyInstanc
     return reply.code(503).send({ error: "publishing is paused" });
   });
 
+  // The chat kill switch, for when the graph's answers cannot be trusted: every
+  // chat turn gets a maintenance note and the retriever is never called. It is
+  // a normal reply stream, not a 503, so the chat shows it as an answer. The
+  // language follows the browser's, as the UI's default does.
+  app.addHook("onRequest", async (request, reply) => {
+    if (!config.chatDisabled) return;
+    if (request.method !== "POST" || !/^\/api\/chat\/stream(\?|$)/.test(request.url)) return;
+    const language = (request.headers["accept-language"] ?? "").slice(0, 2).toLowerCase();
+    const text = MAINTENANCE_NOTE[language] ?? MAINTENANCE_NOTE.en;
+    return reply
+      .header("content-type", "text/event-stream")
+      .send(
+        `event: message.delta\ndata: ${JSON.stringify({ text })}\n\n` +
+          `event: done\ndata: ${JSON.stringify({ request_id: request.id })}\n\n`,
+      );
+  });
+
   app.addHook("onSend", async (request, reply) => {
     reply.header("x-request-id", request.id);
-    if (!request.user && request.url.startsWith("/api/")) {
-      reply.header("x-login-upsell", "sign in for a higher quota");
-    }
   });
 
   // Liveness: is the process wedged? Checks nothing on purpose — a liveness
   // probe that touches a dependency turns someone else's outage into a restart
-  // loop. Same split the Python services get from laiive_shared.health.
+  // loop. Same rule as the Python services' /livez in laiive_shared.health.
   app.get("/healthz", async () => ({ status: "ok", service: "gateway" }));
-
-  // Readiness: should this replica take traffic? Redis is the only dependency
-  // the gateway holds itself; auth uses a remote JWKS it caches, and the
-  // services have their own probes.
-  app.get("/readyz", async (_request, reply) => {
-    if (!redis) return { status: "ready", service: "gateway" };
-    try {
-      await redis.ping();
-      return { status: "ready", service: "gateway" };
-    } catch (error) {
-      return reply
-        .code(503)
-        .send({ status: "not_ready", service: "gateway", reason: String(error) });
-    }
-  });
 
   registerFeedback(app, config);
   registerOrgs(app, config);

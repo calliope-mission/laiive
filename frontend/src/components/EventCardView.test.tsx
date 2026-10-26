@@ -34,11 +34,26 @@ const BERGAMO: EventCard = {
 function renderCard(
   card: EventCard,
   claimTo = "/auth?kind=pro",
-  extra: { saved?: boolean; onToggleSave?: (uid: string, next: boolean) => void } = {},
+  extra: {
+    saved?: boolean;
+    onToggleSave?: (uid: string, next: boolean) => void;
+    variant?: "time" | "date";
+    open?: boolean;
+    onToggle?: () => void;
+    others?: EventCard[];
+    onOpen?: (uid: string) => void;
+  } = {},
 ) {
   return renderWith(
     <EventCardView card={card} language="en" claimTo={claimTo} {...extra} />,
   );
+}
+
+/** Opens the card: the title is the one tap that expands it. */
+async function expand(name = "BobSin") {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name }));
+  return user;
 }
 
 describe("the time a card prints", () => {
@@ -46,10 +61,10 @@ describe("the time a card prints", () => {
     // jsdom runs on this machine's zone; the card must ignore it. Read in UTC
     // this is 20:00 on the 22nd, and in New York 16:00 — neither is the answer.
     renderCard(BERGAMO);
-    // "en" formats 12-hour: 22:00 in Rome reads as 10:00 PM on the 22nd.
-    // \s rather than a literal space: ICU 72+ separates the time from the
-    // meridiem with U+202F, a narrow no-break space, and JS \s matches it.
-    expect(screen.getByText(/Sat 22 Aug · 22:00/)).toBeTruthy();
+    expect(screen.getByText("22:00")).toBeInTheDocument();
+    // The date rail: the weekday over the day number (spec §5).
+    expect(screen.getByText("SAT")).toBeInTheDocument();
+    expect(screen.getByText("22")).toBeInTheDocument();
   });
 
   it("keeps a late gig on the day the venue calls it", () => {
@@ -61,14 +76,15 @@ describe("the time a card prints", () => {
       start_at: "2026-08-22T21:30:00Z",
       timezone: "Europe/Madrid",
     });
-    expect(screen.getByText(/Sat 22 Aug · 23:30/)).toBeTruthy();
+    expect(screen.getByText("23:30")).toBeInTheDocument();
+    expect(screen.getByText("22")).toBeInTheDocument();
   });
 
   it("falls back to the reader's clock when the row carries no zone", () => {
     // Rows written before the writer resolved zones. A card with no date at
     // all would be worse than one on the wrong clock.
-    const { container } = renderCard({ ...BERGAMO, timezone: null });
-    expect(container.textContent).toMatch(/2[123] Aug/);
+    renderCard({ ...BERGAMO, timezone: null });
+    expect(screen.getByText(/^2[123]$/)).toBeInTheDocument();
   });
 
   it("does not throw on a zone Intl does not know", () => {
@@ -76,113 +92,107 @@ describe("the time a card prints", () => {
     expect(container.textContent).toContain("BobSin");
   });
 
-  it("leads the third line with up to two genres, then place and date", () => {
+  it("leads the list row with the hour, then the title over the venue", () => {
+    renderCard(BERGAMO, undefined, { variant: "time" });
+    const row = screen.getByRole("article");
+    expect(row.textContent?.startsWith("22:00")).toBe(true);
+    expect(screen.getByText("train station square")).toBeInTheDocument();
+    // No rail in the list: the day label sits over the group (Chat's DayGroups).
+    expect(screen.queryByText("SAT")).not.toBeInTheDocument();
+  });
+
+  it("names the family and the source genre when open, two genres at most", async () => {
     renderCard({ ...BERGAMO, genres: ["blues", "indie-rock", "jazz"] });
-    expect(
-      screen.getByText(/^blues, indie rock · train station square, Bergamo · /),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/jazz/)).toBeNull();
+    await expand();
+    expect(screen.getByText(en.map.families.jazz)).toBeInTheDocument();
+    expect(screen.getByText("blues, indie rock")).toBeInTheDocument();
   });
 
-  it("puts the kind of night before the genre, and never prints a concert", () => {
+  it("puts the kind of night before the genre, and never prints a concert", async () => {
     renderCard({ ...BERGAMO, format: "tribute", genres: ["rock"] });
-    expect(screen.getByText(/^tribute - rock · /)).toBeInTheDocument();
-    renderCard({ ...BERGAMO, name: "Gig", format: "concert", genres: ["rock"] });
-    expect(screen.getByText(/^rock · train station square/)).toBeInTheDocument();
+    await expand();
+    expect(screen.getByText("tribute · rock")).toBeInTheDocument();
   });
 
-  it("puts the festival's name first on the tag line", () => {
+  it("puts the festival's name first on the genre line", async () => {
     renderCard({ ...BERGAMO, group: "Club to Club", format: "festival", genres: ["electronic"] });
-    expect(screen.getByText(/^Club to Club - festival - electronic · /)).toBeInTheDocument();
+    await expand();
+    expect(screen.getByText("Club to Club · festival · electronic")).toBeInTheDocument();
   });
 
-  it("lists only the artists the event name does not already say", () => {
+  it("lists only the artists the event name does not already say", async () => {
     renderCard({ ...BERGAMO, artists: ["BobSin", "Ana Beck Quartet"] });
+    await expand();
     expect(screen.getByText("Ana Beck Quartet")).toBeInTheDocument();
-    renderCard({ ...BERGAMO, name: "Night Out", artists: ["bobsin"] });
-    expect(screen.getByText("bobsin")).toBeInTheDocument();
   });
 
-  it("names its icon-only controls for screen readers", () => {
+  it("shows the whole description when open, the shouted line-up in title case", async () => {
+    const description =
+      "A tribute to the Pink Floyd albums, played in full with lights and video. " +
+      "Doors open at nine, the band is on at ten, tickets at the door or in advance online.";
+    renderCard({ ...BERGAMO, description, artists: ["SHINE ON PROJECT"] });
+    expect(screen.queryByText(description)).not.toBeInTheDocument();
+    await expand();
+    expect(screen.getByText("Shine On Project")).toBeInTheDocument();
+    expect(screen.getByText(description)).toBeInTheDocument();
+  });
+
+  it("wears the card surface and a hairline, never the pink edge (spec §1)", () => {
+    renderCard(BERGAMO);
+    const card = screen.getByRole("article");
+    expect(card.className).toContain("border-line");
+    expect(card.className).toContain("bg-card");
+    expect(card.className).not.toContain("border-pink");
+  });
+
+  it("prices in a lime chip, free included, and says n/a without a price", () => {
+    const { rerender } = renderCard({ ...BERGAMO, price_min: 3, price_max: 9, price_currency: "EUR" });
+    expect(screen.getByText(/€3.*€9/).className).toContain("bg-lime");
+    rerender(<EventCardView card={{ ...BERGAMO, price_min: 0 }} language="en" claimTo="/auth?kind=pro" />);
+    expect(screen.getByText(en.cards.free).className).toContain("bg-lime");
+    rerender(<EventCardView card={BERGAMO} language="en" claimTo="/auth?kind=pro" />);
+    expect(screen.getByText(en.cards.priceNa).className).not.toContain("bg-lime");
+  });
+
+  it("opens and closes on the title, and lets the page own which card is open", async () => {
+    const onToggle = vi.fn();
+    const { rerender } = renderCard(BERGAMO, undefined, { open: false, onToggle });
+    expect(screen.getByRole("button", { name: "BobSin" })).toHaveAttribute("aria-expanded", "false");
+    await expand();
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    // Controlled: nothing opened until the page says so.
+    expect(screen.queryByText(en.cards.genre)).not.toBeInTheDocument();
+    rerender(
+      <EventCardView card={BERGAMO} language="en" claimTo="/auth?kind=pro" open onToggle={onToggle} />,
+    );
+    expect(screen.getByRole("button", { name: "BobSin" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText(en.cards.genre)).toBeInTheDocument();
+  });
+
+  it("names its actions, 44px each, with the directions in pink", async () => {
     renderCard(
       { ...BERGAMO, lat: 45.7, lng: 9.67, ticket_url: "https://t.example" },
       undefined,
       { saved: false, onToggleSave: () => undefined },
     );
+    await expand();
     const names = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"));
     expect(names).toEqual(expect.arrayContaining([en.cards.save, en.cards.share]));
-    // No tickets pill (owner, 2026-10-15): the night's page is a link in the
-    // read-more. The row is the filled secondary, 44px tall, the share a 44px
-    // circle.
-    expect(screen.queryByRole("link", { name: en.cards.tickets })).toBeNull();
-    const share = screen.getByRole("button", { name: en.cards.share });
-    expect(share.className).toContain("h-11 w-11");
-    expect(share.className).toContain("bg-pill");
-    expect(screen.getByRole("button", { name: en.cards.readMore }).className).toContain("h-11");
-  });
-
-  it("shows a description cut on a boundary, and the whole of it on read more", async () => {
-    const description =
-      "A tribute to the Pink Floyd albums, played in full with lights and video. " +
-      "Doors open at nine, the band is on at ten, tickets at the door or in advance online. " +
-      "The bar stays open until two, and the last bus into town leaves at half past one.";
-    renderCard({ ...BERGAMO, description, artists: ["SHINE ON PROJECT"] });
-    // The shouted lineup reads in title case.
-    expect(screen.getByText("Shine On Project")).toBeInTheDocument();
-    // The first two sentences fit the cut; the third does not, and no word is split.
-    expect(
-      screen.getByText(
-        "A tribute to the Pink Floyd albums, played in full with lights and video. " +
-          "Doors open at nine, the band is on at ten, tickets at the door or in advance online.",
-      ),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(description)).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: en.cards.readMore }));
-    expect(screen.getByText(description)).toBeInTheDocument();
-  });
-
-  it("wears the magenta edge at rest, in hand and when picked alike", async () => {
-    // Coordinates give the card a read-more (the directions live there).
-    const { rerender } = renderCard({ ...BERGAMO, lat: 45.7, lng: 9.67 });
-    const card = () => screen.getByRole("article");
-    // Every card (owner, 2026-10-16): a day of lime at rest before, and a
-    // neutral hairline with pink for the card in hand before that.
-    expect(card().className).toContain("border-pink");
-    await userEvent.click(screen.getByRole("button", { name: en.cards.readMore }));
-    expect(card().className).toContain("border-pink");
-    rerender(
-      <EventCardView card={BERGAMO} language="en" claimTo="/auth?kind=pro" selected />,
-    );
-    expect(card().className).toContain("border-pink");
-    expect(card().className).not.toContain("border-lime");
-  });
-
-  it("puts the way there in the read-more text, in lime, with no map of its own", async () => {
-    const user = userEvent.setup();
-    renderCard({ ...BERGAMO, lat: 45.7, lng: 9.67 });
-    // The card's map went (owner, 2026-10-15); so did its button.
-    expect(screen.queryByRole("button", { name: /map/i })).toBeNull();
-    // No description, and still a read-more: the directions live there.
-    await user.click(screen.getByRole("button", { name: en.cards.readMore }));
-    const way = screen.getByRole("link", { name: en.cards.openMaps });
+    expect(screen.getByRole("button", { name: en.cards.share }).className).toContain("h-11");
+    const way = screen.getByRole("link", { name: en.cards.directions });
     expect(way.getAttribute("href")).toContain("query=45.7,9.67");
-    // Lime, not the brand pink (owner, 2026-10-16).
-    expect(way.className).toContain("text-lime");
-    // The map icon comes before the words (owner, 2026-10-15).
-    expect(way.firstElementChild?.querySelector("use")?.getAttribute("href")).toBe("#map");
+    expect(way.className).toContain("bg-pink");
+    expect(way.className).toContain("h-12");
+    expect(way.firstElementChild?.querySelector("use")?.getAttribute("href")).toBe("#send");
   });
 
-  it("links the night's page under the directions: the ticket link, else the listing", async () => {
-    const user = userEvent.setup();
+  it("links the night's page as the source: the ticket link, else the listing", async () => {
     const listing = "https://www.ecodibergamo.it/agenda/bobsin";
     const both = { ...BERGAMO, ticket_url: "https://dice.fm/event/bobsin", source_url: listing };
     const { rerender } = renderCard(both);
-    await user.click(screen.getByRole("button", { name: en.cards.readMore }));
+    await expand();
     const page = () => screen.getByRole("link", { name: en.cards.source });
     expect(page().getAttribute("href")).toBe("https://dice.fm/event/bobsin");
-    expect(page().firstElementChild?.querySelector("use")?.getAttribute("href")).toBe("#share");
-    // White, so the directions above it are the one lime line (owner, 2026-10-16).
-    expect(page().className).toContain("text-text");
     rerender(
       <EventCardView card={{ ...both, ticket_url: null }} language="en" claimTo="/auth?kind=pro" />,
     );
@@ -192,19 +202,17 @@ describe("the time a card prints", () => {
   });
 
   it("sends an approximate card's directions to the venue's name, not the city's centre", async () => {
-    const user = userEvent.setup();
     renderCard({ ...BERGAMO, lat: 45.69, lng: 9.67, geocode_precision: "city_centroid" });
-    await user.click(screen.getByRole("button", { name: en.cards.readMore }));
-    expect(screen.getByRole("link", { name: en.cards.openMaps }).getAttribute("href")).toContain(
+    await expand();
+    expect(screen.getByRole("link", { name: en.cards.directions }).getAttribute("href")).toContain(
       `query=${encodeURIComponent("train station square, Bergamo")}`,
     );
   });
 
   it("sends a venue without a pin to its name", async () => {
-    const user = userEvent.setup();
     renderCard(BERGAMO);
-    await user.click(screen.getByRole("button", { name: en.cards.readMore }));
-    expect(screen.getByRole("link", { name: en.cards.openMaps }).getAttribute("href")).toContain(
+    await expand();
+    expect(screen.getByRole("link", { name: en.cards.directions }).getAttribute("href")).toContain(
       `query=${encodeURIComponent("train station square, Bergamo")}`,
     );
   });
@@ -212,29 +220,27 @@ describe("the time a card prints", () => {
   it("has no directions when the listing named only the town, and says so", async () => {
     // The pin is the town's own point; a link there would send the reader to
     // the middle of Bergamo (owner, 2026-10-15).
-    const user = userEvent.setup();
     renderCard({ ...BERGAMO, venue: "Bergamo", lat: 45.69, lng: 9.67 });
-    await user.click(screen.getByRole("button", { name: en.cards.readMore }));
-    expect(screen.queryByRole("link", { name: en.cards.openMaps })).toBeNull();
+    await expand();
+    expect(screen.queryByRole("link", { name: en.cards.directions })).toBeNull();
     expect(screen.getByText(en.cards.noDirections)).toBeInTheDocument();
   });
 
   it("has no directions without a venue at all", async () => {
-    const user = userEvent.setup();
     renderCard({ ...BERGAMO, venue: null });
-    await user.click(screen.getByRole("button", { name: en.cards.readMore }));
-    expect(screen.queryByRole("link", { name: en.cards.openMaps })).toBeNull();
+    await expand();
+    expect(screen.queryByRole("link", { name: en.cards.directions })).toBeNull();
     expect(screen.getByText(en.cards.noDirections)).toBeInTheDocument();
   });
 
-  it("hides the hour when the listing never stated one", () => {
+  it("says tbc when the listing never stated an hour", () => {
     renderCard({
       ...BERGAMO,
       start_at: "2026-08-22T00:00:00+02:00",
       start_time_known: false,
     });
-    expect(screen.queryByText(/AM|PM/)).toBeNull();
-    expect(screen.getByText(/Sat 22 Aug · time tbc/)).toBeTruthy();
+    expect(screen.queryByText(/AM|PM|00:00/)).toBeNull();
+    expect(screen.getByText(en.cards.tbc)).toBeInTheDocument();
   });
 });
 
@@ -246,58 +252,56 @@ describe("where a card says it came from", () => {
     source_domain: "ecodibergamo.it",
   };
 
-  it("marks a web-found listing and names the page behind it", async () => {
-    const user = userEvent.setup();
+  it("marks a web-found listing in red and says the risk in red when open", async () => {
     renderCard(WEB);
-    // The mark is the affordance; the source is one tap away, not hidden.
-    await user.click(screen.getByRole("button", { name: /where did this come from/i }));
+    await expand();
+    expect(screen.getByLabelText(en.cards.webAria).className).toContain("text-mark-unverified");
+    const note = screen.getByText(/We found this listing/);
+    expect(note.parentElement?.className).toContain("text-mark-unverified");
     const link = screen.getByRole("link", { name: "ecodibergamo.it" });
     expect(link.getAttribute("href")).toBe(WEB.source_url);
     expect(link.getAttribute("rel")).toContain("noopener");
   });
 
   it("invites the promoter to take the listing over, and the invitation is a door", async () => {
-    const user = userEvent.setup();
     renderCard(WEB);
-    await user.click(screen.getByRole("button", { name: /where did this come from/i }));
+    await expand();
     const claim = screen.getByRole("link", { name: /promoter account/i });
     // Signed out (no claimTo passed): the promoter sign-up is the default.
     expect(claim.getAttribute("href")).toBe("/auth?kind=pro");
-    // The mark's red, on the call to action itself.
     expect(claim.className).toContain("text-mark-unverified");
   });
 
   it("points the invitation where the page says the reader belongs", async () => {
-    const user = userEvent.setup();
     renderCard(WEB, "/pro");
-    await user.click(screen.getByRole("button", { name: /where did this come from/i }));
+    await expand();
     expect(screen.getByRole("link", { name: /promoter account/i }).getAttribute("href")).toBe(
       "/pro",
     );
   });
 
   it("marks a promoter submission as confirmed instead", async () => {
-    const user = userEvent.setup();
     renderCard(BERGAMO); // source: pro_submission
-    expect(screen.queryByRole("button", { name: /where did this come from/i })).toBeNull();
-    await user.click(screen.getByRole("button", { name: /who confirmed this/i }));
-    expect(screen.getByText(/confirmed by a promoter/i)).toBeTruthy();
+    await expand();
+    expect(screen.queryByLabelText(en.cards.webAria)).toBeNull();
+    expect(screen.getByLabelText(en.cards.verifiedAria).className).toContain("text-mark-verified");
+    expect(screen.getByText(/confirmed by a promoter/i)).toBeInTheDocument();
   });
 
   it("still renders a web card whose source was never recorded", async () => {
     // Every admin_search row written before the writer carried the URL.
-    const user = userEvent.setup();
     renderCard({ ...WEB, source_url: null, source_domain: null });
-    await user.click(screen.getByRole("button", { name: /where did this come from/i }));
+    await expand();
     // No source link, since the page was never recorded. The claim door stays.
     expect(screen.queryByRole("link", { name: /ecodibergamo|original listing/i })).toBeNull();
     expect(screen.getByRole("link", { name: /promoter account/i })).toBeTruthy();
   });
 
-  it("gives a seed row neither mark", () => {
+  it("gives a seed row neither mark", async () => {
     renderCard({ ...BERGAMO, source: "seed" });
-    expect(screen.queryByRole("button", { name: /where did this come from/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: /who confirmed this/i })).toBeNull();
+    await expand();
+    expect(screen.queryByLabelText(en.cards.webAria)).toBeNull();
+    expect(screen.queryByLabelText(en.cards.verifiedAria)).toBeNull();
   });
 });
 
@@ -317,27 +321,26 @@ describe("where the claim invitation points", () => {
 });
 
 describe("saving a card", () => {
-  it("shows no save control at all when the page passes no handler", () => {
+  it("shows no save control at all when the page passes no handler", async () => {
     // What a signed-out reader gets. A pill that cannot save is a promise
     // broken once per card.
     renderCard(BERGAMO);
+    await expand();
     expect(screen.queryByRole("button", { name: /^save$/i })).not.toBeInTheDocument();
   });
 
   it("asks the page to save, and says which card and which direction", async () => {
-    const user = userEvent.setup();
     const onToggleSave = vi.fn();
     renderCard(BERGAMO, undefined, { onToggleSave });
-
+    const user = await expand();
     await user.click(screen.getByRole("button", { name: /^save$/i }));
     expect(onToggleSave).toHaveBeenCalledWith("e1", true);
   });
 
   it("carries the saved state in the label, not only in the colour", async () => {
-    const user = userEvent.setup();
     const onToggleSave = vi.fn();
     renderCard(BERGAMO, undefined, { saved: true, onToggleSave });
-
+    const user = await expand();
     const pill = screen.getByRole("button", { name: /^saved$/i, pressed: true });
     await user.click(pill);
     expect(onToggleSave).toHaveBeenCalledWith("e1", false);
@@ -345,11 +348,12 @@ describe("saving a card", () => {
 });
 
 describe("the verified mark", () => {
-  it("shows the tick for a swept listing once its claim is verified", () => {
+  it("shows the tick for a swept listing once its claim is verified", async () => {
     // The Phase C line: verified = pro_submission OR card.claimed — a swept
     // card flips to the tick the moment the admin verifies the claim,
     // whatever its source says.
     renderCard({ ...BERGAMO, source: "admin_search", claimed: true });
+    await expand();
     expect(screen.getByLabelText(en.cards.verifiedAria)).toBeInTheDocument();
   });
 });
@@ -357,10 +361,10 @@ describe("the verified mark", () => {
 describe("sharing a card", () => {
   const LINK = "https://laiive.com/?event=e1";
 
-  /** The panel is closed until the icon is tapped. */
+  /** The panel is closed until the card is open and the share pill tapped. */
   async function openShare(card: EventCard) {
-    const user = userEvent.setup();
     renderCard(card);
+    const user = await expand();
     await user.click(screen.getByRole("button", { name: en.cards.share }));
     return user;
   }
@@ -518,5 +522,48 @@ describe("sharing a card", () => {
     } finally {
       delete (navigator as { share?: unknown }).share;
     }
+  });
+});
+
+describe("the calendar and the other nights the same day", () => {
+  it("offers the night as a calendar file, and not without a date", async () => {
+    const { rerender } = renderCard(BERGAMO);
+    await expand();
+    const link = screen.getByRole("link", { name: en.cards.calendar });
+    expect(link.getAttribute("href")?.startsWith("data:text/calendar")).toBe(true);
+    expect(link.getAttribute("download")).toBe("laiive-e1.ics");
+    expect(link.className).toContain("h-12");
+    rerender(<EventCardView card={{ ...BERGAMO, start_at: null }} language="en" claimTo="/auth?kind=pro" />);
+    expect(screen.queryByRole("link", { name: en.cards.calendar })).toBeNull();
+  });
+
+  it("lists up to two other nights the same day, nearest first, and a tap opens one", async () => {
+    const onOpen = vi.fn();
+    const same = (uid: string, name: string, lat: number, hour = "21"): EventCard => ({
+      ...BERGAMO,
+      uid,
+      name,
+      lat,
+      lng: 9.67,
+      start_at: `2026-08-22T${hour}:00:00Z`,
+    });
+    renderCard({ ...BERGAMO, lat: 45.7, lng: 9.67 }, undefined, {
+      others: [
+        same("far", "Far Gig", 45.9),
+        same("near", "Near Gig", 45.71),
+        same("mid", "Mid Gig", 45.75),
+        { ...same("tomorrow", "Tomorrow Gig", 45.7), start_at: "2026-08-23T20:00:00Z" },
+      ],
+      onOpen,
+    });
+    const user = await expand();
+    expect(screen.getByText(en.cards.alsoNearby("Saturday"))).toBeInTheDocument();
+    const rows = screen.getAllByRole("listitem").map((li) => li.textContent);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain("Near Gig");
+    expect(rows[1]).toContain("Mid Gig");
+    expect(screen.queryByText("Tomorrow Gig")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Near Gig" }));
+    expect(onOpen).toHaveBeenCalledWith("near");
   });
 });

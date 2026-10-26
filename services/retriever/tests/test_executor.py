@@ -53,6 +53,11 @@ class TestTemplateQuery:
         assert "e.status = 'scheduled'" in cypher
         assert "e.start_at >= datetime()" in cypher  # upcoming by default
 
+    def test_a_venue_is_matched_by_its_name_or_a_nickname(self):
+        cypher, params = build_template_query(Constraints(city="Bergamo", venue="BAU"))
+        assert "$venue_norm IN coalesce(v.aliases_norm, [])" in cypher
+        assert params["venue_norm"] == "bau"
+
     def test_date_range_replaces_default_upcoming(self):
         cypher, params = build_template_query(
             Constraints(
@@ -87,6 +92,24 @@ class TestTemplateQuery:
         cypher, _ = build_template_query(Constraints(city="Berlin"))
         assert "e.start_at >= datetime()" in cypher
         assert "localdatetime" not in cypher
+
+    def test_a_listing_with_no_time_is_placed_by_its_date(self):
+        """Stored at its day's midnight, it read as the night before's 00:30
+        set: on a Friday, "tonight" (18:00 to 06:00) answered Saturday's
+        listings and dropped Friday's (live, 2026-10-23)."""
+        cypher, _ = build_template_query(
+            Constraints(date_from="2026-10-23T18:00:00", date_to="2026-10-24T06:00:00")
+        )
+        assert (
+            "CASE WHEN e.start_time_known = false"
+            " THEN date(e.start_at) >= date(localdatetime($date_from))"
+        ) in cypher
+        assert (
+            "CASE WHEN e.start_time_known = false"
+            " THEN date(e.start_at) < date(localdatetime($date_to))"
+        ) in cypher
+        upcoming, _ = build_template_query(Constraints(city="Berlin"))
+        assert "(e.start_time_known = false AND date(e.start_at) >= date())" in upcoming
 
     def test_a_start_hour_is_a_wall_clock_filter_that_takes_the_small_hours(self):
         cypher, params = build_template_query(
@@ -292,7 +315,7 @@ class TestExecutorDispatch:
         )
         assert neo4j.execute_read.call_count == 1
         assert neo4j.execute_read.call_args[0][1]["radius_m"] == (
-            settings.location_max_radius_km * 1000
+            settings.location_radius_steps[-1] * 1000
         )
         assert outcome.within_km == 3.0
         assert [c.distance_km for c in outcome.cards] == [0.5, 1.5, 1.8, 2.5, 2.9]

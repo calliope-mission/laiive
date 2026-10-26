@@ -25,7 +25,6 @@ class SearchHit(BaseModel):
     title: str = ""
     content: str = ""  # Tavily's cleaned snippet
     raw_content: str = ""  # full cleaned page text (include_raw_content)
-    score: float = 0.0
 
 
 def search(
@@ -79,7 +78,6 @@ def search(
                 title=item.get("title") or "",
                 content=item.get("content") or "",
                 raw_content=item.get("raw_content") or "",
-                score=item.get("score") or 0.0,
             )
         )
     return hits
@@ -134,7 +132,7 @@ def extract(urls: list[str], depth: str = "basic") -> list[SearchHit]:
         body = item.get("raw_content") or ""
         if not body.strip():
             continue
-        hits.append(SearchHit(url=item["url"], raw_content=body, score=1.0))
+        hits.append(SearchHit(url=item["url"], raw_content=body))
     return hits
 
 

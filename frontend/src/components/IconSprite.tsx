@@ -12,9 +12,8 @@ import sprite from "@brand/icons.svg?raw";
  *
  * Inlining costs ~4KB in the bundle and removes the request entirely, so the
  * icons are present in the first frame. `assets/brand/icons.svg` stays the one
- * source of truth: this imports the brand pack's own file, and the copy under
- * public/brand/ is still byte-identical — it is simply no longer on the render
- * path, and a fix to the artwork still needs no code change.
+ * source of truth: this imports the brand pack's own file, so a fix to the
+ * artwork still needs no code change.
  *
  * The markup is the brand pack's, not user input, and its root <svg> already
  * carries `display:none`.

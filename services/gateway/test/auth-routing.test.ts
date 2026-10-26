@@ -31,10 +31,9 @@ afterAll(async () => {
 });
 
 describe("auth", () => {
-  it("lets anonymous users chat (D7) and marks the response with an upsell header", async () => {
+  it("lets anonymous users chat (D7)", async () => {
     const res = await app.inject({ method: "POST", url: "/api/chat", payload: { message: "hi" } });
     expect(res.statusCode).toBe(200);
-    expect(res.headers["x-login-upsell"]).toBeDefined();
     expect(res.headers["x-request-id"]).toBeDefined();
   });
 
@@ -70,7 +69,7 @@ describe("auth", () => {
   });
 
   it("requires auth for /api/push/*", async () => {
-    const res = await app.inject({ method: "POST", url: "/api/push/validate-event", payload: {} });
+    const res = await app.inject({ method: "POST", url: "/api/push/ingest", payload: {} });
     expect(res.statusCode).toBe(401);
   });
 
@@ -78,7 +77,7 @@ describe("auth", () => {
     const token = await supabase.signToken({ role: "user" });
     const res = await app.inject({
       method: "POST",
-      url: "/api/push/validate-event",
+      url: "/api/push/ingest",
       headers: { authorization: `Bearer ${token}` },
       payload: {},
     });
@@ -89,7 +88,7 @@ describe("auth", () => {
     const token = await supabase.signToken({ role: "superadmin" });
     const res = await app.inject({
       method: "POST",
-      url: "/api/push/validate-event",
+      url: "/api/push/ingest",
       headers: { authorization: `Bearer ${token}` },
       payload: {},
     });
@@ -100,15 +99,30 @@ describe("auth", () => {
     const token = await supabase.signToken({ sub: "pro-7", role: "pro" });
     const res = await app.inject({
       method: "POST",
-      url: "/api/push/validate-event",
+      url: "/api/push/ingest",
       headers: { authorization: `Bearer ${token}` },
       payload: { draft: {} },
     });
     expect(res.statusCode).toBe(200);
     const upstream = JSON.parse(res.body) as SeenRequest;
-    expect(upstream.url).toBe("/validate-event");
+    expect(upstream.url).toBe("/ingest");
     expect(upstream.headers["x-user-id"]).toBe("pro-7");
     expect(upstream.headers["x-user-role"]).toBe("pro");
+  });
+
+  it("does not expose the pusher's write directly", async () => {
+    // A pro publishes through /api/publish, which checks the org seat and
+    // records ownership; a direct proxy wrote events nobody owned.
+    const token = await supabase.signToken({ role: "pro" });
+    pusher.seen.length = 0;
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/push/validate-event",
+      headers: { authorization: `Bearer ${token}` },
+      payload: { draft: {} },
+    });
+    expect(res.statusCode).toBe(404);
+    expect(pusher.seen).toHaveLength(0);
   });
 
   it("refuses pusher routes the gateway does not name (no catch-all)", async () => {
@@ -202,9 +216,8 @@ describe("uploads", () => {
     expect(res.statusCode).toBe(200);
     const upstream = JSON.parse(res.body) as SeenRequest;
     expect(upstream.url).toBe("/transcribe");
-    // Anonymous: no identity headers are injected, but the upsell still fires.
+    // Anonymous: no identity headers are injected.
     expect(upstream.headers["x-user-id"]).toBeUndefined();
-    expect(res.headers["x-login-upsell"]).toBeDefined();
   });
 
   it("routes pro ingestion to the pusher", async () => {

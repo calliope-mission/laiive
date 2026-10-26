@@ -184,6 +184,29 @@ class TestUpdateEvent:
         assert "MERGE (e)-[:HAS_GENRE]->(g)" in write
         assert any("embedding = NULL" in q for q, _ in session.queries)
 
+    def test_new_aliases_on_the_same_group_are_an_edit(self):
+        # The resolver finds a festival by its name or aliases only; the only
+        # way to add "Barraques de Girona" to "Fires de Girona" is this edit.
+        node = dict(EVENT_NODE, cur_groups=["Fires de Girona"], cur_group_aliases=[])
+        session = FakeSession(update_node=node)
+        group = {
+            "name": "Fires de Girona",
+            "kind": "festival",
+            "aliases": ["Barraques de Girona", "fires de girona"],
+        }
+        result = update_event(session, "e-1", {"group": group})
+        assert result.status == "updated"
+        assert result.changed["group"] == {
+            "old": "Fires de Girona",
+            "new": "Fires de Girona, Barraques de Girona",
+        }
+        write = next(q for q, _ in session.queries if "AS updated_uid" in q)
+        assert "MERGE (grp:EventGroup" in write
+        # An alias the group already has is no edit.
+        node["cur_group_aliases"] = ["Barraques de Girona"]
+        same = update_event(FakeSession(update_node=node), "e-1", {"group": group})
+        assert same.status == "updated" and "group" not in (same.changed or {})
+
     def test_genre_only_edit_still_detects_a_deleted_node(self):
         session = GoneOnWrite(update_node=dict(EVENT_NODE))
         result = update_event(session, "e-1", {"genre": "Rock"})
@@ -537,3 +560,23 @@ class TestUpdateArtist:
     def test_rename_is_refused(self):
         result = update_artist(FakeSession(), "a-1", {"name": "New Name"})
         assert result.status == "invalid"
+
+
+def test_venue_aliases_replace_the_list_and_carry_their_match_key():
+    # The names people use for a place ("BAU" for a Bau Bau Arena); the
+    # resolver and the executor match on aliases_norm (plans/name-aliases.md).
+    node = dict(VENUE_NODE, cur_aliases=["Quasi"])
+    session = FakeSession(update_node=node)
+    result = update_venue(session, "v-1", {"aliases": ["BAU", " Bau Bau ", "Narcís"]})
+    assert result.status == "updated"
+    assert result.changed == {
+        "aliases": {"old": "Quasi", "new": "BAU, Bau Bau, Narcís"}
+    }
+    write = next(p for q, p in session.queries if "AS updated_uid" in q)
+    assert write["aliases_norm"] == ["bau", "bau bau", "narcis"]
+    same = update_venue(FakeSession(update_node=node), "v-1", {"aliases": ["Quasi"]})
+    assert same.message == "Nothing changed."
+    cleared = update_venue(FakeSession(update_node=node), "v-1", {"aliases": None})
+    assert cleared.changed == {"aliases": {"old": "Quasi", "new": ""}}
+    bad = update_venue(FakeSession(update_node=node), "v-1", {"aliases": "BAU"})
+    assert bad.status == "invalid"
