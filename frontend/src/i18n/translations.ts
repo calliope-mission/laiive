@@ -24,6 +24,8 @@ export interface Translations {
     legend: string;
     /** No WebGL (an old in-app browser): an answer, not an apology. */
     unsupported: string;
+    /** Under the map before any tap: the list there is the tapped point's nights. */
+    tapPoint: string;
     /** The colour families on the map (lib/genreFamily.ts). */
     families: Record<GenreFamily, string>;
   };
@@ -421,6 +423,7 @@ export const translations: Record<Language, Translations> = {
       region: "Map of the events",
       legend: "Genres",
       unsupported: "This browser can't draw the map. The list still works.",
+      tapPoint: "Tap a point to see what's on there.",
       // Short, so the legend's plate stays a plate (owner, 2026-10-15).
       families: { electronic: "Electronic", hiphop: "Hip-hop & R&B", rock: "Rock & Punk", world: "World & Latin", jazz: "Jazz & Soul", folk: "Folk & Pop", classical: "Classical", other: "Other" },
     },
@@ -794,6 +797,7 @@ export const translations: Record<Language, Translations> = {
       region: "Mapa de los eventos",
       legend: "Géneros",
       unsupported: "Este navegador no puede dibujar el mapa. La lista sigue funcionando.",
+      tapPoint: "Toca un punto para ver qué hay allí.",
       families: { electronic: "Electrónica", hiphop: "Hip-hop y R&B", rock: "Rock y punk", world: "World y latino", jazz: "Jazz y soul", folk: "Folk y pop", classical: "Clásica", other: "Otros" },
     },
     chat: {
@@ -1165,6 +1169,7 @@ export const translations: Record<Language, Translations> = {
       region: "Mappa degli eventi",
       legend: "Generi",
       unsupported: "Questo browser non può disegnare la mappa. La lista funziona lo stesso.",
+      tapPoint: "Tocca un punto per vedere cosa c'è lì.",
       families: { electronic: "Elettronica", hiphop: "Hip-hop e R&B", rock: "Rock e punk", world: "World e latino", jazz: "Jazz e soul", folk: "Folk e pop", classical: "Classica", other: "Altro" },
     },
     chat: {
@@ -1536,6 +1541,7 @@ export const translations: Record<Language, Translations> = {
       region: "Mapa dels esdeveniments",
       legend: "Gèneres",
       unsupported: "Aquest navegador no pot dibuixar el mapa. La llista continua funcionant.",
+      tapPoint: "Toca un punt per veure què hi ha allà.",
       families: { electronic: "Electrònica", hiphop: "Hip-hop i R&B", rock: "Rock i punk", world: "World i llatí", jazz: "Jazz i soul", folk: "Folk i pop", classical: "Clàssica", other: "Altres" },
     },
     chat: {
@@ -1907,6 +1913,7 @@ export const translations: Record<Language, Translations> = {
       region: "Carte des événements",
       legend: "Genres",
       unsupported: "Ce navigateur ne peut pas afficher la carte. La liste fonctionne toujours.",
+      tapPoint: "Touche un point pour voir ce qui s'y passe.",
       families: { electronic: "Électro", hiphop: "Hip-hop & R&B", rock: "Rock & punk", world: "World & latino", jazz: "Jazz & soul", folk: "Folk & pop", classical: "Classique", other: "Autres" },
     },
     chat: {

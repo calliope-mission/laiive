@@ -148,19 +148,37 @@ export default function Chat() {
 
   const changeView = (next: View) => setView(rememberView(next));
 
+  // Under the map, the nights of the tapped point and nothing before a tap
+  // (owner, 2026-10-25): the map is the answer, the list is one point's
+  // detail. A new answer clears it.
+  const [picked, setPicked] = useState<EventCard[] | null>(null);
+  useEffect(() => setPicked(null), [mapTurn]);
+
   // Opening a card brings it into view: in map mode to the top of the list,
   // so its header sits right under the map (owner, 2026-10-25); in list
   // mode only as far as needed.
+  const scrollToRef = useRef<string | null>(null);
   const show = (uid: string) => {
     setOpenUid(uid);
-    requestAnimationFrame(() =>
-      document
-        .getElementById(`event-${uid}`)
-        ?.scrollIntoView({ block: view === "map" ? "start" : "nearest", behavior: "smooth" }),
-    );
+    scrollToRef.current = uid;
   };
-  const pick = (picked: EventCard[]) => {
-    if (picked[0]) show(picked[0].uid);
+  // After the render that put the open card in the DOM: on the map a tapped
+  // night may be new to the list, so a frame later was too early.
+  useEffect(() => {
+    const uid = scrollToRef.current;
+    if (!uid) return;
+    scrollToRef.current = null;
+    document
+      .getElementById(`event-${uid}`)
+      ?.scrollIntoView({ block: view === "map" ? "start" : "nearest", behavior: "smooth" });
+  });
+  // A tap on a point: its nights become the list under the map. One night
+  // opens; several stay closed, a list to pick from (owner, 2026-10-25).
+  const pick = (stack: EventCard[]) => {
+    setPicked(stack);
+    const only = stack.length === 1 ? stack[0] : undefined;
+    if (only) show(only.uid);
+    else setOpenUid(null);
   };
 
   const stop = () => {
@@ -496,8 +514,8 @@ export default function Chat() {
               <GenreChips families={families} hidden={hidden} onToggle={toggleFamily} />
               <ViewSwitch view={view} onChange={changeView} floating />
             </div>
-            {/* The answer's nights as date-rail cards, all of them (the map
-                takes fifty), then what hangs under the answer. */}
+            {/* The tapped point's nights as date-rail cards, a line asking for
+                the tap before one, then what hangs under the answer. */}
             <div className="relative z-10 min-h-0 flex-1 overflow-y-auto bg-background px-3">
               {/* Half a screen of room under the last card, so an opened card
                   near the end can still scroll up to sit under the map. */}
@@ -506,7 +524,13 @@ export default function Chat() {
                   <div className="flex justify-center py-2">{examples}</div>
                 ) : (
                   <>
-                    {visible.map((card) => eventCard(card, "date", visible))}
+                    {picked ? (
+                      picked
+                        .filter((card) => visible.includes(card))
+                        .map((card) => eventCard(card, "date", visible))
+                    ) : (
+                      <p className="pt-1 text-sm text-ink-dim">{t.map.tapPoint}</p>
+                    )}
                     {unplaced > 0 && (
                       <p className="pt-1 text-sm text-ink-dim">{t.chat.withoutPlace(unplaced)}</p>
                     )}
