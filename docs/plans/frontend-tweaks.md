@@ -11,12 +11,12 @@ A batch of small frontend changes the owner asked for on 2026-10-07, ahead of st
 - [x] 1. Delete the opening film on the chat (`laiive-intro.mp4`, `introAt`, its test).
 - [x] 2. Live accents from `assets/brand/live-accents/PROMPT.md`: CSS, hook, `LiveAccent` wrapper,
   live mark / saved icon / primary fill / FREE chip / account chip, brand docs.
-- [x] 3. Sixth look (owner, 2026-10-26), five asks: the List/Map switch moves into the header,
+- [x] 3. Sixth look (owner, 2026-10-26), five asks plus "order by source": the List/Map switch moves into the header,
   left of the saved icon (off the results row and off the map); every small text one step
   bigger, in the chat and on the cards (11→12, 13→14, 14→15, 15→16, 16→17 px; the answer
   and the chips from 17 to 18); the web-found card's notice is two short lines, red
   "Attention: this event is not verified." and lime "Events published from a pro account
-  show as verified."; a tap on a map point's label opens it like the dot; the composer
+  are shown first and as verified." (and they are, inside each day); a tap on a map point's label opens it like the dot; the composer
   answers in one sentence, two at most, with no scene-setting (prompt v6, golden set at
   two sentences).
 
@@ -43,7 +43,10 @@ A batch of small frontend changes the owner asked for on 2026-10-07, ahead of st
 - Branched from `cleanup`, not `develop`: `develop` has no `docs/plans/` yet.
 - Sixth look: the sizes are bumped as literals, not through the scale tokens, because the
   cards were drawn in px off the spec (ui-refresh.md); the Bebas display sizes stay. The
-  owner's lime line said "shown first and as verified": the list orders by start time
-  inside day groups and never by source, so the line says "show as verified" until the
-  owner asks for a ranking. The map label lost its `pointer-events: none` (it was there so a
+  owner's lime line says "shown first and as verified", and it is true per day (owner,
+  2026-10-26, "order by source"): `DayGroups` puts the verified nights (`isVerified`, a pro
+  submission or a verified claim) at the top of their day, the rest in the retriever's time
+  order. Per day in the frontend, not in the retriever's ORDER BY: a list-wide "verified
+  first" would split the day groups and let the cap keep a verified night next month over an
+  unverified one tonight. The map label lost its `pointer-events: none` (it was there so a
   tap under a label reached the point behind it); the label is part of the point now.

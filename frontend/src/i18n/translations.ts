@@ -732,7 +732,7 @@ export const translations: Record<Language, Translations> = {
       verifiedTitle:
         "Confirmed by a promoter of this event, from their own account — the times, the price and the door are as they entered them.",
       webTitle: "Attention: this event is not verified.",
-      webVerifiedNote: "Events published from a pro account show as verified.",
+      webVerifiedNote: "Events published from a pro account are shown first and as verified.",
       webMissing: "Not stated on the page",
       fieldTime: "start time",
       timeUnknown: "time tbc",
@@ -1104,7 +1104,7 @@ export const translations: Record<Language, Translations> = {
       verifiedTitle:
         "Confirmado por un promotor de este evento, desde su propia cuenta: la hora, el precio y la puerta son los que él indicó.",
       webTitle: "Atención: este evento no está verificado.",
-      webVerifiedNote: "Los eventos publicados desde una cuenta pro se muestran como verificados.",
+      webVerifiedNote: "Los eventos publicados desde una cuenta pro se muestran primero y como verificados.",
       webMissing: "La página no lo indicaba",
       fieldTime: "hora de inicio",
       timeUnknown: "hora por confirmar",
@@ -1476,7 +1476,7 @@ export const translations: Record<Language, Translations> = {
       verifiedTitle:
         "Confermato da un promoter di questo evento, dal suo account: orario, prezzo e ingresso sono quelli che ha inserito.",
       webTitle: "Attenzione: questo evento non è verificato.",
-      webVerifiedNote: "Gli eventi pubblicati da un account pro sono mostrati come verificati.",
+      webVerifiedNote: "Gli eventi pubblicati da un account pro sono mostrati per primi e come verificati.",
       webMissing: "Non indicato sulla pagina",
       fieldTime: "orario di inizio",
       timeUnknown: "orario da confermare",
@@ -1848,7 +1848,7 @@ export const translations: Record<Language, Translations> = {
       verifiedTitle:
         "Confirmat per un promotor d'aquest esdeveniment, des del seu compte: l'hora, el preu i la porta són els que va indicar.",
       webTitle: "Atenció: aquest esdeveniment no està verificat.",
-      webVerifiedNote: "Els esdeveniments publicats des d'un compte pro es mostren com a verificats.",
+      webVerifiedNote: "Els esdeveniments publicats des d'un compte pro es mostren primer i com a verificats.",
       webMissing: "La pàgina no ho indicava",
       fieldTime: "hora d'inici",
       timeUnknown: "hora per confirmar",
@@ -2220,7 +2220,7 @@ export const translations: Record<Language, Translations> = {
       verifiedTitle:
         "Confirmé par un promoteur de cet événement, depuis son compte : l'heure, le prix et l'entrée sont ceux qu'il a indiqués.",
       webTitle: "Attention : cet événement n'est pas vérifié.",
-      webVerifiedNote: "Les événements publiés depuis un compte pro apparaissent comme vérifiés.",
+      webVerifiedNote: "Les événements publiés depuis un compte pro apparaissent en premier et comme vérifiés.",
       webMissing: "La page ne l'indiquait pas",
       fieldTime: "heure de début",
       timeUnknown: "heure à confirmer",

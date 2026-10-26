@@ -20,7 +20,7 @@ import { fetchEventsByUid, useSavedUids, useToggleSaved } from "@/api/savedEvent
 import { AppHeader } from "@/components/AppHeader";
 import { Composer } from "@/components/Composer";
 import { Button } from "@/components/ui/Button";
-import { DAY_LABEL, EventCardView } from "@/components/EventCardView";
+import { DAY_LABEL, EventCardView, isVerified } from "@/components/EventCardView";
 import { GenreChips } from "@/components/GenreChips";
 import { Markdown } from "@/components/Markdown";
 import { ViewSwitch } from "@/components/ViewSwitch";
@@ -673,6 +673,12 @@ export function DayGroups({
     const last = groups[groups.length - 1];
     if (last && last.label === label) last.events.push(event);
     else groups.push({ label, events: [event] });
+  }
+  // Inside a day the verified nights come first, then the rest, each in the
+  // time order the retriever sent (owner, 2026-10-26). Per day, not per list:
+  // the retriever's date order and its cap decide which nights are here.
+  for (const group of groups) {
+    group.events.sort((a, b) => Number(isVerified(b)) - Number(isVerified(a)));
   }
   return (
     <div className="divide-y divide-line overflow-hidden rounded-[16px] border border-line bg-card">

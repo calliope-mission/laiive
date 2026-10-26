@@ -54,6 +54,15 @@ export function shareMessage(card: EventCard, place: string, when: string | null
 }
 
 /** A day label: "FRI 23 OCT" over a list group, "WED" on a date rail (spec §1). */
+/**
+ * Only a promoter submission is a claim by someone who can actually make it
+ * true. `claimed` is the Phase C field: once a claim on a swept listing is
+ * verified, the tick wins over the web mark whatever the source says. Seed
+ * rows are ours and get neither mark. A verified night also sorts first in
+ * its day (owner, 2026-10-26).
+ */
+export const isVerified = (card: EventCard) => card.source === "pro_submission" || card.claimed === true;
+
 export const DAY_LABEL = "text-[12px] font-bold uppercase leading-none tracking-[1.6px] text-pink-hi";
 /** The 11px tracked label of a detail row and of the nearby block. */
 const SECTION_LABEL = "text-[12px] font-bold uppercase leading-none tracking-[1.4px] text-text-muted";
@@ -189,11 +198,7 @@ export function EventCardView({
     typeof card.lng === "number" &&
     card.geocode_precision !== "city_centroid";
   const mapsQuery = exact ? `${card.lat},${card.lng}` : encodeURIComponent(place);
-  // Only a promoter submission is a claim by someone who can actually make it
-  // true. `claimed` is the Phase C field: once a claim on a swept listing is
-  // verified, the tick wins over the web mark whatever the source says. Seed
-  // rows are ours and get neither mark.
-  const verified = card.source === "pro_submission" || card.claimed === true;
+  const verified = isVerified(card);
   const fromSearch = !verified && card.source !== "seed" && card.source !== "pro_submission";
   // What this card is actually missing, read off the card — never a guess.
   const notStated = [
