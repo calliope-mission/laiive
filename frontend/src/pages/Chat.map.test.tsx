@@ -74,11 +74,11 @@ describe("map mode", () => {
     open();
     expect(await screen.findByRole("heading", { name: "BobSin" })).toBeInTheDocument();
 
-    // The List/Map switch sits on the results row (spec §4), the list segment pressed.
+    // The List/Map switch sits in the header (owner, 2026-10-26), the list segment pressed.
     expect(screen.getByRole("button", { name: en.chat.viewList })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: en.chat.viewMap }));
     expect(await screen.findByTestId("map")).toHaveAttribute("data-points", "1");
-    // Over the map the same switch floats, the map segment pressed now.
+    // The same switch, the map segment pressed now.
     expect(screen.getByRole("button", { name: en.chat.viewMap })).toHaveAttribute("aria-pressed", "true");
     // Under the map nothing but the ask for a tap: no card, no answer text (owner, 2026-10-25).
     expect(screen.getByText(en.map.tapPoint)).toBeInTheDocument();

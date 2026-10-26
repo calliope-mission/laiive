@@ -49,7 +49,7 @@ harness to invoke: the twelve cases are loaded by pytest, from
   fixtures under a `cards` key, so no graph is read.
 
   **Checked by rule, not by judge.** The roadmap budgeted two judge calls per case; most of
-  the rubric does not need one. "1–3 short sentences", "never list events, dates, venues or
+  the rubric does not need one. "one or two short sentences", "never list events, dates, venues or
   prices", "one question, never a list" and "answer in the conversation's language" are all
   read off the text by a rule, and a rule does not have a bad day. The judge is deferred to
   where it would actually earn its keep — tone — and that is worth building when tone is

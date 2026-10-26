@@ -2,7 +2,7 @@
 
 The roadmap's `answer quality` suite (docs/roadmap/01-program.md §3) asked for a
 judge rubric at two calls per case. Most of that rubric turns out not to need
-one: "1-3 short sentences", "never list events, dates, venues or prices", "one
+one: "one or two short sentences", "never list events, dates, venues or prices", "one
 question, never a list" and "answer in the conversation's language" are all
 things a rule reads off the text, and a rule does not have a bad day. Grounding
 is the part that would need judgement, and for the two situations where the

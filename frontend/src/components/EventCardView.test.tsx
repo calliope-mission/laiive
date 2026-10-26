@@ -256,8 +256,10 @@ describe("where a card says it came from", () => {
     renderCard(WEB);
     await expand();
     expect(screen.getByLabelText(en.cards.webAria).className).toContain("text-mark-unverified");
-    const note = screen.getByText(/We found this listing/);
+    const note = screen.getByText(/^Attention: this event is not verified\./);
     expect(note.parentElement?.className).toContain("text-mark-unverified");
+    // Under it, in lime, what a verified night is (owner, 2026-10-26).
+    expect(screen.getByText(en.cards.webVerifiedNote).className).toContain("text-lime");
     const link = screen.getByRole("link", { name: "ecodibergamo.it" });
     expect(link.getAttribute("href")).toBe(WEB.source_url);
     expect(link.getAttribute("rel")).toContain("noopener");

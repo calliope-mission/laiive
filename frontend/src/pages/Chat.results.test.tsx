@@ -70,6 +70,19 @@ describe("DayGroups", () => {
     expect(labels[0]?.parentElement?.querySelectorAll("p")).toHaveLength(3);
   });
 
+  it("puts a verified night first in its day, the rest in the order sent", () => {
+    const pro = { ...night("pro", "2026-10-23T21:00:00Z"), source: "pro_submission" } as EventCard;
+    renderWith(
+      <DayGroups
+        events={[night("a", "2026-10-23T19:00:00Z"), pro, night("b", "2026-10-23T20:00:00Z"), night("c", "2026-10-24T20:00:00Z")]}
+        language="en"
+        render={(card) => <p key={card.uid}>{card.name}</p>}
+      />,
+    );
+    const names = screen.getAllByText(/^(a|b|c|pro)$/).map((p) => p.textContent);
+    expect(names).toEqual(["pro", "a", "b", "c"]);
+  });
+
   it("gives a night with no date no label", () => {
     renderWith(
       <DayGroups events={[night("a", null)]} language="en" render={(card) => <p key={card.uid}>{card.name}</p>} />,
