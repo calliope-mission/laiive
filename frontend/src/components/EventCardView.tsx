@@ -199,13 +199,9 @@ export function EventCardView({
     card.geocode_precision !== "city_centroid";
   const mapsQuery = exact ? `${card.lat},${card.lng}` : encodeURIComponent(place);
   const verified = isVerified(card);
+  // The brand name is not translated, so each language's line splits on it.
+  const [proBefore, proAfter = ""] = t.cards.webVerifiedNote.split("LAIIVE PRO");
   const fromSearch = !verified && card.source !== "seed" && card.source !== "pro_submission";
-  // What this card is actually missing, read off the card — never a guess.
-  const notStated = [
-    card.start_time_known === false && t.cards.fieldTime,
-    card.price_min === null || card.price_min === undefined ? t.cards.fieldPrice : null,
-    card.geocode_precision === "city_centroid" && t.cards.fieldLocation,
-  ].filter(Boolean) as string[];
   // The night's page on the web: the ticket link when there is one, since a
   // listing's ticket link is very often the page it was read off, else that
   // page itself. A promoter's night has only the former.
@@ -255,15 +251,21 @@ export function EventCardView({
       {card.name}
     </button>
   );
-  // The provenance mark, red for a web find and green for a confirmed night
-  // (owner, 2026-10-24), outside the heading so the title stays its name.
+  // The provenance mark right of the name on every card, open or not (owner,
+  // 2026-10-27): a bare red "!" for a web find, the plain green tick for a
+  // pro account's night. Outside the heading so the title stays its name.
   const mark = (fromSearch || verified) && (
     <span
       role="img"
       aria-label={fromSearch ? t.cards.webAria : t.cards.verifiedAria}
-      className={cn("flex-none", fromSearch ? "text-mark-unverified" : "text-mark-verified")}
+      className={cn(
+        "flex-none",
+        fromSearch
+          ? "text-[20px] font-black leading-none text-mark-unverified"
+          : "text-mark-verified",
+      )}
     >
-      <Icon name={fromSearch ? "error" : "done"} className="h-4 w-4" />
+      {fromSearch ? "!" : <Icon name="done" className="h-[18px] w-[18px]" />}
     </span>
   );
   const venue = card.venue || card.city || "";
@@ -277,9 +279,12 @@ export function EventCardView({
       >
         <span className="w-12 flex-none font-bebas text-[26px] leading-none text-text">{time}</span>
         <div className="min-w-0 flex-1">
-          <h4 className="truncate text-[17px] font-bold leading-tight text-text">
-            {titleButton("w-full truncate")}
-          </h4>
+          <div className="flex items-center gap-1.5">
+            <h4 className="min-w-0 truncate text-[17px] font-bold leading-tight text-text">
+              {titleButton("w-full truncate")}
+            </h4>
+            {mark}
+          </div>
           <p className="truncate text-[14px] leading-tight text-text-muted">{venue}</p>
         </div>
         <PriceChip price={price} />
@@ -305,9 +310,12 @@ export function EventCardView({
           )}
         </div>
         <div className="min-w-0 flex-1 py-2 pl-3 pr-2.5">
-          <h4 className="truncate text-[16px] font-bold leading-tight text-text">
-            {titleButton("w-full truncate")}
-          </h4>
+          <div className="flex items-center gap-1.5">
+            <h4 className="min-w-0 truncate text-[16px] font-bold leading-tight text-text">
+              {titleButton("w-full truncate")}
+            </h4>
+            {mark}
+          </div>
           <p className="flex items-center gap-1.5 pt-0.5 text-[14px] leading-tight text-text-muted">
             <GenreDot color={color} />
             <span className="font-bold text-text">{time}</span>
@@ -368,7 +376,28 @@ export function EventCardView({
         </div>
       </div>
 
-      {/* 2. Details. */}
+      {/* 2. A web find says the risk first, before any detail (owner,
+          2026-10-26/27): one red line, then in white what a verified night is,
+          with LAIIVE PRO in the promoter cyan as the door to a pro account. The
+          time and the price stay wherever the graph has them; no list of what
+          the page left out, and no source link here (the "source" action). */}
+      {fromSearch && (
+        <div className="flex flex-col gap-1 px-1.5 pt-4 text-[15px] leading-[1.45]">
+          <p className="font-bold text-mark-unverified">{t.cards.webTitle}</p>
+          <p className="text-text">
+            {proBefore}
+            <Link
+              to={claimTo}
+              className="inline-flex min-h-11 items-center font-bold text-pro-accent underline underline-offset-2 hover:brightness-125"
+            >
+              LAIIVE PRO
+            </Link>
+            {proAfter}
+          </p>
+        </div>
+      )}
+
+      {/* 3. Details. */}
       <dl className="flex flex-col gap-3 px-1.5 py-4">
         <Row label={t.cards.genre}>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -387,37 +416,7 @@ export function EventCardView({
             <p className="whitespace-pre-wrap text-[16px] leading-[1.5] text-text">{card.description}</p>
           </Row>
         )}
-        {/* Where it came from: a web find says the risk in red and what a
-            verified night is in lime (owner, 2026-10-24 and 2026-10-26: short
-            and direct), with the page and the claim door; a confirmed night
-            says who vouched for it. */}
-        {fromSearch && (
-          <Row label={t.cards.source}>
-            <div className="flex flex-col gap-1 text-[15px] leading-[1.45] text-mark-unverified">
-              <p className="font-bold">
-                {t.cards.webTitle}
-                {notStated.length > 0 && ` ${t.cards.webMissing}: ${notStated.join(", ")}.`}
-              </p>
-              <p className="text-lime">{t.cards.webVerifiedNote}</p>
-              {card.source_url && (
-                <a
-                  href={card.source_url}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="underline underline-offset-2 hover:brightness-125"
-                >
-                  {card.source_domain || t.cards.webSourceFallback}
-                </a>
-              )}
-              <Link
-                to={claimTo}
-                className="flex min-h-11 items-center font-medium text-mark-unverified underline underline-offset-2 hover:brightness-125"
-              >
-                {t.cards.webClaim}
-              </Link>
-            </div>
-          </Row>
-        )}
+        {/* A confirmed night says who vouched for it. */}
         {verified && (
           <Row label={t.cards.source}>
             <p className="text-[15px] leading-[1.45] text-text-muted">{t.cards.verifiedTitle}</p>
@@ -425,7 +424,7 @@ export function EventCardView({
         )}
       </dl>
 
-      {/* 3. Actions: the way there, then save · share · source. */}
+      {/* 4. Actions: the way there, then save · share · source. */}
       <div className="flex flex-col gap-2 border-t border-line pt-3.5">
         <div className="flex gap-2">
           {somewhere ? (

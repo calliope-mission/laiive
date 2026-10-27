@@ -19,6 +19,19 @@ A batch of small frontend changes the owner asked for on 2026-10-07, ahead of st
   are shown first and as verified." (and they are, inside each day); a tap on a map point's label opens it like the dot; the composer
   answers in one sentence, two at most, with no scene-setting (prompt v6, golden set at
   two sentences).
+- [x] 4. Attention notice (owner, 2026-10-26, after v0.15.0): on a web-found card the notice is
+  the first thing in the open body, above the details, not a "source" row: the red line
+  (with what the page did not state), then in white "Events published from a LAIIVE PRO
+  account are shown first and as verified.", LAIIVE PRO in cyan as the link to a pro
+  account (`claimTarget`: the pro sign-in when signed out). No source link in it, and the
+  red claim invitation goes: the cyan link is that door now. Five languages.
+- [x] 5. Source marks (owner, 2026-10-27): the red line is "ATTENTION: this event is not
+  verified, it comes from an internet search. Date and time can be wrong." and nothing
+  more; the "Not stated on the page: start time, price…" list goes, and the time and price
+  show wherever the graph has them, as they already did. The mark sits right of the name
+  on every card, closed (list rows and the date-rail cards under the map) and open: a bare
+  red "!" for a web find (the circled error icon before), the brand's plain green tick for
+  a pro account's night. The LAIIVE PRO line under the red one stays.
 
 ## Decisions
 - Live accents: the mark stencil is the supplied `mask-mark.png` (owner's call, 2026-10-07), copied
@@ -50,3 +63,7 @@ A batch of small frontend changes the owner asked for on 2026-10-07, ahead of st
   first" would split the day groups and let the cap keep a verified night next month over an
   unverified one tonight. The map label lost its `pointer-events: none` (it was there so a
   tap under a label reached the point behind it); the label is part of the point now.
+- Attention notice: cyan on the consumer side is a brand-rules exception, taken on the
+  owner's word; `brand-rules.md` names it as the one cyan door. The listing's page stays
+  reachable as the "source" action under the card. `cards.webClaim` and
+  `cards.webSourceFallback` had no reader left and went from the five languages.

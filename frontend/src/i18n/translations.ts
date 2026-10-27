@@ -340,22 +340,17 @@ export interface Translations {
     save: string;
     saved: string;
     webTitle: string;
-    /** In lime under the red line: what a verified night is. */
+    /** In white under the red line: what a verified night is. Keeps the words
+     * LAIIVE PRO, which the card turns into the cyan link to a pro account. */
     webVerifiedNote: string;
     webAria: string;
-    webMissing: string;
-    webSourceFallback: string;
-    webClaim: string;
     verifiedAria: string;
     verifiedTitle: string;
-    fieldTime: string;
     /** After the date when the listing gave no start time. */
     timeUnknown: string;
     /** Event formats by slug (laiive_shared.normalize.EVENT_FORMATS). "concert"
      * and "other" are not shown, so they have no entry. */
     formats: Record<string, string>;
-    fieldPrice: string;
-    fieldLocation: string;
     share: string;
     /** The price chip when the listing gave no price. */
     priceNa: string;
@@ -725,20 +720,13 @@ export const translations: Record<Language, Translations> = {
       save: "save",
       saved: "saved",
       webAria: "Where did this come from?",
-      webSourceFallback: "see the original listing",
-      webClaim:
-        "Putting this night on? Add it from a promoter account and it becomes yours to correct.",
       verifiedAria: "Who confirmed this?",
       verifiedTitle:
         "Confirmed by a promoter of this event, from their own account — the times, the price and the door are as they entered them.",
-      webTitle: "Attention: this event is not verified.",
-      webVerifiedNote: "Events published from a pro account are shown first and as verified.",
-      webMissing: "Not stated on the page",
-      fieldTime: "start time",
+      webTitle: "ATTENTION: this event is not verified, it comes from an internet search. Date and time can be wrong.",
+      webVerifiedNote: "Events published from a LAIIVE PRO account are shown first and as verified.",
       timeUnknown: "time tbc",
       formats: { "dj-set": "DJ set", festival: "festival", party: "party", workshop: "workshop", tribute: "tribute", "jam-session": "jam session", "open-mic": "open mic", brunch: "brunch", theatre: "theatre" },
-      fieldPrice: "price",
-      fieldLocation: "exact address",
       share: "share",
       priceNa: "n/a",
       tbc: "tbc",
@@ -1097,20 +1085,13 @@ export const translations: Record<Language, Translations> = {
       save: "guardar",
       saved: "guardado",
       webAria: "¿De dónde sale esto?",
-      webSourceFallback: "ver el anuncio original",
-      webClaim:
-        "¿Organizas esta noche? Añádela desde una cuenta de promotor y podrás corregirla tú.",
       verifiedAria: "¿Quién lo ha confirmado?",
       verifiedTitle:
         "Confirmado por un promotor de este evento, desde su propia cuenta: la hora, el precio y la puerta son los que él indicó.",
-      webTitle: "Atención: este evento no está verificado.",
-      webVerifiedNote: "Los eventos publicados desde una cuenta pro se muestran primero y como verificados.",
-      webMissing: "La página no lo indicaba",
-      fieldTime: "hora de inicio",
+      webTitle: "ATENCIÓN: este evento no está verificado, viene de una búsqueda en internet. La fecha y la hora pueden estar mal.",
+      webVerifiedNote: "Los eventos publicados desde una cuenta LAIIVE PRO se muestran primero y como verificados.",
       timeUnknown: "hora por confirmar",
       formats: { "dj-set": "DJ set", festival: "festival", party: "fiesta", workshop: "taller", tribute: "tributo", "jam-session": "jam session", "open-mic": "micro abierto", brunch: "brunch", theatre: "teatro" },
-      fieldPrice: "precio",
-      fieldLocation: "dirección exacta",
       share: "compartir",
       priceNa: "n/d",
       tbc: "p.c.",
@@ -1469,20 +1450,13 @@ export const translations: Record<Language, Translations> = {
       save: "salva",
       saved: "salvato",
       webAria: "Da dove arriva?",
-      webSourceFallback: "vedi l'annuncio originale",
-      webClaim:
-        "Organizzi tu questa serata? Aggiungila da un account promoter e potrai correggerla tu.",
       verifiedAria: "Chi lo ha confermato?",
       verifiedTitle:
         "Confermato da un promoter di questo evento, dal suo account: orario, prezzo e ingresso sono quelli che ha inserito.",
-      webTitle: "Attenzione: questo evento non è verificato.",
-      webVerifiedNote: "Gli eventi pubblicati da un account pro sono mostrati per primi e come verificati.",
-      webMissing: "Non indicato sulla pagina",
-      fieldTime: "orario di inizio",
+      webTitle: "ATTENZIONE: questo evento non è verificato, viene da una ricerca su internet. Data e ora possono essere sbagliate.",
+      webVerifiedNote: "Gli eventi pubblicati da un account LAIIVE PRO sono mostrati per primi e come verificati.",
       timeUnknown: "orario da confermare",
       formats: { "dj-set": "DJ set", festival: "festival", party: "festa", workshop: "workshop", tribute: "tributo", "jam-session": "jam session", "open-mic": "open mic", brunch: "brunch", theatre: "teatro" },
-      fieldPrice: "prezzo",
-      fieldLocation: "indirizzo esatto",
       share: "condividi",
       priceNa: "n/d",
       tbc: "t.b.d.",
@@ -1841,20 +1815,13 @@ export const translations: Record<Language, Translations> = {
       save: "desa",
       saved: "desat",
       webAria: "D'on surt això?",
-      webSourceFallback: "veure l'anunci original",
-      webClaim:
-        "Organitzes aquesta nit? Afegeix-la des d'un compte de promotor i podràs corregir-la tu.",
       verifiedAria: "Qui ho ha confirmat?",
       verifiedTitle:
         "Confirmat per un promotor d'aquest esdeveniment, des del seu compte: l'hora, el preu i la porta són els que va indicar.",
-      webTitle: "Atenció: aquest esdeveniment no està verificat.",
-      webVerifiedNote: "Els esdeveniments publicats des d'un compte pro es mostren primer i com a verificats.",
-      webMissing: "La pàgina no ho indicava",
-      fieldTime: "hora d'inici",
+      webTitle: "ATENCIÓ: aquest esdeveniment no està verificat, ve d'una cerca a internet. La data i l'hora poden estar malament.",
+      webVerifiedNote: "Els esdeveniments publicats des d'un compte LAIIVE PRO es mostren primer i com a verificats.",
       timeUnknown: "hora per confirmar",
       formats: { "dj-set": "DJ set", festival: "festival", party: "festa", workshop: "taller", tribute: "tribut", "jam-session": "jam session", "open-mic": "micro obert", brunch: "brunch", theatre: "teatre" },
-      fieldPrice: "preu",
-      fieldLocation: "adreça exacta",
       share: "comparteix",
       priceNa: "n/d",
       tbc: "p.c.",
@@ -2213,20 +2180,13 @@ export const translations: Record<Language, Translations> = {
       save: "enregistrer",
       saved: "enregistré",
       webAria: "D'où ça vient ?",
-      webSourceFallback: "voir l'annonce d'origine",
-      webClaim:
-        "Tu organises cette soirée ? Ajoute-la depuis un compte promoteur et tu pourras la corriger toi-même.",
       verifiedAria: "Qui l'a confirmé ?",
       verifiedTitle:
         "Confirmé par un promoteur de cet événement, depuis son compte : l'heure, le prix et l'entrée sont ceux qu'il a indiqués.",
-      webTitle: "Attention : cet événement n'est pas vérifié.",
-      webVerifiedNote: "Les événements publiés depuis un compte pro apparaissent en premier et comme vérifiés.",
-      webMissing: "La page ne l'indiquait pas",
-      fieldTime: "heure de début",
+      webTitle: "ATTENTION : cet événement n'est pas vérifié, il vient d'une recherche sur internet. La date et l'heure peuvent être fausses.",
+      webVerifiedNote: "Les événements publiés depuis un compte LAIIVE PRO apparaissent en premier et comme vérifiés.",
       timeUnknown: "heure à confirmer",
       formats: { "dj-set": "DJ set", festival: "festival", party: "soirée", workshop: "atelier", tribute: "hommage", "jam-session": "jam session", "open-mic": "scène ouverte", brunch: "brunch", theatre: "théâtre" },
-      fieldPrice: "prix",
-      fieldLocation: "adresse exacte",
       share: "partager",
       priceNa: "n/c",
       tbc: "à conf.",
