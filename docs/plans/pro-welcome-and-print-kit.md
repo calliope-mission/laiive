@@ -1,7 +1,7 @@
 ---
 status: active
 step: promote
-next: step 2, the /pro/print page and the menu item; owner's eyes on the A4 and sticker PDFs
+next: step 5, the owner's hands (Resend, DNS, Fly secrets, the Database Webhook); owner's eyes on the A4 and sticker PDFs
 ---
 # Pro welcome email and the print kit
 
@@ -77,17 +77,18 @@ Owner's ask, 2026-10-27, three parts:
   iframe of the very `kit.html` the PDFs come from, one button "download the kit · ES"
   for the UI language, the other four as small links, a line on what is inside. Menu
   item "print kit" in the promoter block of `UserMenu`. Strings in five languages.
-- [ ] 3. Welcome email in the gateway: `POST /api/hooks/pro-welcome`, guarded by a
-  `x-hook-secret` header against `WELCOME_HOOK_SECRET`; takes the Supabase Database
+- [x] 3. Welcome email in the gateway (`services/gateway/src/welcome.ts`):
+  `POST /api/hooks/pro-welcome`, guarded by the `x-hook-secret` header against
+  `WELCOME_HOOK_SECRET` (unset: refuses everything); takes the Supabase Database
   Webhook payload (`type, table, record, old_record`); sends only when
   `record.role === 'pro'` and `old_record.role !== 'pro'`; reads the email from the
   auth admin API and `display_name, ui_language` from `profiles`; the text in five
-  languages in `services/gateway/src/welcome.ts`; one `fetch` to the provider. Answers
-  204 as soon as the payload is accepted, a warn line if the send fails, no retries and
-  no table: the transition happens once per account. Test against the Supabase stub.
-- [ ] 4. The language follows the person: `OrgIdentity` writes `ui_language` from the
-  UI language right before `becomePromoter`, so the row says what they see and the
-  email arrives in it.
+  languages; one `fetch` to Resend (`RESEND_API_KEY`, `RESEND_URL` for tests). Answers
+  204 whatever happened, a warn line if the send fails, no retries and no table: the
+  transition happens once per account. `test/welcome.test.ts` against the stubs.
+- [x] 4. The language follows the person: `becomePromoter(userId, org, language)` writes
+  `profiles.ui_language` from the UI language right before the grant, best effort, so
+  the row says what they see when the trigger fires.
 - [ ] 5. Owner's hands, handed as commands: the provider account and its DNS records;
   Fly secrets `RESEND_API_KEY` and `WELCOME_HOOK_SECRET` (`make fly-secrets`); the
   Supabase Database Webhook on `public.user_roles`, event UPDATE, to the gateway URL

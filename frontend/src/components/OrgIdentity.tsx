@@ -107,7 +107,7 @@ type Step = "ask" | "match" | "waiting" | "form";
  */
 export function OrgIdentity() {
   const { user, role } = useAuth();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const navigate = useNavigate();
   const id = useId();
   const create = useCreateOrg(user?.id);
@@ -196,7 +196,7 @@ export function OrgIdentity() {
     try {
       // Order matters: create_organization refuses a caller whose user_roles
       // row still says 'user', and the grant is what flips that row.
-      if (!wasPro) await becomePromoter(user.id, displayName);
+      if (!wasPro) await becomePromoter(user.id, displayName, language);
       orgId = await create.mutateAsync({
         kind,
         display_name: displayName,

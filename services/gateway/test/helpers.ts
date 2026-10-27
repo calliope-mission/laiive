@@ -43,6 +43,10 @@ export async function startSupabaseStub() {
   // What the user_may_edit RPC answers; tests flip it to exercise the 403.
   const userMayEdit = { value: true };
   const editInserts: unknown[] = [];
+  // The auth admin API's users and the profiles table, read by the welcome
+  // route: an email by id, a name and a language by id. Seeded by the test.
+  const users: { id: string; email: string }[] = [];
+  const profiles: Record<string, unknown>[] = [];
 
   /** The filters out of a PostgREST query string, raw: `eq.x`, `in.(a,b)`, `ilike.*x*`. */
   const RESERVED = new Set(["select", "order", "limit", "offset"]);
@@ -328,6 +332,17 @@ export async function startSupabaseStub() {
         return;
       }
     }
+    const adminUser = /^\/auth\/v1\/admin\/users\/([^/?]+)$/.exec(req.url ?? "");
+    if (adminUser && req.method === "GET") {
+      const user = users.find((row) => row.id === decodeURIComponent(adminUser[1] ?? ""));
+      if (user) json(res, 200, user);
+      else json(res, 404, { code: 404, msg: "user not found" });
+      return;
+    }
+    if (req.url?.startsWith("/rest/v1/profiles") && req.method === "GET") {
+      json(res, 200, profiles.filter((row) => matches(row, filtersOf(req.url ?? ""))));
+      return;
+    }
     res.statusCode = 404;
     res.end();
   });
@@ -350,6 +365,8 @@ export async function startSupabaseStub() {
     joinRequests,
     orgQueries,
     rpcCalls,
+    users,
+    profiles,
     signToken: (
       opts: { sub?: string; role?: string; expiresIn?: string; email?: string } = {},
     ) =>
@@ -526,6 +543,11 @@ export function testConfig(overrides: Partial<GatewayConfig> & { supabaseUrl: st
     // Small on purpose: the oversize test sends a few kB rather than 10 MB.
     uploadMaxBytes: 4096,
     conversationLogging: false,
+    // No mail provider and no hook secret: the welcome route refuses
+    // everything unless a test hands it both.
+    resendUrl: "http://127.0.0.1:1",
+    resendApiKey: "",
+    welcomeHookSecret: "",
     ...overrides,
   };
 }
