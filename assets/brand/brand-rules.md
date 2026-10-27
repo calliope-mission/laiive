@@ -69,7 +69,7 @@ can check work against. When this file and the PDF disagree, the PDF wins.
 | `#FFB100` amber | a live mic; “needs you” on the promoter form | answer text, if it is also on pills; the price (grey text since 2026-10-15) and the tickets (lime since 2026-10-15); a rail beside the cards (gone 2026-10-15) |
 | `#C6F23A` lime | “other” on the map, dark ink on it; a card’s directions link in its read-more (owner, 2026-10-16; the source link beside it is white, so the directions are the one lime line). The cards’ edge wore lime at rest for a day, 2026-10-16, then went back to fuchsia. (A card’s tickets pill wore it for a day, 2026-10-15, until the pill went: the night’s page is a link in the read-more now) | any other text; the price (plain `#B5A6A6` text at 15px, no badge, owner 2026-10-15); anything else |
 | `#00CFEA` cyan | promoter side only: PRO badge, focus, “in review”, the composer’s filled send. One door on the consumer side: “LAIIVE PRO” in the attention notice of a web-found card, a link to a pro account (owner, 2026-10-26) | anywhere else in the consumer app; the mic |
-| `#E72828` red | errors, delete; the web-sourced card mark and the attention line at the top of its open card (the one exception; the claim invitation in red went 2026-10-26) | a highlight |
+| `#E72828` red | errors, delete; the web-sourced card's bare "!" right of its name on every card, and the attention line at the top of its open card (the one exception; the claim invitation in red went 2026-10-26) | a highlight |
 | `#F4EDE2` cream | every answer laiive gives | card titles (those are `#FFFFFF`) |
 
 - **Never white text on fuchsia or amber below 18px** — 3.45:1, fails. Use

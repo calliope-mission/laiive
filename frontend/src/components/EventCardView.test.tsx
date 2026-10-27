@@ -252,11 +252,36 @@ describe("where a card says it came from", () => {
     source_domain: "ecodibergamo.it",
   };
 
+  it("puts a red ! right of the name on both closed shapes, and a tick on a pro night", () => {
+    for (const variant of ["time", "date"] as const) {
+      const { unmount } = renderCard(WEB, undefined, { variant });
+      const bang = screen.getByLabelText(en.cards.webAria);
+      expect(bang.textContent).toBe("!");
+      expect(bang.className).toContain("text-mark-unverified");
+      // Right of the name, not inside the heading.
+      expect(bang.previousElementSibling?.tagName).toBe("H4");
+      unmount();
+      const { unmount: off } = renderCard(BERGAMO, undefined, { variant }); // pro_submission
+      const tick = screen.getByLabelText(en.cards.verifiedAria);
+      expect(tick.className).toContain("text-mark-verified");
+      expect(tick.previousElementSibling?.tagName).toBe("H4");
+      off();
+    }
+  });
+
+  it("keeps a web night's time and price, and says only the one line of risk", async () => {
+    renderCard({ ...WEB, price_min: 12, price_currency: "EUR", start_time_known: true });
+    await expand();
+    expect(screen.getByText(en.cards.webTitle)).toBeInTheDocument();
+    expect(screen.queryByText(/not stated/i)).toBeNull();
+    expect(screen.getAllByText(/12/).length).toBeGreaterThan(0);
+  });
+
   it("says the risk in red first when open, before any detail, with no source link", async () => {
     renderCard(WEB);
     await expand();
     expect(screen.getByLabelText(en.cards.webAria).className).toContain("text-mark-unverified");
-    const note = screen.getByText(/^Attention: this event is not verified\./);
+    const note = screen.getByText(en.cards.webTitle);
     expect(note.className).toContain("text-mark-unverified");
     // First in the open body (owner, 2026-10-26): above the genre row.
     const genre = screen.getByText(en.cards.genre);
@@ -295,7 +320,7 @@ describe("where a card says it came from", () => {
     renderCard({ ...WEB, source_url: null, source_domain: null });
     await expand();
     // The notice and its pro door stay without a recorded page.
-    expect(screen.getByText(/^Attention: this event is not verified\./)).toBeInTheDocument();
+    expect(screen.getByText(en.cards.webTitle)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "LAIIVE PRO" })).toBeTruthy();
   });
 
