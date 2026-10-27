@@ -25,6 +25,13 @@ A batch of small frontend changes the owner asked for on 2026-10-07, ahead of st
   account are shown first and as verified.", LAIIVE PRO in cyan as the link to a pro
   account (`claimTarget`: the pro sign-in when signed out). No source link in it, and the
   red claim invitation goes: the cyan link is that door now. Five languages.
+- [x] 5. Source marks (owner, 2026-10-27): the red line is "ATTENTION: this event is not
+  verified, it comes from an internet search. Date and time can be wrong." and nothing
+  more; the "Not stated on the page: start time, price…" list goes, and the time and price
+  show wherever the graph has them, as they already did. The mark sits right of the name
+  on every card, closed (list rows and the date-rail cards under the map) and open: a bare
+  red "!" for a web find (the circled error icon before), the brand's plain green tick for
+  a pro account's night. The LAIIVE PRO line under the red one stays.
 
 ## Decisions
 - Live accents: the mark stencil is the supplied `mask-mark.png` (owner's call, 2026-10-07), copied
