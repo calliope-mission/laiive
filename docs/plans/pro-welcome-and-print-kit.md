@@ -89,10 +89,22 @@ Owner's ask, 2026-10-27, three parts:
 - [x] 4. The language follows the person: `becomePromoter(userId, org, language)` writes
   `profiles.ui_language` from the UI language right before the grant, best effort, so
   the row says what they see when the trigger fires.
-- [ ] 5. Owner's hands, handed as commands: the provider account and its DNS records;
-  Fly secrets `RESEND_API_KEY` and `WELCOME_HOOK_SECRET` (`make fly-secrets`); the
-  Supabase Database Webhook on `public.user_roles`, event UPDATE, to the gateway URL
-  with the header. Then one fresh pro sign-up on production to see the mail.
+- [ ] 5. Owner's hands, in this order:
+  1. resend.com: sign up, *Domains → Add domain* `laiive.com`, region EU. It lists the
+     records to add in Cloudflare DNS: two `TXT` (`resend._domainkey` DKIM and the SPF
+     on `send`) and one `MX` on `send.laiive.com`. The apex `MX 10 mx.buzondecorreo.com`
+     stays untouched. Press *Verify* once they are in.
+  2. resend.com → *API keys → Create*, "sending access" only, copy it.
+  3. Root `.env`: `RESEND_API_KEY=<the key>` and `WELCOME_HOOK_SECRET=<openssl rand -hex 24>`.
+     Then `make fly-secrets` (gateway only is enough: `sh deploy/fly/set-secrets.sh gateway`).
+     The gateway restarts on its own.
+  4. Supabase dashboard → *Database → Webhooks → Create a new hook*: name
+     `pro-welcome`, table `public.user_roles`, event *Update* only, type *HTTP
+     request*, method POST, URL `https://laiive-gateway.fly.dev/api/hooks/pro-welcome`,
+     timeout 5000, HTTP headers `x-hook-secret: <the same WELCOME_HOOK_SECRET>`.
+  5. One fresh sign-up through `/auth?kind=pro` on production, answer the three
+     questions, and the mail arrives within a minute. If not: Supabase → *Logs → Postgres*
+     for the webhook's `net.http_post`, Fly → gateway logs for "welcome mail not sent".
 - [ ] 6. Release.
 
 ## The email (draft, en; the other four come in code)
