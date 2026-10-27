@@ -252,34 +252,34 @@ describe("where a card says it came from", () => {
     source_domain: "ecodibergamo.it",
   };
 
-  it("marks a web-found listing in red and says the risk in red when open", async () => {
+  it("says the risk in red first when open, before any detail, with no source link", async () => {
     renderCard(WEB);
     await expand();
     expect(screen.getByLabelText(en.cards.webAria).className).toContain("text-mark-unverified");
     const note = screen.getByText(/^Attention: this event is not verified\./);
-    expect(note.parentElement?.className).toContain("text-mark-unverified");
-    // Under it, in lime, what a verified night is (owner, 2026-10-26).
-    expect(screen.getByText(en.cards.webVerifiedNote).className).toContain("text-lime");
-    const link = screen.getByRole("link", { name: "ecodibergamo.it" });
-    expect(link.getAttribute("href")).toBe(WEB.source_url);
-    expect(link.getAttribute("rel")).toContain("noopener");
+    expect(note.className).toContain("text-mark-unverified");
+    // First in the open body (owner, 2026-10-26): above the genre row.
+    const genre = screen.getByText(en.cards.genre);
+    expect(note.compareDocumentPosition(genre) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The listing's page is the "source" action, not a link in the notice.
+    expect(screen.queryByRole("link", { name: "ecodibergamo.it" })).toBeNull();
   });
 
-  it("invites the promoter to take the listing over, and the invitation is a door", async () => {
+  it("says in white what a verified night is, LAIIVE PRO a cyan door to a pro account", async () => {
     renderCard(WEB);
     await expand();
-    const claim = screen.getByRole("link", { name: /promoter account/i });
+    const pro = screen.getByRole("link", { name: "LAIIVE PRO" });
+    expect(pro.className).toContain("text-pro-accent");
+    expect(pro.parentElement?.className).toContain("text-text");
+    expect(pro.parentElement?.textContent).toBe(en.cards.webVerifiedNote);
     // Signed out (no claimTo passed): the promoter sign-up is the default.
-    expect(claim.getAttribute("href")).toBe("/auth?kind=pro");
-    expect(claim.className).toContain("text-mark-unverified");
+    expect(pro.getAttribute("href")).toBe("/auth?kind=pro");
   });
 
-  it("points the invitation where the page says the reader belongs", async () => {
+  it("points LAIIVE PRO where the page says the reader belongs", async () => {
     renderCard(WEB, "/pro");
     await expand();
-    expect(screen.getByRole("link", { name: /promoter account/i }).getAttribute("href")).toBe(
-      "/pro",
-    );
+    expect(screen.getByRole("link", { name: "LAIIVE PRO" }).getAttribute("href")).toBe("/pro");
   });
 
   it("marks a promoter submission as confirmed instead", async () => {
@@ -294,9 +294,9 @@ describe("where a card says it came from", () => {
     // Every admin_search row written before the writer carried the URL.
     renderCard({ ...WEB, source_url: null, source_domain: null });
     await expand();
-    // No source link, since the page was never recorded. The claim door stays.
-    expect(screen.queryByRole("link", { name: /ecodibergamo|original listing/i })).toBeNull();
-    expect(screen.getByRole("link", { name: /promoter account/i })).toBeTruthy();
+    // The notice and its pro door stay without a recorded page.
+    expect(screen.getByText(/^Attention: this event is not verified\./)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "LAIIVE PRO" })).toBeTruthy();
   });
 
   it("gives a seed row neither mark", async () => {

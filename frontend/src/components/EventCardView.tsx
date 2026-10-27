@@ -199,6 +199,8 @@ export function EventCardView({
     card.geocode_precision !== "city_centroid";
   const mapsQuery = exact ? `${card.lat},${card.lng}` : encodeURIComponent(place);
   const verified = isVerified(card);
+  // The brand name is not translated, so each language's line splits on it.
+  const [proBefore, proAfter = ""] = t.cards.webVerifiedNote.split("LAIIVE PRO");
   const fromSearch = !verified && card.source !== "seed" && card.source !== "pro_submission";
   // What this card is actually missing, read off the card — never a guess.
   const notStated = [
@@ -368,7 +370,30 @@ export function EventCardView({
         </div>
       </div>
 
-      {/* 2. Details. */}
+      {/* 2. A web find says the risk first, before any detail (owner,
+          2026-10-26): red, then in white what a verified night is, with LAIIVE
+          PRO in the promoter cyan as the door to a pro account. No source link
+          here; the page is the "source" action below. */}
+      {fromSearch && (
+        <div className="flex flex-col gap-1 px-1.5 pt-4 text-[15px] leading-[1.45]">
+          <p className="font-bold text-mark-unverified">
+            {t.cards.webTitle}
+            {notStated.length > 0 && ` ${t.cards.webMissing}: ${notStated.join(", ")}.`}
+          </p>
+          <p className="text-text">
+            {proBefore}
+            <Link
+              to={claimTo}
+              className="inline-flex min-h-11 items-center font-bold text-pro-accent underline underline-offset-2 hover:brightness-125"
+            >
+              LAIIVE PRO
+            </Link>
+            {proAfter}
+          </p>
+        </div>
+      )}
+
+      {/* 3. Details. */}
       <dl className="flex flex-col gap-3 px-1.5 py-4">
         <Row label={t.cards.genre}>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -387,37 +412,7 @@ export function EventCardView({
             <p className="whitespace-pre-wrap text-[16px] leading-[1.5] text-text">{card.description}</p>
           </Row>
         )}
-        {/* Where it came from: a web find says the risk in red and what a
-            verified night is in lime (owner, 2026-10-24 and 2026-10-26: short
-            and direct), with the page and the claim door; a confirmed night
-            says who vouched for it. */}
-        {fromSearch && (
-          <Row label={t.cards.source}>
-            <div className="flex flex-col gap-1 text-[15px] leading-[1.45] text-mark-unverified">
-              <p className="font-bold">
-                {t.cards.webTitle}
-                {notStated.length > 0 && ` ${t.cards.webMissing}: ${notStated.join(", ")}.`}
-              </p>
-              <p className="text-lime">{t.cards.webVerifiedNote}</p>
-              {card.source_url && (
-                <a
-                  href={card.source_url}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="underline underline-offset-2 hover:brightness-125"
-                >
-                  {card.source_domain || t.cards.webSourceFallback}
-                </a>
-              )}
-              <Link
-                to={claimTo}
-                className="flex min-h-11 items-center font-medium text-mark-unverified underline underline-offset-2 hover:brightness-125"
-              >
-                {t.cards.webClaim}
-              </Link>
-            </div>
-          </Row>
-        )}
+        {/* A confirmed night says who vouched for it. */}
         {verified && (
           <Row label={t.cards.source}>
             <p className="text-[15px] leading-[1.45] text-text-muted">{t.cards.verifiedTitle}</p>
@@ -425,7 +420,7 @@ export function EventCardView({
         )}
       </dl>
 
-      {/* 3. Actions: the way there, then save · share · source. */}
+      {/* 4. Actions: the way there, then save · share · source. */}
       <div className="flex flex-col gap-2 border-t border-line pt-3.5">
         <div className="flex gap-2">
           {somewhere ? (
