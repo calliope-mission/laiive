@@ -84,13 +84,6 @@ test-gateway:
 test-frontend:
 	cd frontend && npm test
 
-# The print kit (plans/pro-welcome-and-print-kit.md): kit.html rendered to PDF
-# in every size and language, one zip per language in frontend/public/print.
-# Needs the network for Google Fonts. Run it from the search venv, the one
-# with Playwright; commit the zips.
-print-kit:
-	cd services/search && uv run --no-sync python ../../frontend/scripts/print_kit.py
-
 # --------------- the frozen graph (retrieval + cypher evals) --------------------------------------
 # A throwaway Neo4j on 7689, seeded per test session from
 # services/retriever/evals/datasets/retrieval/graph.json. Without it the `graph`

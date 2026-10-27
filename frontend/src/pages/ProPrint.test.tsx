@@ -17,12 +17,12 @@ beforeEach(() => {
 });
 
 describe("ProPrint", () => {
-  it("downloads the pack in the UI language, shows the A4 it was printed from, and offers the other four", () => {
+  it("downloads the pack in the UI language, shows that pack's preview, and offers the other four", () => {
     renderWith(<ProPrint />);
     const download = screen.getByRole("link", { name: `${en.print.download} · EN` });
     expect(download.getAttribute("href")).toBe("/print/laiive-print-en.zip");
     expect(download.hasAttribute("download")).toBe(true);
-    expect(screen.getByTitle(en.print.preview).getAttribute("src")).toBe("/print/kit.html?lang=en&size=a4");
+    expect(screen.getByRole("img", { name: en.print.preview }).getAttribute("src")).toBe("/print/preview-en.webp");
     const others = ["ES", "IT", "CA", "FR"].map(
       (code) => screen.getByRole("link", { name: code }).getAttribute("href"),
     );

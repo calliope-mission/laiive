@@ -791,11 +791,11 @@ export const translations: Record<Language, Translations> = {
       step3: "press publish",
     },
     print: {
-      lead: "put laiive on your door. posters from A3 to A6 and stickers, each with a QR code to laiive.com, ready for the print shop.",
-      preview: "the A4 poster",
+      lead: "put laiive on your door. posters, flyers and stickers with a QR code to laiive.com, for the print shop or your printer at home.",
+      preview: "the posters in the kit",
       download: "download the kit",
       also: "also in",
-      contents: "inside: posters A3, A4, A5, A6 · a 70 mm sticker · an A4 sheet of stickers · a note for the print shop",
+      contents: "inside: 9 posters, one question each · 9 lips posters with no words · QR and lips stickers · A6 flyers · A3 to A6 · a folder for the print shop with bleed and crop marks, one for home printing at exact size · a note for the print shop",
     },
   },
   es: {
@@ -1164,11 +1164,11 @@ export const translations: Record<Language, Translations> = {
       step3: "pulsa publicar",
     },
     print: {
-      lead: "pon laiive en tu puerta. carteles de A3 a A6 y pegatinas, cada uno con un código QR a laiive.com, listos para la imprenta.",
-      preview: "el cartel A4",
+      lead: "pon laiive en tu puerta. pósteres, flyers y pegatinas con un código QR a laiive.com, para la imprenta o para tu impresora.",
+      preview: "los pósteres del kit",
       download: "descargar el kit",
       also: "también en",
-      contents: "dentro: carteles A3, A4, A5, A6 · una pegatina de 70 mm · una hoja A4 de pegatinas · una nota para la imprenta",
+      contents: "dentro: 9 pósteres, una pregunta cada uno · 9 pósteres de labios sin palabras · pegatinas con QR y de labios · flyers A6 · de A3 a A6 · una carpeta para la imprenta con sangrado y marcas de corte, otra para imprimir en casa a tamaño exacto · una nota para la imprenta",
     },
   },
   it: {
@@ -1537,11 +1537,11 @@ export const translations: Record<Language, Translations> = {
       step3: "premi pubblica",
     },
     print: {
-      lead: "metti laiive sulla tua porta. poster da A3 ad A6 e adesivi, ognuno con un codice QR a laiive.com, pronti per la tipografia.",
-      preview: "il poster A4",
+      lead: "metti laiive sulla tua porta. poster, volantini e adesivi con un codice QR a laiive.com, per la tipografia o per la stampante di casa.",
+      preview: "i poster del kit",
       download: "scarica il kit",
       also: "anche in",
-      contents: "dentro: poster A3, A4, A5, A6 · un adesivo da 70 mm · un foglio A4 di adesivi · una nota per la tipografia",
+      contents: "dentro: 9 poster, una domanda ciascuno · 9 poster labbra senza parole · adesivi con QR e con le labbra · volantini A6 · da A3 ad A6 · una cartella per la tipografia con abbondanza e crocini, una per stampare a casa in formato esatto · una nota per la tipografia",
     },
   },
   ca: {
@@ -1910,11 +1910,11 @@ export const translations: Record<Language, Translations> = {
       step3: "prem publicar",
     },
     print: {
-      lead: "posa laiive a la teva porta. cartells d'A3 a A6 i adhesius, cadascun amb un codi QR a laiive.com, a punt per a la impremta.",
-      preview: "el cartell A4",
+      lead: "posa laiive a la teva porta. pòsters, flyers i adhesius amb un codi QR a laiive.com, per a la impremta o per a la impressora de casa.",
+      preview: "els pòsters del kit",
       download: "descarrega el kit",
       also: "també en",
-      contents: "a dins: cartells A3, A4, A5, A6 · un adhesiu de 70 mm · un full A4 d'adhesius · una nota per a la impremta",
+      contents: "a dins: 9 pòsters, una pregunta cadascun · 9 pòsters de llavis sense paraules · adhesius amb QR i de llavis · flyers A6 · d'A3 a A6 · una carpeta per a la impremta amb sang i marques de tall, una altra per imprimir a casa a mida exacta · una nota per a la impremta",
     },
   },
   fr: {
@@ -2283,11 +2283,11 @@ export const translations: Record<Language, Translations> = {
       step3: "appuie sur publier",
     },
     print: {
-      lead: "mets laiive sur ta porte. des affiches de l'A3 à l'A6 et des stickers, chacun avec un QR code vers laiive.com, prêts pour l'imprimeur.",
-      preview: "l'affiche A4",
+      lead: "mets laiive sur ta porte. des affiches, des flyers et des stickers avec un QR code vers laiive.com, pour l'imprimeur ou ton imprimante.",
+      preview: "les affiches du kit",
       download: "télécharger le kit",
       also: "aussi en",
-      contents: "dedans : affiches A3, A4, A5, A6 · un sticker de 70 mm · une planche A4 de stickers · une note pour l'imprimeur",
+      contents: "dedans : 9 affiches, une question chacune · 9 affiches lèvres sans mots · stickers avec QR et stickers lèvres · flyers A6 · de l'A3 à l'A6 · un dossier pour l'imprimeur avec fond perdu et traits de coupe, un autre pour imprimer chez soi au format exact · une note pour l'imprimeur",
     },
   },
 };

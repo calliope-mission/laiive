@@ -64,19 +64,21 @@ Owner's ask, 2026-10-27, three parts:
 
 ## Steps
 
-- [x] 1. Print kit source: `frontend/public/print/kit.html` (one page, `?lang=&size=`,
-  the poster, the sticker and the sheet; 1rem is 10 mm on A4 and the other sizes scale
-  the unit), `qr-laiive.svg` beside it (segno, level Q, 25 modules, black on the cream
-  card), `frontend/scripts/print_kit.py` (Playwright renders every size in every
-  language to vector PDF, checks the fonts loaded and nothing spills past the page,
-  `zipfile` packs them with a `README.txt` in the language, into
-  `frontend/public/print/laiive-print-<lang>.zip`, about 230 KB each), `make print-kit`.
-  The zips are committed; they change only when the artwork does. The sticker carries
-  no words, so one file serves every language.
-- [x] 2. `/pro/print` (`frontend/src/pages/ProPrint.tsx`): the A4 at 300 px wide, an
-  iframe of the very `kit.html` the PDFs come from, one button "download the kit · ES"
-  for the UI language, the other four as small links, a line on what is inside. Menu
-  item "print kit" in the promoter block of `UserMenu`. Strings in five languages.
+- [x] 1. The packs: `frontend/public/print/laiive-print-<lang>.zip`, the owner's own
+  artwork (2026-10-27), about 7 MB each: 9 question posters, 9 word-free lips posters,
+  QR and lips stickers, A6 flyers; a `print-shop/` folder with bleed and crop marks, a
+  `home-print/` folder at exact size, `preview/` PNGs, a README in the language. My
+  first generated kit (`kit.html`, `qr-laiive.svg`, `print_kit.py`, `make print-kit`)
+  was removed: it would have rendered over these. Checked by rendering every PDF of all
+  five packs and decoding every QR: 176 per pack, all `https://laiive.com`; the only
+  PDFs without one are the lips stickers, die-cuts, cut lines and the lips sheet, as
+  the README says. The zips are committed (an exception in the large-file hook).
+- [x] 2. `/pro/print` (`frontend/src/pages/ProPrint.tsx`): the pack's own collection
+  image (`preview-<lang>.webp`, `preview/posters/00-collection.png` scaled to 1600 px,
+  about 110 KB), one button "download the kit · ES" for the UI language, the other four
+  as small links, a line on what is inside. Menu item "print kit" in the promoter block
+  of `UserMenu`. Strings in five languages. A new pack needs a new preview beside it:
+  open its `00-collection.png`, scale to 1600 px wide, save as WebP.
 - [x] 3. Welcome email in the gateway (`services/gateway/src/welcome.ts`):
   `POST /api/hooks/pro-welcome`, guarded by the `x-hook-secret` header against
   `WELCOME_HOOK_SECRET` (unset: refuses everything); takes the Supabase Database
@@ -135,6 +137,8 @@ Subject: welcome to laiive pro
 
 - Google Calendar only for the card's calendar action (2026-10-27): a link, never a
   file; Apple has no link.
+- The print artwork is the owner's, made outside the repo (2026-10-27). The repo serves
+  the zips and a preview of each; it does not generate them.
 - The pro moment is the `user_roles` row, not the frontend: a webhook on the row covers
   the three questions, invitations and join requests alike with one route.
 - The hook secret and the provider key live in Supabase's webhook settings and in Fly

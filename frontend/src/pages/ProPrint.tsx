@@ -4,16 +4,14 @@ import { Icon } from "@/components/Icon";
 import { Mark } from "@/components/Mark";
 import { LANGUAGES, useTranslation } from "@/i18n/useTranslation";
 
-/** The A4 as kit.html draws it at 96 dpi: 210 x 297 mm. */
-const A4 = { width: 794, height: 1123 };
-const PREVIEW_WIDTH = 300;
-
 /**
- * The print kit (plans/pro-welcome-and-print-kit.md): posters and stickers
- * with a QR code to laiive.com, one zip per language under /print, rendered
- * by frontend/scripts/print_kit.py from the same kit.html the preview shows.
- * The download follows the UI language; the other four are a tap away. The
- * welcome email links the zip straight; this page is where it lives after.
+ * The print kit (plans/pro-welcome-and-print-kit.md): posters, flyers and
+ * stickers with a QR code to laiive.com, one zip per language under /print.
+ * The artwork is the owner's (2026-10-27); the preview is each pack's own
+ * preview/posters/00-collection.png at 1600 px, so a new pack needs a new
+ * preview beside it. The download follows the UI language; the other four
+ * are a tap away. The welcome email links the zip straight; this page is
+ * where it lives after.
  */
 export default function ProPrint() {
   const { user, role, isLoading } = useAuth();
@@ -24,7 +22,6 @@ export default function ProPrint() {
   if (!user) return <Navigate to="/auth?kind=pro" replace />;
   if (role !== "pro" && role !== "admin") return <Navigate to="/pro" replace />;
 
-  const scale = PREVIEW_WIDTH / A4.width;
   const pack = (lang: string) => `/print/laiive-print-${lang}.zip`;
 
   return (
@@ -45,27 +42,14 @@ export default function ProPrint() {
 
       <main className="mx-auto flex max-w-3xl flex-col gap-6 p-4 sm:p-6">
         <p className="text-md text-pro-fg">{t.print.lead}</p>
-        {/* The poster itself, scaled down: the same page the PDFs are printed
-            from, so the preview can never drift from the pack. Not a control,
-            so it takes no focus and no taps. */}
-        <div
-          className="overflow-hidden rounded-[14px] border border-pro-border"
-          style={{ width: PREVIEW_WIDTH, height: Math.round(A4.height * scale) }}
-        >
-          <iframe
-            src={`/print/kit.html?lang=${language}&size=a4`}
-            title={t.print.preview}
-            tabIndex={-1}
-            style={{
-              width: A4.width,
-              height: A4.height,
-              border: 0,
-              transform: `scale(${scale})`,
-              transformOrigin: "top left",
-              pointerEvents: "none",
-            }}
-          />
-        </div>
+        {/* Width and height given so the page does not jump when it loads. */}
+        <img
+          src={`/print/preview-${language}.webp`}
+          alt={t.print.preview}
+          width={1600}
+          height={899}
+          className="h-auto w-full rounded-[14px] border border-pro-border"
+        />
         <a
           href={pack(language)}
           download
