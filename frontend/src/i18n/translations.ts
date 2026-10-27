@@ -340,12 +340,11 @@ export interface Translations {
     save: string;
     saved: string;
     webTitle: string;
-    /** In lime under the red line: what a verified night is. */
+    /** In white under the red line: what a verified night is. Keeps the words
+     * LAIIVE PRO, which the card turns into the cyan link to a pro account. */
     webVerifiedNote: string;
     webAria: string;
     webMissing: string;
-    webSourceFallback: string;
-    webClaim: string;
     verifiedAria: string;
     verifiedTitle: string;
     fieldTime: string;
@@ -725,14 +724,11 @@ export const translations: Record<Language, Translations> = {
       save: "save",
       saved: "saved",
       webAria: "Where did this come from?",
-      webSourceFallback: "see the original listing",
-      webClaim:
-        "Putting this night on? Add it from a promoter account and it becomes yours to correct.",
       verifiedAria: "Who confirmed this?",
       verifiedTitle:
         "Confirmed by a promoter of this event, from their own account — the times, the price and the door are as they entered them.",
       webTitle: "Attention: this event is not verified.",
-      webVerifiedNote: "Events published from a pro account are shown first and as verified.",
+      webVerifiedNote: "Events published from a LAIIVE PRO account are shown first and as verified.",
       webMissing: "Not stated on the page",
       fieldTime: "start time",
       timeUnknown: "time tbc",
@@ -1097,14 +1093,11 @@ export const translations: Record<Language, Translations> = {
       save: "guardar",
       saved: "guardado",
       webAria: "¿De dónde sale esto?",
-      webSourceFallback: "ver el anuncio original",
-      webClaim:
-        "¿Organizas esta noche? Añádela desde una cuenta de promotor y podrás corregirla tú.",
       verifiedAria: "¿Quién lo ha confirmado?",
       verifiedTitle:
         "Confirmado por un promotor de este evento, desde su propia cuenta: la hora, el precio y la puerta son los que él indicó.",
       webTitle: "Atención: este evento no está verificado.",
-      webVerifiedNote: "Los eventos publicados desde una cuenta pro se muestran primero y como verificados.",
+      webVerifiedNote: "Los eventos publicados desde una cuenta LAIIVE PRO se muestran primero y como verificados.",
       webMissing: "La página no lo indicaba",
       fieldTime: "hora de inicio",
       timeUnknown: "hora por confirmar",
@@ -1469,14 +1462,11 @@ export const translations: Record<Language, Translations> = {
       save: "salva",
       saved: "salvato",
       webAria: "Da dove arriva?",
-      webSourceFallback: "vedi l'annuncio originale",
-      webClaim:
-        "Organizzi tu questa serata? Aggiungila da un account promoter e potrai correggerla tu.",
       verifiedAria: "Chi lo ha confermato?",
       verifiedTitle:
         "Confermato da un promoter di questo evento, dal suo account: orario, prezzo e ingresso sono quelli che ha inserito.",
       webTitle: "Attenzione: questo evento non è verificato.",
-      webVerifiedNote: "Gli eventi pubblicati da un account pro sono mostrati per primi e come verificati.",
+      webVerifiedNote: "Gli eventi pubblicati da un account LAIIVE PRO sono mostrati per primi e come verificati.",
       webMissing: "Non indicato sulla pagina",
       fieldTime: "orario di inizio",
       timeUnknown: "orario da confermare",
@@ -1841,14 +1831,11 @@ export const translations: Record<Language, Translations> = {
       save: "desa",
       saved: "desat",
       webAria: "D'on surt això?",
-      webSourceFallback: "veure l'anunci original",
-      webClaim:
-        "Organitzes aquesta nit? Afegeix-la des d'un compte de promotor i podràs corregir-la tu.",
       verifiedAria: "Qui ho ha confirmat?",
       verifiedTitle:
         "Confirmat per un promotor d'aquest esdeveniment, des del seu compte: l'hora, el preu i la porta són els que va indicar.",
       webTitle: "Atenció: aquest esdeveniment no està verificat.",
-      webVerifiedNote: "Els esdeveniments publicats des d'un compte pro es mostren primer i com a verificats.",
+      webVerifiedNote: "Els esdeveniments publicats des d'un compte LAIIVE PRO es mostren primer i com a verificats.",
       webMissing: "La pàgina no ho indicava",
       fieldTime: "hora d'inici",
       timeUnknown: "hora per confirmar",
@@ -2213,14 +2200,11 @@ export const translations: Record<Language, Translations> = {
       save: "enregistrer",
       saved: "enregistré",
       webAria: "D'où ça vient ?",
-      webSourceFallback: "voir l'annonce d'origine",
-      webClaim:
-        "Tu organises cette soirée ? Ajoute-la depuis un compte promoteur et tu pourras la corriger toi-même.",
       verifiedAria: "Qui l'a confirmé ?",
       verifiedTitle:
         "Confirmé par un promoteur de cet événement, depuis son compte : l'heure, le prix et l'entrée sont ceux qu'il a indiqués.",
       webTitle: "Attention : cet événement n'est pas vérifié.",
-      webVerifiedNote: "Les événements publiés depuis un compte pro apparaissent en premier et comme vérifiés.",
+      webVerifiedNote: "Les événements publiés depuis un compte LAIIVE PRO apparaissent en premier et comme vérifiés.",
       webMissing: "La page ne l'indiquait pas",
       fieldTime: "heure de début",
       timeUnknown: "heure à confirmer",
