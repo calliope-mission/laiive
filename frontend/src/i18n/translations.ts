@@ -388,6 +388,7 @@ export interface Translations {
     settings: string;
     pro: string;
     toLaiive: string;
+    print: string;
     signOut: string;
     signIn: string;
     aria: string;
@@ -411,6 +412,13 @@ export interface Translations {
     text: string;
     step2: string;
     step3: string;
+  };
+  print: {
+    lead: string;
+    preview: string;
+    download: string;
+    also: string;
+    contents: string;
   };
 }
 
@@ -760,6 +768,7 @@ export const translations: Record<Language, Translations> = {
       pro: "laiive pro",
       toLaiive: "back to laiive",
       saved: "saved",
+      print: "print kit",
       aria: "Account menu",
     },
     voice: {
@@ -780,6 +789,13 @@ export const translations: Record<Language, Translations> = {
       text: "a written text",
       step2: "complete the form and check it",
       step3: "press publish",
+    },
+    print: {
+      lead: "put laiive on your door. posters from A3 to A6 and stickers, each with a QR code to laiive.com, ready for the print shop.",
+      preview: "the A4 poster",
+      download: "download the kit",
+      also: "also in",
+      contents: "inside: posters A3, A4, A5, A6 · a 70 mm sticker · an A4 sheet of stickers · a note for the print shop",
     },
   },
   es: {
@@ -1125,6 +1141,7 @@ export const translations: Record<Language, Translations> = {
       pro: "laiive pro",
       toLaiive: "volver a laiive",
       saved: "guardados",
+      print: "kit de impresión",
       aria: "Menú de cuenta",
     },
     voice: {
@@ -1145,6 +1162,13 @@ export const translations: Record<Language, Translations> = {
       text: "un texto escrito",
       step2: "completa el formulario y revísalo",
       step3: "pulsa publicar",
+    },
+    print: {
+      lead: "pon laiive en tu puerta. carteles de A3 a A6 y pegatinas, cada uno con un código QR a laiive.com, listos para la imprenta.",
+      preview: "el cartel A4",
+      download: "descargar el kit",
+      also: "también en",
+      contents: "dentro: carteles A3, A4, A5, A6 · una pegatina de 70 mm · una hoja A4 de pegatinas · una nota para la imprenta",
     },
   },
   it: {
@@ -1490,6 +1514,7 @@ export const translations: Record<Language, Translations> = {
       pro: "laiive pro",
       toLaiive: "torna a laiive",
       saved: "salvati",
+      print: "kit di stampa",
       aria: "Menu account",
     },
     voice: {
@@ -1510,6 +1535,13 @@ export const translations: Record<Language, Translations> = {
       text: "un testo scritto",
       step2: "completa il modulo e controllalo",
       step3: "premi pubblica",
+    },
+    print: {
+      lead: "metti laiive sulla tua porta. poster da A3 ad A6 e adesivi, ognuno con un codice QR a laiive.com, pronti per la tipografia.",
+      preview: "il poster A4",
+      download: "scarica il kit",
+      also: "anche in",
+      contents: "dentro: poster A3, A4, A5, A6 · un adesivo da 70 mm · un foglio A4 di adesivi · una nota per la tipografia",
     },
   },
   ca: {
@@ -1855,6 +1887,7 @@ export const translations: Record<Language, Translations> = {
       pro: "laiive pro",
       toLaiive: "torna a laiive",
       saved: "desats",
+      print: "kit d'impressió",
       aria: "Menú del compte",
     },
     voice: {
@@ -1875,6 +1908,13 @@ export const translations: Record<Language, Translations> = {
       text: "un text escrit",
       step2: "completa el formulari i revisa'l",
       step3: "prem publicar",
+    },
+    print: {
+      lead: "posa laiive a la teva porta. cartells d'A3 a A6 i adhesius, cadascun amb un codi QR a laiive.com, a punt per a la impremta.",
+      preview: "el cartell A4",
+      download: "descarrega el kit",
+      also: "també en",
+      contents: "a dins: cartells A3, A4, A5, A6 · un adhesiu de 70 mm · un full A4 d'adhesius · una nota per a la impremta",
     },
   },
   fr: {
@@ -2220,6 +2260,7 @@ export const translations: Record<Language, Translations> = {
       pro: "laiive pro",
       toLaiive: "retour à laiive",
       saved: "enregistrés",
+      print: "kit d'impression",
       aria: "Menu du compte",
     },
     voice: {
@@ -2240,6 +2281,13 @@ export const translations: Record<Language, Translations> = {
       text: "un texte écrit",
       step2: "complète le formulaire et vérifie-le",
       step3: "appuie sur publier",
+    },
+    print: {
+      lead: "mets laiive sur ta porte. des affiches de l'A3 à l'A6 et des stickers, chacun avec un QR code vers laiive.com, prêts pour l'imprimeur.",
+      preview: "l'affiche A4",
+      download: "télécharger le kit",
+      also: "aussi en",
+      contents: "dedans : affiches A3, A4, A5, A6 · un sticker de 70 mm · une planche A4 de stickers · une note pour l'imprimeur",
     },
   },
 };
