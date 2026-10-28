@@ -1,7 +1,7 @@
 ---
-status: todo
+status: active
 step: evals
-next: step 1, the gateway's trace inbox and the trace_batches table
+next: owner pushes migration 33, deploys the gateway, sets the Fly secrets (DEPLOY.md)
 ---
 # Production tracing
 
@@ -39,15 +39,20 @@ $0, Phoenix stays on the laptop, not live.
   today's volume that is a few MB a month; pull at least monthly.
 
 ## Steps
-- [ ] 1. Migration: `trace_batches`, `daily_costs`, the 30-day cron (with the console
-      migration). Gateway inbox route with tests.
-- [ ] 2. `make traces` script with a check.
+- [x] 1. Migration: `trace_batches`, `daily_costs`, the 30-day cron (with the console
+      migration). Gateway inbox route (`src/traces.ts`) with tests.
+- [x] 2. `make traces` script (`agent/scripts/traces.py`) with a check on the replay.
 - [ ] 3. Owner: `supabase db push`, Fly secrets on retriever and pusher
       (`PHOENIX_ENABLED`, endpoint, key), deploy gateway. I hand the commands.
 - [ ] 4. One chat turn and one publish in production show up in the local Phoenix with a
       cost after `make traces`.
-- [ ] 5. Update the CLAUDE.md decision and `DEPLOY.md`.
+- [x] 5. Update the CLAUDE.md decision and `DEPLOY.md` (secrets section).
 
 ## Decisions
 - 2026-10-28: production is traced; costs come from Phoenix; the laptop pulls the traces
   from Supabase (owner).
+- 2026-10-28: production sends to the public gateway URL, not `.internal`, so a stopped
+  machine is woken. The JWT hook skips the exact inbox path only; any other spelling of it
+  goes through JWT checks and fails closed.
+- Not checked end to end yet: the replay into Phoenix is tested on built batches only.
+  Step 4 is the first real one.

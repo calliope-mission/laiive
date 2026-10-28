@@ -1,7 +1,7 @@
 ---
-status: todo
+status: active
 step: evals
-next: step 1, the tab shell; costs wait on docs/plans/production-tracing.md
+next: owner pushes migration 33, deploys, and checks the console on the phone (step 7)
 ---
 # Admin console
 
@@ -105,16 +105,21 @@ only; older turns fall back to the shared-location city.
   complaints (pro chat first, then user chat).
 
 ## Steps
-- [ ] 1. Shell: `/admin` tabs and bottom bar, `/admin/sweeps` keeps the old queue, Mail tab.
-- [ ] 2. Migration: the three functions, `eval_labels`, `eval_records.asked`, retention
-      update; the retriever writes `asked`. Owner runs `supabase db push`.
-- [ ] 3. Retriever `/admin/graph-stats` (shared Cypher); gateway `admin.ts` with tests.
-- [ ] 4. Usage tab.
-- [ ] 5. Problems tab.
-- [ ] 6. Homework tab (label form, save).
-- [ ] 7. Deploy gateway, retriever, frontend; check on the phone.
-- [ ] Later: labels into datasets, email summary, chat
-      complaints, log shipping.
+- [x] 1. Shell: `/admin` tabs and bottom bar, `/admin/sweeps` keeps the old queue, Mail tab.
+- [x] 2. Migration 20261028000033: the three functions, `eval_labels`, `eval_records.asked`,
+      `trace_batches`, `daily_costs`, retention update. Checked in Docker with
+      `supabase/tests/admin_console.test.sql` (all pass, 2026-10-28).
+- [x] 3. Retriever `GET /admin/graph-stats` (checked read-only on the live graph: 1056 events,
+      484 upcoming) and `eval_records.asked`; gateway `src/admin.ts` with tests.
+- [x] 4. Usage tab.
+- [x] 5. Problems tab, its urgent and important rules in `admin/triage.ts`.
+- [x] 6. Homework tab (label form, save, skip).
+- [ ] 7. Owner: `supabase db push`, then deploy gateway, retriever, frontend; open `/admin`
+      on the phone. The retriever must go after the migration: before it, the `asked`
+      column is missing and every eval record insert fails.
+- [ ] Later: labels into datasets (a script the owner runs), a label count that starts the
+      self-improvement loop, the dedup CSV and inkclub verdicts into Homework, email summary,
+      chat complaints, log shipping.
 
 ## Decisions
 - 2026-10-28: step `evals`; Usage gets the four extra sections; time spent covers
@@ -122,3 +127,7 @@ only; older turns fall back to the shared-location city.
 - 2026-10-28: costs come from Phoenix, never from the OpenAI billing API (owner). Phoenix
   must see production first: `docs/plans/production-tracing.md`.
 - 2026-10-28: build the console now; the cost section fills in once tracing lands (owner).
+- 2026-10-28: the console's counts leave out admin turns (the owner testing, and the local
+  gateway writes to the same Supabase). Labels are appended, never updated; the latest row
+  per request is the verdict. Failure modes come from `failure_modes.json` at build time
+  (`@evals` alias), so a new mode there needs a frontend deploy.
