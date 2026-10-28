@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { useMyOrgs } from "@/api/organizations";
 import { useProfile } from "@/api/profile";
 import { useAuth } from "@/auth/AuthProvider";
 import { Avatar } from "@/components/Avatar";
@@ -116,7 +117,7 @@ export function UserMenu() {
           {isPromoter && (
             <>
               <MenuLink to="/pro/org" icon="saved" pro={pro} onNavigate={() => setOpen(false)}>
-                {t.org.title}
+                <OrgName userId={user.id} />
               </MenuLink>
               {/* Posters and stickers with the QR, one zip per language: the
                   welcome email links it once, this is where it lives after. */}
@@ -164,6 +165,17 @@ export function UserMenu() {
       )}
     </div>
   );
+}
+
+/**
+ * The organisation by its own name (owner, 2026-10-28): the first one, which
+ * is also the one its page opens on. Its own component so the seats are read
+ * only once a promoter opens the menu.
+ */
+function OrgName({ userId }: { userId: string }) {
+  const { t } = useTranslation();
+  const { data: orgs } = useMyOrgs(userId);
+  return <>{orgs?.[0]?.display_name ?? t.org.title}</>;
 }
 
 // `sm`, not `base`: this is a short list of destinations scanned at a glance,

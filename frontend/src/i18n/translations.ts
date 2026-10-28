@@ -168,12 +168,10 @@ export interface Translations {
     save: string;
     saved: string;
     saveFailed: string;
-    detailsTitle: string;
+    /** The organisation page's four tabs. */
+    tabs: { org: string; scenes: string; artists: string; events: string };
     readOnlyNote: string;
-    claimsTitle: string;
     claimsNone: string;
-    /** Events this organisation published. Ownership is recorded on publish. */
-    eventsTitle: string;
     eventsNone: string;
     editEvent: string;
     editCancel: string;
@@ -193,7 +191,8 @@ export interface Translations {
     verified: string;
     withdraw: string;
     withdrawn: string;
-    searchTitle: string;
+    searchVenue: string;
+    searchArtist: string;
     searchNote: string;
     searchPlaceholder: string;
     searchNone: string;
@@ -566,11 +565,9 @@ export const translations: Record<Language, Translations> = {
       save: 'save',
       saved: 'organisation saved',
       saveFailed: 'could not save that',
-      detailsTitle: 'details',
+      tabs: { org: 'organisation', scenes: 'scenes', artists: 'artists', events: 'events' },
       readOnlyNote: 'only owners and admins can change these.',
-      claimsTitle: 'your venues and artists',
       claimsNone: 'nothing yet.',
-      eventsTitle: 'events you published',
       eventsNone: 'nothing published yet.',
       editEvent: 'edit',
       editCancel: 'cancel',
@@ -588,7 +585,8 @@ export const translations: Record<Language, Translations> = {
       verified: 'verified',
       withdraw: 'stop managing',
       withdrawn: 'no longer managing that',
-      searchTitle: 'add a venue or an artist',
+      searchVenue: 'add a venue',
+      searchArtist: 'add an artist',
       searchNote: 'Adding one says you speak for it. We check that before it shows as verified.',
       searchPlaceholder: 'search by name…',
       searchNone: 'nothing by that name.',
@@ -945,11 +943,9 @@ export const translations: Record<Language, Translations> = {
       save: 'guardar',
       saved: 'organización guardada',
       saveFailed: 'no se pudo guardar',
-      detailsTitle: 'datos',
+      tabs: { org: 'organización', scenes: 'escenarios', artists: 'artistas', events: 'eventos' },
       readOnlyNote: 'solo propietarios y administradores pueden cambiarlos.',
-      claimsTitle: 'tus salas y artistas',
       claimsNone: 'todavía nada.',
-      eventsTitle: 'eventos que has publicado',
       eventsNone: 'aún no has publicado nada.',
       editEvent: 'editar',
       editCancel: 'cancelar',
@@ -967,7 +963,8 @@ export const translations: Record<Language, Translations> = {
       verified: 'verificado',
       withdraw: 'dejar de gestionar',
       withdrawn: 'ya no lo gestionas',
-      searchTitle: 'añade una sala o un artista',
+      searchVenue: 'añade una sala',
+      searchArtist: 'añade un artista',
       searchNote:
         'Añadirlo significa que hablas por ello. Lo comprobamos antes de que aparezca como verificado.',
       searchPlaceholder: 'busca por nombre…',
@@ -1326,11 +1323,9 @@ export const translations: Record<Language, Translations> = {
       save: 'salva',
       saved: 'organizzazione salvata',
       saveFailed: 'non è stato possibile salvare',
-      detailsTitle: 'dati',
+      tabs: { org: 'organizzazione', scenes: 'scene', artists: 'artisti', events: 'eventi' },
       readOnlyNote: 'solo proprietari e amministratori possono modificarli.',
-      claimsTitle: 'i tuoi locali e artisti',
       claimsNone: 'ancora niente.',
-      eventsTitle: 'eventi che hai pubblicato',
       eventsNone: 'non hai ancora pubblicato niente.',
       editEvent: 'modifica',
       editCancel: 'annulla',
@@ -1348,7 +1343,8 @@ export const translations: Record<Language, Translations> = {
       verified: 'verificato',
       withdraw: 'non gestire più',
       withdrawn: 'non lo gestisci più',
-      searchTitle: 'aggiungi un locale o un artista',
+      searchVenue: 'aggiungi un locale',
+      searchArtist: 'aggiungi un artista',
       searchNote:
         'Aggiungerlo significa che parli tu per quel nome. Lo controlliamo prima che risulti verificato.',
       searchPlaceholder: 'cerca per nome…',
@@ -1707,11 +1703,9 @@ export const translations: Record<Language, Translations> = {
       save: 'desa',
       saved: 'organització desada',
       saveFailed: 'no s’ha pogut desar',
-      detailsTitle: 'dades',
+      tabs: { org: 'organització', scenes: 'escenaris', artists: 'artistes', events: 'esdeveniments' },
       readOnlyNote: 'només els propietaris i administradors poden canviar-les.',
-      claimsTitle: 'les teves sales i artistes',
       claimsNone: 'encara res.',
-      eventsTitle: 'esdeveniments que has publicat',
       eventsNone: 'encara no has publicat res.',
       editEvent: 'edita',
       editCancel: 'cancel·la',
@@ -1729,7 +1723,8 @@ export const translations: Record<Language, Translations> = {
       verified: 'verificat',
       withdraw: 'deixa de gestionar',
       withdrawn: 'ja no ho gestiones',
-      searchTitle: 'afegeix una sala o un artista',
+      searchVenue: 'afegeix una sala',
+      searchArtist: 'afegeix un artista',
       searchNote:
         'Afegir-ho vol dir que parles per ell. Ho comprovem abans que aparegui com a verificat.',
       searchPlaceholder: 'cerca per nom…',
@@ -2088,11 +2083,9 @@ export const translations: Record<Language, Translations> = {
       save: 'enregistrer',
       saved: 'organisation enregistrée',
       saveFailed: 'enregistrement impossible',
-      detailsTitle: 'informations',
+      tabs: { org: 'organisation', scenes: 'scènes', artists: 'artistes', events: 'événements' },
       readOnlyNote: 'seuls les propriétaires et les administrateurs peuvent les modifier.',
-      claimsTitle: 'tes salles et artistes',
       claimsNone: 'rien pour l’instant.',
-      eventsTitle: 'événements que tu as publiés',
       eventsNone: 'tu n’as encore rien publié.',
       editEvent: 'modifier',
       editCancel: 'annuler',
@@ -2110,7 +2103,8 @@ export const translations: Record<Language, Translations> = {
       verified: 'vérifié',
       withdraw: 'ne plus gérer',
       withdrawn: 'tu ne le gères plus',
-      searchTitle: 'ajouter une salle ou un artiste',
+      searchVenue: 'ajouter une salle',
+      searchArtist: 'ajouter un artiste',
       searchNote:
         'L’ajouter, c’est parler en son nom. Nous vérifions avant qu’il apparaisse comme vérifié.',
       searchPlaceholder: 'chercher par nom…',
