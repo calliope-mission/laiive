@@ -118,6 +118,11 @@ export function UserMenu() {
               <MenuLink to="/pro/org" icon="saved" pro={pro} onNavigate={() => setOpen(false)}>
                 {t.org.title}
               </MenuLink>
+              {/* Posters and stickers with the QR, one zip per language: the
+                  welcome email links it once, this is where it lives after. */}
+              <MenuLink to="/pro/print" icon="flyer" pro={pro} onNavigate={() => setOpen(false)}>
+                {t.menu.print}
+              </MenuLink>
               {/* The one coloured item in the list, and it wears the accent of
                   the place it leads to rather than the place it sits in: this
                   is the door between two products, and the colour is what says

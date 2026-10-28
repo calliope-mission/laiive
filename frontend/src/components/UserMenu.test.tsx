@@ -95,13 +95,14 @@ describe("who sees a door to the other surface", () => {
   // now offer the same four, differing only in which way the crossing points.
   // Links only — sign out is a button, and it is on both.
   it("gives a promoter the same destinations from the chat", async () => {
-    expect(await openMenuAt("/")).toEqual([en.menu.settings, en.org.title, en.menu.pro]);
+    expect(await openMenuAt("/")).toEqual([en.menu.settings, en.org.title, en.menu.print, en.menu.pro]);
   });
 
   it("gives a promoter the same destinations from the promoter surface", async () => {
     expect(await openMenuAt("/pro")).toEqual([
       en.menu.settings,
       en.org.title,
+      en.menu.print,
       en.menu.toLaiive,
     ]);
   });

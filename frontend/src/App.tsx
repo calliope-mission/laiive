@@ -17,6 +17,7 @@ import Chat from "@/pages/Chat";
 import Invite from "@/pages/Invite";
 import NotFound from "@/pages/NotFound";
 import ProOrg from "@/pages/ProOrg";
+import ProPrint from "@/pages/ProPrint";
 import ProSubmit from "@/pages/ProSubmit";
 import Promote from "@/pages/Promote";
 import Saved from "@/pages/Saved";
@@ -66,6 +67,7 @@ export default function App() {
                   without the role gets ProSubmit's refusal, which explains how
                   to become one, rather than a bare redirect to the chat. */}
               <Route path="/pro/org" element={<ProOrg />} />
+              <Route path="/pro/print" element={<ProPrint />} />
               {/* RequireRole as a sign-in gate rather than a role gate:
                   "user" is the floor, so this refuses nobody who is signed
                   in, and sends anybody else to /auth carrying where they

@@ -388,6 +388,7 @@ export interface Translations {
     settings: string;
     pro: string;
     toLaiive: string;
+    print: string;
     signOut: string;
     signIn: string;
     aria: string;
@@ -411,6 +412,13 @@ export interface Translations {
     text: string;
     step2: string;
     step3: string;
+  };
+  print: {
+    lead: string;
+    preview: string;
+    download: string;
+    also: string;
+    contents: string;
   };
 }
 
@@ -760,6 +768,7 @@ export const translations: Record<Language, Translations> = {
       pro: "laiive pro",
       toLaiive: "back to laiive",
       saved: "saved",
+      print: "print kit",
       aria: "Account menu",
     },
     voice: {
@@ -780,6 +789,13 @@ export const translations: Record<Language, Translations> = {
       text: "a written text",
       step2: "complete the form and check it",
       step3: "press publish",
+    },
+    print: {
+      lead: "put laiive on your door. posters, flyers and stickers with a QR code to laiive.com, for the print shop or your printer at home.",
+      preview: "the posters in the kit",
+      download: "download the kit",
+      also: "also in",
+      contents: "inside: 9 posters, one question each · 9 lips posters with no words · QR and lips stickers · A6 flyers · A3 to A6 · a folder for the print shop with bleed and crop marks, one for home printing at exact size · a note for the print shop",
     },
   },
   es: {
@@ -1125,6 +1141,7 @@ export const translations: Record<Language, Translations> = {
       pro: "laiive pro",
       toLaiive: "volver a laiive",
       saved: "guardados",
+      print: "kit de impresión",
       aria: "Menú de cuenta",
     },
     voice: {
@@ -1145,6 +1162,13 @@ export const translations: Record<Language, Translations> = {
       text: "un texto escrito",
       step2: "completa el formulario y revísalo",
       step3: "pulsa publicar",
+    },
+    print: {
+      lead: "pon laiive en tu puerta. pósteres, flyers y pegatinas con un código QR a laiive.com, para la imprenta o para tu impresora.",
+      preview: "los pósteres del kit",
+      download: "descargar el kit",
+      also: "también en",
+      contents: "dentro: 9 pósteres, una pregunta cada uno · 9 pósteres de labios sin palabras · pegatinas con QR y de labios · flyers A6 · de A3 a A6 · una carpeta para la imprenta con sangrado y marcas de corte, otra para imprimir en casa a tamaño exacto · una nota para la imprenta",
     },
   },
   it: {
@@ -1490,6 +1514,7 @@ export const translations: Record<Language, Translations> = {
       pro: "laiive pro",
       toLaiive: "torna a laiive",
       saved: "salvati",
+      print: "kit di stampa",
       aria: "Menu account",
     },
     voice: {
@@ -1510,6 +1535,13 @@ export const translations: Record<Language, Translations> = {
       text: "un testo scritto",
       step2: "completa il modulo e controllalo",
       step3: "premi pubblica",
+    },
+    print: {
+      lead: "metti laiive sulla tua porta. poster, volantini e adesivi con un codice QR a laiive.com, per la tipografia o per la stampante di casa.",
+      preview: "i poster del kit",
+      download: "scarica il kit",
+      also: "anche in",
+      contents: "dentro: 9 poster, una domanda ciascuno · 9 poster labbra senza parole · adesivi con QR e con le labbra · volantini A6 · da A3 ad A6 · una cartella per la tipografia con abbondanza e crocini, una per stampare a casa in formato esatto · una nota per la tipografia",
     },
   },
   ca: {
@@ -1855,6 +1887,7 @@ export const translations: Record<Language, Translations> = {
       pro: "laiive pro",
       toLaiive: "torna a laiive",
       saved: "desats",
+      print: "kit d'impressió",
       aria: "Menú del compte",
     },
     voice: {
@@ -1875,6 +1908,13 @@ export const translations: Record<Language, Translations> = {
       text: "un text escrit",
       step2: "completa el formulari i revisa'l",
       step3: "prem publicar",
+    },
+    print: {
+      lead: "posa laiive a la teva porta. pòsters, flyers i adhesius amb un codi QR a laiive.com, per a la impremta o per a la impressora de casa.",
+      preview: "els pòsters del kit",
+      download: "descarrega el kit",
+      also: "també en",
+      contents: "a dins: 9 pòsters, una pregunta cadascun · 9 pòsters de llavis sense paraules · adhesius amb QR i de llavis · flyers A6 · d'A3 a A6 · una carpeta per a la impremta amb sang i marques de tall, una altra per imprimir a casa a mida exacta · una nota per a la impremta",
     },
   },
   fr: {
@@ -2220,6 +2260,7 @@ export const translations: Record<Language, Translations> = {
       pro: "laiive pro",
       toLaiive: "retour à laiive",
       saved: "enregistrés",
+      print: "kit d'impression",
       aria: "Menu du compte",
     },
     voice: {
@@ -2240,6 +2281,13 @@ export const translations: Record<Language, Translations> = {
       text: "un texte écrit",
       step2: "complète le formulaire et vérifie-le",
       step3: "appuie sur publier",
+    },
+    print: {
+      lead: "mets laiive sur ta porte. des affiches, des flyers et des stickers avec un QR code vers laiive.com, pour l'imprimeur ou ton imprimante.",
+      preview: "les affiches du kit",
+      download: "télécharger le kit",
+      also: "aussi en",
+      contents: "dedans : 9 affiches, une question chacune · 9 affiches lèvres sans mots · stickers avec QR et stickers lèvres · flyers A6 · de l'A3 à l'A6 · un dossier pour l'imprimeur avec fond perdu et traits de coupe, un autre pour imprimer chez soi au format exact · une note pour l'imprimeur",
     },
   },
 };

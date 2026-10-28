@@ -98,7 +98,8 @@ describe("the three questions", () => {
 
     // Order matters: create_organization refuses a caller whose user_roles
     // row still says 'user', and the grant is what flips that row.
-    expect(grant).toHaveBeenCalledWith("u1", "Razzmatazz");
+    // The UI language rides along: the welcome mail is written in it.
+    expect(grant).toHaveBeenCalledWith("u1", "Razzmatazz", "en");
     expect(grant.mock.invocationCallOrder[0]).toBeLessThan(api.create.mock.invocationCallOrder[0]!);
     expect(api.create).toHaveBeenCalledWith({
       kind: "artist",

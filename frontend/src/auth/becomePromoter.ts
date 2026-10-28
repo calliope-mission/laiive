@@ -31,9 +31,17 @@ export class PromoterRefreshError extends Error {
  * PromoterRefreshError. Neither is a reason to bounce someone back to a
  * sign-up screen: the account exists and is usable either way.
  */
-export async function becomePromoter(userId: string, orgName: string): Promise<void> {
+export async function becomePromoter(userId: string, orgName: string, language?: string): Promise<void> {
   const org = orgName.trim();
   if (!org) throw new Error("organisation is required");
+
+  // The welcome mail reads profiles.ui_language, which only settings ever
+  // wrote, so a Spanish promoter who never opened them got English. Written
+  // before the grant, so the row says what they see when the trigger fires.
+  // Best effort: a lost language is an English mail, not a lost account.
+  if (language) {
+    await supabase.from("profiles").update({ ui_language: language }).eq("id", userId);
+  }
 
   const { error } = await supabase.from("promoter_profiles").upsert(
     { user_id: userId, org_name: org, updated_at: new Date().toISOString() },
