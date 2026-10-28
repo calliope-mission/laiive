@@ -110,6 +110,13 @@ export interface Translations {
     displayNamePlaceholder: string;
     language: string;
     languageNote: string;
+    /** Light, dark or the phone's (owner, 2026-10-28). Kept in this browser. */
+    appearance: string;
+    appearanceLight: string;
+    appearanceDark: string;
+    appearanceSystem: string;
+    /** Under the picker: on system, what the phone says now; otherwise that the choice holds. */
+    appearanceNote: (choice: "light" | "dark" | "system", phoneDark: boolean) => string;
     save: string;
     promoter: string;
     promoterNote: string;
@@ -503,6 +510,14 @@ export const translations: Record<Language, Translations> = {
       displayNamePlaceholder: "how we greet you",
       language: "language",
       languageNote: "Saved to your account — the assistant still answers in whatever language you write in.",
+      appearance: "appearance",
+      appearanceLight: "light",
+      appearanceDark: "dark",
+      appearanceSystem: "system",
+      appearanceNote: (choice, phoneDark) =>
+        choice === "system"
+          ? `Follows your phone's setting. It's ${phoneDark ? "dark" : "light"} right now.`
+          : `Always ${choice}, whatever your phone is set to.`,
       save: "save",
       promoter: "promoter",
       promoterNote: "What you run. Submitted events are linked to you regardless.",
@@ -874,6 +889,14 @@ export const translations: Record<Language, Translations> = {
       displayNamePlaceholder: "cómo te saludamos",
       language: "idioma",
       languageNote: "Se guarda en tu cuenta — el asistente sigue respondiendo en el idioma en que escribas.",
+      appearance: "apariencia",
+      appearanceLight: "claro",
+      appearanceDark: "oscuro",
+      appearanceSystem: "sistema",
+      appearanceNote: (choice, phoneDark) =>
+        choice === "system"
+          ? `Sigue el ajuste de tu móvil. Ahora está en ${phoneDark ? "oscuro" : "claro"}.`
+          : `Siempre ${choice === "light" ? "claro" : "oscuro"}, tenga el móvil lo que tenga.`,
       save: "guardar",
       promoter: "promotor",
       promoterNote: "Lo que gestionas. Los eventos enviados se vinculan a ti igualmente.",
@@ -1247,6 +1270,14 @@ export const translations: Record<Language, Translations> = {
       displayNamePlaceholder: "come ti salutiamo",
       language: "lingua",
       languageNote: "Salvato nel tuo account — l'assistente risponde comunque nella lingua in cui scrivi.",
+      appearance: "aspetto",
+      appearanceLight: "chiaro",
+      appearanceDark: "scuro",
+      appearanceSystem: "sistema",
+      appearanceNote: (choice, phoneDark) =>
+        choice === "system"
+          ? `Segue l'impostazione del telefono. Ora è ${phoneDark ? "scuro" : "chiaro"}.`
+          : `Sempre ${choice === "light" ? "chiaro" : "scuro"}, qualunque sia l'impostazione del telefono.`,
       save: "salva",
       promoter: "promoter",
       promoterNote: "Ciò che gestisci. Gli eventi inviati sono comunque collegati a te.",
@@ -1620,6 +1651,14 @@ export const translations: Record<Language, Translations> = {
       displayNamePlaceholder: "com et saludem",
       language: "idioma",
       languageNote: "Es desa al teu compte — l'assistent segueix responent en l'idioma en què escriguis.",
+      appearance: "aparença",
+      appearanceLight: "clar",
+      appearanceDark: "fosc",
+      appearanceSystem: "sistema",
+      appearanceNote: (choice, phoneDark) =>
+        choice === "system"
+          ? `Segueix l'ajust del mòbil. Ara és ${phoneDark ? "fosc" : "clar"}.`
+          : `Sempre ${choice === "light" ? "clar" : "fosc"}, tingui el mòbil el que tingui.`,
       save: "desa",
       promoter: "promotor",
       promoterNote: "El que gestiones. Els esdeveniments enviats es vinculen a tu igualment.",
@@ -1993,6 +2032,14 @@ export const translations: Record<Language, Translations> = {
       displayNamePlaceholder: "comment on te salue",
       language: "langue",
       languageNote: "Enregistrée sur ton compte — l'assistant répond toujours dans la langue où tu écris.",
+      appearance: "apparence",
+      appearanceLight: "clair",
+      appearanceDark: "sombre",
+      appearanceSystem: "système",
+      appearanceNote: (choice, phoneDark) =>
+        choice === "system"
+          ? `Suit le réglage de ton téléphone. Il est ${phoneDark ? "sombre" : "clair"} en ce moment.`
+          : `Toujours ${choice === "light" ? "clair" : "sombre"}, quel que soit le réglage de ton téléphone.`,
       save: "enregistrer",
       promoter: "promoteur",
       promoterNote: "Ce que tu gères. Les événements envoyés te sont rattachés de toute façon.",

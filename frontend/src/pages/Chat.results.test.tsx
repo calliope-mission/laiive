@@ -65,7 +65,7 @@ describe("DayGroups", () => {
     );
     const labels = screen.getAllByText(/^(FRI|SAT) 2[34] OCT$/);
     expect(labels.map((l) => l.textContent)).toEqual(["FRI 23 OCT", "SAT 24 OCT"]);
-    expect(labels[0]?.className).toContain("text-pink-hi");
+    expect(labels[0]?.className).toContain("text-pink-text");
     // Two nights under the first label, one under the second.
     expect(labels[0]?.parentElement?.querySelectorAll("p")).toHaveLength(3);
   });

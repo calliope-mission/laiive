@@ -172,7 +172,7 @@ const ITEM = "flex w-full items-center gap-2.5 rounded-full px-3 py-2.5 text-lef
 const ITEM_CONSUMER = "text-popover-foreground hover:bg-muted";
 const ITEM_PRO = "text-pro-fg hover:bg-pro-control";
 /** The crossing between the two products, in the colour of where it goes. */
-const ITEM_TO_CONSUMER = "font-medium text-primary hover:bg-muted";
+const ITEM_TO_CONSUMER = "font-medium text-pink-text hover:bg-muted";
 const ITEM_TO_PRO = "font-medium text-pro-accent hover:bg-pro-control";
 
 function MenuLink({

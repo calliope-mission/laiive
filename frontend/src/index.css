@@ -8,7 +8,8 @@
 
 /* laiive brand tokens — v1, direction 4a (consumer) + 3b (promoter).
    Source of truth: assets/brand/brand-tokens.css and brand-rules.md.
-   All colours HSL. Dark-first: there is no light mode. */
+   All colours HSL. Dark-first: dark is the default, light is the reader's
+   choice in settings (lib/theme.ts sets data-theme on <html>). */
 
 @layer base {
   :root {
@@ -21,6 +22,8 @@
        anything that reads a plain colour. Keep each pair equal. */
     --pink: #FF24A4;                /* = --primary */
     --pink-hi: #FF4FB2;             /* the bright end of the live gradient */
+    --pink-text: #FF4FB2;           /* pink as text: day labels, links; fills stay --pink */
+    --label-halo: #0B0909;          /* behind a map label */
     --text: #F4EDE1;                /* = --foreground, the one text white */
     --text-muted: #A69696;          /* = --ink-dim, the one grey */
     --ground: #0B0909;              /* = --background */
@@ -104,6 +107,64 @@
     --status-published: 147 61% 47%;/* #2FBF71 */
     --status-attention: 42 100% 50%;/* #FFB100 */
     --status-rejected: 0 78% 53%;   /* #E72828 */
+  }
+
+  /* Light (owner, 2026-10-28). Same names, other values: the consumer side
+     from assets/brand/laiive_UI_light_theme.html ("Theme tokens"), the
+     promoter side derived in the same warm style (docs/plans/light-mode.md).
+     Pink and lime fills stay; pink as text darkens to #C8006E. The canvas
+     colours (map, genre dots) live in MapView.tsx and lib/genreFamily.ts. */
+  :root[data-theme="light"] {
+    color-scheme: light;
+
+    --pink-text: #C8006E;
+    --text: #1A1414;
+    --text-muted: #6B5E5E;
+    --ground: #FBF7F1;
+    --map-base: #F1EADF;
+    --rail-strong: #E8DFD2;
+    --line: #E3D8CA;
+    --label-halo: #FFFFFF;
+
+    --background: 36 56% 96%;       /* #FBF7F1 */
+    --foreground: 0 13% 9%;         /* #1A1414 */
+    --card: 0 0% 100%;
+    --card-foreground: 0 13% 9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 13% 9%;
+
+    --muted: 35 38% 91%;            /* #F1EAE0  your own messages, hovers */
+    --muted-foreground: 0 6% 39%;   /* #6B5E5E */
+    --ink-dim: 0 6% 39%;
+    --pill: #F1EAE0;
+
+    --destructive: 0 74% 45%;       /* #C81E1E: the red at 4.5:1 on white */
+    --border: 34 31% 84%;           /* #E3D8CA */
+
+    --hairline: 0 0% 0%;            /* black at 7% on light */
+    --chrome: 0 0% 100%;            /* header and composer: white, on a 1px line */
+    --field: 35 38% 91%;            /* #F1EAE0 */
+    --field-border: 34 31% 84%;
+    --control: 35 38% 91%;
+    --rule: 34 31% 84%;
+
+    --pro-bg: 27 36% 95%;           /* #F7F2EE */
+    --pro-bg-card: 0 0% 100%;
+    --pro-bg-elevated: 27 30% 93%;  /* #F2ECE7 */
+    --pro-border: 23 22% 85%;       /* #E2D8D2 */
+    --pro-control: 26 29% 91%;      /* #EEE6E0 */
+    --pro-chrome: 0 0% 100%;
+    --pro-fg: 9 14% 10%;            /* #1C1615 */
+    --pro-muted: 13 9% 40%;         /* #6E605C */
+    --pro-dim: 15 8% 48%;           /* #857671 */
+    --pro-accent: 188 100% 27%;     /* #00788A: 4.5:1 as text; its fills carry light ink */
+
+    --mark-verified: 148 65% 34%;   /* #1E8F52 */
+    --mark-unverified: 0 74% 45%;   /* #C81E1E */
+    --status-review: 188 100% 27%;
+    --status-published: 148 65% 34%;
+    --status-attention: 39 100% 30%;/* #9A6500 */
+    --status-rejected: 0 74% 45%;
   }
 }
 
@@ -220,7 +281,7 @@
   font-weight: 500;
   line-height: 1.2;
   color: var(--text);
-  text-shadow: 0 0 3px #0B0909, 0 1px 2px #0B0909, 0 0 10px #0B0909;
+  text-shadow: 0 0 3px var(--label-halo), 0 1px 2px var(--label-halo), 0 0 10px var(--label-halo);
 }
 .map-point.is-street .map-point__label,
 .map-point.is-selected .map-point__label {

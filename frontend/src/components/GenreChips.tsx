@@ -1,5 +1,6 @@
 import { useTranslation } from "@/i18n/useTranslation";
 import { FAMILY_COLOR, GENRE_FAMILIES, neon, type GenreFamily } from "@/lib/genreFamily";
+import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/cn";
 
 /**
@@ -18,15 +19,16 @@ export function GenreChips({
   onToggle: (family: GenreFamily) => void;
 }) {
   const { t } = useTranslation();
+  const theme = useTheme();
   if (families.length === 0) return null;
   return (
     <div
       className="absolute inset-x-0 top-0 flex gap-2 overflow-x-auto px-3 pb-3.5 pt-2.5"
-      style={{ background: "linear-gradient(#141010, transparent)" }}
+      style={{ background: "linear-gradient(var(--map-base), transparent)" }}
     >
       {GENRE_FAMILIES.filter((family) => families.includes(family)).map((family) => {
         const on = !hidden.has(family);
-        const color = FAMILY_COLOR[family];
+        const color = FAMILY_COLOR[theme][family];
         return (
           <button
             key={family}
@@ -36,8 +38,12 @@ export function GenreChips({
             className={cn(
               "flex h-9 flex-none items-center gap-2 rounded-pill border px-3.5 text-[14px] font-medium leading-none",
               on
-                ? "border-line bg-[rgba(33,25,25,.92)] text-text"
-                : "border-pill bg-[rgba(11,9,9,.7)] text-text-muted",
+                ? theme === "light"
+                  ? "border-line bg-[rgba(255,255,255,.96)] text-text"
+                  : "border-line bg-[rgba(33,25,25,.92)] text-text"
+                : theme === "light"
+                  ? "border-line bg-[rgba(255,255,255,.6)] text-text-muted"
+                  : "border-pill bg-[rgba(11,9,9,.7)] text-text-muted",
             )}
           >
             <span
@@ -45,7 +51,7 @@ export function GenreChips({
               className="h-[9px] w-[9px] flex-none rounded-full"
               style={
                 on
-                  ? { backgroundColor: color, boxShadow: neon(color, "dot") }
+                  ? { backgroundColor: color, boxShadow: neon(color, "dot", false, theme) }
                   : { border: `2px solid ${color}` }
               }
             />
