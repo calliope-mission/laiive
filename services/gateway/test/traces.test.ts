@@ -10,7 +10,9 @@ const batch = Buffer.from([0x0a, 0x02, 0x08, 0x01, 0xff]);
 
 beforeAll(async () => {
   supabase = await startSupabaseStub();
-  app = await buildServer(testConfig({ supabaseUrl: supabase.url, internalApiKey: "ik" }) // pragma: allowlist secret);
+  app = await buildServer(
+    testConfig({ supabaseUrl: supabase.url, internalApiKey: "ik" }), // pragma: allowlist secret
+  );
   await app.ready();
 });
 
