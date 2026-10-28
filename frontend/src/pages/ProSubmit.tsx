@@ -338,11 +338,11 @@ export default function ProSubmit() {
       {/* The conversation is flat on the page — no chat panel, no bubbles for
           what laiive says. Only the promoter's own lines are pills. */}
       <div className="relative min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+        {/* Above the conversation and scrolling with it, after the role
+            refusal, so only an actual promoter ever sees it. Outside the
+            column, so the video can run to the screen's edges. */}
+        <ProOnboarding />
         <div className="mx-auto flex max-w-3xl flex-col gap-4">
-          {/* Above the conversation and scrolling with it, after the role
-              refusal, so only an actual promoter ever sees it. */}
-          <ProOnboarding />
-
           {messages.map((message, index) =>
             message.role === "user" ? (
               <p
