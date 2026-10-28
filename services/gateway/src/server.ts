@@ -10,6 +10,7 @@ import { registerEdits } from "./edits.js";
 import { registerOrgs } from "./orgs.js";
 import { registerConversationLogging } from "./logging.js";
 import { registerProxies } from "./proxy.js";
+import { registerWelcome } from "./welcome.js";
 import "./types.js";
 
 // Health checks (Fly, compose) cannot authenticate, so the probe is exempt from
@@ -172,6 +173,7 @@ export async function buildServer(config: GatewayConfig): Promise<FastifyInstanc
   registerEdits(app, config);
   registerProxies(app, config);
   registerConversationLogging(app, config);
+  registerWelcome(app, config);
 
   return app;
 }

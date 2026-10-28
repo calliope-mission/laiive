@@ -31,6 +31,19 @@ describe("becomePromoter", () => {
     expect(refreshSession).toHaveBeenCalledTimes(1);
   });
 
+  it("writes the UI language to the profile before the grant, so the welcome mail reads it", async () => {
+    const eq = vi.fn().mockResolvedValue({ error: null });
+    const update = vi.fn().mockReturnValue({ eq });
+    from.mockImplementation(((table: string) =>
+      table === "profiles" ? { update } : { upsert }) as never);
+
+    await becomePromoter("user-1", "Sala Apolo", "es");
+
+    expect(update).toHaveBeenCalledWith({ ui_language: "es" });
+    expect(eq).toHaveBeenCalledWith("id", "user-1");
+    expect(from.mock.calls.map(([table]) => table)).toEqual(["profiles", "promoter_profiles"]);
+  });
+
   it("refuses a blank organisation before touching the database", async () => {
     await expect(becomePromoter("user-1", "   ")).rejects.toThrow(/organisation/);
     expect(upsert).not.toHaveBeenCalled();

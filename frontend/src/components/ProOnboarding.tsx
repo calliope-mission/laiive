@@ -42,6 +42,13 @@ function setSpeed(node: HTMLVideoElement | null): void {
   node.playbackRate = SPEED;
 }
 
+/**
+ * The video's frame, and the dismiss line under it: as wide as the screen
+ * (owner, 2026-10-27), up to the cut's own 1080 px, past which it would only
+ * blur. On a laptop that runs taller than the screen and the reader scrolls.
+ */
+const FRAME = "mx-auto w-full max-w-[1080px]";
+
 function remember(): void {
   try {
     localStorage.setItem(STORAGE_KEY, "1");
@@ -59,18 +66,22 @@ export function ProOnboarding() {
   if (!open) return null;
 
   return (
-    <section className="flex flex-col gap-3.5 overflow-hidden rounded-[20px] border border-pro-border bg-pro-card pb-[18px]">
+    // The negative margins cancel the page's side padding, so the band runs to
+    // the screen's edges (owner, 2026-10-27); a rounded card with side borders
+    // would end in square corners at the glass anyway, so only the top and
+    // bottom lines are left.
+    <section className="-mx-4 mb-4 flex flex-col gap-3.5 border-y border-pro-border bg-pro-card pb-[18px] sm:-mx-6">
       {/* No heading and no copy: the cut shows what this is faster than a line
           naming it, which is the whole reason the steps came out.
 
-          Edge to edge, and no `aspect` box: a fixed 16/9 frame with
-          `object-cover` cropped whatever the cut actually is, and what it took
-          off was the bottom — where the product is. The video sets its own
-          height from its own dimensions, so nothing is ever cut again. */}
+          The ratio is the cut's own, never a 16/9 frame with `object-cover`:
+          that cropped the bottom, where the product is. A new cut of another
+          shape needs the ratio changed here, or it shows with bars (a video
+          letterboxes, it never crops). */}
       <video
         ref={setSpeed}
         aria-label={t.pro.onboardingVideo}
-        className="block w-full bg-pro-bg"
+        className={`${FRAME} block aspect-[1080/1200] bg-pro-bg`}
         src="/pro-walkthrough.mp4"
         autoPlay
         muted
@@ -84,7 +95,7 @@ export function ProOnboarding() {
           no separate confirm, because there is nothing else on the panel. */}
       <label
         htmlFor="pro-onboarding-hide"
-        className="mx-5 flex min-h-11 cursor-pointer items-center gap-2.5 font-mono text-xs text-pro-accent"
+        className={`${FRAME} flex min-h-11 cursor-pointer items-center gap-2.5 px-5 font-mono text-xs text-pro-accent`}
       >
         {/* `appearance-none`: the platform checkbox is a white box, which on
             this ground is the loudest thing on the panel and louder than the
