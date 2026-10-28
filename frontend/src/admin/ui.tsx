@@ -220,7 +220,7 @@ export function Section({
         <span className="flex min-w-0 flex-col gap-1">
           <span className="flex items-center gap-2">
             <Label>{title}</Label>
-            {tone && tone !== "quiet" && <Badge tone={tone}>{tone === "bad" ? "urgent" : "look"}</Badge>}
+            {tone && tone !== "quiet" && <Badge tone={tone}>{tone === "bad" ? "urgent" : "check"}</Badge>}
           </span>
           {hint !== undefined && <span className="text-sm text-pro-muted">{hint}</span>}
         </span>
