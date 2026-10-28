@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import { calendarLink } from "@/lib/calendar";
 import { dayParts, formatDay, formatTime, hasPlace, placeOf, titleCase, weekdayOf } from "@/lib/eventText";
 import { FAMILY_COLOR, genreFamily, neon } from "@/lib/genreFamily";
+import { useTheme } from "@/lib/theme";
 import { SocialIcon } from "./SocialIcon";
 
 function formatPrice(card: EventCard, free: string): string | null {
@@ -63,7 +64,7 @@ export function shareMessage(card: EventCard, place: string, when: string | null
  */
 export const isVerified = (card: EventCard) => card.source === "pro_submission" || card.claimed === true;
 
-export const DAY_LABEL = "text-[12px] font-bold uppercase leading-none tracking-[1.6px] text-pink-hi";
+export const DAY_LABEL = "text-[12px] font-bold uppercase leading-none tracking-[1.6px] text-pink-text";
 /** The 11px tracked label of a detail row and of the nearby block. */
 const SECTION_LABEL = "text-[12px] font-bold uppercase leading-none tracking-[1.4px] text-text-muted";
 /** A 44px pill in the expanded card's second action row. */
@@ -82,7 +83,7 @@ export function PriceChip({ price }: { price: string | null }) {
     return <span className="flex-none text-[14px] font-bold text-text-muted">{t.cards.priceNa}</span>;
   }
   return (
-    <span className="flex-none whitespace-nowrap rounded-pill bg-lime px-[9px] py-[5px] text-[14px] font-bold leading-none text-background">
+    <span className="flex-none whitespace-nowrap rounded-pill bg-lime px-[9px] py-[5px] text-[14px] font-bold leading-none text-primary-foreground">
       {price}
     </span>
   );
@@ -90,11 +91,12 @@ export function PriceChip({ price }: { price: string | null }) {
 
 /** An 8px genre dot with its glow (spec §2). */
 export function GenreDot({ color, className }: { color: string; className?: string }) {
+  const theme = useTheme();
   return (
     <span
       aria-hidden="true"
       className={cn("inline-block h-2 w-2 flex-none rounded-full", className)}
-      style={{ backgroundColor: color, boxShadow: neon(color, "dot") }}
+      style={{ backgroundColor: color, boxShadow: neon(color, "dot", false, theme) }}
     />
   );
 }
@@ -169,7 +171,8 @@ export function EventCardView({
     t.cards.tbc;
   const price = formatPrice(card, t.cards.free);
   const family = genreFamily(card.genres);
-  const color = FAMILY_COLOR[family];
+  const theme = useTheme();
+  const color = FAMILY_COLOR[theme][family];
   // The source genre after the family: what kind of night, the festival's
   // name first as a tag, then up to two slugs read as words.
   const genre = [
@@ -432,7 +435,7 @@ export function EventCardView({
               href={`https://www.google.com/maps/search/?api=1&query=${mapsQuery}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-pill bg-pink text-[16px] font-bold leading-none text-background hover:brightness-110"
+              className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-pill bg-pink text-[16px] font-bold leading-none text-primary-foreground hover:brightness-110"
             >
               <Icon name="send" className="h-[18px] w-[18px]" />
               {t.cards.directions}
@@ -636,7 +639,7 @@ export function EventCardView({
           <p className={cn(SECTION_LABEL, "px-1.5")}>{t.cards.alsoNearby(weekday)}</p>
           <ul className="flex flex-col">
             {nearby.map((other) => {
-              const otherColor = FAMILY_COLOR[genreFamily(other.genres)];
+              const otherColor = FAMILY_COLOR[theme][genreFamily(other.genres)];
               const otherTime =
                 (other.start_time_known !== false &&
                   formatTime(other.start_at, language, other.timezone)) ||
