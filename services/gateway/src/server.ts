@@ -3,6 +3,7 @@ import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance } from "fastify";
 import { Redis } from "ioredis";
+import { registerAdmin } from "./admin.js";
 import { registerAuth } from "./auth.js";
 import type { GatewayConfig } from "./config.js";
 import { registerFeedback } from "./feedback.js";
@@ -10,6 +11,7 @@ import { registerEdits } from "./edits.js";
 import { registerOrgs } from "./orgs.js";
 import { registerConversationLogging } from "./logging.js";
 import { registerProxies } from "./proxy.js";
+import { registerTraces, TRACES_PATH } from "./traces.js";
 import { registerWelcome } from "./welcome.js";
 import "./types.js";
 
@@ -84,7 +86,9 @@ export async function buildServer(config: GatewayConfig): Promise<FastifyInstanc
       return config.rateLimitUserMax;
     },
     keyGenerator: (request) => request.user?.id ?? request.ip,
-    allowList: (request) => PROBE_PATHS.has(request.url),
+    // The trace inbox is a service posting batches, gated on the internal key:
+    // a quota there would drop production traces, not slow a person down.
+    allowList: (request) => PROBE_PATHS.has(request.url) || request.url === TRACES_PATH,
     redis,
     nameSpace: "rl:",
     // A Redis outage must not take the product down. Losing quota enforcement
@@ -169,6 +173,8 @@ export async function buildServer(config: GatewayConfig): Promise<FastifyInstanc
   app.get("/healthz", async () => ({ status: "ok", service: "gateway" }));
 
   registerFeedback(app, config);
+  registerAdmin(app, config);
+  registerTraces(app, config);
   registerOrgs(app, config);
   registerEdits(app, config);
   registerProxies(app, config);
