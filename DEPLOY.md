@@ -85,6 +85,23 @@ flyctl secrets set -a laiive-gateway CHAT_DISABLED=true      # restarts the mach
 flyctl secrets unset -a laiive-gateway CHAT_DISABLED         # chat back on, a second rollout
 ```
 
+### Production traces (owner, 2026-10-28)
+
+Production is traced. The retriever and pusher send OTLP to the gateway's
+trace inbox, which keeps each batch in Supabase `trace_batches`; `make traces`
+on the laptop replays them into the local Phoenix as `prod-laiive-*` and sends
+the daily costs back to the admin console (`docs/plans/production-tracing.md`).
+The key is the internal key, sent as a bearer. Set it once the gateway carries
+the inbox and migration 33 is pushed (the secrets restart both apps):
+
+```
+flyctl secrets set -a laiive-retriever PHOENIX_ENABLED=true PHOENIX_COLLECTOR_ENDPOINT=https://laiive-gateway.fly.dev/api/otlp/v1/traces PHOENIX_API_KEY=<INTERNAL_API_KEY>
+flyctl secrets set -a laiive-pusher PHOENIX_ENABLED=true PHOENIX_COLLECTOR_ENDPOINT=https://laiive-gateway.fly.dev/api/otlp/v1/traces PHOENIX_API_KEY=<INTERNAL_API_KEY>
+```
+
+Pull at least monthly: Supabase free has 500 MB, and a cron drops batches
+older than 30 days. `flyctl secrets unset ... PHOENIX_ENABLED` stops tracing.
+
 `INTERNAL_API_KEY` must be the **same value** on all three service apps (and in the root `.env` the
 local search container reads) —
 it is the gateway↔service trust boundary now that no NetworkPolicy exists.

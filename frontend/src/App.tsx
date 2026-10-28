@@ -1,6 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
+import { HomeworkTab } from "@/admin/HomeworkTab";
+import { ProblemsTab } from "@/admin/ProblemsTab";
+import { UsageTab } from "@/admin/UsageTab";
 import { AuthProvider } from "@/auth/AuthProvider";
 import { RequireRole } from "@/auth/RequireRole";
 import { PostAuthLanding } from "@/auth/PostAuthLanding";
@@ -9,6 +12,7 @@ import { IconSprite } from "@/components/IconSprite";
 import { useLiveAccents } from "@/hooks/useLiveAccents";
 import { LanguageProvider } from "@/i18n/useTranslation";
 import Account from "@/pages/Account";
+import AdminConsole, { MailTab } from "@/pages/AdminConsole";
 import AdminQueue from "@/pages/AdminQueue";
 import AdminReport from "@/pages/AdminReport";
 import Auth from "@/pages/Auth";
@@ -86,6 +90,23 @@ export default function App() {
                   why. There is nothing to explain about /admin. */}
               <Route
                 path="/admin"
+                element={
+                  <RequireRole minimum="admin">
+                    <AdminConsole />
+                  </RequireRole>
+                }
+              >
+                <Route index element={<Navigate to="usage" replace />} />
+                <Route path="usage" element={<UsageTab />} />
+                <Route path="problems" element={<ProblemsTab />} />
+                <Route path="homework" element={<HomeworkTab />} />
+                <Route path="mail" element={<MailTab />} />
+              </Route>
+              {/* The sweep queue: its numbers come from the search service,
+                  which runs only on the owner's machine, so it works against
+                  the local gateway alone. */}
+              <Route
+                path="/admin/sweeps"
                 element={
                   <RequireRole minimum="admin">
                     <AdminQueue />

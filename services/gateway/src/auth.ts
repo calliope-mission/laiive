@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import type { GatewayConfig } from "./config.js";
+import { TRACES_PATH } from "./traces.js";
 import type { AuthUser, UserRole } from "./types.js";
 
 const ROLES: readonly UserRole[] = ["user", "pro", "admin"];
@@ -20,6 +21,9 @@ export function registerAuth(app: FastifyInstance, config: GatewayConfig): void 
   app.decorateRequest("user", null);
 
   app.addHook("onRequest", async (request: FastifyRequest, reply: FastifyReply) => {
+    // The trace inbox's bearer is the internal key, not a Supabase JWT; that
+    // route checks it itself (traces.ts) and request.user stays null.
+    if (request.url === TRACES_PATH) return;
     const header = request.headers.authorization;
     if (!header) return;
 

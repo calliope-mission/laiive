@@ -1,0 +1,205 @@
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { HomeworkTab } from "./HomeworkTab";
+import { ProblemsTab } from "./ProblemsTab";
+import { A } from "./strings";
+import { UsageTab } from "./UsageTab";
+import type { Homework, Problems, Usage } from "@/api/console";
+import AdminConsole from "@/pages/AdminConsole";
+import { renderWith } from "@/test/renderWith";
+
+const api = vi.hoisted(() => ({ fetch: vi.fn() }));
+vi.mock("@/api/client", () => ({
+  apiFetch: api.fetch,
+  ApiError: class extends Error {},
+}));
+
+const USAGE: Usage = {
+  window_days: 30,
+  users: {
+    total: 12,
+    by_role: { user: 10, pro: 1, admin: 1 },
+    new_in_window: 3,
+    new_by_week: [{ week: "2026-10-19", n: 3 }],
+    active_7d: 2,
+    active_30d: 5,
+    active_window: 5,
+  },
+  pros: [{ email: "pro@x", since: "2026-10-01T00:00:00Z", orgs: "Bar X", published: 4 }],
+  interactions: {
+    chat_turns: 40,
+    anon_turns: 30,
+    pro_chat_turns: 6,
+    publishes: 4,
+    thumbs_up: 2,
+    thumbs_down: 5,
+    saved_events: 1,
+    by_day: [{ day: "2026-10-27", anon: 3, signed: 2, pro_chat: 1 }],
+  },
+  top_users: [{ email: "fan@x", role: "user", turns: 9, last_seen: "2026-10-27T20:00:00Z" }],
+  time_spent: { users: 3, sessions: 7, median_minutes: 4.5, median_turns: 3, total_hours: 1.2 },
+  publishers: [{ email: "pro@x", created: 3, refused: 1, last: "2026-10-26T10:00:00Z" }],
+  locations: [
+    { city: "Bergamo", turns: 8, empty: 6 },
+    { city: "Girona", turns: 4, empty: 0 },
+  ],
+  missed: [{ kind: "artist", value: "Foo", asks: 3 }],
+  returning: [
+    { week: "2026-10-19", active: 4, returned: 2 },
+    { week: "2026-10-26", active: 3, returned: 0 },
+  ],
+  funnel: { anon_turns: 30, signups: 3, signups_who_chatted: 2, new_pros: 1, publishers: 1 },
+  tavily_month: 20,
+  costs: {
+    by_day: [{ day: "2026-10-27", project: "prod-laiive-retriever", cost: 0.4 }],
+    month: 0.4,
+    updated_at: "2026-10-28T08:00:00Z",
+  },
+  graph: {
+    events: 1056,
+    upcoming: 484,
+    venues: 331,
+    artists: 904,
+    start_time_known_pct: 73,
+    price_known_pct: 26,
+    by_source: [{ source: "admin_search", n: 1033 }],
+    added_by_week: [{ week: "2026-10-19", n: 12 }],
+    upcoming_by_city: [
+      { city: "Girona", n: 52 },
+      { city: "Marseille", n: 288 },
+    ],
+  },
+};
+
+const PROBLEMS: Problems = {
+  window_days: 30,
+  turns: 40,
+  http: [{ status: 503, route: "/api/chat/stream", n: 2, last: "2026-10-28T07:00:00Z" }],
+  http_5xx_24h: 2,
+  errors: [],
+  downs: [
+    {
+      request_id: "r1",
+      created_at: "2026-10-27T21:00:00Z",
+      reason: "there is jazz there",
+      question: "jazz in Bergamo",
+      answer: "Nothing found",
+      row_count: 0,
+      role: "anon",
+      labeled: false,
+    },
+  ],
+  downs_7d: 1,
+  empty: { searches: 10, empty: 6, by_city: [{ city: "Bergamo", n: 6 }], recent: [] },
+  latency: { p50: 2000, p95: 6000, max: 9000 },
+  slow: [],
+  publishes_failed: [],
+  publishes_failed_24h: 0,
+  sweeps_failed: [],
+  telemetry: { last_log: "2026-10-28T07:00:00Z", last_eval_record: "2026-10-28T07:00:00Z" },
+  health: {
+    retriever: { status: 503, body: { checks: { api: "ok", neo4j: "error", openai: "ok" } } },
+    pusher: { status: 200, body: { checks: { api: "ok" } } },
+  },
+};
+
+const HOMEWORK: Homework = {
+  counts: { to_label: 2, labeled: 0, labeled_7d: 0, sweeps_waiting: 0 },
+  queue: [
+    {
+      request_id: "r1",
+      created_at: "2026-10-27T21:00:00Z",
+      kind: "down",
+      reason: "there is jazz there",
+      role: "anon",
+      messages: [{ role: "user", content: "jazz in Bergamo" }],
+      answer: "Nothing found",
+      row_count: 0,
+      query_type: "event_search",
+      errors: null,
+      asked: { language: "en", queries: [{ city: "Bergamo", genre: "jazz" }] },
+    },
+    {
+      request_id: "r2",
+      created_at: "2026-10-26T21:00:00Z",
+      kind: "empty",
+      reason: null,
+      role: "user",
+      messages: [{ role: "user", content: "rock in Salt" }],
+      answer: "Nothing found",
+      row_count: 0,
+      query_type: "event_search",
+      errors: null,
+      asked: null,
+    },
+  ],
+};
+
+const json = (body: unknown) => ({ json: async () => body });
+
+function console_(route: string) {
+  return renderWith(
+    <Routes>
+      <Route path="/admin" element={<AdminConsole />}>
+        <Route path="usage" element={<UsageTab />} />
+        <Route path="problems" element={<ProblemsTab />} />
+        <Route path="homework" element={<HomeworkTab />} />
+      </Route>
+    </Routes>,
+    { route },
+  );
+}
+
+beforeEach(() => {
+  api.fetch.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (init?.method === "POST") return { ok: true };
+    if (path.includes("/usage")) return json(USAGE);
+    if (path.includes("/problems")) return json(PROBLEMS);
+    if (path.includes("/homework")) return json(HOMEWORK);
+    throw new Error(`unexpected ${path}`);
+  });
+});
+
+describe("admin console", () => {
+  it("usage shows the headline numbers and flags a city asked for with too little", async () => {
+    console_("/admin/usage?days=7");
+    expect((await screen.findAllByText("484")).length).toBeGreaterThan(0);
+    expect(api.fetch).toHaveBeenCalledWith("/api/admin/console/usage?days=7");
+    // Bergamo: 8 asks, 6 empty, nothing upcoming in the graph.
+    expect(screen.getByText(/cities asked for with too little: Bergamo/)).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: A.console.tabs.problems })).toHaveLength(1);
+  });
+
+  it("problems puts the paused graph and the server errors on top", async () => {
+    console_("/admin/problems");
+    expect(await screen.findByText("Retriever is degraded: neo4j failing.")).toBeInTheDocument();
+    expect(screen.getByText("2 server errors (5xx) in the last 24 hours.")).toBeInTheDocument();
+    expect(screen.getByText("60% of searches found nothing (6 of 10).")).toBeInTheDocument();
+  });
+
+  it("homework saves a verdict with its failure mode", async () => {
+    console_("/admin/homework");
+    expect(await screen.findByText("“there is jazz there”")).toBeInTheDocument();
+    // A thumbs-down starts as wrong, so the failure fields are already open.
+    fireEvent.change(screen.getByLabelText(A.console.homework.failureMode), {
+      target: { value: "database-access" },
+    });
+    fireEvent.change(screen.getByLabelText(A.console.homework.expected), {
+      target: { value: "the jazz night at Druso" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: A.console.homework.save }));
+    await waitFor(() =>
+      expect(api.fetch).toHaveBeenCalledWith("/api/admin/console/labels", expect.anything()),
+    );
+    const [, init] = api.fetch.mock.calls.find(([path]) => path === "/api/admin/console/labels")!;
+    expect(JSON.parse(init.body)).toEqual({
+      request_id: "r1",
+      verdict: "wrong",
+      failure_mode: "database-access",
+      dataset: "none",
+      expected: "the jazz night at Druso",
+      note: "",
+    });
+  });
+});

@@ -78,11 +78,13 @@
   settle (a name the graph holds as both an act and a venue, or under neither; a town nobody
   knows) goes to one small model call, `retriever/agent/clarifier.py` (owner, 2026-10-18).
   Code owns every radius and date; the model only names things.
-- Traces stay local (2026-10-16): the Fly apps carry no `PHOENIX_*` secrets on purpose, so
-  production never traces. Phoenix runs on the host at `localhost:6006`; a service run on the
-  host (uv) reaches it as is, and the compose services reach it through
-  `host.docker.internal`, set in `docker-compose.yml`. A container left on the `.env`
-  default posts to its own localhost and its spans vanish without a word.
+- Production is traced (owner, 2026-10-28; replaces "traces stay local" of 2026-10-16). The
+  retriever and pusher post OTLP to the gateway's inbox (`/api/otlp/v1/traces`, internal key),
+  which keeps it in Supabase `trace_batches`; `make traces` replays it into the laptop's Phoenix
+  (`localhost:6006`) as `prod-laiive-*` and writes Phoenix's daily costs to `daily_costs` for the
+  admin console. Costs come from Phoenix, never the OpenAI billing API. Local runs still send
+  straight to the host's Phoenix; compose services reach it through `host.docker.internal`
+  (a container left on the `.env` default posts to its own localhost and its spans vanish).
   The retriever's `LANGFUSE_*` Fly secrets are leftovers from before Phoenix.
 - No GitHub Actions (2026-10-17): the Free plan's 2,000 minutes went in two weeks of October on a
   private repo and the owner does not pay GitHub. The workflows, the rulesets (a paid feature on a

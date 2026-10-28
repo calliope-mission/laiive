@@ -5,6 +5,9 @@
  * declared and nothing used — review / published / attention / rejected is a
  * moderation vocabulary, and this is the moderation surface.
  */
+import { useSearchParams } from "react-router-dom";
+import { Icon } from "@/components/Icon";
+import { Label } from "@/components/ui/Label";
 import { cn } from "@/lib/cn";
 
 // The small-caps Label that used to live here is now the app's one label, in
@@ -100,6 +103,182 @@ export function Empty({ children }: { children: React.ReactNode }) {
   return (
     <div className="px-6 py-14 text-center text-md leading-[1.5] text-pro-muted">
       {children}
+    </div>
+  );
+}
+
+export function Tile({
+  label,
+  value,
+  hint,
+  tone,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  tone?: "attention";
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1 rounded-[14px] border border-pro-border bg-pro-card px-4 py-3">
+      <Label>{label}</Label>
+      <span
+        className={cn(
+          "truncate font-bebas text-3xl leading-none tracking-[0.02em]",
+          tone === "attention" ? "text-status-attention" : "text-pro-fg",
+        )}
+      >
+        {value}
+      </span>
+      {hint && <span className="font-mono text-2xs text-pro-dim">{hint}</span>}
+    </div>
+  );
+}
+
+/** Small columns, one hue, values on hover — a shape, not a table. */
+export function Columns({
+  items,
+  ariaLabel,
+}: {
+  items: { key: string; label?: string; value: number; title: string }[];
+  ariaLabel: string;
+}) {
+  const max = Math.max(...items.map((item) => item.value), 1);
+  return (
+    <div className="flex items-end gap-1.5" role="img" aria-label={ariaLabel}>
+      {items.map((item) => (
+        <div
+          key={item.key}
+          className="flex min-w-0 flex-1 flex-col items-center gap-1"
+          title={item.title}
+        >
+          <div
+            className="w-full rounded-t-[4px] bg-pro-accent"
+            style={{ height: `${Math.max((item.value / max) * 56, 2)}px` }}
+          />
+          {item.label !== undefined && (
+            <span className="font-mono text-2xs leading-none text-pro-dim">
+              {item.label}
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Horizontal bars: identity in text ink, magnitude in the data hue. */
+export function Rows({
+  items,
+}: {
+  items: { key: string; label: React.ReactNode; value: number; hint?: string }[];
+}) {
+  const max = Math.max(...items.map((item) => item.value), 1);
+  return (
+    <div className="flex flex-col gap-2">
+      {items.map((item) => (
+        <div
+          key={item.key}
+          className="grid grid-cols-[minmax(0,1.3fr)_1.5fr_auto] items-center gap-3"
+        >
+          <span className="min-w-0 truncate text-sm text-pro-fg">{item.label}</span>
+          <div className="h-2 overflow-hidden rounded-full bg-pro-elevated">
+            <div
+              className="h-full rounded-full bg-pro-accent"
+              style={{ width: `${(item.value / max) * 100}%` }}
+            />
+          </div>
+          <span className="font-mono text-xs tabular-nums text-pro-muted">
+            {item.hint ?? item.value}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A console section: closed, it still shows its headline in `hint`; open, the
+ * detail. Native <details>, so it opens with no script and the phone's own
+ * tap target.
+ */
+export function Section({
+  title,
+  hint,
+  open,
+  tone,
+  children,
+}: {
+  title: string;
+  hint?: React.ReactNode;
+  open?: boolean;
+  tone?: Tone;
+  children: React.ReactNode;
+}) {
+  return (
+    <details open={open} className="group rounded-[20px] border border-pro-border bg-pro-card">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pro-accent [&::-webkit-details-marker]:hidden">
+        <span className="flex min-w-0 flex-col gap-1">
+          <span className="flex items-center gap-2">
+            <Label>{title}</Label>
+            {tone && tone !== "quiet" && <Badge tone={tone}>{tone === "bad" ? "urgent" : "check"}</Badge>}
+          </span>
+          {hint !== undefined && <span className="text-sm text-pro-muted">{hint}</span>}
+        </span>
+        <Icon
+          name="plus"
+          className="h-4 w-4 flex-none text-pro-dim transition-transform group-open:rotate-45"
+        />
+      </summary>
+      <div className="flex flex-col gap-4 border-t border-pro-border px-5 py-4">{children}</div>
+    </details>
+  );
+}
+
+/** One line of a list: what on the left, a quiet fact on the right. */
+export function Line({
+  children,
+  aside,
+}: {
+  children: React.ReactNode;
+  aside?: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3 border-b border-pro-border pb-2 last:border-b-0 last:pb-0">
+      <div className="min-w-0 flex-1 text-sm leading-[1.45] text-pro-fg [overflow-wrap:anywhere]">
+        {children}
+      </div>
+      {aside !== undefined && (
+        <div className="flex-none text-right font-mono text-2xs tabular-nums text-pro-dim">
+          {aside}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const WINDOWS = [7, 30, 90] as const;
+
+/** The console's time window, kept in the URL so a reload keeps it. */
+export function useDays(): [number, (days: number) => void] {
+  const [params, setParams] = useSearchParams();
+  const asked = Number(params.get("days"));
+  const days = (WINDOWS as readonly number[]).includes(asked) ? asked : 30;
+  return [days, (next) => setParams({ days: String(next) }, { replace: true })];
+}
+
+export function WindowSwitch({ days, onChange }: { days: number; onChange: (days: number) => void }) {
+  return (
+    <div className="flex gap-2" role="group" aria-label="Time window">
+      {WINDOWS.map((option) => (
+        <AdminButton
+          key={option}
+          variant={days === option ? "primary" : "quiet"}
+          aria-pressed={days === option}
+          onClick={() => onChange(option)}
+        >
+          {option} days
+        </AdminButton>
+      ))}
     </div>
   );
 }

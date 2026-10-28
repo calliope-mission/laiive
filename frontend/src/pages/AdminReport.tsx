@@ -198,7 +198,7 @@ export default function AdminReport() {
           )}
         </div>
         <Link
-          to="/admin"
+          to="/admin/sweeps"
           className="flex flex-none items-center gap-1.5 text-md text-pro-muted transition-colors hover:text-pro-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pro-accent"
         >
           <Icon name="back" className="h-4 w-4" />
