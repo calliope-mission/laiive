@@ -1,7 +1,7 @@
 ---
 status: active
 step: launch
-next: make check, then the PR (owner's go); owner checks the derived promoter palette and the light map on the phone
+next: owner merges PR #241, then checks the derived promoter palette and the light map on the phone
 ---
 # Light mode
 
@@ -39,7 +39,7 @@ in settings, not in a sheet over the chat as the mockup draws it.
 - [x] 3. Appearance in `/account`: three cards (light, dark, half and half for system)
       as in the mockup, with its note; en/es/it/ca/fr.
 - [x] 4. Map and genre colours by theme.
-- [ ] 5. Tests, `make check`, PR.
+- [x] 5. Tests, `make check`, PR #241.
 - [ ] Later: the owner checks the derived promoter palette and the light map's road
       contrast on the phone (white roads on cream may be as faint as the dark map's
       first greys were).
