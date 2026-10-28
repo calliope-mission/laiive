@@ -1,5 +1,5 @@
 import { A } from "@/admin/strings";
-import { adminWhen, Badge, Empty, Panel, type Tone } from "@/admin/ui";
+import { adminWhen, Badge, Columns, Empty, Panel, Tile, type Tone } from "@/admin/ui";
 import { useStats, type SchedulerDeployment, type SearchStats } from "@/api/admin";
 import { Icon } from "@/components/Icon";
 import { Label } from "@/components/ui/Label";
@@ -15,65 +15,6 @@ import { cn } from "@/lib/cn";
  * checked against the pro surface); amber and green appear only as labelled
  * status, never as series.
  */
-
-function Tile({
-  label,
-  value,
-  hint,
-  tone,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  tone?: "attention";
-}) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-[14px] border border-pro-border bg-pro-card px-4 py-3">
-      <Label>{label}</Label>
-      <span
-        className={cn(
-          "truncate font-bebas text-3xl leading-none tracking-[0.02em]",
-          tone === "attention" ? "text-status-attention" : "text-pro-fg",
-        )}
-      >
-        {value}
-      </span>
-      {hint && <span className="font-mono text-2xs text-pro-dim">{hint}</span>}
-    </div>
-  );
-}
-
-/** Small columns, one hue, values on hover — a shape, not a table. */
-function Columns({
-  items,
-  ariaLabel,
-}: {
-  items: { key: string; label?: string; value: number; title: string }[];
-  ariaLabel: string;
-}) {
-  const max = Math.max(...items.map((item) => item.value), 1);
-  return (
-    <div className="flex items-end gap-1.5" role="img" aria-label={ariaLabel}>
-      {items.map((item) => (
-        <div
-          key={item.key}
-          className="flex min-w-0 flex-1 flex-col items-center gap-1"
-          title={item.title}
-        >
-          <div
-            className="w-full rounded-t-[4px] bg-pro-accent"
-            style={{ height: `${Math.max((item.value / max) * 56, 2)}px` }}
-          />
-          {item.label !== undefined && (
-            <span className="font-mono text-2xs leading-none text-pro-dim">
-              {item.label}
-            </span>
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
 
 /** Horizontal bar rows: identity in text ink, magnitude in the data hue. */
 function SourceRows({ top }: { top: SearchStats["sources"]["top"] }) {
