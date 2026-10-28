@@ -1,7 +1,7 @@
 ---
 status: active
 step: launch
-next: make check, then the PR (owner's go)
+next: owner merges PR #242
 ---
 # Organisation page in tabs
 
@@ -32,7 +32,7 @@ name. Its page splits into four tabs: 1 organisation (details and people), 2 sce
       titles and `searchTitle`.
 - [x] 2. `ProOrg.tsx`: tabs, the per-kind lists and search, the name in the header.
 - [x] 3. `UserMenu.tsx`: the organisation's name.
-- [ ] 4. Tests, `make check`, PR.
+- [x] 4. Tests, `make check`, PR #242.
 
 ## Decisions
 - 2026-10-28: step `launch`; tab 2 is "Scenes" (owner).
