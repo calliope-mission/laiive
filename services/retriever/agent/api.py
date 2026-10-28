@@ -220,6 +220,65 @@ def events_by_uid(uids: str = Query(..., description="comma-separated event uids
     return EventsResult(events=[by_uid[uid] for uid in wanted if uid in by_uid])
 
 
+# ============== Admin console: graph numbers ==============
+#
+# The graph half of the console's Usage tab. The gateway gates it on the admin
+# role and adds the Supabase half. Off the pipeline, like /events.
+
+GRAPH_STATS = {
+    "totals": (
+        "MATCH (e:Event) RETURN count(e) AS events, "
+        "count(CASE WHEN e.status = 'scheduled' AND e.start_at >= datetime() "
+        "THEN 1 END) AS upcoming, "
+        "avg(CASE WHEN coalesce(e.start_time_known, true) THEN 1.0 ELSE 0.0 END)"
+        " AS time_known, "
+        "avg(CASE WHEN e.price_min IS NOT NULL THEN 1.0 ELSE 0.0 END) AS price_known"
+    ),
+    "venues": "MATCH (v:Venue) RETURN count(v) AS n",
+    "artists": "MATCH (a:Artist) RETURN count(a) AS n",
+    "by_source": (
+        "MATCH (e:Event) RETURN coalesce(e.source, 'unknown') AS source, "
+        "count(*) AS n ORDER BY n DESC"
+    ),
+    "added_by_week": (
+        "MATCH (e:Event) WHERE e.created_at >= datetime() - duration('P90D') "
+        "RETURN toString(date.truncate('week', e.created_at)) AS week, "
+        "count(*) AS n ORDER BY week"
+    ),
+    "upcoming_by_city": (
+        "MATCH (e:Event)-[:HOSTED_AT]->(:Venue)-[:LOCATED_IN]->(c:City) "
+        "WHERE e.status = 'scheduled' AND e.start_at >= datetime() "
+        "RETURN c.name AS city, count(DISTINCT e) AS n ORDER BY n DESC LIMIT 40"
+    ),
+}
+
+
+@app.get("/admin/graph-stats")
+def graph_stats():
+    try:
+        rows = {key: neo4j_client.execute_read(q) for key, q in GRAPH_STATS.items()}
+    except Exception as e:
+        logger.error(f"graph stats failed: {e}")
+        raise HTTPException(502, "Could not read the graph.") from e
+    totals = rows["totals"][0] if rows["totals"] else {}
+    events = totals.get("events") or 0
+
+    def pct(key: str) -> int | None:
+        return round((totals.get(key) or 0.0) * 100) if events else None
+
+    return {
+        "events": events,
+        "upcoming": totals.get("upcoming") or 0,
+        "venues": rows["venues"][0]["n"] if rows["venues"] else 0,
+        "artists": rows["artists"][0]["n"] if rows["artists"] else 0,
+        "start_time_known_pct": pct("time_known"),
+        "price_known_pct": pct("price_known"),
+        "by_source": rows["by_source"],
+        "added_by_week": rows["added_by_week"],
+        "upcoming_by_city": rows["upcoming_by_city"],
+    }
+
+
 # ============== Entity lookup (venues, artists) ==============
 #
 # The first read paths in the product that answer with something other than an

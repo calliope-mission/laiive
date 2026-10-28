@@ -9,7 +9,7 @@ from unittest.mock import MagicMock, patch
 from laiive_shared import EventCard
 
 from agent import eval_records
-from agent.classifier import Classification
+from agent.classifier import Classification, Constraints
 from agent.pipeline import TurnResult
 from config import settings
 
@@ -60,6 +60,7 @@ def test_write_posts_the_turn():
         "row_count": 1,
         "latency_ms": 840,
         "errors": [],
+        "asked": {"language": "en", "queries": []},
     }
 
 
@@ -75,6 +76,32 @@ def test_no_classification_writes_nulls():
     body = http.post.call_args.kwargs["json"]
     assert body["query_type"] is None
     assert body["moment"] is None
+    assert body["asked"] is None
+
+
+def test_asked_keeps_what_each_sub_query_named():
+    """The console's missed asks and demand by city read this; empty fields stay out."""
+    result = _result()
+    result.classification = Classification(
+        query_type="event_search",
+        moment="first_query",
+        language="it",
+        sub_queries=[
+            Constraints(city="Bergamo", genre="jazz"),
+            Constraints(near_me=True),
+        ],
+    )
+    with (
+        patch.object(settings, "supabase_url", "https://sb.test"),
+        patch.object(eval_records, "_http") as http,
+    ):
+        http.post.return_value = MagicMock(status_code=201)
+        eval_records.write("gw-1", result, 5)
+
+    assert http.post.call_args.kwargs["json"]["asked"] == {
+        "language": "it",
+        "queries": [{"city": "Bergamo", "genre": "jazz"}, {"near_me": True}],
+    }
 
 
 def test_empty_url_is_a_no_op():

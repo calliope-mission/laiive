@@ -515,3 +515,37 @@ class TestEventsByUid:
             neo4j.execute_read.return_value = []
             client.get("/events?uids=e1")
         assert api_module._pipeline is None
+
+
+class TestGraphStats:
+    def test_folds_the_reads_into_one_document(self, client):
+        answers = {
+            "totals": [
+                {"events": 10, "upcoming": 4, "time_known": 0.5, "price_known": 0.25}
+            ],
+            "venues": [{"n": 3}],
+            "artists": [{"n": 7}],
+            "by_source": [{"source": "pro_submission", "n": 2}],
+            "added_by_week": [{"week": "2026-10-26", "n": 5}],
+            "upcoming_by_city": [{"city": "Bergamo", "n": 4}],
+        }
+        by_query = {q: answers[k] for k, q in api_module.GRAPH_STATS.items()}
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            neo4j.execute_read.side_effect = lambda q: by_query[q]
+            response = client.get("/admin/graph-stats")
+        assert response.status_code == 200
+        body = response.json()
+        assert body["events"] == 10 and body["upcoming"] == 4
+        assert body["start_time_known_pct"] == 50 and body["price_known_pct"] == 25
+        assert body["upcoming_by_city"] == [{"city": "Bergamo", "n": 4}]
+
+    def test_an_empty_graph_has_no_percentages(self, client):
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            neo4j.execute_read.return_value = []
+            body = client.get("/admin/graph-stats").json()
+        assert body["events"] == 0 and body["start_time_known_pct"] is None
+
+    def test_a_driver_failure_is_a_502(self, client):
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            neo4j.execute_read.side_effect = Exception("paused")
+            assert client.get("/admin/graph-stats").status_code == 502
