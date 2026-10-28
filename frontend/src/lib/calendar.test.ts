@@ -11,23 +11,27 @@ const night: EventCard = {
   timezone: "Europe/Rome",
 };
 
-const decoded = (link: string | null) => decodeURIComponent((link ?? "").split(",").slice(1).join(","));
+const paramsOf = (link: string | null) => new URL(link ?? "about:blank").searchParams;
 
 describe("calendarLink", () => {
-  it("writes a two-hour event in UTC with the text escaped", () => {
-    const ics = decoded(calendarLink(night, "Ink Club, Bergamo", "https://laiive.com/?event=e1"));
-    expect(ics).toContain("DTSTART:20260822T200000Z\r\nDTEND:20260822T220000Z");
-    expect(ics).toContain("SUMMARY:BobSin\\; live\\, loud");
-    expect(ics).toContain("LOCATION:Ink Club\\, Bergamo");
-    expect(ics).toContain("UID:e1@laiive.com");
+  it("opens Google Calendar on a two-hour event in UTC, the venue's zone named", () => {
+    const link = calendarLink(night, "Ink Club, Bergamo", "https://laiive.com/?event=e1");
+    expect(link?.startsWith("https://calendar.google.com/calendar/render?")).toBe(true);
+    const params = paramsOf(link);
+    expect(params.get("action")).toBe("TEMPLATE");
+    expect(params.get("dates")).toBe("20260822T200000Z/20260822T220000Z");
+    expect(params.get("text")).toBe("BobSin; live, loud");
+    expect(params.get("location")).toBe("Ink Club, Bergamo");
+    expect(params.get("details")).toBe("https://laiive.com/?event=e1");
+    expect(params.get("ctz")).toBe("Europe/Rome");
   });
 
-  it("makes a night with no stated time an all-day entry on its date", () => {
-    const ics = decoded(
+  it("makes a night with no stated time an all-day entry on its date, as written", () => {
+    const params = paramsOf(
       calendarLink({ ...night, start_at: "2026-08-22T00:00:00+02:00", start_time_known: false }, "", ""),
     );
-    expect(ics).toContain("DTSTART;VALUE=DATE:20260822");
-    expect(ics).not.toContain("DTEND");
+    expect(params.get("dates")).toBe("20260822/20260823");
+    expect(params.has("location")).toBe(false);
   });
 
   it("is null without a date", () => {

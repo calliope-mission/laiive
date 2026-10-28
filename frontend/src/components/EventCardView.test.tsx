@@ -553,12 +553,13 @@ describe("sharing a card", () => {
 });
 
 describe("the calendar and the other nights the same day", () => {
-  it("offers the night as a calendar file, and not without a date", async () => {
+  it("opens the night in Google Calendar, never as a file, and not without a date", async () => {
     const { rerender } = renderCard(BERGAMO);
     await expand();
     const link = screen.getByRole("link", { name: en.cards.calendar });
-    expect(link.getAttribute("href")?.startsWith("data:text/calendar")).toBe(true);
-    expect(link.getAttribute("download")).toBe("laiive-e1.ics");
+    expect(link.getAttribute("href")?.startsWith("https://calendar.google.com/")).toBe(true);
+    expect(link.hasAttribute("download")).toBe(false);
+    expect(link.getAttribute("target")).toBe("_blank");
     expect(link.className).toContain("h-12");
     rerender(<EventCardView card={{ ...BERGAMO, start_at: null }} language="en" claimTo="/auth?kind=pro" />);
     expect(screen.queryByRole("link", { name: en.cards.calendar })).toBeNull();

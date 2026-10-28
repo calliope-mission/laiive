@@ -445,7 +445,8 @@ export function EventCardView({
           {calendar && (
             <a
               href={calendar}
-              download={`laiive-${card.uid}.ics`}
+              target="_blank"
+              rel="noopener noreferrer"
               className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-pill bg-text text-[16px] font-bold leading-none text-background hover:brightness-110"
             >
               <svg
