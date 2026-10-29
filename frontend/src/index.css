@@ -374,7 +374,8 @@
   top: 50%;
   left: calc(50% + 14px);
   transform: translateY(-50%);
-  max-width: 168px;
+  /* 168 held "time artist"; the date ahead of the time takes about 40 more. */
+  max-width: 208px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
