@@ -1,6 +1,6 @@
 import type { EventCard } from "@shared/protocol";
 import { describe, expect, it } from "vitest";
-import { dedupeEvents, excerpt, formatDay, formatTime, placeOf, titleCase } from "./eventText";
+import { dedupeEvents, excerpt, formatDay, formatDayMonth, formatTime, placeOf, titleCase } from "./eventText";
 
 const night = (over: Partial<EventCard>): EventCard => ({
   uid: "e",
@@ -79,6 +79,13 @@ describe("the day and the time", () => {
     expect(formatDay("2026-08-22T20:00:00Z", "en", "Europe/Rome")).toBe("Sat 22 Aug");
     expect(formatTime("2026-08-22T20:00:00Z", "en", "Europe/Rome")).toBe("22:00");
     expect(formatDay("2026-11-13T19:00:00Z", "es", "Europe/Madrid")).toBe("vie 13 nov");
+  });
+
+  it("reads dd/mm for the map label, at the venue's clock and in any language", () => {
+    expect(formatDayMonth("2026-08-22T20:00:00Z", "en", "Europe/Rome")).toBe("22/08");
+    // 23:30 UTC on the 31st is already the 1st in Rome.
+    expect(formatDayMonth("2026-10-31T23:30:00Z", "it", "Europe/Rome")).toBe("01/11");
+    expect(formatDayMonth("next friday", "en", null)).toBeNull();
   });
 
   it("drops the abbreviation's dot and survives a zone it does not know", () => {

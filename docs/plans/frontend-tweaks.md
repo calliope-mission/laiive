@@ -1,7 +1,7 @@
 ---
 status: active
 step: foundation
-next: owner lists the next frontend change
+next: owner merges the pre-release adjustments PR, then checks the map labels on the phone
 ---
 # Frontend tweaks before continuing the roadmap
 
@@ -32,6 +32,12 @@ A batch of small frontend changes the owner asked for on 2026-10-07, ahead of st
   on every card, closed (list rows and the date-rail cards under the map) and open: a bare
   red "!" for a web find (the circled error icon before), the brand's plain green tick for
   a pro account's night. The LAIIVE PRO line under the red one stays.
+- [x] 6. Before v0.19.0 (owner, 2026-10-29): a map label reads "dd/mm time artist", not
+  "time artist"; the admin console's tab bar moves from the bottom to the top, pinned
+  under the header; the card's Calendar button becomes Tickets, the night's `ticket_url`,
+  or a grey "link not available" pill without one; the calendar code goes
+  (`lib/calendar.ts`, its test, `cards.calendar`). The event form already had its
+  ticket link field, so it stays as it is (owner).
 
 ## Decisions
 - Live accents: the mark stencil is the supplied `mask-mark.png` (owner's call, 2026-10-07), copied
@@ -43,6 +49,11 @@ A batch of small frontend changes the owner asked for on 2026-10-07, ahead of st
 - No empty-state lips and no live headline text: neither exists in the app yet (owner: keep the
   grey LAIIVE). The `text` variant is ready for when one does.
 - The header saved icon goes live (owner's call), so it is fuchsia now, not grey.
+- Step 6: "the organization menu tabs" meant the admin console (owner, 2026-10-29); /pro/org
+  already had its tabs on top. The map label grew from 168 to 208px so the date does not
+  eat the artist. The date and time share the family-coloured `<b>`, so in light they sit
+  on one highlighter tag. The "source" action still prefers the ticket link, so a night with
+  only a ticket link shows it twice; left as it is.
 - `<LiveAccent>` wrapper built (owner's call); `liveAccent()` gives the class string for Button.
 - 2026-10-21: the wrapper, its `as` prop and its `text` variant went in `repo-cleanup.md` phase 6
   (one caller, no live text yet). `liveAccent()` lives in `Mark.tsx`; the rendered class is unchanged.

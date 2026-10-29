@@ -361,7 +361,9 @@ export interface Translations {
     lineup: string;
     about: string;
     directions: string;
-    calendar: string;
+    /** The ticket link's pill, and in its place when the night has none. */
+    tickets: string;
+    noTickets: string;
     /** The label over the other nights the same day: "also Friday nearby". */
     alsoNearby: (weekday: string) => string;
     /** Instagram has no share link, so the label says what the tap really does. */
@@ -740,7 +742,8 @@ export const translations: Record<Language, Translations> = {
       lineup: "line-up",
       about: "about",
       directions: "Directions",
-      calendar: "Calendar",
+      tickets: "Tickets",
+      noTickets: "link not available",
       alsoNearby: (weekday) => `also ${weekday} nearby`,
       shareInstagram: "copy and open Instagram",
       shareMore: "more ways to share",
@@ -1111,7 +1114,8 @@ export const translations: Record<Language, Translations> = {
       lineup: "cartel",
       about: "sobre",
       directions: "Cómo llegar",
-      calendar: "Calendario",
+      tickets: "Entradas",
+      noTickets: "enlace no disponible",
       alsoNearby: (weekday) => `también el ${weekday} cerca`,
       shareInstagram: "copiar y abrir Instagram",
       shareMore: "más formas de compartir",
@@ -1482,7 +1486,8 @@ export const translations: Record<Language, Translations> = {
       lineup: "line-up",
       about: "info",
       directions: "Indicazioni",
-      calendar: "Calendario",
+      tickets: "Biglietti",
+      noTickets: "link non disponibile",
       alsoNearby: (weekday) => `anche ${weekday} qui vicino`,
       shareInstagram: "copia e apri Instagram",
       shareMore: "altri modi per condividere",
@@ -1853,7 +1858,8 @@ export const translations: Record<Language, Translations> = {
       lineup: "cartell",
       about: "sobre",
       directions: "Com arribar",
-      calendar: "Calendari",
+      tickets: "Entrades",
+      noTickets: "enllaç no disponible",
       alsoNearby: (weekday) => `també ${weekday} a prop`,
       shareInstagram: "copia i obre Instagram",
       shareMore: "més maneres de compartir",
@@ -2224,7 +2230,8 @@ export const translations: Record<Language, Translations> = {
       lineup: "line-up",
       about: "à propos",
       directions: "Itinéraire",
-      calendar: "Agenda",
+      tickets: "Billets",
+      noTickets: "lien non disponible",
       alsoNearby: (weekday) => `aussi ${weekday} à côté`,
       shareInstagram: "copier et ouvrir Instagram",
       shareMore: "plus de façons de partager",

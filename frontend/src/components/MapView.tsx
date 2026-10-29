@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import type { UserLocation } from "@/api/chat";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
-import { formatTime } from "@/lib/eventText";
+import { formatDayMonth, formatTime } from "@/lib/eventText";
 import { familyColor, genreFamily } from "@/lib/genreFamily";
 import { boundsOf, nightsAt, placeable, stackIndex } from "@/lib/mapFeatures";
 import { useTheme } from "@/lib/theme";
@@ -163,7 +163,7 @@ interface Point {
 
 /**
  * The answer as a map: one neon point per event that has coordinates, coloured
- * by genre family (lib/genreFamily.ts), labelled "time artist" at street zoom,
+ * by genre family (lib/genreFamily.ts), labelled "dd/mm time artist" at street zoom,
  * and the reader as a cream dot with a radar pulse. MapLibre draws the streets;
  * the points are DOM markers so CSS can draw the glow, the ring and the text.
  */
@@ -232,8 +232,9 @@ export function MapView({
       const time =
         (e.start_time_known !== false && formatTime(e.start_at, language, e.timezone)) ||
         t.cards.tbc;
+      const date = formatDayMonth(e.start_at, language, e.timezone);
       const el = document.createElement("div");
-      // The family's colour as --g; index.css draws the dot, glow and time from it.
+      // The family's colour as --g; index.css draws the dot, glow and date from it.
       el.className = family === "other" ? "map-point is-other" : "map-point";
       el.style.setProperty("--g", familyColor(family));
       const dot = document.createElement("span");
@@ -241,7 +242,7 @@ export function MapView({
       const label = document.createElement("span");
       label.className = "map-point__label";
       const when = document.createElement("b");
-      when.textContent = time;
+      when.textContent = date ? `${date} ${time}` : time;
       label.append(when, ` ${e.artists[0] || e.name}`);
       el.append(dot, label);
       el.addEventListener("click", (ev) => {

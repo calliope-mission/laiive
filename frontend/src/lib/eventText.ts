@@ -161,6 +161,19 @@ export function dayParts(
   };
 }
 
+/** "29/10", day then month whatever the language, at the venue's clock; null without a date that parses. */
+export function formatDayMonth(
+  startAt: string | null | undefined,
+  language: string,
+  timeZone?: string | null,
+): string | null {
+  if (!startAt) return null;
+  const date = new Date(startAt);
+  if (Number.isNaN(date.getTime())) return null;
+  const parts = partsOf(date, language, { day: "2-digit", month: "2-digit" }, timeZone);
+  return `${part(parts, "day")}/${part(parts, "month")}`;
+}
+
 /** "20:00", the 24-hour clock whatever the language; null without a date. */
 export function formatTime(
   startAt: string | null | undefined,

@@ -137,6 +137,8 @@ Subject: welcome to laiive pro
 
 - Google Calendar only for the card's calendar action (2026-10-27): a link, never a
   file; Apple has no link.
+- The calendar action is gone (owner, 2026-10-29): the card's second button is Tickets
+  now (frontend-tweaks.md step 6), and `lib/calendar.ts` went with it.
 - The print artwork is the owner's, made outside the repo (2026-10-27). The repo serves
   the zips and a preview of each; it does not generate them.
 - The pro moment is the `user_roles` row, not the frontend: a webhook on the row covers
