@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: launch
-next: owner merges PR #242
+next: none, released in v0.18.0
 ---
 # Organisation page in tabs
 
@@ -38,3 +38,4 @@ name. Its page splits into four tabs: 1 organisation (details and people), 2 sce
 - 2026-10-28: step `launch`; tab 2 is "Scenes" (owner).
 - 2026-10-28: the menu reads the seats only once a promoter opens it (`OrgName`), not on
   every page that shows the header.
+- 2026-10-29: merged (#242) and released in v0.18.0.
