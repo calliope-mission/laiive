@@ -24,6 +24,12 @@ phoenix:
 	docker compose up -d phoenix
 	@echo "Phoenix UI: http://localhost:6006"
 
+# Production traces, kept by the gateway in Supabase, into this Phoenix as
+# prod-laiive-*; then Phoenix's daily costs back to the admin console. By hand,
+# like evals (docs/plans/production-tracing.md). Run `make phoenix` first.
+traces:
+	cd services/retriever && uv run --no-sync python -m agent.scripts.traces
+
 # The real search service (it never goes to Fly) plus a local gateway in front
 # of it, which is what serve.py's flows call (GATEWAY_URL=http://127.0.0.1:8000).
 # `-f` skips docker-compose.override.yml, whose search is an idle dev shell.

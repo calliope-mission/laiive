@@ -110,6 +110,13 @@ export interface Translations {
     displayNamePlaceholder: string;
     language: string;
     languageNote: string;
+    /** Light, dark or the phone's (owner, 2026-10-28). Kept in this browser. */
+    appearance: string;
+    appearanceLight: string;
+    appearanceDark: string;
+    appearanceSystem: string;
+    /** Under the picker: on system, what the phone says now; otherwise that the choice holds. */
+    appearanceNote: (choice: "light" | "dark" | "system", phoneDark: boolean) => string;
     save: string;
     promoter: string;
     promoterNote: string;
@@ -161,12 +168,10 @@ export interface Translations {
     save: string;
     saved: string;
     saveFailed: string;
-    detailsTitle: string;
+    /** The organisation page's four tabs. */
+    tabs: { org: string; scenes: string; artists: string; events: string };
     readOnlyNote: string;
-    claimsTitle: string;
     claimsNone: string;
-    /** Events this organisation published. Ownership is recorded on publish. */
-    eventsTitle: string;
     eventsNone: string;
     editEvent: string;
     editCancel: string;
@@ -186,7 +191,8 @@ export interface Translations {
     verified: string;
     withdraw: string;
     withdrawn: string;
-    searchTitle: string;
+    searchVenue: string;
+    searchArtist: string;
     searchNote: string;
     searchPlaceholder: string;
     searchNone: string;
@@ -503,6 +509,14 @@ export const translations: Record<Language, Translations> = {
       displayNamePlaceholder: "how we greet you",
       language: "language",
       languageNote: "Saved to your account — the assistant still answers in whatever language you write in.",
+      appearance: "appearance",
+      appearanceLight: "light",
+      appearanceDark: "dark",
+      appearanceSystem: "system",
+      appearanceNote: (choice, phoneDark) =>
+        choice === "system"
+          ? `Follows your phone's setting. It's ${phoneDark ? "dark" : "light"} right now.`
+          : `Always ${choice}, whatever your phone is set to.`,
       save: "save",
       promoter: "promoter",
       promoterNote: "What you run. Submitted events are linked to you regardless.",
@@ -551,11 +565,9 @@ export const translations: Record<Language, Translations> = {
       save: 'save',
       saved: 'organisation saved',
       saveFailed: 'could not save that',
-      detailsTitle: 'details',
+      tabs: { org: 'organisation', scenes: 'scenes', artists: 'artists', events: 'events' },
       readOnlyNote: 'only owners and admins can change these.',
-      claimsTitle: 'your venues and artists',
       claimsNone: 'nothing yet.',
-      eventsTitle: 'events you published',
       eventsNone: 'nothing published yet.',
       editEvent: 'edit',
       editCancel: 'cancel',
@@ -573,7 +585,8 @@ export const translations: Record<Language, Translations> = {
       verified: 'verified',
       withdraw: 'stop managing',
       withdrawn: 'no longer managing that',
-      searchTitle: 'add a venue or an artist',
+      searchVenue: 'add a venue',
+      searchArtist: 'add an artist',
       searchNote: 'Adding one says you speak for it. We check that before it shows as verified.',
       searchPlaceholder: 'search by name…',
       searchNone: 'nothing by that name.',
@@ -874,6 +887,14 @@ export const translations: Record<Language, Translations> = {
       displayNamePlaceholder: "cómo te saludamos",
       language: "idioma",
       languageNote: "Se guarda en tu cuenta — el asistente sigue respondiendo en el idioma en que escribas.",
+      appearance: "apariencia",
+      appearanceLight: "claro",
+      appearanceDark: "oscuro",
+      appearanceSystem: "sistema",
+      appearanceNote: (choice, phoneDark) =>
+        choice === "system"
+          ? `Sigue el ajuste de tu móvil. Ahora está en ${phoneDark ? "oscuro" : "claro"}.`
+          : `Siempre ${choice === "light" ? "claro" : "oscuro"}, tenga el móvil lo que tenga.`,
       save: "guardar",
       promoter: "promotor",
       promoterNote: "Lo que gestionas. Los eventos enviados se vinculan a ti igualmente.",
@@ -922,11 +943,9 @@ export const translations: Record<Language, Translations> = {
       save: 'guardar',
       saved: 'organización guardada',
       saveFailed: 'no se pudo guardar',
-      detailsTitle: 'datos',
+      tabs: { org: 'organización', scenes: 'escenarios', artists: 'artistas', events: 'eventos' },
       readOnlyNote: 'solo propietarios y administradores pueden cambiarlos.',
-      claimsTitle: 'tus salas y artistas',
       claimsNone: 'todavía nada.',
-      eventsTitle: 'eventos que has publicado',
       eventsNone: 'aún no has publicado nada.',
       editEvent: 'editar',
       editCancel: 'cancelar',
@@ -944,7 +963,8 @@ export const translations: Record<Language, Translations> = {
       verified: 'verificado',
       withdraw: 'dejar de gestionar',
       withdrawn: 'ya no lo gestionas',
-      searchTitle: 'añade una sala o un artista',
+      searchVenue: 'añade una sala',
+      searchArtist: 'añade un artista',
       searchNote:
         'Añadirlo significa que hablas por ello. Lo comprobamos antes de que aparezca como verificado.',
       searchPlaceholder: 'busca por nombre…',
@@ -1247,6 +1267,14 @@ export const translations: Record<Language, Translations> = {
       displayNamePlaceholder: "come ti salutiamo",
       language: "lingua",
       languageNote: "Salvato nel tuo account — l'assistente risponde comunque nella lingua in cui scrivi.",
+      appearance: "aspetto",
+      appearanceLight: "chiaro",
+      appearanceDark: "scuro",
+      appearanceSystem: "sistema",
+      appearanceNote: (choice, phoneDark) =>
+        choice === "system"
+          ? `Segue l'impostazione del telefono. Ora è ${phoneDark ? "scuro" : "chiaro"}.`
+          : `Sempre ${choice === "light" ? "chiaro" : "scuro"}, qualunque sia l'impostazione del telefono.`,
       save: "salva",
       promoter: "promoter",
       promoterNote: "Ciò che gestisci. Gli eventi inviati sono comunque collegati a te.",
@@ -1295,11 +1323,9 @@ export const translations: Record<Language, Translations> = {
       save: 'salva',
       saved: 'organizzazione salvata',
       saveFailed: 'non è stato possibile salvare',
-      detailsTitle: 'dati',
+      tabs: { org: 'organizzazione', scenes: 'scene', artists: 'artisti', events: 'eventi' },
       readOnlyNote: 'solo proprietari e amministratori possono modificarli.',
-      claimsTitle: 'i tuoi locali e artisti',
       claimsNone: 'ancora niente.',
-      eventsTitle: 'eventi che hai pubblicato',
       eventsNone: 'non hai ancora pubblicato niente.',
       editEvent: 'modifica',
       editCancel: 'annulla',
@@ -1317,7 +1343,8 @@ export const translations: Record<Language, Translations> = {
       verified: 'verificato',
       withdraw: 'non gestire più',
       withdrawn: 'non lo gestisci più',
-      searchTitle: 'aggiungi un locale o un artista',
+      searchVenue: 'aggiungi un locale',
+      searchArtist: 'aggiungi un artista',
       searchNote:
         'Aggiungerlo significa che parli tu per quel nome. Lo controlliamo prima che risulti verificato.',
       searchPlaceholder: 'cerca per nome…',
@@ -1620,6 +1647,14 @@ export const translations: Record<Language, Translations> = {
       displayNamePlaceholder: "com et saludem",
       language: "idioma",
       languageNote: "Es desa al teu compte — l'assistent segueix responent en l'idioma en què escriguis.",
+      appearance: "aparença",
+      appearanceLight: "clar",
+      appearanceDark: "fosc",
+      appearanceSystem: "sistema",
+      appearanceNote: (choice, phoneDark) =>
+        choice === "system"
+          ? `Segueix l'ajust del mòbil. Ara és ${phoneDark ? "fosc" : "clar"}.`
+          : `Sempre ${choice === "light" ? "clar" : "fosc"}, tingui el mòbil el que tingui.`,
       save: "desa",
       promoter: "promotor",
       promoterNote: "El que gestiones. Els esdeveniments enviats es vinculen a tu igualment.",
@@ -1668,11 +1703,9 @@ export const translations: Record<Language, Translations> = {
       save: 'desa',
       saved: 'organització desada',
       saveFailed: 'no s’ha pogut desar',
-      detailsTitle: 'dades',
+      tabs: { org: 'organització', scenes: 'escenaris', artists: 'artistes', events: 'esdeveniments' },
       readOnlyNote: 'només els propietaris i administradors poden canviar-les.',
-      claimsTitle: 'les teves sales i artistes',
       claimsNone: 'encara res.',
-      eventsTitle: 'esdeveniments que has publicat',
       eventsNone: 'encara no has publicat res.',
       editEvent: 'edita',
       editCancel: 'cancel·la',
@@ -1690,7 +1723,8 @@ export const translations: Record<Language, Translations> = {
       verified: 'verificat',
       withdraw: 'deixa de gestionar',
       withdrawn: 'ja no ho gestiones',
-      searchTitle: 'afegeix una sala o un artista',
+      searchVenue: 'afegeix una sala',
+      searchArtist: 'afegeix un artista',
       searchNote:
         'Afegir-ho vol dir que parles per ell. Ho comprovem abans que aparegui com a verificat.',
       searchPlaceholder: 'cerca per nom…',
@@ -1993,6 +2027,14 @@ export const translations: Record<Language, Translations> = {
       displayNamePlaceholder: "comment on te salue",
       language: "langue",
       languageNote: "Enregistrée sur ton compte — l'assistant répond toujours dans la langue où tu écris.",
+      appearance: "apparence",
+      appearanceLight: "clair",
+      appearanceDark: "sombre",
+      appearanceSystem: "système",
+      appearanceNote: (choice, phoneDark) =>
+        choice === "system"
+          ? `Suit le réglage de ton téléphone. Il est ${phoneDark ? "sombre" : "clair"} en ce moment.`
+          : `Toujours ${choice === "light" ? "clair" : "sombre"}, quel que soit le réglage de ton téléphone.`,
       save: "enregistrer",
       promoter: "promoteur",
       promoterNote: "Ce que tu gères. Les événements envoyés te sont rattachés de toute façon.",
@@ -2041,11 +2083,9 @@ export const translations: Record<Language, Translations> = {
       save: 'enregistrer',
       saved: 'organisation enregistrée',
       saveFailed: 'enregistrement impossible',
-      detailsTitle: 'informations',
+      tabs: { org: 'organisation', scenes: 'scènes', artists: 'artistes', events: 'événements' },
       readOnlyNote: 'seuls les propriétaires et les administrateurs peuvent les modifier.',
-      claimsTitle: 'tes salles et artistes',
       claimsNone: 'rien pour l’instant.',
-      eventsTitle: 'événements que tu as publiés',
       eventsNone: 'tu n’as encore rien publié.',
       editEvent: 'modifier',
       editCancel: 'annuler',
@@ -2063,7 +2103,8 @@ export const translations: Record<Language, Translations> = {
       verified: 'vérifié',
       withdraw: 'ne plus gérer',
       withdrawn: 'tu ne le gères plus',
-      searchTitle: 'ajouter une salle ou un artiste',
+      searchVenue: 'ajouter une salle',
+      searchArtist: 'ajouter un artiste',
       searchNote:
         'L’ajouter, c’est parler en son nom. Nous vérifions avant qu’il apparaisse comme vérifié.',
       searchPlaceholder: 'chercher par nom…',

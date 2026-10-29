@@ -99,6 +99,23 @@ describe("/account and the promoter", () => {
     expect(splitList("")).toEqual([]);
   });
 
+  it("switches the appearance at once and says what system means now", () => {
+    renderFrom();
+    const light = screen.getByRole("radio", { name: en.account.appearanceLight });
+    // Dark until the reader chooses: the brand stays dark-first.
+    expect(screen.getByRole("radio", { name: en.account.appearanceDark })).toBeChecked();
+    fireEvent.click(light);
+    expect(light).toBeChecked();
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(screen.getByText(en.account.appearanceNote("light", false))).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("radio", { name: en.account.appearanceSystem }));
+    // jsdom has no prefers-color-scheme, so the phone reads as light.
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(screen.getByText(en.account.appearanceNote("system", false))).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: en.account.appearanceDark }));
+  });
+
   it("wears the promoter ground when opened from /pro, and not from the chat", () => {
     const { container, unmount } = renderFrom("/pro");
     expect(container.firstElementChild?.className).toContain("bg-pro-bg");

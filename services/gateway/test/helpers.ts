@@ -23,6 +23,8 @@ export async function startSupabaseStub() {
   const jwk = { ...(await exportJWK(publicKey)), kid: "test-key", alg: "ES256", use: "sig" };
   const logInserts: unknown[] = [];
   const feedbackInserts: unknown[] = [];
+  const labelInserts: unknown[] = [];
+  const traceInserts: unknown[] = [];
   // Two tables the orgs routes read and write. Seeded by the test, mutated by
   // the route under test — enough of PostgREST to make 409-on-duplicate and
   // the withdraw-is-a-revoke path real assertions rather than mock theatre.
@@ -97,10 +99,20 @@ export async function startSupabaseStub() {
       return;
     }
     if (
-      (req.url === "/rest/v1/conversation_logs" || req.url === "/rest/v1/turn_feedback") &&
+      (req.url === "/rest/v1/conversation_logs" ||
+        req.url === "/rest/v1/turn_feedback" ||
+        req.url === "/rest/v1/eval_labels" ||
+        req.url === "/rest/v1/trace_batches") &&
       req.method === "POST"
     ) {
-      const sink = req.url === "/rest/v1/turn_feedback" ? feedbackInserts : logInserts;
+      const sink =
+        req.url === "/rest/v1/turn_feedback"
+          ? feedbackInserts
+          : req.url === "/rest/v1/eval_labels"
+            ? labelInserts
+            : req.url === "/rest/v1/trace_batches"
+              ? traceInserts
+              : logInserts;
       const chunks: Buffer[] = [];
       req.on("data", (chunk: Buffer) => chunks.push(chunk));
       req.on("end", () => {
@@ -181,6 +193,12 @@ export async function startSupabaseStub() {
         });
         if (fn === "user_may_edit") {
           json(res, 200, userMayEdit.value);
+          return;
+        }
+        // The console's counting functions: the route's job is to pass the
+        // window and fold in the graph and health, not to count.
+        if (fn.startsWith("admin_")) {
+          json(res, 200, { fn });
           return;
         }
         const orgId = `org-${rpcCalls.length}`;
@@ -354,6 +372,8 @@ export async function startSupabaseStub() {
     url,
     logInserts,
     feedbackInserts,
+    labelInserts,
+    traceInserts,
     userMayEdit,
     editInserts,
     members,

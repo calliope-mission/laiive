@@ -110,8 +110,8 @@ const CLAIMED_VENUE = {
   created_at: "2026-09-01T00:00:00Z",
 };
 
-function renderPage() {
-  return renderWith(<ProOrg />);
+function renderPage(tab?: "scenes" | "artists" | "events") {
+  return renderWith(<ProOrg />, { route: tab ? `/pro/org?tab=${tab}` : "/pro/org" });
 }
 
 beforeEach(() => {
@@ -147,7 +147,7 @@ describe("/pro/org", () => {
     expect(screen.getByText(en.org.noneTitle)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: en.org.next })).toBeInTheDocument();
     // Nothing to claim for yet, so the picker is not offered.
-    expect(screen.queryByText(en.org.searchTitle)).not.toBeInTheDocument();
+    expect(screen.queryByText(en.org.searchVenue)).not.toBeInTheDocument();
   });
 
   it("seeds the first organisation's name from the old promoter profile", () => {
@@ -301,30 +301,33 @@ describe("/pro/org", () => {
       status: "active",
       created_at: `2026-09-0${i + 1}`,
     }));
-    renderPage();
+    renderPage("events");
 
     expect(data.requested).toHaveLength(5);
     await userEvent.click(screen.getByRole("button", { name: en.org.eventsAll(8) }));
     expect(data.requested).toHaveLength(8);
   });
 
-  it("puts what the organisation is, what it manages and its events in three bands", () => {
-    // The complaint this page was rebuilt for: six sibling panels in one
-    // stack, two of them titled "venues and artists you manage" and "manage a
-    // venue or an artist", adjacent. The headings are the separation.
+  it("splits the organisation into four tabs and opens on its details", async () => {
+    // Owner, 2026-10-28: organisation, scenes, artists, events. The tab is in
+    // the URL, so a reload or a shared link lands on the same one.
     data.orgs = [OWNED];
     data.roster = [
       { user_id: "u1", role: "owner", relation: null, created_at: "2026-09-01", display_name: "Oscar" },
     ];
     renderPage();
 
-    const bands = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(bands).toEqual([en.org.detailsTitle, en.org.claimsTitle, en.org.eventsTitle]);
-    // Your seat is a fact about this organisation, so it sits inside its band
-    // rather than in a panel of its own further down the page.
+    for (const label of Object.values(en.org.tabs)) {
+      expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
+    }
+    expect(screen.getByRole("button", { name: en.org.tabs.org })).toHaveAttribute("aria-pressed", "true");
+    // Your seat is a fact about this organisation, so it sits on its tab.
     expect(screen.getByText(en.org.rosterTitle)).toBeInTheDocument();
-  });
 
+    await userEvent.click(screen.getByRole("button", { name: en.org.tabs.artists }));
+    expect(screen.queryByText(en.org.rosterTitle)).not.toBeInTheDocument();
+    expect(screen.getByText(en.org.searchArtist)).toBeInTheDocument();
+  });
   it("keeps published events out of the list you manage", async () => {
     // The two are different relationships: a venue is claimed and reviewed, an
     // event is yours because you published it. Rendering them in one list put a
@@ -356,17 +359,18 @@ describe("/pro/org", () => {
         genres: [],
       },
     ];
-    renderPage();
+    renderPage("scenes");
 
-    // The event is on the page as a card, and exactly once - not also as a row
-    // in the manage list. Both rows carry an edit pill; "stop managing" only
-    // appears inside the venue's opened form, never on a row.
-    expect(screen.getByText("Techno Night")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: en.org.editEvent })).toHaveLength(2);
+    // The scenes tab lists the venue alone; "stop managing" only appears
+    // inside its opened form, never on a row.
+    expect(screen.queryByText("Techno Night")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: en.org.editEvent })).toHaveLength(1);
     expect(screen.queryByRole("button", { name: en.org.withdraw })).not.toBeInTheDocument();
-    await userEvent.click(screen.getAllByRole("button", { name: en.org.editEvent })[0]!);
+    await userEvent.click(screen.getByRole("button", { name: en.org.editEvent }));
     expect(screen.getAllByRole("button", { name: en.org.withdraw })).toHaveLength(1);
-    expect(screen.getByText(en.org.eventsTitle)).toBeInTheDocument();
+    // The event is on its own tab, as a card.
+    await userEvent.click(screen.getByRole("button", { name: en.org.tabs.events }));
+    expect(screen.getByText("Techno Night")).toBeInTheDocument();
   });
 
   it("shows the org, its claims and the picker to an owner", async () => {
@@ -375,7 +379,8 @@ describe("/pro/org", () => {
     renderPage();
 
     expect(screen.getByText("Razzmatazz", { selector: "span.font-bebas" })).toBeInTheDocument();
-    expect(screen.getByText(en.org.searchTitle)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: en.org.tabs.scenes }));
+    expect(screen.getByText(en.org.searchVenue)).toBeInTheDocument();
     // An unverified claim reads as in review, never as verified.
     expect(screen.getByText(en.org.pending)).toBeInTheDocument();
     expect(screen.queryByText(en.org.verified)).not.toBeInTheDocument();
@@ -401,7 +406,7 @@ describe("/pro/org", () => {
         description: null,
       },
     ];
-    renderPage();
+    renderPage("scenes");
 
     await userEvent.click(screen.getByRole("button", { name: en.org.editEvent }));
     const capacity = screen.getByLabelText(en.org.capacityField);
@@ -423,7 +428,7 @@ describe("/pro/org", () => {
     data.entities = [
       { uid: "a1", name: "Ana Beck Quartet", genres: ["jazz"], city: null, description: null },
     ];
-    renderPage();
+    renderPage("artists");
 
     await userEvent.click(screen.getByRole("button", { name: en.org.editEvent }));
     await userEvent.type(screen.getByLabelText(en.org.genres), ", funk");
@@ -436,7 +441,7 @@ describe("/pro/org", () => {
     data.orgs = [{ ...OWNED, role: "member" }];
     data.claims = [CLAIMED_VENUE];
     data.entities = [{ uid: "v1", name: "Razzmatazz", capacity: 2000 }];
-    renderPage();
+    renderPage("scenes");
 
     await userEvent.click(screen.getByRole("button", { name: en.org.editEvent }));
     await userEvent.upload(
@@ -457,7 +462,7 @@ describe("/pro/org", () => {
     data.orgs = [{ ...OWNED, role: "member" }];
     data.claims = [CLAIMED_VENUE];
     data.entities = [{ uid: "v1", name: "Razzmatazz", capacity: 2000 }];
-    renderPage();
+    renderPage("scenes");
 
     await userEvent.click(screen.getByRole("button", { name: en.org.editEvent }));
     await userEvent.upload(
@@ -474,7 +479,7 @@ describe("/pro/org", () => {
     data.orgs = [{ ...OWNED, role: "member" }];
     data.claims = [CLAIMED_VENUE];
     data.entities = [{ uid: "v1", name: "Razzmatazz", image_url: "https://x/old.jpg" }];
-    const { container } = renderPage();
+    const { container } = renderPage("scenes");
 
     await userEvent.click(screen.getByRole("button", { name: en.org.editEvent }));
     expect(container.querySelector("img[src='https://x/old.jpg']")).toBeInTheDocument();
@@ -491,7 +496,7 @@ describe("/pro/org", () => {
     data.orgs = [{ ...OWNED, role: "member" }];
     data.claims = [CLAIMED_VENUE];
     data.entities = [{ uid: "v1", name: "Razzmatazz", capacity: 2000 }];
-    renderPage();
+    renderPage("scenes");
 
     await userEvent.click(screen.getByRole("button", { name: en.org.editEvent }));
     await userEvent.click(screen.getByRole("button", { name: en.org.save }));
@@ -530,7 +535,7 @@ describe("/pro/org", () => {
         created_at: "2026-09-01T00:00:00Z",
       },
     ];
-    renderPage();
+    renderPage("scenes");
     expect(screen.getByText(en.org.verified)).toBeInTheDocument();
     expect(screen.queryByText(en.org.pending)).not.toBeInTheDocument();
   });
@@ -544,8 +549,9 @@ describe("/pro/org", () => {
     renderPage();
 
     expect(screen.getByText(en.org.readOnlyNote)).toBeInTheDocument();
-    expect(screen.queryByText(en.org.searchTitle)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: en.org.save })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: en.org.tabs.scenes }));
+    expect(screen.queryByText(en.org.searchVenue)).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: en.org.editEvent }));
     expect(screen.getByLabelText(en.org.capacityField)).toBeInTheDocument();

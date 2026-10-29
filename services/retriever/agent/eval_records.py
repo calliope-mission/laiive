@@ -38,6 +38,32 @@ def _headers() -> dict[str, str]:
     return {"apikey": key, "Authorization": f"Bearer {key}", "Prefer": "return=minimal"}
 
 
+# What the console counts per sub-query (missed asks, demand by city).
+ASKED_FIELDS = (
+    "city",
+    "country_code",
+    "genre",
+    "artist",
+    "venue",
+    "group",
+    "when",
+    "date_from",
+    "date_to",
+    "near_me",
+)
+
+
+def _asked(c) -> dict | None:
+    if c is None:
+        return None
+    return {
+        "language": c.language,
+        "queries": [
+            {f: v for f in ASKED_FIELDS if (v := getattr(q, f))} for q in c.sub_queries
+        ],
+    }
+
+
 def write(request_id: str, result: TurnResult, latency_ms: int) -> None:
     global writes_failed
     if not settings.supabase_url:
@@ -58,6 +84,7 @@ def write(request_id: str, result: TurnResult, latency_ms: int) -> None:
                 "row_count": len(result.cards),
                 "latency_ms": latency_ms,
                 "errors": result.errors,
+                "asked": _asked(c),
             },
         )
         if response.status_code != 201:

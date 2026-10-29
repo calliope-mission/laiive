@@ -5,6 +5,7 @@ import { useMyOrgs } from "@/api/organizations";
 import { seatLabel } from "./ProOrg";
 import { useProfile, useUpdateProfile } from "@/api/profile";
 import { useAuth } from "@/auth/AuthProvider";
+import { AppearancePicker } from "@/components/AppearancePicker";
 import { Icon } from "@/components/Icon";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -193,7 +194,7 @@ export default function Account() {
                     code === language
                       ? pro
                         ? "border-pro-accent text-pro-accent"
-                        : "border-primary text-primary"
+                        : "border-primary text-pink-text"
                       : pro
                         ? "border-pro-border text-pro-muted hover:text-pro-fg"
                         : "border-field-border text-muted-foreground hover:text-foreground",
@@ -266,6 +267,17 @@ export default function Account() {
           >
             {updateProfile.isPending ? "…" : t.account.save}
           </Button>
+        </section>
+
+        {/* Appearance applies at once and lives in this browser, so it is
+            its own section, outside the profile and its save button. */}
+        <section
+          className={cn(
+            "rounded-[26px] border p-6",
+            pro ? "border-pro-border bg-pro-card" : "border-hairline/[0.07] bg-card",
+          )}
+        >
+          <AppearancePicker pro={pro} />
         </section>
 
         {/* The promoter block wears the promoter ground even inside the

@@ -27,15 +27,20 @@ describe("genreFamily", () => {
     expect(genreFamily(undefined)).toBe("other");
   });
 
-  it("every family colour reads on the map base: 4.5:1, the text floor, for the time in a label", () => {
+  it("every family colour reads on its map base: 4.5:1, the text floor, for the time in a label", () => {
     expect(GENRE_FAMILIES).toHaveLength(8);
-    for (const family of GENRE_FAMILIES) {
-      expect(contrast(FAMILY_COLOR[family], "#141010"), family).toBeGreaterThanOrEqual(4.5);
+    const base = { dark: "#141010", light: "#F1EADF" } as const;
+    for (const theme of ["dark", "light"] as const) {
+      for (const family of GENRE_FAMILIES) {
+        expect(contrast(FAMILY_COLOR[theme][family], base[theme]), `${theme} ${family}`).toBeGreaterThanOrEqual(4.5);
+      }
     }
   });
 
-  it("the selected point wears the cream ring first", () => {
+  it("the selected point wears the ring first: cream on dark, near-black on light", () => {
     expect(neon("#FF24A4", "city", true).startsWith("0 0 0 2px #F4EDE1, inset")).toBe(true);
     expect(neon("#FF24A4", "dot")).toBe("0 0 6px 1px #FF24A4");
+    expect(neon("#C2006F", "street", true, "light").startsWith("0 0 0 2px #1A1414, inset")).toBe(true);
+    expect(neon("#C2006F", "dot", false, "light")).toBe("0 0 0 2px #C2006F26");
   });
 });

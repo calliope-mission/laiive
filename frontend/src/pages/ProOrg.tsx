@@ -1,6 +1,6 @@
 import type { ArtistHit, EventCard, EventDraft, VenueHit } from "@shared/protocol";
 import { useId, useMemo, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { ApiError } from "@/api/client";
 import { IMAGE_ACCEPT, IMAGE_MAX_BYTES, uploadEntityImage } from "@/api/media";
@@ -57,6 +57,8 @@ export default function ProOrg() {
   const org: OrgMembership | undefined =
     orgs?.find((candidate) => candidate.id === selectedId) ?? orgs?.[0];
   const mayEdit = org?.role === "owner" || org?.role === "admin";
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.find((id) => id === params.get("tab")) ?? "org";
 
   if (isLoading) return null;
   // The pro floor is enforced again in create_organization and in every claim
@@ -76,7 +78,7 @@ export default function ProOrg() {
         </Link>
         <Mark size={27} />
         <span className="font-mono text-2xs uppercase tracking-[0.11em] text-pro-dim">
-          {t.org.title}
+          {org?.display_name ?? t.org.title}
         </span>
       </header>
 
@@ -86,21 +88,25 @@ export default function ProOrg() {
         ) : (
           <>
             {orgs && orgs.length > 1 && (
-              <OrgTabs orgs={orgs} currentId={org.id} onPick={setSelectedId} />
+              <Tabs
+                items={orgs.map((candidate) => ({ id: candidate.id, label: candidate.display_name }))}
+                current={org.id}
+                onPick={setSelectedId}
+              />
             )}
-            <Group label={t.org.detailsTitle}>
-              {/* Keyed on the organisation: the fields are copied into state
-                  once on mount, so without this a switch of tab kept showing
-                  the previous organisation's details and saved them into the
-                  one now selected. */}
-              <OrgDetails key={org.id} org={org} mayEdit={mayEdit} />
-            </Group>
-            <Group label={t.org.claimsTitle}>
-              <ManagedEntities org={org} mayEdit={mayEdit} />
-            </Group>
-            <Group label={t.org.eventsTitle}>
-              <PublishedEvents org={org} />
-            </Group>
+            <Tabs
+              items={TABS.map((id) => ({ id, label: t.org.tabs[id] }))}
+              current={tab}
+              onPick={(id) => setParams({ tab: id }, { replace: true })}
+            />
+            {/* Keyed on the organisation: the details copy their fields into
+                state once on mount, so without this a switch of organisation
+                kept showing the previous one's details and saved them into
+                the one now selected. */}
+            {tab === "org" && <OrgDetails key={org.id} org={org} mayEdit={mayEdit} />}
+            {tab === "scenes" && <ManagedEntities key={org.id} org={org} mayEdit={mayEdit} kind="venue" />}
+            {tab === "artists" && <ManagedEntities key={org.id} org={org} mayEdit={mayEdit} kind="artist" />}
+            {tab === "events" && <PublishedEvents org={org} />}
           </>
         )}
       </main>
@@ -108,43 +114,11 @@ export default function ProOrg() {
   );
 }
 
-/**
- * A titled band of panels, which folds away.
- *
- * What the organisation IS and what it MANAGES were six sibling panels in one
- * stack, two of them titled "venues and artists you manage" and "manage a
- * venue or an artist" and adjacent — which is the confusion the heading and
- * its rule fixed. Folding is the second half of that: three bands is still a
- * long page on a phone, and a promoter who came to check one thing should be
- * able to put the other two away.
- *
- * ponytail: native `<details>`, not a useState and a conditional. The browser
- * brings the open/closed state, the keyboard behaviour and the semantics for
- * free, and they are the parts a hand-rolled disclosure gets wrong. Open by
- * default — a promoter arriving to an accordion of closed labels has to hunt
- * for what used to be in front of them.
- *
- * No chevron in the icon set (14 symbols, and adding one is a brand change),
- * so `plus` turns 45 degrees into a close cross. It reads as the same control
- * in both states, which a chevron and an × would not.
- */
-function Group({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <details open className="group">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 border-b border-pro-border pb-3 [&::-webkit-details-marker]:hidden">
-        <h2 className="font-bebas text-2xl leading-none tracking-[0.04em] text-pro-fg">{label}</h2>
-        <Icon
-          name="plus"
-          className="h-4 w-4 flex-none text-pro-dim transition-transform group-open:rotate-45"
-        />
-      </summary>
-      <div className="pt-3">{children}</div>
-    </details>
-  );
-}
+/** The page's four tabs (owner, 2026-10-28): tab 2 is the places, called scenes. */
+const TABS = ["org", "scenes", "artists", "events"] as const;
 
 /**
- * One tab per organization you hold a seat in.
+ * A row of tabs: one per organization you hold a seat in, and the page's four.
  *
  * ponytail: visual tabs on toggle buttons, not the ARIA tab pattern. Real
  * role="tab" needs a roving tabindex and arrow-key handling, and the "panel"
@@ -155,18 +129,18 @@ function Group({ label, children }: { label: string; children: React.ReactNode }
  *
  * Plain <button>: our Button is a pill by construction and a tab is not.
  */
-function OrgTabs({
-  orgs,
-  currentId,
+function Tabs<T extends string>({
+  items,
+  current: currentId,
   onPick,
 }: {
-  orgs: OrgMembership[];
-  currentId: string;
-  onPick: (id: string) => void;
+  items: { id: T; label: string }[];
+  current: T;
+  onPick: (id: T) => void;
 }) {
   return (
     <div className="-mx-4 flex gap-1 overflow-x-auto border-b border-pro-border px-4 sm:mx-0 sm:px-0">
-      {orgs.map((candidate) => {
+      {items.map((candidate) => {
         const current = candidate.id === currentId;
         return (
           <button
@@ -181,7 +155,7 @@ function OrgTabs({
                 : "border-transparent text-pro-muted hover:text-pro-fg",
             )}
           >
-            {candidate.display_name}
+            {candidate.label}
           </button>
         );
       })}
@@ -517,28 +491,38 @@ function EditPill({ label, onClick }: { label: string; onClick: () => void }) {
  * and "manage a venue or an artist" is the thing that read as confusing. The
  * picker sits under a rule inside the same frame: same subject, second act.
  */
-function ManagedEntities({ org, mayEdit }: { org: OrgMembership; mayEdit: boolean }) {
+type ManagedKind = "venue" | "artist";
+
+function ManagedEntities({
+  org,
+  mayEdit,
+  kind,
+}: {
+  org: OrgMembership;
+  mayEdit: boolean;
+  kind: ManagedKind;
+}) {
   return (
     <Panel className="flex flex-col gap-3 px-5 py-[18px]">
-      <Claims org={org} mayEdit={mayEdit} />
+      <Claims org={org} mayEdit={mayEdit} kind={kind} />
       {mayEdit && (
         <>
           <div className="h-px bg-pro-border" />
-          <ClaimSearch org={org} />
+          <ClaimSearch org={org} kind={kind} />
         </>
       )}
     </Panel>
   );
 }
 
-function Claims({ org, mayEdit }: { org: OrgMembership; mayEdit: boolean }) {
+function Claims({ org, mayEdit, kind }: { org: OrgMembership; mayEdit: boolean; kind: ManagedKind }) {
   const { t } = useTranslation();
   const { data: claims } = useOrgClaims(org.id);
   const withdraw = useWithdrawClaim(org.id);
   const [editing, setEditing] = useState<string | null>(null);
-  // Events live in their own panel above: they arrive by publishing, and the
-  // withdraw button in the form below does not apply to them.
-  const managed = (claims ?? []).filter((claim) => claim.entity_type !== "event");
+  // One kind per tab. Events have their own tab: they arrive by publishing,
+  // and the withdraw button in the form below does not apply to them.
+  const managed = (claims ?? []).filter((claim) => claim.entity_type === kind);
 
   const stopManaging = (claim: Claim) =>
     withdraw.mutate(claim.id, {
@@ -837,9 +821,8 @@ function EntityFields({
 }
 
 /** Only ever mounted behind the caller's own `mayEdit` guard. */
-function ClaimSearch({ org }: { org: OrgMembership }) {
+function ClaimSearch({ org, kind: type }: { org: OrgMembership; kind: ManagedKind }) {
   const { t } = useTranslation();
-  const [type, setType] = useState<"venue" | "artist">("venue");
   const [draft, setDraft] = useState("");
   // Searching on submit rather than on keystroke: each search is a gateway
   // round trip to the graph, and a picker that fires per character spends
@@ -868,23 +851,8 @@ function ClaimSearch({ org }: { org: OrgMembership }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <Label>{t.org.searchTitle}</Label>
+      <Label>{type === "venue" ? t.org.searchVenue : t.org.searchArtist}</Label>
       <p className="text-sm leading-[1.5] text-pro-muted">{t.org.searchNote}</p>
-
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant={type === "venue" ? "cyan" : "proNeutral"}
-          onClick={() => setType("venue")}
-        >
-          {t.org.kindVenue}
-        </Button>
-        <Button
-          variant={type === "artist" ? "cyan" : "proNeutral"}
-          onClick={() => setType("artist")}
-        >
-          {t.org.kindArtist}
-        </Button>
-      </div>
 
       <form
         className="flex gap-2"

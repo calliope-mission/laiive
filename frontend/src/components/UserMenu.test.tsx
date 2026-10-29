@@ -22,8 +22,12 @@ const auth = vi.hoisted(() => ({
 
 vi.mock("@/auth/AuthProvider", () => ({ useAuth: () => auth.state }));
 
+const seats = vi.hoisted(() => ({ orgs: [] as { display_name: string }[] }));
+vi.mock("@/api/organizations", () => ({ useMyOrgs: () => ({ data: seats.orgs }) }));
+
 beforeEach(() => {
   auth.state.role = "pro";
+  seats.orgs = [];
 });
 
 /** Stands in for /account, which reads exactly this to point its back arrow. */
@@ -105,6 +109,11 @@ describe("who sees a door to the other surface", () => {
       en.menu.print,
       en.menu.toLaiive,
     ]);
+  });
+
+  it("names the organisation by its own name", async () => {
+    seats.orgs = [{ display_name: "Sala Apolo" }, { display_name: "Razzmatazz" }];
+    expect(await openMenuAt("/")).toEqual([en.menu.settings, "Sala Apolo", en.menu.print, en.menu.pro]);
   });
 
   it("shows a plain user neither door, nor the admin one", async () => {
