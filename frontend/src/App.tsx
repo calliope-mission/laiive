@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
+import { AiTab } from "@/admin/AiTab";
 import { HomeworkTab } from "@/admin/HomeworkTab";
 import { ProblemsTab } from "@/admin/ProblemsTab";
+import { ProductTab } from "@/admin/ProductTab";
 import { UsageTab } from "@/admin/UsageTab";
 import { AuthProvider } from "@/auth/AuthProvider";
 import { RequireRole } from "@/auth/RequireRole";
@@ -98,6 +100,8 @@ export default function App() {
               >
                 <Route index element={<Navigate to="usage" replace />} />
                 <Route path="usage" element={<UsageTab />} />
+                <Route path="ai" element={<AiTab />} />
+                <Route path="product" element={<ProductTab />} />
                 <Route path="problems" element={<ProblemsTab />} />
                 <Route path="homework" element={<HomeworkTab />} />
                 <Route path="mail" element={<MailTab />} />
