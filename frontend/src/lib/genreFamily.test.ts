@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { FAMILY_COLOR, GENRE_FAMILIES, genreFamily, neon } from "./genreFamily";
-import { contrast } from "./contrast";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { GENRE_FAMILIES, familyColor, genreFamily } from "./genreFamily";
+import { contrast, cssToken } from "./contrast";
 
 describe("genreFamily", () => {
   it("the first genre the table knows decides", () => {
@@ -27,20 +29,26 @@ describe("genreFamily", () => {
     expect(genreFamily(undefined)).toBe("other");
   });
 
-  it("every family colour reads on its map base: 4.5:1, the text floor, for the time in a label", () => {
+  // The colours live in index.css; read off the disk as Mark.test.tsx does.
+  const [dark = "", light = ""] = readFileSync(resolve("src/index.css"), "utf8").split(':root[data-theme="light"] {');
+  const hex = (block: string, family: string) => cssToken(block, `--g-${family}`) ?? "";
+
+  it("dark: every family colour reads as text on the map base, 4.5:1, for the time in a label", () => {
     expect(GENRE_FAMILIES).toHaveLength(8);
-    const base = { dark: "#141010", light: "#F1EADF" } as const;
-    for (const theme of ["dark", "light"] as const) {
-      for (const family of GENRE_FAMILIES) {
-        expect(contrast(FAMILY_COLOR[theme][family], base[theme]), `${theme} ${family}`).toBeGreaterThanOrEqual(4.5);
-      }
+    for (const family of GENRE_FAMILIES) {
+      expect(contrast(hex(dark, family), "#141010"), family).toBeGreaterThanOrEqual(4.5);
     }
   });
 
-  it("the selected point wears the ring first: cream on dark, near-black on light", () => {
-    expect(neon("#FF24A4", "city", true).startsWith("0 0 0 2px #F4EDE1, inset")).toBe(true);
-    expect(neon("#FF24A4", "dot")).toBe("0 0 6px 1px #FF24A4");
-    expect(neon("#C2006F", "street", true, "light").startsWith("0 0 0 2px #1A1414, inset")).toBe(true);
-    expect(neon("#C2006F", "dot", false, "light")).toBe("0 0 0 2px #C2006F26");
+  it("light: the time sits on a tag in the family colour, dark ink on the neon, white on Other's black", () => {
+    for (const family of GENRE_FAMILIES.filter((f) => f !== "other")) {
+      expect(hex(light, family), `${family} is the same neon in light`).toBe("");
+      expect(contrast("#0B0909", hex(dark, family)), family).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrast("#FFFFFF", hex(light, "other"))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("a family is its CSS variable", () => {
+    expect(familyColor("jazz")).toBe("var(--g-jazz)");
   });
 });

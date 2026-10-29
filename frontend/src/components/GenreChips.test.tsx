@@ -31,10 +31,12 @@ describe("GenreChips", () => {
     const rock = screen.getByRole("button", { name: en.map.families.rock });
     expect(rock).toHaveAttribute("aria-pressed", "false");
     expect(rock.className).toContain("text-text-muted");
-    expect((rock.firstElementChild as HTMLElement).style.border).toContain("2px solid");
+    expect((rock.firstElementChild as HTMLElement).className).toContain("border-2");
     const jazz = screen.getByRole("button", { name: en.map.families.jazz });
     expect(jazz).toHaveAttribute("aria-pressed", "true");
-    expect((jazz.firstElementChild as HTMLElement).style.boxShadow).toContain("#1FE5FF");
+    const dot = jazz.firstElementChild as HTMLElement;
+    expect(dot.className).toContain("genre-dot");
+    expect(dot.style.getPropertyValue("--g")).toBe("var(--g-jazz)");
     await userEvent.click(rock);
     expect(onToggle).toHaveBeenCalledWith("rock");
   });

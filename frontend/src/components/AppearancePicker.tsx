@@ -1,13 +1,14 @@
 import { Label } from "@/components/ui/Label";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
-import { phoneIsDark, setAppearance, useAppearance, type Appearance } from "@/lib/theme";
+import { setAppearance, useAppearance, type Appearance } from "@/lib/theme";
 
 // Pictures of the two themes, so fixed colours: each card shows its theme
-// whatever the page is wearing (the mockup's "Appearance" board).
+// whatever the page is wearing (the mockup's "Appearance" board). Light is the
+// "A + acid map" look (owner, 2026-10-29): white, a black card edge.
 const LOOK = {
-  light: { ground: "#FBF7F1", chrome: "#FFFFFF", line: "#E3D8CA", card: "#FFFFFF", pink: "#C8006E", ink: "#1A1414", meta: "#CBBFB0", pill: "#F1EAE0" },
-  dark: { ground: "#0B0909", chrome: "#1A1414", line: "#3A2E2E", card: "#211919", pink: "#FF4FB2", ink: "#F4EDE1", meta: "#5A4A4A", pill: "#2C2121" },
+  light: { ground: "#FFFFFF", chrome: "#FFFFFF", line: "#E8E4DE", edge: "#0B0909", card: "#FFFFFF", pink: "#FF24A4", ink: "#0B0909", meta: "#CFCAC2", pill: "#F3F3EF" },
+  dark: { ground: "#0B0909", chrome: "#1A1414", line: "#3A2E2E", edge: "#3A2E2E", card: "#211919", pink: "#FF4FB2", ink: "#F4EDE1", meta: "#5A4A4A", pill: "#2C2121" },
 } as const;
 
 /** Each card is both pictures, clipped: all of one, all of the other, or half and half. */
@@ -29,7 +30,7 @@ function Preview({ look, clip }: { look: keyof typeof LOOK; clip: string }) {
       </div>
       <div
         className="m-2 flex flex-col gap-[5px] rounded-[8px] border p-1.5"
-        style={{ background: c.card, borderColor: c.line }}
+        style={{ background: c.card, borderColor: c.edge }}
       >
         <div className="h-1 w-[26px] rounded-full" style={{ background: c.pink }} />
         <div className="flex items-center gap-[5px]">
@@ -104,9 +105,6 @@ export function AppearancePicker({ pro }: { pro: boolean }) {
           );
         })}
       </div>
-      <p className={cn("text-sm leading-[1.45]", pro ? "text-pro-muted" : "text-muted-foreground")}>
-        {t.account.appearanceNote(appearance, phoneIsDark())}
-      </p>
     </fieldset>
   );
 }
