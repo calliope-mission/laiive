@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 
 /**
  * The List/Map segmented switch: a pill holding two 36px segments, the active
- * one cream with dark ink. In the header, left of the saved icon (owner,
+ * one in the text colour with the ground's ink (cream on dark, black on light). In the header, left of the saved icon (owner,
  * 2026-10-26; it sat on the results row and over the map before), so it is
  * there before the first answer and never covers the map.
  */
@@ -24,7 +24,13 @@ export function ViewSwitch({ view, onChange }: { view: View; onChange: (view: Vi
     </button>
   );
   return (
-    <div className="mr-1 inline-flex flex-none rounded-pill bg-pill p-1">
+    // The light edge is an inset ring, not a border, so the pill keeps its size.
+    <div
+      className={cn(
+        "mr-1 inline-flex flex-none rounded-pill bg-segment p-1",
+        "ring-inset ring-[length:var(--border-w)] ring-segment-border",
+      )}
+    >
       {segment("list", t.chat.viewList)}
       {segment("map", t.chat.viewMap)}
     </div>

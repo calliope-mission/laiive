@@ -20,7 +20,7 @@ import { fetchEventsByUid, useSavedUids, useToggleSaved } from "@/api/savedEvent
 import { AppHeader } from "@/components/AppHeader";
 import { Composer } from "@/components/Composer";
 import { Button } from "@/components/ui/Button";
-import { DAY_LABEL, EventCardView, isVerified } from "@/components/EventCardView";
+import { DAY_TAG, EventCardView, isVerified } from "@/components/EventCardView";
 import { GenreChips } from "@/components/GenreChips";
 import { Markdown } from "@/components/Markdown";
 import { ViewSwitch } from "@/components/ViewSwitch";
@@ -500,7 +500,7 @@ export default function Chat() {
           <>
             {/* The map (spec §5): 384px, straight down to the cards, with
                 only the genre chips over it. */}
-            <div className="relative h-[384px] flex-none bg-map-base">
+            <div className="relative h-[384px] flex-none bg-map-base [background-image:var(--map-wash)]">
               <Suspense fallback={<div className="h-full w-full" />}>
                 <MapView
                   events={visible}
@@ -564,7 +564,7 @@ export default function Chat() {
                   message.role === "user" ? (
                     <p
                       key={index}
-                      className="max-w-[85%] self-end whitespace-pre-wrap rounded-[22px] bg-pill px-4 py-2.5 text-[16px] leading-[1.45] text-text"
+                      className="max-w-[85%] self-end whitespace-pre-wrap rounded-[22px] bg-bubble px-4 py-2.5 text-[16px] leading-[1.45] text-on-bubble"
                     >
                       {message.content}
                     </p>
@@ -681,10 +681,15 @@ export function DayGroups({
     group.events.sort((a, b) => Number(isVerified(b)) - Number(isVerified(a)));
   }
   return (
-    <div className="divide-y divide-line overflow-hidden rounded-[16px] border border-line bg-card">
+    <div className="divide-y divide-line overflow-hidden rounded-[16px] border-[length:var(--border-w)] border-card-border bg-card">
       {groups.map((group, index) => (
         <section key={index} className="pt-3">
-          {group.label && <p className={cn(DAY_LABEL, "px-3.5 pb-1")}>{group.label}</p>}
+          {/* Flex, so the tag's own 12px line sets the height, as the label did. */}
+          {group.label && (
+            <p className="flex px-3.5 pb-1">
+              <span className={DAY_TAG}>{group.label}</span>
+            </p>
+          )}
           {group.events.map(render)}
         </section>
       ))}

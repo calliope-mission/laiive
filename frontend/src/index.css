@@ -31,6 +31,48 @@
     --map-base: #141010;            /* the map's ground under the tiles */
     --rail-strong: #352828;         /* the date column in an expanded card's header */
     --line: #3A2E2E;                /* 1px borders and dividers; = --muted */
+
+    /* ---- theme tokens (assets/brand/laiive-theme-tokens.css, owner 2026-10-29) ----
+       Its names, today's dark values: where that file's "dark" differs from
+       the app (the map's roads, the header lines), the app wins, since dark
+       must not move. The light values are in the light block below. */
+    --border-w: 1px;                /* card, ghost-button and switch outlines */
+    --card-border: #3A2E2E;
+    --rail: #2C2121;                /* a card's date column */
+    --rail-day: #FF4FB2;            /* WED, THU on the rail */
+    --rail-text: #F4EDE1;           /* the day number */
+    --ghost-border: #3A2E2E;        /* Save, Share, Source */
+    --day-tag-bg: transparent;      /* "FRI 23 OCT" over a list group */
+    --day-tag-text: #FF4FB2;
+    --day-tag-pad: 0;
+    --bubble: #2C2121;              /* your own messages */
+    --on-bubble: #F4EDE1;
+    --segment-bg: #2C2121;          /* the List/Map switch */
+    --segment-border: transparent;
+    --chip-on-bg: rgba(33, 25, 25, 0.92);  /* genre chips over the map */
+    --chip-on-border: #3A2E2E;
+    --chip-off-bg: rgba(11, 9, 9, 0.7);
+    --chip-off-border: #2C2121;
+    /* The map. MapLibre paints a canvas, so MapView reads these at repaint. */
+    --map-wash: none;               /* behind see-through land, light only */
+    --map-fade: linear-gradient(#141010, rgba(20, 16, 16, 0));  /* under the genre chips */
+    --map-land: #141010;
+    --map-water: #0B0909;
+    --map-road: #8E8282;            /* not the spec's #261D1D: invisible on a phone (owner, 2026-10-25) */
+    --map-road-major: #B5A6A6;
+    --map-label: #A79797;
+    --map-label-halo: #141010;
+    /* Genre families (lib/genreFamily.ts): one neon in both themes, Other
+       aside. A point, dot or chip sets --g to one of these. */
+    --g-electronic: #C8F23A;
+    --g-hiphop: #FF24A4;
+    --g-rock: #FF5A1F;
+    --g-world: #FFC21A;
+    --g-jazz: #1FE5FF;
+    --g-folk: #B266FF;
+    --g-classical: #5C8AFF;
+    --g-other: #F4EDE1;
+
     /* --card and --field stay HSL triplets below (#211919 and #2F2523): Tailwind
        reads them through hsl(), so they cannot carry a hex. */
     --radius-pill: 9999px;
@@ -109,44 +151,70 @@
     --status-rejected: 0 78% 53%;   /* #E72828 */
   }
 
-  /* Light (owner, 2026-10-28). Same names, other values: the consumer side
-     from assets/brand/laiive_UI_light_theme.html ("Theme tokens"), the
-     promoter side derived in the same warm style (docs/plans/light-mode.md).
-     Pink and lime fills stay; pink as text darkens to #C8006E. The canvas
-     colours (map, genre dots) live in MapView.tsx and lib/genreFamily.ts. */
+  /* Light, "A + acid map" (owner, 2026-10-29): the consumer side from
+     assets/brand/laiive-theme-tokens.css, the promoter side derived in the
+     warm style of the first round (docs/plans/light-mode.md). Pink and lime
+     fills stay; pink as text darkens to #C8006E (#FF24A4 is 3.1:1 on white). */
   :root[data-theme="light"] {
     color-scheme: light;
 
     --pink-text: #C8006E;
-    --text: #1A1414;
-    --text-muted: #6B5E5E;
-    --ground: #FBF7F1;
-    --map-base: #F1EADF;
-    --rail-strong: #E8DFD2;
-    --line: #E3D8CA;
+    --text: #0B0909;
+    --text-muted: #5E5656;
+    --ground: #FFFFFF;
+    --map-base: #FFFFFF;
+    --rail-strong: #0B0909;
+    --line: #E8E4DE;
     --label-halo: #FFFFFF;
 
-    --background: 36 56% 96%;       /* #FBF7F1 */
-    --foreground: 0 13% 9%;         /* #1A1414 */
-    --card: 0 0% 100%;
-    --card-foreground: 0 13% 9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 13% 9%;
+    --border-w: 1.5px;
+    --card-border: #0B0909;
+    --rail: #0B0909;
+    --rail-day: #FF24A4;
+    --rail-text: #FFFFFF;
+    --ghost-border: #0B0909;
+    --day-tag-bg: #FF24A4;
+    --day-tag-text: #0B0909;
+    --day-tag-pad: 3px 7px;
+    --bubble: #0B0909;
+    --on-bubble: #FFFFFF;
+    --segment-bg: #FFFFFF;
+    --segment-border: #0B0909;
+    --chip-on-bg: #FFFFFF;
+    --chip-on-border: #0B0909;
+    --chip-off-bg: rgba(255, 255, 255, 0.6);
+    --chip-off-border: #CFCAC2;
+    --map-wash: linear-gradient(150deg, #EBFFAA 0%, #FBFFF0 42%, #FFF3FA 58%, #FFCDEA 100%);
+    --map-fade: linear-gradient(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0));
+    --map-land: transparent;        /* the wash shows through */
+    --map-water: #C6E0FF;           /* the mockup's cyan-to-lavender as one solid: a fill cannot be a gradient */
+    --map-road: rgba(255, 255, 255, 0.8);
+    --map-road-major: rgba(255, 255, 255, 0.95);
+    --map-label: #5E5656;
+    --map-label-halo: #FFFFFF;
+    --g-other: #0B0909;
 
-    --muted: 35 38% 91%;            /* #F1EAE0  your own messages, hovers */
-    --muted-foreground: 0 6% 39%;   /* #6B5E5E */
-    --ink-dim: 0 6% 39%;
-    --pill: #F1EAE0;
+    --background: 0 0% 100%;
+    --foreground: 0 9% 4%;          /* #0B0909 */
+    --card: 0 0% 100%;
+    --card-foreground: 0 9% 4%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 9% 4%;
+
+    --muted: 60 14.3% 94.5%;        /* #F3F3EF  hovers */
+    --muted-foreground: 0 4.4% 35.3%; /* #5E5656 */
+    --ink-dim: 0 4.4% 35.3%;
+    --pill: #F3F3EF;
 
     --destructive: 0 74% 45%;       /* #C81E1E: the red at 4.5:1 on white */
-    --border: 34 31% 84%;           /* #E3D8CA */
+    --border: 36 17.9% 89%;         /* #E8E4DE */
 
     --hairline: 0 0% 0%;            /* black at 7% on light */
     --chrome: 0 0% 100%;            /* header and composer: white, on a 1px line */
-    --field: 35 38% 91%;            /* #F1EAE0 */
-    --field-border: 34 31% 84%;
-    --control: 35 38% 91%;
-    --rule: 34 31% 84%;
+    --field: 60 14.3% 94.5%;        /* #F3F3EF */
+    --field-border: 36 17.9% 89%;
+    --control: 60 14.3% 94.5%;
+    --rule: 36 17.9% 89%;
 
     --pro-bg: 27 36% 95%;           /* #F7F2EE */
     --pro-bg-card: 0 0% 100%;
@@ -245,9 +313,9 @@
 
 /* A neon point on the map (spec §2, §5; MapView's markers): a 44px tap target
    around a 9px dot, 14px once the map is a street, with the "time artist"
-   label beside it. The glow and the selected ring are inline (they carry the
-   family colour). Labels show at street zoom, and at any zoom for the open
-   card's night; they flip left in the right half of the view. */
+   label beside it. The marker sets --g, its family's colour; the glows are the
+   tokens file's recipes. Labels show at street zoom, and at any zoom for the
+   open card's night; they flip left in the right half of the view. */
 .map-point {
   position: relative;
   width: 44px;
@@ -262,10 +330,43 @@
   height: 9px;
   border-radius: 9999px;
   transform: translate(-50%, -50%);
+  background: var(--g);
+  box-shadow: inset 0 0 2px 1px rgba(255, 255, 255, 0.7), 0 0 4px 1px var(--g),
+    0 0 12px 4px color-mix(in srgb, var(--g) 60%, transparent),
+    0 0 24px 7px color-mix(in srgb, var(--g) 25%, transparent);
 }
 .map-point.is-street .map-point__dot {
   width: 14px;
   height: 14px;
+  box-shadow: inset 0 0 3px 1px rgba(255, 255, 255, 0.75), 0 0 5px 2px var(--g),
+    0 0 16px 5px color-mix(in srgb, var(--g) 70%, transparent),
+    0 0 34px 10px color-mix(in srgb, var(--g) 30%, transparent);
+}
+/* The open card's night: a ring in the text colour before the glow. */
+.map-point.is-selected .map-point__dot {
+  box-shadow: 0 0 0 2px var(--text), inset 0 0 2px 1px rgba(255, 255, 255, 0.7), 0 0 4px 1px var(--g),
+    0 0 12px 4px color-mix(in srgb, var(--g) 60%, transparent),
+    0 0 24px 7px color-mix(in srgb, var(--g) 25%, transparent);
+}
+.map-point.is-street.is-selected .map-point__dot {
+  box-shadow: 0 0 0 2px var(--text), inset 0 0 3px 1px rgba(255, 255, 255, 0.75), 0 0 5px 2px var(--g),
+    0 0 16px 5px color-mix(in srgb, var(--g) 70%, transparent),
+    0 0 34px 10px color-mix(in srgb, var(--g) 30%, transparent);
+}
+/* Light: no dark ring on a point. A white edge and a soft tinted halo; the
+   open night gets a white gap and a ring in its own colour. */
+:root[data-theme="light"] .map-point__dot {
+  box-shadow: 0 0 0 1.5px #FFFFFF, 0 0 0 3.5px color-mix(in srgb, var(--g) 35%, transparent),
+    0 0 10px 4px color-mix(in srgb, var(--g) 60%, transparent);
+}
+:root[data-theme="light"] .map-point.is-street .map-point__dot {
+  box-shadow: inset 0 0 2px 1px rgba(255, 255, 255, 0.6), 0 0 0 2px #FFFFFF,
+    0 0 0 5px color-mix(in srgb, var(--g) 35%, transparent),
+    0 0 18px 7px color-mix(in srgb, var(--g) 70%, transparent);
+}
+:root[data-theme="light"] .map-point.is-selected .map-point__dot {
+  box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 5.5px var(--g), 0 0 0 9px color-mix(in srgb, var(--g) 35%, transparent),
+    0 0 18px 7px color-mix(in srgb, var(--g) 70%, transparent);
 }
 .map-point__label {
   display: none;
@@ -297,6 +398,29 @@
 .map-point__label b {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  color: var(--g);
+}
+/* Light: the time on a highlighter tag in the family's colour, dark ink on
+   it (white on Other's black). */
+:root[data-theme="light"] .map-point__label b {
+  color: #0B0909;
+  background: var(--g);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 13px;
+  text-shadow: none;
+}
+:root[data-theme="light"] .map-point.is-other .map-point__label b {
+  color: #FFFFFF;
+}
+
+/* A genre dot in a card or a chip; the element sets --g. */
+.genre-dot {
+  background: var(--g);
+  box-shadow: 0 0 6px 1px var(--g);
+}
+:root[data-theme="light"] .genre-dot {
+  box-shadow: 0 0 0 1.5px #0B0909, 0 0 3px 1px var(--g);
 }
 
 /* Less motion: one ring held as a soft halo; the other two go. */

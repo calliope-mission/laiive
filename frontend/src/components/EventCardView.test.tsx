@@ -137,10 +137,10 @@ describe("the time a card prints", () => {
     expect(screen.getByText(description)).toBeInTheDocument();
   });
 
-  it("wears the card surface and a hairline, never the pink edge (spec §1)", () => {
+  it("wears the card surface and its edge token, never the pink edge (spec §1)", () => {
     renderCard(BERGAMO);
     const card = screen.getByRole("article");
-    expect(card.className).toContain("border-line");
+    expect(card.className).toContain("border-card-border");
     expect(card.className).toContain("bg-card");
     expect(card.className).not.toContain("border-pink");
   });

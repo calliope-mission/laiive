@@ -7,28 +7,21 @@ import type { UserLocation } from "@/api/chat";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
 import { formatTime } from "@/lib/eventText";
-import { FAMILY_COLOR, genreFamily, neon } from "@/lib/genreFamily";
+import { familyColor, genreFamily } from "@/lib/genreFamily";
 import { boundsOf, nightsAt, placeable, stackIndex } from "@/lib/mapFeatures";
-import { useTheme, type Theme } from "@/lib/theme";
+import { useTheme } from "@/lib/theme";
 
 /** OpenFreeMap's dark style: no key, free for commercial use, no SLA (docs/plans/map-mode.md). */
 const STYLE = "https://tiles.openfreemap.org/styles/dark";
-// Hex, because a canvas cannot read CSS variables. The basemap in the spec's
-// colours (design/laiive-ui/laiive-ui-spec.md §5, 2026-10-24): the map base
-// under the tiles, water the app's own black. The streets are not the spec's
-// two dark greys (#221A1A, #261D1D): on a phone they were not visible at all
-// (owner, 2026-10-25), so they are the third look's light thin lines again,
-// and the labels sit at the ink floor. Thin lines still (the widths below);
-// casings hidden, since a casing is what made them bands. Nothing here
-// touches the markers.
-//
-// Light (owner, 2026-10-28) is the mockup's map: a cream base, grey-blue water,
-// white streets and muted labels on a white halo. ponytail: the white streets
-// may be as faint on a phone as the dark map's first greys were; tune here.
-const BASEMAP: Record<Theme, { ground: string; water: string; road: string; roadMajor: string; label: string }> = {
-  dark: { ground: "#141010", water: "#0B0909", road: "#8E8282", roadMajor: "#B5A6A6", label: "#A79797" },
-  light: { ground: "#F1EADF", water: "#D6E0E4", road: "#F8F3EC", roadMajor: "#FFFFFF", label: "#6B5E5E" },
-};
+// The basemap's colours are the --map-* tokens in index.css, read at repaint:
+// a canvas cannot use a CSS variable itself. Dark is the spec's warm black
+// with light thin streets (the spec's dark greys were invisible on a phone,
+// owner 2026-10-25); light (owner, 2026-10-29) is the "acid wash": land and
+// ground see-through onto the wash behind the map, pale blue water, white
+// streets, muted labels on white. Thin lines (the widths below); casings
+// hidden, since a casing is what made them bands. Nothing here touches the
+// markers. ponytail: white streets on the wash may be faint on a phone; tune
+// --map-road there.
 /** Street widths by zoom, in place of the style's: a hair in a town, a line in a street. */
 const THIN: ExpressionSpecification = [
   "interpolate",
@@ -112,8 +105,15 @@ function placeYou(
  * not the streets. It reads the OpenMapTiles layer names; a layer renamed
  * upstream keeps the style's own dark grey, which is still a dark map.
  */
-function repaint(map: MapLibre, theme: Theme) {
-  const { ground: GROUND, water: WATER, road: ROAD, roadMajor: ROAD_MAJOR, label: LABEL } = BASEMAP[theme];
+function repaint(map: MapLibre) {
+  const css = getComputedStyle(document.documentElement);
+  const token = (name: string) => css.getPropertyValue(name).trim();
+  const GROUND = token("--map-land");
+  const WATER = token("--map-water");
+  const ROAD = token("--map-road");
+  const ROAD_MAJOR = token("--map-road-major");
+  const LABEL = token("--map-label");
+  const HALO = token("--map-label-halo");
   for (const { id, type } of map.getStyle().layers) {
     if (type === "background") map.setPaintProperty(id, "background-color", GROUND);
     else if (type === "raster") map.setLayoutProperty(id, "visibility", "none");
@@ -131,7 +131,7 @@ function repaint(map: MapLibre, theme: Theme) {
       if (id.startsWith("poi")) map.setLayoutProperty(id, "visibility", "none");
       else {
         map.setPaintProperty(id, "text-color", LABEL);
-        map.setPaintProperty(id, "text-halo-color", GROUND);
+        map.setPaintProperty(id, "text-halo-color", HALO);
       }
     }
   }
@@ -157,7 +157,6 @@ function fit(map: MapLibre, events: EventCard[], animate: boolean) {
 interface Point {
   marker: Marker;
   el: HTMLElement;
-  color: string;
   /** This night's place in its venue's stack: 0 sits on the venue, 1 is 20px under it. */
   stack: number;
 }
@@ -198,7 +197,6 @@ export function MapView({
   const selectedRef = useRef(selectedUid);
   const onSelectRef = useRef(onSelect);
   const theme = useTheme();
-  const themeRef = useRef(theme);
   useEffect(() => {
     eventsRef.current = events;
     positionRef.current = position;
@@ -221,12 +219,6 @@ export function MapView({
       point.el.classList.toggle("is-selected", selected);
       point.el.classList.toggle("is-left", map.project(point.marker.getLngLat()).x > half);
       point.el.style.zIndex = selected ? "2" : "";
-      (point.el.firstElementChild as HTMLElement).style.boxShadow = neon(
-        point.color,
-        street ? "street" : "city",
-        selected,
-        themeRef.current,
-      );
     }
   };
 
@@ -236,19 +228,19 @@ export function MapView({
     pointsRef.current = new Map();
     const stacks = stackIndex(events);
     for (const e of placeable(events)) {
-      const color = FAMILY_COLOR[themeRef.current][genreFamily(e.genres)];
+      const family = genreFamily(e.genres);
       const time =
         (e.start_time_known !== false && formatTime(e.start_at, language, e.timezone)) ||
         t.cards.tbc;
       const el = document.createElement("div");
-      el.className = "map-point";
+      // The family's colour as --g; index.css draws the dot, glow and time from it.
+      el.className = family === "other" ? "map-point is-other" : "map-point";
+      el.style.setProperty("--g", familyColor(family));
       const dot = document.createElement("span");
       dot.className = "map-point__dot";
-      dot.style.backgroundColor = color;
       const label = document.createElement("span");
       label.className = "map-point__label";
       const when = document.createElement("b");
-      when.style.color = color;
       when.textContent = time;
       label.append(when, ` ${e.artists[0] || e.name}`);
       el.append(dot, label);
@@ -270,7 +262,7 @@ export function MapView({
       const marker = new Marker({ element: el })
         .setLngLat([e.lng as number, e.lat as number])
         .addTo(map);
-      pointsRef.current.set(e.uid, { marker, el, color, stack: stacks.get(e.uid) ?? 0 });
+      pointsRef.current.set(e.uid, { marker, el, stack: stacks.get(e.uid) ?? 0 });
     }
     refresh(map);
   };
@@ -297,7 +289,7 @@ export function MapView({
     mapRef.current = map;
 
     map.on("load", () => {
-      repaint(map, themeRef.current);
+      repaint(map);
       draw(map, eventsRef.current);
       // The reader, above the points: the shape says "you", so no colour has to.
       placeYou(map, youRef, positionRef.current);
@@ -331,14 +323,11 @@ export function MapView({
     if (map && readyRef.current) refresh(map);
   }, [selectedUid]);
 
-  // The reader switched appearance, or the phone flipped under "system".
+  // The reader switched appearance, or the phone flipped under "system": the
+  // tokens have already changed, the points follow by themselves (CSS).
   useEffect(() => {
-    themeRef.current = theme;
     const map = mapRef.current;
-    if (!map || !readyRef.current) return;
-    repaint(map, theme);
-    draw(map, eventsRef.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (map && readyRef.current) repaint(map);
   }, [theme]);
 
   useEffect(() => {
