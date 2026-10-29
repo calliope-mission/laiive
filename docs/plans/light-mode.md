@@ -1,7 +1,7 @@
 ---
 status: active
 step: launch
-next: owner merges the round 2 PR, then checks light on the phone (map roads on the wash, the derived promoter palette)
+next: owner merges the anti-flash PR, then checks light on the phone (map roads on the wash, the derived promoter palette)
 ---
 # Light mode
 
@@ -90,3 +90,7 @@ Claude here; the tokens file and the owner's written spec are what it follows).
   it to see the new classes. Not done (owner: "just change the colour palette"): the
   Appearance sheet, a head script against a flash of dark before light loads, the
   profile column, default "system".
+- 2026-10-29: round 2 merged (#245). Owner: commit the tokens file, and set the theme
+  before the first paint. `index.html` now carries a small head script that reads the same
+  key as `lib/theme.ts` and sets `data-theme` and the browser bar; checked on a build with
+  the app's own script blocked (light, dark, system either way, unset: all right).

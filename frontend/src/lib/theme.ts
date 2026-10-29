@@ -13,6 +13,7 @@ import { useSyncExternalStore } from "react";
 export type Appearance = "light" | "dark" | "system";
 export type Theme = "light" | "dark";
 
+// index.html reads the same key before the first paint; change both together.
 const KEY = "laiive.appearance";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 

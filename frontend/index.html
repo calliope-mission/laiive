@@ -3,7 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0C0A0A" />
+    <meta name="theme-color" content="#0B0909" />
+    <!-- The reader's appearance before the first paint. lib/theme.ts does the
+         same once the app boots, which is a frame too late: a light reader saw
+         the dark ground first. Same key and same dark default as theme.ts;
+         change them together. -->
+    <script>
+      try {
+        var appearance = localStorage.getItem("laiive.appearance");
+        var light =
+          appearance === "light" ||
+          (appearance === "system" && !matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = light ? "light" : "dark";
+        if (light) document.querySelector('meta[name="theme-color"]').setAttribute("content", "#FFFFFF");
+      } catch (e) {
+        // Storage refused (a private window): dark, the default.
+      }
+    </script>
 
     <link rel="icon" type="image/png" href="/brand/appicon-1024-cream-on-fuchsia.png" />
     <link rel="apple-touch-icon" href="/brand/appicon-1024-cream-on-fuchsia.png" />
