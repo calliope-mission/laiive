@@ -1,7 +1,7 @@
 ---
 status: active
 step: launch
-next: owner merges PR #241, then checks the derived promoter palette and the light map on the phone
+next: owner checks the derived promoter palette and the light map on the phone (live in v0.18.0)
 ---
 # Light mode
 
@@ -51,3 +51,4 @@ in settings, not in a sheet over the chat as the mockup draws it.
   Directions button carry the fixed dark ink (`primary-foreground`), not the ground's, so
   they keep dark text in light. Checked on the dev server: light ground, text, header and
   its line, and the promoter cyan fill compute as intended.
+- 2026-10-29: merged (#241) and released in v0.18.0.

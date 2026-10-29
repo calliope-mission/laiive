@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: owner pushes migration 33, deploys, and checks the console on the phone (step 7)
+next: owner opens /admin on the phone (step 7); everything else is live in v0.18.0
 ---
 # Admin console
 
@@ -131,3 +131,4 @@ only; older turns fall back to the shared-location city.
   gateway writes to the same Supabase). Labels are appended, never updated; the latest row
   per request is the verdict. Failure modes come from `failure_modes.json` at build time
   (`@evals` alias), so a new mode there needs a frontend deploy.
+- 2026-10-29: migration 33 pushed (owner); gateway and retriever deployed from `develop`, then released as v0.18.0. Step 7 is down to the phone check.
