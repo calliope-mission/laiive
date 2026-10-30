@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: owner re-pins La Piazzetta (Cypher in the PR); Eppen dateless pages, retry or drop
+next: owner blocks portale.arci.it and re-pins La Piazzetta (#251); Eppen dateless pages
 ---
 # Bergamo sweep
 
@@ -13,6 +13,8 @@ next: owner re-pins La Piazzetta (Cypher in the PR); Eppen dateless pages, retry
 - [x] Approve by index after the dedup check (owner OK, 2026-10-30): 49 events written.
 - [x] Ticket links on known events, through the production gateway (owner OK): 6 set.
 - [x] Songkick Bergamo as a source (owner, 2026-10-30).
+- [x] Clear the 82 ticket links that were no address (owner OK, 2026-10-30).
+- [ ] Owner blocks portale.arci.it in Supabase `search_sources` (command handed over).
 - [ ] La Piazzetta's pin: the writer pinned it on a restaurant of the same name in the
       centre. Owner runs the Cypher in the PR (Aura write by hand).
 - [ ] Eppen "carries almost no dates": page 2 on 3 of 4 fetches before; page 1 on
@@ -33,9 +35,11 @@ Rejected designs are recorded in `services/search/agent/extraction.py`. Do not r
 - Left out every time: portale.arci.it (national, all outside the province), choruslife
   talks, a comedian, rows without a venue, the "live" Druso row from Facebook, and
   "similar" rows that were the same night. With auto-write on, the weekly sweep writes the
-  ARCI and choruslife ones: worth blocking portale.arci.it (a Supabase edit, owner).
-- 82 events hold a ticket_url that is no address (link text, or a link relative to its
-  page). New ones are fixed in code; the existing 82 wait on the owner.
+  ARCI and choruslife ones. portale.arci.it was "trusted" (45 decayed new candidates, 6
+  written); owner OK to block it, command handed over (2026-10-30).
+- 82 events held a ticket_url that was no address (link text, or a link relative to its
+  page). New ones are fixed in code; the 82 were cleared through the production gateway
+  (owner OK, 2026-10-30; entity_edits keeps the old values). 0 left.
 
 ## Decisions
 - 2026-10-30: a new `depth: "schema"` reads a page in headless Chromium for its schema.org
