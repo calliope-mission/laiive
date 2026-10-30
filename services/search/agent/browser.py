@@ -142,6 +142,7 @@ def _read(browser, url: str, events_in: str | None = None) -> SearchHit | None:
             # drawn its programme anyway; read what is there.
             logger.info(f"{url}: not idle after {PAGE_TIMEOUT_MS} ms ({e})")
         page.wait_for_timeout(SETTLE_MS)
+        blobs = []
         if events_in:
             blobs = page.eval_on_selector_all(
                 'script[type="application/ld+json"]', _JSONLD
@@ -155,10 +156,11 @@ def _read(browser, url: str, events_in: str | None = None) -> SearchHit | None:
     finally:
         page.close()
     if not text.strip():
-        if events_in:
+        if blobs:
             # Most nights on such a page are elsewhere; none here is no fault.
             logger.info(f"{url}: no schema.org events in {events_in}")
         else:
+            # Includes a page that never loaded (a DNS flap, 2026-10-30).
             logger.warning(f"Browser read nothing on {url}")
         return None
     return SearchHit(url=url, raw_content=text)
