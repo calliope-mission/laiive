@@ -13,7 +13,13 @@ Advisor answer headless Chromium with a verification page, and are left out.
 One browser per call, one page at a time: Chromium is the heaviest thing this
 service runs (give its local container about 1 GB). Tests patch `render` (see
 tests/conftest.py).
+
+A source with `depth: "schema"` is read the same way, but what it yields is
+the events the page states in schema.org JSON-LD (the markup search engines
+read) that take place in the swept city, one line each: see schema_events.
 """
+
+import json
 
 from loguru import logger
 from playwright.sync_api import sync_playwright
@@ -26,8 +32,9 @@ PAGE_TIMEOUT_MS = 20_000
 SETTLE_MS = 2_000
 
 
-def render(urls: list[str]) -> list[SearchHit]:
-    """The visible text of each page, after its JavaScript has run.
+def render(urls: list[str], events_in: str | None = None) -> list[SearchHit]:
+    """The visible text of each page, after its JavaScript has run; with
+    `events_in`, the page's schema.org events in that city instead.
 
     Plain def on purpose: a sweep runs in the threadpool, and the sync API
     blocks. A page that fails is logged and skipped; a browser that will not
@@ -44,7 +51,7 @@ def render(urls: list[str]) -> list[SearchHit]:
             )
             try:
                 for url in urls:
-                    if hit := _read(browser, url):
+                    if hit := _read(browser, url, events_in):
                         hits.append(hit)
             finally:
                 browser.close()
@@ -53,7 +60,82 @@ def render(urls: list[str]) -> list[SearchHit]:
     return hits
 
 
-def _read(browser, url: str) -> SearchHit | None:
+def schema_events(blobs: list[str], city: str) -> str:
+    """The schema.org events in these JSON-LD blobs held in `city`, one JSON
+    line each, under the extraction prompt's own field names.
+
+    The start is the venue's wall clock with the offset dropped, written with
+    a space ("2026-10-31 21:00"): the extraction asks for naive local times,
+    and extraction._dated does not see a date glued to its "T".
+    """
+    lines = []
+    for blob in blobs:
+        try:
+            data = json.loads(blob)
+        except ValueError:
+            continue
+        for event in _events(data):
+            place = _first(event.get("location"))
+            address = _first(place.get("address"))
+            locality = str(address.get("addressLocality") or "")
+            if locality.strip().casefold() != city.casefold():
+                continue
+            offers = [o for o in _list(event.get("offers")) if isinstance(o, dict)]
+            prices = sorted(
+                {o["price"] for o in offers if isinstance(o.get("price"), int | float)}
+            )
+            row = {
+                "name": event.get("name"),
+                "artists": [
+                    p.get("name")
+                    for p in _list(event.get("performer"))
+                    if isinstance(p, dict)
+                ],
+                "start_at": str(event.get("startDate") or "")[:16].replace("T", " "),
+                "venue": place.get("name"),
+                "address": address.get("streetAddress"),
+                "city": locality,
+                "prices": prices,
+                "price_currency": next(
+                    (o["priceCurrency"] for o in offers if o.get("priceCurrency")), None
+                ),
+                "ticket_url": next(
+                    (o["url"] for o in offers if o.get("url")), event.get("url")
+                ),
+            }
+            lines.append(
+                json.dumps({k: v for k, v in row.items() if v}, ensure_ascii=False)
+            )
+    return "\n".join(lines)
+
+
+def _events(node):
+    """Every dict typed as an Event (MusicEvent, ...) anywhere in the JSON-LD."""
+    if isinstance(node, list):
+        for item in node:
+            yield from _events(item)
+    elif isinstance(node, dict):
+        if any(str(t).endswith("Event") for t in _list(node.get("@type"))):
+            yield node
+        else:
+            for value in node.values():
+                yield from _events(value)
+
+
+def _list(value) -> list:
+    return value if isinstance(value, list) else [] if value is None else [value]
+
+
+def _first(value) -> dict:
+    """The first dict of a field that may be one, a list of them, or text."""
+    return next((v for v in _list(value) if isinstance(v, dict)), {})
+
+
+# The text of each JSON-LD block on the page.
+_JSONLD = "els => els.map(e => e.textContent)"
+
+
+def _read(browser, url: str, events_in: str | None = None) -> SearchHit | None:
     page = browser.new_page()
     try:
         try:
@@ -63,13 +145,23 @@ def _read(browser, url: str) -> SearchHit | None:
             # drawn its programme anyway; read what is there.
             logger.info(f"{url}: not idle after {PAGE_TIMEOUT_MS} ms ({e})")
         page.wait_for_timeout(SETTLE_MS)
-        text = page.inner_text("body")
+        if events_in:
+            blobs = page.eval_on_selector_all(
+                'script[type="application/ld+json"]', _JSONLD
+            )
+            text = schema_events(blobs, events_in)
+        else:
+            text = page.inner_text("body")
     except Exception as e:
         logger.warning(f"Browser could not read {url}: {e}")
         return None
     finally:
         page.close()
     if not text.strip():
-        logger.warning(f"Browser read nothing on {url}")
+        if events_in:
+            # Most nights on such a page are elsewhere; none here is no fault.
+            logger.info(f"{url}: no schema.org events in {events_in}")
+        else:
+            logger.warning(f"Browser read nothing on {url}")
         return None
     return SearchHit(url=url, raw_content=text)

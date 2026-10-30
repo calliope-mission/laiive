@@ -290,6 +290,24 @@ SEED_SOURCES: dict[str, dict] = {
         "depth": "advanced",
         "agenda": ["https://www.inkclub.bergamo.it/calendario"],
     },
+    "clubdelticket.com": {
+        "cities": ["Bergamo"],
+        # A Spanish ticket site, here for La Piazzetta (via per Grumello),
+        # which sells its Latin nights there: Los Palmeras on 31 October 2026,
+        # nowhere in Eppen. The page is drawn by JavaScript and its visible
+        # text has no links, so it is read for its schema.org events, the
+        # Bergamo ones only (browser.schema_events): exact dates, the hall and
+        # the ticket page. ponytail: the home page carries the next twenty
+        # nights of every city, about a week, and its city filter lives only
+        # in the page's search box; read that if a week ahead falls short.
+        "depth": "schema",
+        "hint": (
+            "Each line is one event from the page's structured data. Its name "
+            "is '<act> en <venue or city>': name the event after the act "
+            "('Los Palmeras en Bergamo' is 'Los Palmeras')."
+        ),
+        "agenda": ["https://clubdelticket.com/"],
+    },
     # Marseille, a one-off feed for 19-25 October 2026 (plans/marseille-sweep.md).
     # Read through WebFetch on 2026-10-13, which summarises: the date formats
     # quoted here were seen, the rest is to be checked against the dry run.

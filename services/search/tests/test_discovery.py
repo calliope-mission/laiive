@@ -137,7 +137,7 @@ def test_browser_sources_are_rendered_not_extracted(mock_tavily, mock_browser):
     ]
     result = discovery.sweep_city("Marseille")
 
-    (asked,), _ = mock_browser.call_args
+    (asked,), _ = mock_browser.call_args_list[0]
     assert shotgun in asked
     extracted = [
         u

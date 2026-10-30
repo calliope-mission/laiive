@@ -278,6 +278,7 @@ def sweep_city(city: str, max_pages: int | None = None) -> SweepResult:
         agenda.extend(fetched)
     # Pages only a real browser reads (agent/browser.py). No credit spent.
     agenda.extend(browser.render(learning.agenda_urls(city, "browser")))
+    agenda.extend(browser.render(learning.agenda_urls(city, "schema"), events_in=city))
     vouched = {hit.url for hit in agenda}
 
     per_template: list[list[tavily.SearchHit]] = []
