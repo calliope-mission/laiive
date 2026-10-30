@@ -24,7 +24,7 @@ from laiive_shared.neo4j_writer import (
 )
 from laiive_shared.neo4j_writer import write_event as _shared_write_event
 from laiive_shared.normalize import norm
-from neo4j import GraphDatabase
+from neo4j import READ_ACCESS, GraphDatabase
 from openai import OpenAI
 from pydantic import BaseModel
 
@@ -88,7 +88,12 @@ def probe_duplicate(draft: EventDraft) -> GraphMatch | None:
     name = event_name(draft.name, draft.artists)
     if not name:
         return None
-    with _driver.session(database=settings.neo4j_database) as session:
+    # A read session: in the default write mode every probe of a sweep failed
+    # with "Failed to obtain connection towards 'WRITE' server" while Aura
+    # still answered reads (2026-10-30, 74 of 74), and each night read "new".
+    with _driver.session(
+        database=settings.neo4j_database, default_access_mode=READ_ACCESS
+    ) as session:
         record = session.run(
             """
             MATCH (e:Event {name_norm: $name_norm})-[:HOSTED_AT]->(v:Venue)
@@ -119,7 +124,9 @@ def similar_event(draft: EventDraft) -> GraphMatch | None:
         description=draft.description,
     )
     embedding = _embed_texts([text])[0]
-    with _driver.session(database=settings.neo4j_database) as session:
+    with _driver.session(
+        database=settings.neo4j_database, default_access_mode=READ_ACCESS
+    ) as session:
         record = session.run(
             """
             CALL db.index.vector.queryNodes('event_embedding', 1, $embedding)
