@@ -84,13 +84,10 @@ def schema_events(blobs: list[str], city: str) -> str:
             prices = sorted(
                 {o["price"] for o in offers if isinstance(o.get("price"), int | float)}
             )
+            # No "performer": Club del Ticket writes it in lower case ("los
+            # palmeras") and the model copied that over the titled name.
             row = {
                 "name": event.get("name"),
-                "artists": [
-                    p.get("name")
-                    for p in _list(event.get("performer"))
-                    if isinstance(p, dict)
-                ],
                 "start_at": str(event.get("startDate") or "")[:16].replace("T", " "),
                 "venue": place.get("name"),
                 "address": address.get("streetAddress"),

@@ -74,7 +74,6 @@ def test_schema_events_keeps_the_swept_city_and_its_ticket_page():
     (row,) = [json.loads(line) for line in lines.splitlines()]
     assert row == {
         "name": "Los Palmeras en Bergamo",
-        "artists": ["los palmeras"],
         "start_at": "2026-10-31 21:00",
         "venue": "LA PIAZZETTA",
         "city": "BERGAMO",
