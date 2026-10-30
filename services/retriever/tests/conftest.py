@@ -53,3 +53,43 @@ def frozen_graph():
     finally:
         driver.close()
         settings.neo4j_database = real_database
+
+
+# ── eval runs (make evals) ───────────────────────────────────────────────────
+#
+# `--eval-runs` records every eval case's outcome and writes one row per suite
+# to evals/runs/<stamp>.json at the end; agent.scripts.eval_runs posts that to
+# Supabase for the admin console's AI tab (docs/plans/admin-metrics.md). Off by
+# default, so `make check` writes nothing.
+from tests import eval_runs as _eval_runs  # noqa: E402
+
+_RUNS = pytest.StashKey[_eval_runs.Collector]()
+
+
+def pytest_addoption(parser):
+    parser.addoption(
+        "--eval-runs",
+        action="store_true",
+        help="write evals/runs/<stamp>.json, one row per eval suite (make evals)",
+    )
+
+
+def pytest_configure(config):
+    if config.getoption("--eval-runs", default=False):
+        config.stash[_RUNS] = _eval_runs.Collector()
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item, call):
+    report = yield
+    collector = item.config.stash.get(_RUNS, None)
+    if collector is not None:
+        collector.record(item, report)
+    return report
+
+
+def pytest_sessionfinish(session):
+    collector = session.config.stash.get(_RUNS, None)
+    if collector is not None and collector.cases:
+        path = _eval_runs.write(collector.rows())
+        print(f"\neval runs written to {path}")

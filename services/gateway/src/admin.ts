@@ -13,7 +13,8 @@ function windowDays(query: unknown): number {
 }
 
 /**
- * The admin console: one call per tab (docs/plans/admin-console.md).
+ * The admin console: one call per tab (docs/plans/admin-console.md; the AI
+ * and Product tabs, docs/plans/admin-metrics.md).
  *
  * The counting is in Postgres (migration 33's admin_* functions); this file
  * only adds what the database cannot see, the graph and the services' health,
@@ -53,6 +54,24 @@ export function registerAdmin(app: FastifyInstance, config: GatewayConfig): void
       service(`${config.pusherUrl}/health`),
     ]);
     return { ...problems, health: { retriever, pusher } };
+  });
+
+  // AI quality: the turns' and publishes' outcomes plus the eval runs, all in
+  // Postgres (migration 34), so nothing to fold in.
+  app.get("/api/admin/console/ai", admin, async (request) =>
+    db.rpc("admin_ai", { p_days: windowDays(request.query) }),
+  );
+
+  // Product: people and sessions from Postgres, supply from the graph.
+  app.get("/api/admin/console/product", admin, async (request) => {
+    const [product, graph] = await Promise.all([
+      db.rpc<Record<string, unknown>>("admin_product", { p_days: windowDays(request.query) }),
+      service(`${config.retrieverUrl}/admin/graph-stats`),
+    ]);
+    return {
+      ...product,
+      graph: graph.status === 200 ? graph.body : { error: "graph unreachable" },
+    };
   });
 
   app.get("/api/admin/console/homework", admin, async () =>

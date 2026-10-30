@@ -1,7 +1,10 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AiTab } from "./AiTab";
 import { HomeworkTab } from "./HomeworkTab";
+import { ai, product } from "./metrics.fixtures";
+import { ProductTab } from "./ProductTab";
 import { ProblemsTab } from "./ProblemsTab";
 import { A } from "./strings";
 import { UsageTab } from "./UsageTab";
@@ -143,6 +146,8 @@ function console_(route: string) {
     <Routes>
       <Route path="/admin" element={<AdminConsole />}>
         <Route path="usage" element={<UsageTab />} />
+        <Route path="ai" element={<AiTab />} />
+        <Route path="product" element={<ProductTab />} />
         <Route path="problems" element={<ProblemsTab />} />
         <Route path="homework" element={<HomeworkTab />} />
       </Route>
@@ -157,6 +162,8 @@ beforeEach(() => {
     if (path.includes("/usage")) return json(USAGE);
     if (path.includes("/problems")) return json(PROBLEMS);
     if (path.includes("/homework")) return json(HOMEWORK);
+    if (path.includes("/console/ai")) return json(ai());
+    if (path.includes("/console/product")) return json(product());
     throw new Error(`unexpected ${path}`);
   });
 });
@@ -169,6 +176,42 @@ describe("admin console", () => {
     // Bergamo: 8 asks, 6 empty, nothing upcoming in the graph.
     expect(screen.getByText(/cities asked for with too little: Bergamo/)).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: A.console.tabs.problems })).toHaveLength(1);
+  });
+
+  it("has six tabs, the two metric tabs after Usage", async () => {
+    console_("/admin/usage");
+    await screen.findAllByText("484");
+    const names = [A.console.tabs.usage, A.console.tabs.ai, A.console.tabs.product, A.console.tabs.problems];
+    for (const name of names) {
+      expect(screen.getByRole("link", { name })).toBeInTheDocument();
+    }
+    expect(screen.getByRole("link", { name: A.console.tabs.ai }).getAttribute("href")).toBe("/admin/ai");
+  });
+
+  it("ai shows accuracy from the eval runs and lists what is not measured", async () => {
+    console_("/admin/ai?days=30");
+    expect(await screen.findByText(A.console.ai.improveNone)).toBeInTheDocument();
+    expect(api.fetch).toHaveBeenCalledWith("/api/admin/console/ai?days=30");
+    // 30 of 40 searches found events.
+    expect(screen.getAllByText("75%").length).toBeGreaterThan(0);
+    // 32 passes over 33 judged cases (the classifier's known gap counts against).
+    expect(screen.getAllByText("97%").length).toBeGreaterThan(0);
+    expect(screen.getByText("Multimodal extraction F1")).toBeInTheDocument();
+    // A missing metric is a dash, never a number.
+    expect(screen.getAllByText("—").length).toBeGreaterThan(5);
+  });
+
+  it("product shows growth, cohorts and supply by genre family", async () => {
+    console_("/admin/product?days=30");
+    expect(await screen.findByText(A.console.product.improveNone)).toBeInTheDocument();
+    expect(api.fetch).toHaveBeenCalledWith("/api/admin/console/product?days=30");
+    expect(screen.getAllByText("484").length).toBeGreaterThan(0);
+    // The mature cohort: 2 of 5 back within a week; the young one reads a dash.
+    expect(screen.getByText("2026-10-12")).toBeInTheDocument();
+    expect(screen.getAllByText("40%").length).toBeGreaterThan(0);
+    // techno is the electronic family; a night with no genre says so.
+    expect(screen.getByText("electronic")).toBeInTheDocument();
+    expect(screen.getByText("no genre")).toBeInTheDocument();
   });
 
   it("problems puts the paused graph and the server errors on top", async () => {

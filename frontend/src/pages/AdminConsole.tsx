@@ -8,15 +8,19 @@ const WEBMAIL = "https://correo.piensasolutions.com/";
 
 const TABS = [
   { to: "usage", label: A.console.tabs.usage },
+  { to: "ai", label: A.console.tabs.ai },
+  { to: "product", label: A.console.tabs.product },
   { to: "problems", label: A.console.tabs.problems },
   { to: "homework", label: A.console.tabs.homework },
   { to: "mail", label: A.console.tabs.mail },
 ] as const;
 
 /**
- * The admin console (docs/plans/admin-console.md): four tabs as nested routes,
- * the tab bar pinned on top under the header (owner, 2026-10-29; it was at the
- * bottom, for the thumb). The old sweep queue lives on at /admin/sweeps.
+ * The admin console (docs/plans/admin-console.md): six tabs as nested routes
+ * (AI and Product: docs/plans/admin-metrics.md), the tab bar pinned on top
+ * under the header (owner, 2026-10-29; it was at the bottom, for the thumb).
+ * Six do not fit a phone's width, so the bar scrolls sideways. The old sweep
+ * queue lives on at /admin/sweeps.
  */
 export default function AdminConsole() {
   return (
@@ -36,14 +40,14 @@ export default function AdminConsole() {
         </header>
 
         <nav>
-          <div className="mx-auto grid max-w-4xl grid-cols-4">
+          <div className="mx-auto flex max-w-4xl overflow-x-auto">
             {TABS.map((tab) => (
               <NavLink
                 key={tab.to}
                 to={tab.to}
                 className={({ isActive }) =>
                   cn(
-                    "flex h-14 items-center justify-center text-md font-medium transition-colors",
+                    "flex h-14 min-w-[4.5rem] flex-1 items-center justify-center whitespace-nowrap px-3 text-md font-medium transition-colors",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pro-accent",
                     isActive
                       ? "text-pro-accent shadow-[inset_0_-2px_0_currentColor]"

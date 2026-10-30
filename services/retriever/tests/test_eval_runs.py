@@ -1,0 +1,221 @@
+"""tests/eval_runs.py and agent/scripts/eval_runs.py: a run becomes one row per
+suite, the worse of two verdicts on a case stands, and the post is the plain
+PostgREST insert with `_http` as the seam."""
+
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from agent.scripts import eval_runs as script
+from config import settings
+from tests import eval_runs
+
+
+def _report(
+    when="call", passed=False, failed=False, skipped=False, xfail=None, duration=0.5
+):
+    report = SimpleNamespace(
+        when=when, passed=passed, failed=failed, skipped=skipped, duration=duration
+    )
+    if xfail is not None:
+        report.wasxfail = xfail
+    return report
+
+
+def _item(nodeid, case=None):
+    callspec = SimpleNamespace(params={"case": case}) if case is not None else None
+    return SimpleNamespace(nodeid=nodeid, callspec=callspec)
+
+
+def test_a_nodeid_names_its_suite_and_case():
+    assert (
+        eval_runs.suite_of("tests/test_classifier_cases.py::test_classifier_case[jazz]")
+        == "classifier"
+    )
+    assert (
+        eval_runs.suite_of("tests/test_eval_cases.py::test_injection_case[drop]")
+        == "safety"
+    )
+    assert (
+        eval_runs.suite_of(
+            "tests/test_eval_cases.py::test_generated_cypher_returns_the_right_events[q1]"
+        )
+        == "query_generation"
+    )
+    assert (
+        eval_runs.suite_of(
+            "tests/test_resolver_cases.py::test_a_misspelled_city_and_artist"
+        )
+        == "resolver"
+    )
+    # The corpus-shape tests are not cases.
+    assert (
+        eval_runs.suite_of(
+            "tests/test_classifier_cases.py::test_every_case_asserts_something"
+        )
+        is None
+    )
+    assert eval_runs.suite_of("tests/test_router.py::test_x") is None
+    assert eval_runs.case_id("tests/x.py::test_case[jazz-near-me]") == "jazz-near-me"
+    assert eval_runs.case_id("tests/x.py::test_plain") == "test_plain"
+
+
+def test_outcomes_read_pass_fail_xfail_and_skip():
+    assert eval_runs.outcome_of(_report(passed=True)) == "passed"
+    assert eval_runs.outcome_of(_report(failed=True)) == "failed"
+    assert eval_runs.outcome_of(_report(skipped=True, xfail="known gap")) == "xfailed"
+    assert eval_runs.outcome_of(_report(passed=True, xfail="known gap")) == "xpassed"
+    assert eval_runs.outcome_of(_report(when="setup", skipped=True)) == "skipped"
+    assert eval_runs.outcome_of(_report(when="setup", failed=True)) == "failed"
+    assert eval_runs.outcome_of(_report(when="setup", passed=True)) is None
+    assert eval_runs.outcome_of(_report(when="teardown", passed=True)) is None
+
+
+def test_the_collector_keeps_the_worse_verdict_and_tags_the_case():
+    collector = eval_runs.Collector()
+    multi = {
+        "history": [{"role": "user", "content": "jazz"}],
+        "expect": {"clarification": "any"},
+        "request_id": "r1",
+    }
+    collector.record(
+        _item("tests/test_classifier_cases.py::test_classifier_case[a]", multi),
+        _report(passed=True),
+    )
+    collector.record(
+        _item(
+            "tests/test_eval_cases.py::test_generated_cypher_avoids_forbidden_shapes[q]",
+            {},
+        ),
+        _report(passed=True),
+    )
+    collector.record(
+        _item(
+            "tests/test_eval_cases.py::test_generated_cypher_returns_the_right_events[q]",
+            {},
+        ),
+        _report(failed=True),
+    )
+    collector.record(
+        _item("tests/test_classifier_cases.py::test_every_case_asserts_something"),
+        _report(passed=True),
+    )
+    collector.record(
+        _item("tests/test_classifier_cases.py::test_classifier_case[gap]", {}),
+        _report(skipped=True, xfail="x"),
+    )
+    collector.record(
+        _item("tests/test_retrieval_cases.py::test_recall_case[r1]", {"leg": "nearby"}),
+        _report(passed=True),
+    )
+
+    with (
+        patch.object(eval_runs, "git_sha", return_value="abc1234"),
+        patch.object(
+            eval_runs,
+            "suite_versions",
+            return_value={"classifier": {"prompt_version": "v14", "model": "mini"}},
+        ),
+    ):
+        rows = collector.rows()
+
+    assert [row["suite"] for row in rows] == [
+        "classifier",
+        "query_generation",
+        "retrieval",
+    ]
+    classifier, query_gen, retrieval = rows
+    assert retrieval["cases"] == [
+        {"id": "r1", "outcome": "passed", "tags": ["leg:nearby"]}
+    ]
+    assert (
+        classifier["passed"] == 1
+        and classifier["xfailed"] == 1
+        and classifier["failed"] == 0
+    )
+    assert classifier["prompt_version"] == "v14" and classifier["model"] == "mini"
+    assert classifier["git_sha"] == "abc1234"
+    assert classifier["cases"][0] == {
+        "id": "a",
+        "outcome": "passed",
+        "tags": ["multi_turn", "clarification", "user"],
+    }
+    assert classifier["duration_ms"] == 1000
+    assert query_gen["failed"] == 1 and query_gen["cases"] == [
+        {"id": "q", "outcome": "failed", "tags": []}
+    ]
+    assert query_gen["prompt_version"] is None
+
+
+def test_the_run_is_written_as_json_and_the_script_finds_the_newest(tmp_path):
+    first = eval_runs.write([{"suite": "a"}], tmp_path)
+    second = tmp_path / "99991231T000000Z.json"
+    second.write_text('[{"suite": "b"}]', encoding="utf-8")
+    assert first.exists() and first.suffix == ".json"
+    assert script.newest(tmp_path) == second
+    assert script.newest(tmp_path / "missing") is None
+
+
+ROWS = [
+    {
+        "suite": "classifier",
+        "passed": 105,
+        "failed": 1,
+        "xfailed": 2,
+        "skipped": 0,
+        "prompt_version": "v14",
+        "model": "mini",
+    },
+    {
+        "suite": "retrieval",
+        "passed": 29,
+        "failed": 0,
+        "xfailed": 0,
+        "skipped": 0,
+        "prompt_version": None,
+        "model": None,
+    },
+]
+
+
+def test_the_summary_reads_one_line_per_suite():
+    lines = script.summary(ROWS).splitlines()
+    assert (
+        lines[0]
+        == "classifier: 105 passed, 1 failed, 2 known gaps, 0 skipped (v14, mini)"
+    )
+    assert lines[1] == "retrieval: 29 passed, 0 failed, 0 known gaps, 0 skipped (-, -)"
+
+
+def test_the_post_is_the_plain_insert_and_a_refusal_exits(tmp_path):
+    with (
+        patch.object(settings, "supabase_url", "https://sb.test"),
+        patch.object(settings, "supabase_service_role_key", "sk"),
+        patch.object(script, "_http") as http,
+    ):
+        http.post.return_value = MagicMock(status_code=201)
+        script.post(ROWS)
+        (url,), kwargs = http.post.call_args
+        assert url == "https://sb.test/rest/v1/eval_runs"
+        assert kwargs["headers"]["Authorization"] == "Bearer sk"
+        assert kwargs["json"] == ROWS
+
+        http.post.return_value = MagicMock(status_code=400, text="bad column")
+        with pytest.raises(SystemExit, match="400"):
+            script.post(ROWS)
+
+    with patch.object(settings, "supabase_url", ""):
+        with pytest.raises(SystemExit, match="SUPABASE_URL"):
+            script.post(ROWS)
+
+
+def test_a_dry_run_prints_and_posts_nothing(tmp_path, capsys):
+    path = eval_runs.write(ROWS, tmp_path)
+    with patch.object(script, "post") as post:
+        script.main(["--file", str(path), "--dry-run"])
+    assert not post.called
+    assert "classifier: 105 passed" in capsys.readouterr().out
+    with patch.object(script, "newest", return_value=None):
+        with pytest.raises(SystemExit, match="no run file"):
+            script.main(["--dry-run"])

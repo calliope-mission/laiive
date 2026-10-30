@@ -528,6 +528,7 @@ class TestGraphStats:
             "by_source": [{"source": "pro_submission", "n": 2}],
             "added_by_week": [{"week": "2026-10-26", "n": 5}],
             "upcoming_by_city": [{"city": "Bergamo", "n": 4}],
+            "upcoming_by_genre": [{"genre": "jazz", "n": 3}, {"genre": "", "n": 1}],
         }
         by_query = {q: answers[k] for k, q in api_module.GRAPH_STATS.items()}
         with patch.object(api_module, "neo4j_client") as neo4j:
@@ -538,6 +539,7 @@ class TestGraphStats:
         assert body["events"] == 10 and body["upcoming"] == 4
         assert body["start_time_known_pct"] == 50 and body["price_known_pct"] == 25
         assert body["upcoming_by_city"] == [{"city": "Bergamo", "n": 4}]
+        assert body["upcoming_by_genre"][0] == {"genre": "jazz", "n": 3}
 
     def test_an_empty_graph_has_no_percentages(self, client):
         with patch.object(api_module, "neo4j_client") as neo4j:

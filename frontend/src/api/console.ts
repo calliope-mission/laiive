@@ -4,8 +4,9 @@
  * the rate limit is per user across /api/*, so nothing here refetches on an
  * interval.
  *
- * The shapes mirror migration 20261028000033's admin_* functions plus what the
- * gateway folds in (the graph, the services' health).
+ * The shapes mirror migration 20261028000033's admin_* functions (and 34's
+ * admin_ai and admin_product) plus what the gateway folds in (the graph, the
+ * services' health).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "./client";
@@ -59,19 +60,146 @@ export interface Usage {
     month: number;
     updated_at: string | null;
   };
-  graph:
-    | { error: string }
-    | {
-        events: number;
-        upcoming: number;
-        venues: number;
-        artists: number;
-        start_time_known_pct: number | null;
-        price_known_pct: number | null;
-        by_source: { source: string; n: number }[];
-        added_by_week: { week: string; n: number }[];
-        upcoming_by_city: { city: string; n: number }[];
-      };
+  graph: { error: string } | GraphStats;
+}
+
+/** The retriever's /admin/graph-stats, as the gateway folds it in. */
+export interface GraphStats {
+  events: number;
+  upcoming: number;
+  venues: number;
+  artists: number;
+  start_time_known_pct: number | null;
+  price_known_pct: number | null;
+  by_source: { source: string; n: number }[];
+  added_by_week: { week: string; n: number }[];
+  upcoming_by_city: { city: string; n: number }[];
+  /** Absent from a retriever deployed before the Product tab. */
+  upcoming_by_genre?: { genre: string; n: number }[];
+}
+
+/** A count in the window asked for, and in the window of the same length before it. */
+export interface Pair {
+  now: number;
+  prev: number;
+}
+
+/** Null throughout when the window holds nothing to rank. */
+export interface Percentiles {
+  p50: number | null;
+  p95: number | null;
+  p99: number | null;
+}
+
+export type CaseOutcome = "passed" | "failed" | "xfailed" | "xpassed" | "skipped";
+
+/** One suite of one `make evals` run (table eval_runs). */
+export interface EvalRun {
+  ran_at: string;
+  suite: string;
+  prompt_version: string | null;
+  model: string | null;
+  git_sha: string | null;
+  passed: number;
+  failed: number;
+  xfailed: number;
+  skipped: number;
+  cases: { id: string; outcome: CaseOutcome; tags: string[] }[];
+  duration_ms: number | null;
+}
+
+export interface Ai {
+  window_days: number;
+  retriever: {
+    turns: Pair;
+    success: Pair;
+    empty: Pair;
+    errored: Pair;
+    all_turns: Pair;
+    clarified: Pair;
+    timeouts: Pair;
+    by_day: { day: string; turns: number; success: number; empty: number; errored: number }[];
+    error_kinds: { kind: string; n: number }[];
+    latency: Percentiles;
+    latency_prev: Percentiles;
+    gateway_latency: Percentiles;
+    http: { requests: Pair; failed: Pair; server_errors: Pair };
+    labels: { right: number; wrong: number; by_mode: { mode: string; n: number }[] };
+  };
+  publisher: {
+    creates: Pair;
+    published: Pair;
+    edits: Pair;
+    edits_ok: Pair;
+    by_verdict: { kind: string; verdict: string; n: number }[];
+    by_day: { day: string; published: number; refused: number }[];
+    latency: Percentiles;
+  };
+  costs: {
+    total: number;
+    tokens: number;
+    by_project: { project: string; cost: number; tokens: number | null }[];
+    days: number;
+    updated_at: string | null;
+  };
+  evals: {
+    latest: EvalRun[];
+    previous: EvalRun[];
+    runs: Omit<EvalRun, "cases">[];
+  };
+}
+
+export interface Product {
+  window_days: number;
+  users: {
+    new: Pair;
+    wau: Pair;
+    mau: Pair;
+    dau_avg: Pair;
+    by_day: { day: string; users: number; anon_turns: number }[];
+    activation: { signups: Pair; activated: Pair };
+    cohorts: {
+      week: string;
+      size: number;
+      size_d1: number;
+      size_d7: number;
+      size_d30: number;
+      d1: number;
+      d7: number;
+      d30: number;
+    }[];
+  };
+  sessions: {
+    sessions: Pair;
+    with_success: Pair;
+    abandoned: Pair;
+    reformulated: Pair;
+    turns_to_success_median: number | null;
+    turns_per_session_median: number | null;
+    clarifications_per_session: number;
+  };
+  discovery: {
+    searches: Pair;
+    with_results: Pair;
+    empty: Pair;
+    saved: Pair;
+    thumbs: Pair;
+    by_day: { day: string; searches: number; empty: number }[];
+    by_kind: { kind: string; searches: number; empty: number }[];
+  };
+  latency: Percentiles;
+  latency_prev: Percentiles;
+  errors: { requests: Pair; failed: Pair; by_route: { route: string; status: number; n: number }[] };
+  publishers: {
+    pros: number;
+    new_pros: Pair;
+    active: Pair;
+    returning: number;
+    submissions: Pair;
+    publishes: Pair;
+    published: Pair;
+  };
+  graph: { error: string } | GraphStats;
 }
 
 export interface ServiceHealth {
@@ -175,6 +303,22 @@ export function useProblems(days: number) {
     queryKey: ["admin", "console", "problems", days],
     staleTime: 60_000,
     queryFn: () => read<Problems>(`problems?days=${days}`),
+  });
+}
+
+export function useAi(days: number) {
+  return useQuery({
+    queryKey: ["admin", "console", "ai", days],
+    staleTime: 60_000,
+    queryFn: () => read<Ai>(`ai?days=${days}`),
+  });
+}
+
+export function useProduct(days: number) {
+  return useQuery({
+    queryKey: ["admin", "console", "product", days],
+    staleTime: 60_000,
+    queryFn: () => read<Product>(`product?days=${days}`),
   });
 }
 

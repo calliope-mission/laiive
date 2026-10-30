@@ -15,7 +15,14 @@ export const A = {
   nav: { queue: "Review queue", back: "Back to laiive" },
 
   console: {
-    tabs: { usage: "Usage", problems: "Problems", homework: "Homework", mail: "Mail" },
+    tabs: {
+      usage: "Usage",
+      ai: "AI",
+      product: "Product",
+      problems: "Problems",
+      homework: "Homework",
+      mail: "Mail",
+    },
     loading: "Counting…",
     failed: "Could not load this tab.",
     retry: "Try again",
@@ -82,6 +89,121 @@ export const A = {
       answer: "The answer",
       asked: "What it understood",
       none: "none",
+    },
+    ai: {
+      improve: "What to improve",
+      improveNone: "Nothing stands out in this window.",
+      improveNote: "Fixed rules over the numbers below. Each line gives the number and where the fix belongs.",
+      retriever: "Retriever",
+      publisher: "Publisher",
+      reliability: "Reliability and efficiency",
+      evals: "Evaluation runs",
+      versions: "Versions compared",
+      labels: "Your labels on live turns",
+      unavailable: "Not measured yet",
+      unavailableNote: "Shown as — above. Why each is missing, and what would measure it:",
+      proxyNote:
+        "Live rates come from real turns and are proxies: a search that found events may still have found the wrong ones. Accuracy comes only from the labeled eval cases (make evals) and your labels in Homework.",
+      noRuns: "No eval run stored yet. Run make evals: it now records one row per suite.",
+      evalsNote:
+        "Pass rate over the labeled cases of the latest run. A known gap counts as a miss: the model disagrees with the label.",
+      versionsNote: "Every stored run per suite, newest first, with the prompt, model and commit it ran.",
+      labelsNote: "Turns you judged in Homework (latest verdict per turn, skips left out).",
+      costNote: "Model cost from Phoenix (make traces), over searches that found events plus publications.",
+      unavailableList: [
+        {
+          metric: "Entity extraction precision / recall / F1",
+          why: "the classifier cases pass or fail as a whole; no per-field result is stored",
+          unlock: "phase 2: per-field outcomes",
+        },
+        {
+          metric: "Live query plans and template use",
+          why: "a turn does not record which plan answered it",
+          unlock: "phase 2: eval_records.turn",
+        },
+        {
+          metric: "Multimodal extraction F1",
+          why: "no labeled set of flyers, voice notes and documents exists",
+          unlock: "phase 3: ~20 labeled submissions",
+        },
+        {
+          metric: "Field-level accuracy, human correction rate, first-pass acceptance",
+          why: "the extracted draft is not kept, only the published one",
+          unlock: "phase 2: push_turn_records",
+        },
+        {
+          metric: "Entity resolution F1 (publishing)",
+          why: "no labeled venue and artist matches for the writer",
+          unlock: "phase 3, with the dedup verdicts",
+        },
+        {
+          metric: "Deduplication precision / recall / F1",
+          why: "the 52 dedup cases have no verdicts yet",
+          unlock: "phase 3: your verdicts (dedup.md)",
+        },
+        {
+          metric: "Retry rate",
+          why: "the OpenAI and Neo4j clients retry silently",
+          unlock: "phase 2: the classifier's own retries",
+        },
+        {
+          metric: "Human review time",
+          why: "the Homework form does not time itself",
+          unlock: "phase 2: eval_labels.seconds_spent",
+        },
+      ],
+    },
+    product: {
+      improve: "What to improve",
+      improveNone: "Nothing stands out in this window.",
+      growth: "Growth and retention",
+      discovery: "Event discovery and engagement",
+      ux: "Conversational experience and speed",
+      supply: "Publishers and supply",
+      unavailable: "Not measured yet",
+      unavailableNote: "Shown as — above. Why each is missing, and what would measure it:",
+      signedInNote:
+        "People are signed-in users: an anonymous visitor carries no id yet, so anonymous turns are counted as turns, not people.",
+      cohortsNote:
+        "By sign-up week: of the users whose first 1, 7 or 30 days are over, how many chatted again within them. A cohort still inside the period reads —.",
+      sessionsNote:
+        "Signed-in conversations, cut at 30 minutes of silence. Abandoned: it ended on a search that found nothing or failed. Asked again: a search after an empty one.",
+      kindsNote: "What the first sub-query named, in this order: near me, artist, venue, event, genre, city.",
+      latencyNote: "The whole answer as the gateway timed it, from the request to the last frame.",
+      supplyNote: "Upcoming events in the graph by city, and by the colour family of their first genre.",
+      demandLink: "Demand against supply, city by city, is in Usage.",
+      unavailableList: [
+        {
+          metric: "Anonymous DAU / WAU / MAU, retention and abandonment",
+          why: "an anonymous visitor carries no id",
+          unlock: "phase 2: the session id",
+        },
+        {
+          metric: "Event detail views, outbound clicks (tickets, source, directions), shares",
+          why: "the browser reports nothing",
+          unlock: "phase 2: ui_events",
+        },
+        {
+          metric: "Map and list use",
+          why: "the view switch is kept in the browser only",
+          unlock: "phase 2: ui_events",
+        },
+        {
+          metric: "Time to first token, time to first useful result",
+          why: "nothing times the stream's first frame",
+          unlock: "phase 2: ui_events",
+        },
+        {
+          metric: "Tokens per second",
+          why: "the composer's token count is not read",
+          unlock: "phase 2: eval_records.turn",
+        },
+        {
+          metric: "Frontend errors",
+          why: "the browser reports nothing",
+          unlock: "phase 2: ui_events",
+        },
+      ],
     },
     mail: {
       open: "Open webmail",
