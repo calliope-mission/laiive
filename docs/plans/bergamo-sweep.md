@@ -1,15 +1,56 @@
 ---
 status: active
 step: supply
-next: deploy search, run one Bergamo sweep, read the dry-run report
+next: owner re-pins La Piazzetta (Cypher in the PR); Eppen dateless pages, retry or drop
 ---
 # Bergamo sweep
 
 #127 merged. Expect about 56 upcoming candidates.
 
 ## Steps
-- [ ] Deploy search. Run one Bergamo sweep. Read the dry-run report.
-- [ ] Eppen page 2 "carries almost no dates": Tavily stripped dates on 3 of 4 fetches,
-      about 37 candidates lost. Decide retry or drop.
+- [x] Deploy search. Run one Bergamo sweep. Read the dry-run report (2026-10-30, see below).
+- [x] Club del Ticket as a Bergamo source, for La Piazzetta (owner, 2026-10-30).
+- [x] Approve by index after the dedup check (owner OK, 2026-10-30): 49 events written.
+- [x] Ticket links on known events, through the production gateway (owner OK): 6 set.
+- [x] Songkick Bergamo as a source (owner, 2026-10-30).
+- [ ] La Piazzetta's pin: the writer pinned it on a restaurant of the same name in the
+      centre. Owner runs the Cypher in the PR (Aura write by hand).
+- [ ] Eppen "carries almost no dates": page 2 on 3 of 4 fetches before; page 1 on
+      2026-10-30 (sweeps 4 and 5). Decide retry or drop.
 
 Rejected designs are recorded in `services/search/agent/extraction.py`. Do not reuse them.
+
+## Sweeps of 2026-10-30 (all dry run, 8 Tavily credits each)
+- 1 (002fa7ba) and 2 (316846ce): Aura's write server dropped out of the container's
+  routing table and the dedup probes failed (52 of 70, then 74 of 74). Re-probed in the
+  container: report 2 was 39 new, 31 exists, 4 similar.
+- 3 (cb9f1234): a DNS flap in the container, clubdelticket.com unread.
+- 4 (fd7f1f1c): clean. 14 written, Los Palmeras (31 Oct, La Piazzetta) among them.
+- Report 2: 17 written (Eppen's nights that report 4 lost to a dateless page 1).
+- 5 (2eba8e13), with Songkick: 26 chosen, 18 written (Los Pibes Chorros, 16 Apr 2027,
+  among them); the last 8 (Apr-Oct 2027) failed on a DNS flap mid-approve and come with
+  the next weekly sweep.
+- Left out every time: portale.arci.it (national, all outside the province), choruslife
+  talks, a comedian, rows without a venue, the "live" Druso row from Facebook, and
+  "similar" rows that were the same night. With auto-write on, the weekly sweep writes the
+  ARCI and choruslife ones: worth blocking portale.arci.it (a Supabase edit, owner).
+- 82 events hold a ticket_url that is no address (link text, or a link relative to its
+  page). New ones are fixed in code; the existing 82 wait on the owner.
+
+## Decisions
+- 2026-10-30: a new `depth: "schema"` reads a page in headless Chromium for its schema.org
+  JSON-LD events whose `addressLocality` is the swept city (`browser.schema_events`). Each
+  line opens with the start, so the page is read a few entries at a time; the hall or
+  town a listing appends to the name is cut in code; the ticket link is the offer's URL.
+- clubdelticket.com: its visible text has no links. The ticket link is the Club del
+  Ticket event page, not the conciertosya.com checkout behind it (referral id). The home
+  page shows the next 20 nights of every city, about a week; the city filter is only in
+  its search box (its JSON feed was not used: the auto-mode classifier refused the call).
+- Songkick Bergamo is keyed `www.songkick.com` because `songkick.com` is Marseille's,
+  read through Tavily. Tavily's text of the Bergamo page has no dates; its JSON-LD has all
+  43 shows. Measured 34 of 34 Bergamo rows, twice. Its ticket link is Songkick's own page.
+- The sweep's dedup probes read with READ_ACCESS, as the retriever does.
+- A ticket_url that is not an http(s) address is dropped in the shared draft coercion; a
+  relative one is joined to its page first (search extraction).
+- Not fixed: geocode_venue asks by name before the stated street, so a common name
+  ("La Piazzetta") wins over a right address. Needs its own plan if it recurs.

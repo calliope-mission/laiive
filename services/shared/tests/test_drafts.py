@@ -44,3 +44,10 @@ def test_a_bad_group_never_costs_the_night():
     for bad in ({"kind": "festival"}, ["x"], 7, {"name": 3}):
         draft = entry_to_draft({**BASE, "group": bad})
         assert draft is not None and draft.group is None
+
+
+def test_a_ticket_link_must_be_an_address():
+    for words in ("Acquista i biglietti", "www", "", None):
+        assert entry_to_draft({**BASE, "ticket_url": words}).ticket_url is None
+    url = "https://clubdelticket.com/evento/los-palmeras-en-bergamo"
+    assert entry_to_draft({**BASE, "ticket_url": url}).ticket_url == url
