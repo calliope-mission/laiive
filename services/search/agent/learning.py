@@ -358,14 +358,29 @@ SEED_SOURCES: dict[str, dict] = {
     "lamirona.cat": {
         "cities": ["Girona"],
         # The live hall in Salt, next to Girona: "Divendres 06 novembre", artist,
-        # no year. The venue is La Mirona, Salt.
-        "hint": "Every entry is at Sala La Mirona, Salt (Girona).",
+        # no year. Told "Sala La Mirona, Salt (Girona)", the model wrote Girona
+        # as the city on all 31 nights (2026-10-30), the graph holds them in
+        # Salt as "La Mirona", and the dedup probe, which keys on the hall or
+        # the town, called 20 of them new.
+        "hint": (
+            "Every entry is at La Mirona, a concert hall in the town of Salt, "
+            "next to Girona: its venue is 'La Mirona' and its city is 'Salt', "
+            "never Girona."
+        ),
         "agenda": ["https://lamirona.cat/concerts/"],
     },
     "surtdecasa.cat": {
         "cities": ["Girona"],
         # The Girona edition's music agenda: "Dijous 29 d'octubre, 21h", name,
         # town only. Short, and the one place the province's small towns appear.
+        # Without the note, three nights in Olot and Blanes came back in Girona
+        # at halls the model made up ("Mazoni", the artist's name; 2026-10-30).
+        # With no hall, a row is shown to the reviewer and never written.
+        "hint": (
+            "Each entry is a photo credit, then its town on a line of its own, "
+            "then '### <title> <date>'. That town is the entry's city. No entry "
+            "names its venue: leave venue out, never guess one."
+        ),
         "agenda": ["https://surtdecasa.cat/girona/musica"],
     },
     # festesbanyoles.cat (the Festa Major's own programme) is not here: Tavily's
@@ -373,10 +388,11 @@ SEED_SOURCES: dict[str, dict] = {
     # 50,000 characters, 2026-10-25), so it is refused as dateless.
     "cultura.banyoles.cat": {
         "cities": ["Banyoles"],
-        # The council's culture agenda for the Festa Major: "dl. 26.10.26, 11:30 h".
-        "agenda": [
-            "https://cultura.banyoles.cat/ca/programacio/c/34185-festa-major-sant-martiria.html"
-        ],
+        # The council's culture agenda, "Propers esdeveniments" on its home page:
+        # "dv. 30.10.26 | 20:00 h", then the hall (Teatre Municipal, Auditori de
+        # l'Ateneu). Talks, cinema and exhibitions too, which the prompt leaves
+        # out. It was the Festa Major's own page until the festival ended.
+        "agenda": ["https://cultura.banyoles.cat/"],
     },
     "songkick.com": {
         "cities": ["Marseille"],
