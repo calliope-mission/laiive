@@ -61,12 +61,15 @@ def render(urls: list[str], events_in: str | None = None) -> list[SearchHit]:
 
 
 def schema_events(blobs: list[str], city: str) -> str:
-    """The schema.org events in these JSON-LD blobs held in `city`, one JSON
-    line each, under the extraction prompt's own field names.
+    """The schema.org events in these JSON-LD blobs held in `city`, one line
+    each: its start, then JSON under the extraction prompt's own field names.
 
-    The start is the venue's wall clock with the offset dropped, written with
-    a space ("2026-10-31 21:00"): the extraction asks for naive local times,
-    and extraction._dated does not see a date glued to its "T".
+    The start opens the line so a long page is read a few whole entries at a
+    time (the source says `date_first`): read whole, Songkick's 34 Bergamo
+    nights came back as 12 (2026-10-30). It is the venue's wall clock with the
+    offset dropped and a space for the "T" ("2026-10-31 21:00"): the
+    extraction asks for naive local times, and extraction._DATE does not see
+    a date glued to its "T".
     """
     lines = []
     for blob in blobs:
@@ -84,11 +87,11 @@ def schema_events(blobs: list[str], city: str) -> str:
             prices = sorted(
                 {o["price"] for o in offers if isinstance(o.get("price"), int | float)}
             )
+            start = str(event.get("startDate") or "")[:16].replace("T", " ")
             # No "performer": Club del Ticket writes it in lower case ("los
             # palmeras") and the model copied that over the titled name.
             row = {
-                "name": event.get("name"),
-                "start_at": str(event.get("startDate") or "")[:16].replace("T", " "),
+                "name": _act(str(event.get("name") or ""), place.get("name"), locality),
                 "venue": place.get("name"),
                 "address": address.get("streetAddress"),
                 "city": locality,
@@ -96,14 +99,24 @@ def schema_events(blobs: list[str], city: str) -> str:
                 "price_currency": next(
                     (o["priceCurrency"] for o in offers if o.get("priceCurrency")), None
                 ),
-                "ticket_url": next(
-                    (o["url"] for o in offers if o.get("url")), event.get("url")
-                ),
+                "ticket_url": next((o["url"] for o in offers if o.get("url")), None),
             }
-            lines.append(
-                json.dumps({k: v for k, v in row.items() if v}, ensure_ascii=False)
-            )
+            row = {k: v for k, v in row.items() if v}
+            lines.append(f"{start} {json.dumps(row, ensure_ascii=False)}")
     return "\n".join(lines)
+
+
+def _act(name: str, *places) -> str:
+    """The name without the hall or town a listing appends to it: "Los
+    Palmeras @ La Piazzetta" (Songkick), "Los Palmeras en Bergamo" (Club del
+    Ticket). Asked to drop it, the model kept it, or took the lower-case
+    performer instead. A name the dedup probe would never match either way."""
+    for place in filter(None, places):
+        for joint in (" @ ", " en ", " at "):
+            tail = f"{joint}{place}".lower()
+            if name.lower().endswith(tail) and len(name) > len(tail):
+                return name[: -len(tail)]
+    return name
 
 
 def _events(node):

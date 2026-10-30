@@ -71,10 +71,12 @@ def test_schema_events_keeps_the_swept_city_and_its_ticket_page():
         ],
     }
     lines = browser.schema_events([json.dumps(page), "not json"], "Bergamo")
-    (row,) = [json.loads(line) for line in lines.splitlines()]
-    assert row == {
-        "name": "Los Palmeras en Bergamo",
-        "start_at": "2026-10-31 21:00",
+    (line,) = lines.splitlines()
+    # The start opens the line, so the extraction can cut a long page there.
+    start, row = line.split(" {", 1)
+    assert start == "2026-10-31 21:00"
+    assert json.loads("{" + row) == {
+        "name": "Los Palmeras",
         "venue": "LA PIAZZETTA",
         "city": "BERGAMO",
         "prices": [22.5, 50],
@@ -82,3 +84,17 @@ def test_schema_events_keeps_the_swept_city_and_its_ticket_page():
         "ticket_url": "https://clubdelticket.com/evento/los-palmeras-en-bergamo",
     }
     assert browser.schema_events([json.dumps(page)], "Torino") == ""
+
+
+def test_the_hall_or_town_a_listing_appends_is_cut_from_the_name():
+    assert browser._act("Los Palmeras @ La Piazzetta", "La Piazzetta", "Bergamo") == (
+        "Los Palmeras"
+    )
+    assert browser._act("Los Palmeras en Bergamo", "LA PIAZZETTA", "BERGAMO") == (
+        "Los Palmeras"
+    )
+    # A festival named after its hall keeps its own name.
+    assert browser._act("Ink Club 2026", "Associazione Ink Club", "Bergamo") == (
+        "Ink Club 2026"
+    )
+    assert browser._act("Bergamo", None, "Bergamo") == "Bergamo"

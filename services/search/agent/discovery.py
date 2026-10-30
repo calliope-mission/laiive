@@ -278,7 +278,10 @@ def sweep_city(city: str, max_pages: int | None = None) -> SweepResult:
         agenda.extend(fetched)
     # Pages only a real browser reads (agent/browser.py). No credit spent.
     agenda.extend(browser.render(learning.agenda_urls(city, "browser")))
-    agenda.extend(browser.render(learning.agenda_urls(city, "schema"), events_in=city))
+    # Their schema.org events, one line each, every line opening with its start.
+    schema = browser.render(learning.agenda_urls(city, "schema"), events_in=city)
+    agenda.extend(schema)
+    starts_first = {hit.url for hit in schema}
     vouched = {hit.url for hit in agenda}
 
     per_template: list[list[tavily.SearchHit]] = []
@@ -391,7 +394,8 @@ def sweep_city(city: str, max_pages: int | None = None) -> SweepResult:
             hint=learning.hint(domain) if is_vouched else "",
             vouched=is_vouched,
             # Lets a long listing be read a chunk of whole entries at a time.
-            date_first=is_vouched and learning.date_first(domain),
+            date_first=is_vouched
+            and (learning.date_first(domain) or hit.url in starts_first),
         )
         if found:
             pages_with_events += 1
