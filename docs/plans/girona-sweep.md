@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: owner OK to hide the two Sala Las Vegas nights (step 13); weekly schedule is theirs
+next: none open; whether Girona joins the weekly schedule is the owner's call
 ---
 # Girona and Banyoles sweep
 
@@ -105,11 +105,18 @@ Owner (2026-10-25): a search for Girona and Banyoles for the next weeks. Fires d
       - Banyoles `07b55efd`: 4 new, none writable (no venue, an Instagram handle as venue).
         Not swept again: the new page has no music this fortnight.
       Census after: Girona 40 upcoming (24 in 14 days), Salt 32, Banyoles 1.
-- [ ] 13. Sala Las Vegas is in Sant Feliu de Guíxols (Carrer de Cristòfol Colom 11), ~35 km
+- [x] 13. Sala Las Vegas is in Sant Feliu de Guíxols (Carrer de Cristòfol Colom 11), ~35 km
       out, yet its two nights were written in Girona (691d1775 Halloween Techno Party,
       4ef80a18 Seattle Supersonics): its own page names no town and the draft takes the
-      swept city. The edit route keeps an event in its city, so the fix is to hide both
-      (status `cancelled`), which needs the owner's OK.
+      swept city. The edit route keeps an event in its city, so both were hidden (status
+      `cancelled`, owner OK, 2026-10-30); the probe still matches them, so no sweep
+      writes them again.
+- [x] 14. Songkick's Girona page as a source (owner OK, 2026-10-30), read for its
+      schema.org events like Bergamo's: 12 shows, 7 in Girona, 7 of 7 read right. It puts
+      La Mirona in Girona; a note saying Salt lost to the row's own city three runs of three,
+      so its La Mirona rows are left out at review (lamirona.cat carries them). Girona
+      `ad7fa5f7`: 5 written (Marco Mezquida and Ara Malikian at the Auditori, Paxòfon &
+      Covers twice at McKiernans, Orchestra Fireluche at La Planeta).
 
 ## Decisions
 - Not added to the weekly schedule (`city_sweep.py`); the owner owns that list. The
