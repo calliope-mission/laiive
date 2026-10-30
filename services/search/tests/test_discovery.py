@@ -476,3 +476,21 @@ def test_pages_with_events_reaches_the_query_ledger(mock_learning_http):
     assert queries, "the sweep should record its queries"
     # The one fixture page yields one event, searched by the first template.
     assert sum(int(row.get("pages_with_events") or 0) for row in queries) == 1
+
+
+def test_a_relative_ticket_link_is_made_absolute_against_its_page():
+    from agent.extraction import _ticket_link
+
+    page = "https://auditori.girona.cat/ca/programacio.php"
+    cases = {
+        "programacio_fitxa.php?idReg=5758": "https://auditori.girona.cat/ca/programacio_fitxa.php?idReg=5758",
+        "/en/placebo": "https://auditori.girona.cat/en/placebo",
+        "https://www.mailticket.it/evento/1/x": "https://www.mailticket.it/evento/1/x",
+        # Words, a bare domain and a mailto stay as they are; entry_to_draft drops them.
+        "Acquista i biglietti": "Acquista i biglietti",
+        "mailticket.it": "mailticket.it",
+        "mailto:mailticket.it": "mailto:mailticket.it",
+    }
+    for link, expected in cases.items():
+        assert _ticket_link({"ticket_url": link}, page)["ticket_url"] == expected
+    assert _ticket_link({"name": "x"}, page) == {"name": "x"}
