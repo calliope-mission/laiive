@@ -840,3 +840,15 @@ def test_formats_label_the_drafts_and_a_failed_call_changes_nothing(monkeypatch)
 
     client.chat.completions.create.side_effect = RuntimeError("down")
     assert extraction.add_formats([EventDraft(name="x")])[0].format is None
+
+
+def test_each_city_reads_its_own_songkick_metro_page():
+    from agent import learning
+
+    assert learning.agenda_urls("Girona", "schema") == [
+        "https://www.songkick.com/metro-areas/56332-spain-girona"
+    ]
+    bergamo = learning.agenda_urls("Bergamo", "schema")
+    assert "https://www.songkick.com/metro-areas/30282-italy-bergamo" in bergamo
+    assert not any("girona" in url for url in bergamo)
+    assert learning.agenda_urls("Torino", "schema") == []

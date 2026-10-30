@@ -185,6 +185,11 @@ JDS_CITIES = {"Marseille": "marseille"}
 SONGKICK_METROS = {
     "Marseille": "156979-france-marseille",
 }
+# The metro pages read for their schema.org events instead (depth "schema").
+SONGKICK_SCHEMA_METROS = {
+    "Bergamo": "30282-italy-bergamo",
+    "Girona": "56332-spain-girona",
+}
 
 
 def jds_days(city: str, today: date | None = None) -> list[str]:
@@ -224,6 +229,12 @@ def songkick_months(city: str, today: date | None = None) -> list[str]:
         f"{base}/{ENGLISH_MONTHS[month.month - 1]}-{month.year}"
         for month in (today, following)
     ] + [f"{base}/genre/electronic"]
+
+
+def songkick_metro(city: str) -> list[str]:
+    """Songkick's page for the city's metro area, every upcoming show on it."""
+    metro = SONGKICK_SCHEMA_METROS.get(city)
+    return [f"https://www.songkick.com/metro-areas/{metro}"] if metro else []
 
 
 SEED_SOURCES: dict[str, dict] = {
@@ -314,13 +325,18 @@ SEED_SOURCES: dict[str, dict] = {
     # every show as schema.org data, server-side: 43 on 2026-10-30, the next
     # season, La Piazzetta's among them. The swept-city filter keeps the 34 in
     # Bergamo; Druso (Ranica) has its own source, Live Club (Trezzo) is out.
-    # Read so, 34 of 34 with the right day, hall and name, twice. The lookups
-    # by domain (hint, programme_of) land on songkick.com's entry, which sets
-    # neither. The ticket link is Songkick's own page for the show.
+    # Read so, 34 of 34 with the right day, hall and name, twice. The ticket
+    # link is Songkick's own page for the show. Girona's page (owner,
+    # 2026-10-30) holds 12 shows, 7 in Girona by its count, 7 of 7 read right.
+    # Two of those are La Mirona, which is in Salt: a note saying so lost to
+    # the row's own city in three runs of three. lamirona.cat carries every
+    # night of the hall's, so Songkick's La Mirona rows are left out at review
+    # (Girona is swept by hand); written, a new one would open a twin hall in
+    # Girona.
     "www.songkick.com": {
-        "cities": ["Bergamo"],
+        "cities": ["Bergamo", "Girona"],
         "depth": "schema",
-        "agenda": ["https://www.songkick.com/metro-areas/30282-italy-bergamo"],
+        "agenda": songkick_metro,
     },
     # Marseille, a one-off feed for 19-25 October 2026 (plans/marseille-sweep.md).
     # Read through WebFetch on 2026-10-13, which summarises: the date formats
