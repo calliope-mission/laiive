@@ -1,6 +1,6 @@
 import { useTranslation } from "@/i18n/useTranslation";
-import { FAMILY_COLOR, GENRE_FAMILIES, neon, type GenreFamily } from "@/lib/genreFamily";
-import { useTheme } from "@/lib/theme";
+import type { CSSProperties } from "react";
+import { familyColor, GENRE_FAMILIES, type GenreFamily } from "@/lib/genreFamily";
 import { cn } from "@/lib/cn";
 
 /**
@@ -19,16 +19,13 @@ export function GenreChips({
   onToggle: (family: GenreFamily) => void;
 }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   if (families.length === 0) return null;
   return (
     <div
-      className="absolute inset-x-0 top-0 flex gap-2 overflow-x-auto px-3 pb-3.5 pt-2.5"
-      style={{ background: "linear-gradient(var(--map-base), transparent)" }}
+      className="absolute inset-x-0 top-0 flex gap-2 overflow-x-auto px-3 pb-3.5 pt-2.5 [background:var(--map-fade)]"
     >
       {GENRE_FAMILIES.filter((family) => families.includes(family)).map((family) => {
         const on = !hidden.has(family);
-        const color = FAMILY_COLOR[theme][family];
         return (
           <button
             key={family}
@@ -36,24 +33,19 @@ export function GenreChips({
             onClick={() => onToggle(family)}
             aria-pressed={on}
             className={cn(
-              "flex h-9 flex-none items-center gap-2 rounded-pill border px-3.5 text-[14px] font-medium leading-none",
+              "flex h-9 flex-none items-center gap-2 rounded-pill border-[length:var(--border-w)] px-3.5 text-[14px] font-medium leading-none",
               on
-                ? theme === "light"
-                  ? "border-line bg-[rgba(255,255,255,.96)] text-text"
-                  : "border-line bg-[rgba(33,25,25,.92)] text-text"
-                : theme === "light"
-                  ? "border-line bg-[rgba(255,255,255,.6)] text-text-muted"
-                  : "border-pill bg-[rgba(11,9,9,.7)] text-text-muted",
+                ? "border-chip-on-border bg-chip-on text-text"
+                : "border-chip-off-border bg-chip-off text-text-muted",
             )}
           >
             <span
               aria-hidden="true"
-              className="h-[9px] w-[9px] flex-none rounded-full"
-              style={
-                on
-                  ? { backgroundColor: color, boxShadow: neon(color, "dot", false, theme) }
-                  : { border: `2px solid ${color}` }
-              }
+              className={cn(
+                "h-[9px] w-[9px] flex-none rounded-full",
+                on ? "genre-dot" : "border-2 border-[color:var(--g)]",
+              )}
+              style={{ "--g": familyColor(family) } as CSSProperties}
             />
             {t.map.families[family]}
           </button>

@@ -1,0 +1,209 @@
+"""What `make evals` leaves behind: one row per suite.
+
+`pytest --eval-runs` (the hooks in conftest.py) feeds a `Collector` with every
+case's outcome and writes `evals/runs/<stamp>.json` at the end;
+`agent.scripts.eval_runs` posts that file into Supabase `eval_runs`, which the
+admin console's AI tab reads (docs/plans/admin-metrics.md). The accuracy
+numbers on that tab come from here and only from here: labeled cases, never
+live traffic.
+
+This module holds the parts a test can call; the hooks stay in conftest.py.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+RUNS_DIR = Path(__file__).resolve().parents[1] / "evals" / "runs"
+
+# (test file, function prefix) -> suite. The corpus-shape tests in the same
+# files (counts, prompt versions, the known-gap lists) are not cases and stay
+# out. Two tests over one case (query generation) land on one case row.
+SUITES = (
+    ("test_classifier_cases.py", "test_classifier_case", "classifier"),
+    ("test_composer_cases.py", "test_composed_reply_case", "answer_quality"),
+    ("test_clarifier_cases.py", "test_clarifier_case", "clarifier"),
+    ("test_eval_cases.py", "test_generated_cypher_", "query_generation"),
+    ("test_eval_cases.py", "test_cypher_guard_case", "safety"),
+    ("test_eval_cases.py", "test_injection_case", "safety"),
+    ("test_eval_cases.py", "test_moderation_case", "safety"),
+    ("test_retrieval_cases.py", "test_recall_case", "retrieval"),
+    ("test_retrieval_vector_cases.py", "test_vector_recall_case", "retrieval_vector"),
+    ("test_resolver_cases.py", "test_", "resolver"),
+)
+
+# Worst first: when two tests judge one case, the worse outcome stands.
+OUTCOMES = ("failed", "xfailed", "xpassed", "passed", "skipped")
+
+
+def suite_of(nodeid: str) -> str | None:
+    path, _, func = nodeid.partition("::")
+    name = Path(path).name
+    for file, prefix, suite in SUITES:
+        if name == file and func.startswith(prefix):
+            return suite
+    return None
+
+
+def case_id(nodeid: str) -> str:
+    """The parametrize id ("tests/x.py::test_case[jazz-near-me]" -> "jazz-near-me"),
+    or the function name for a plain test (the resolver cases)."""
+    func = nodeid.partition("::")[2]
+    if "[" in func and func.endswith("]"):
+        return func[func.index("[") + 1 : -1]
+    return func
+
+
+def outcome_of(report) -> str | None:
+    """passed / failed / xfailed / xpassed / skipped, or None when this phase of
+    the test says nothing (a setup that went fine, a teardown)."""
+    if report.when == "setup":
+        if report.failed:
+            return "failed"
+        return "skipped" if report.skipped else None
+    if report.when != "call":
+        return None
+    if hasattr(report, "wasxfail"):
+        return "xpassed" if report.passed else "xfailed"
+    if report.passed:
+        return "passed"
+    if report.failed:
+        return "failed"
+    return "skipped" if report.skipped else None
+
+
+def tags_of(item) -> list[str]:
+    """What the case is about, read off its dataset row: a history makes it a
+    multi-turn case, an expected clarification a clarification case, a
+    request_id one taken from a real user."""
+    params = getattr(getattr(item, "callspec", None), "params", {})
+    case = params.get("case") if isinstance(params, dict) else None
+    if not isinstance(case, dict):
+        return []
+    tags = []
+    if case.get("history"):
+        tags.append("multi_turn")
+    expect = case.get("expect")
+    if isinstance(expect, dict) and expect.get("clarification"):
+        tags.append("clarification")
+    if case.get("request_id"):
+        tags.append("user")
+    # The retrieval leg a recall case exercises (template, nearby): the AI
+    # tab's template coverage counts these.
+    if case.get("leg"):
+        tags.append(f"leg:{case['leg']}")
+    return tags
+
+
+class Collector:
+    def __init__(self) -> None:
+        self.cases: dict[str, dict[str, dict]] = {}
+        self.seconds: dict[str, float] = {}
+
+    def record(self, item, report) -> None:
+        outcome = outcome_of(report)
+        suite = suite_of(item.nodeid)
+        if outcome is None or suite is None:
+            return
+        cases = self.cases.setdefault(suite, {})
+        case = cases.setdefault(
+            case_id(item.nodeid), {"outcome": outcome, "tags": tags_of(item)}
+        )
+        if OUTCOMES.index(outcome) < OUTCOMES.index(case["outcome"]):
+            case["outcome"] = outcome
+        self.seconds[suite] = self.seconds.get(suite, 0.0) + float(
+            getattr(report, "duration", 0.0)
+        )
+
+    def rows(self) -> list[dict]:
+        ran_at = datetime.now(timezone.utc).isoformat()
+        sha = git_sha()
+        versions = suite_versions()
+        rows = []
+        for suite, cases in sorted(self.cases.items()):
+            outcomes = [case["outcome"] for case in cases.values()]
+            version = versions.get(suite, {})
+            rows.append(
+                {
+                    "ran_at": ran_at,
+                    "suite": suite,
+                    "prompt_version": version.get("prompt_version"),
+                    "model": version.get("model"),
+                    "git_sha": sha,
+                    # A known gap that turned green is a pass; the dataset
+                    # keeps its mark until somebody drops it.
+                    "passed": outcomes.count("passed") + outcomes.count("xpassed"),
+                    "failed": outcomes.count("failed"),
+                    "xfailed": outcomes.count("xfailed"),
+                    "skipped": outcomes.count("skipped"),
+                    "cases": [
+                        {"id": cid, **case} for cid, case in sorted(cases.items())
+                    ],
+                    "duration_ms": int(self.seconds.get(suite, 0.0) * 1000),
+                }
+            )
+        return rows
+
+
+def suite_versions() -> dict[str, dict]:
+    """The prompt and model each suite exercised, so two runs can be compared
+    by version and not just by date. The code suites (retrieval, resolver)
+    carry none."""
+    from agent.clarifier import CLARIFIER_PROMPT_VERSION
+    from agent.classifier import CLASSIFIER_PROMPT_VERSION
+    from agent.composer import COMPOSER_PROMPT_VERSION
+    from agent.tools.query_builder import QUERY_BUILDER_PROMPT_VERSION
+    from config import settings
+
+    return {
+        "classifier": {
+            "prompt_version": CLASSIFIER_PROMPT_VERSION,
+            "model": settings.classifier_model,
+        },
+        "clarifier": {
+            "prompt_version": CLARIFIER_PROMPT_VERSION,
+            "model": settings.classifier_model,
+        },
+        "answer_quality": {
+            "prompt_version": COMPOSER_PROMPT_VERSION,
+            "model": settings.composer_model,
+        },
+        "query_generation": {
+            "prompt_version": QUERY_BUILDER_PROMPT_VERSION,
+            "model": settings.query_builder_model,
+        },
+        "retrieval_vector": {
+            "prompt_version": None,
+            "model": settings.embeddings_model,
+        },
+    }
+
+
+def git_sha() -> str | None:
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
+        ).stdout.strip()
+        return out or None
+    except Exception:
+        return None
+
+
+def write(rows: list[dict], directory: Path = RUNS_DIR) -> Path:
+    directory.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    path = directory / f"{stamp}.json"
+    path.write_text(json.dumps(rows, indent=1), encoding="utf-8")
+    return path
+
+
+def elapsed(started: float) -> int:
+    return int((time.monotonic() - started) * 1000)

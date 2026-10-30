@@ -180,43 +180,11 @@ export default function Account() {
             />
           </div>
 
-          {/* Language lives here, in settings — never in a header. */}
-          <div className="flex flex-col gap-2">
-            <Label pro={pro}>{t.account.language}</Label>
-            <div className="flex flex-wrap gap-2">
-              {LANGUAGES.map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => chooseLanguage(code)}
-                  className={cn(
-                    "h-11 rounded-full border px-4 text-md transition-colors",
-                    code === language
-                      ? pro
-                        ? "border-pro-accent text-pro-accent"
-                        : "border-primary text-pink-text"
-                      : pro
-                        ? "border-pro-border text-pro-muted hover:text-pro-fg"
-                        : "border-field-border text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {LANGUAGE_LABELS[code]}
-                </button>
-              ))}
-            </div>
-            <p className={cn("text-sm leading-[1.45]", pro ? "text-pro-muted" : "text-muted-foreground")}>
-              {t.account.languageNote}
-            </p>
-          </div>
-
           {/* The places the chat keeps in mind (plans/user-places.md): a home
               place to search from, the towns often asked about, the genres
               liked. Lists are typed with commas; the retriever reads names. */}
           <div className="flex flex-col gap-3">
             <Label pro={pro}>{t.account.places}</Label>
-            <p className={cn("text-sm leading-[1.45]", pro ? "text-pro-muted" : "text-muted-foreground")}>
-              {t.account.placesNote}
-            </p>
             <div className="flex flex-col gap-2">
               <Label pro={pro} htmlFor="home-place">
                 {t.account.homePlace}
@@ -269,30 +237,14 @@ export default function Account() {
           </Button>
         </section>
 
-        {/* Appearance applies at once and lives in this browser, so it is
-            its own section, outside the profile and its save button. */}
-        <section
-          className={cn(
-            "rounded-[26px] border p-6",
-            pro ? "border-pro-border bg-pro-card" : "border-hairline/[0.07] bg-card",
-          )}
-        >
-          <AppearancePicker pro={pro} />
-        </section>
-
         {/* The promoter block wears the promoter ground even inside the
             consumer account screen — same tokens as /pro, so the two read as
             one room and this reads as the door into it. The door itself is
             /pro: it asks who you are the first time, and that grants the role. */}
         <section className="flex flex-col gap-4 rounded-[26px] border border-pro-border bg-pro-card p-6">
-          <div className="flex flex-col gap-1">
-            <h2 className="font-bebas text-2xl leading-none tracking-[0.04em] text-pro-fg">
-              {isPro ? t.account.promoter : t.account.becomePromoter}
-            </h2>
-            <p className="text-sm leading-[1.45] text-pro-muted">
-              {isPro ? t.account.promoterNote : t.account.becomePromoterNote}
-            </p>
-          </div>
+          <h2 className="font-bebas text-2xl leading-none tracking-[0.04em] text-pro-fg">
+            {isPro ? t.account.promoter : t.account.becomePromoter}
+          </h2>
 
           {isPro ? (
             <OrgList />
@@ -304,6 +256,48 @@ export default function Account() {
               {t.account.becomePromoterCta}
             </Link>
           )}
+        </section>
+
+        {/* Language lives here, in settings — never in a header. It writes
+            through on a tap, like appearance, so neither waits for save. */}
+        <section
+          className={cn(
+            "flex flex-col gap-3 rounded-[26px] border p-6",
+            pro ? "border-pro-border bg-pro-card" : "border-hairline/[0.07] bg-card",
+          )}
+        >
+          <Label pro={pro}>{t.account.language}</Label>
+          <div className="flex flex-wrap gap-2">
+            {LANGUAGES.map((code) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => chooseLanguage(code)}
+                className={cn(
+                  "h-11 rounded-full border px-4 text-md transition-colors",
+                  code === language
+                    ? pro
+                      ? "border-pro-accent text-pro-accent"
+                      : "border-primary text-pink-text"
+                    : pro
+                      ? "border-pro-border text-pro-muted hover:text-pro-fg"
+                      : "border-field-border text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {LANGUAGE_LABELS[code]}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* Appearance applies at once and lives in this browser. */}
+        <section
+          className={cn(
+            "rounded-[26px] border p-6",
+            pro ? "border-pro-border bg-pro-card" : "border-hairline/[0.07] bg-card",
+          )}
+        >
+          <AppearancePicker pro={pro} />
         </section>
       </div>
     </div>

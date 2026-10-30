@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: owner pushes migration 33, deploys the gateway, sets the Fly secrets (DEPLOY.md)
+next: owner sets the Fly secrets on retriever and pusher (DEPLOY.md), then `make phoenix && make traces` (step 4)
 ---
 # Production tracing
 
@@ -56,3 +56,4 @@ $0, Phoenix stays on the laptop, not live.
   goes through JWT checks and fails closed.
 - Not checked end to end yet: the replay into Phoenix is tested on built batches only.
   Step 4 is the first real one.
+- 2026-10-29: migration 33 pushed (owner) and the gateway with the inbox deployed, released as v0.18.0. Step 3 is down to the Fly secrets.

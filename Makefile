@@ -130,12 +130,16 @@ check-graph: test-graph-up
 	$(MAKE) test-graph-down
 
 # The weekly batch, run by hand (owner, 2026-10-13: no schedule, no key in
-# GitHub). The model tier of the eval cases - classifier, cypher, composer -
-# against the frozen graph, with the root .env's OPENAI_API_KEY. About 100
-# small calls, under 3 minutes. The `-` keeps going on a red run so the
+# GitHub). Every eval file - the model tier (classifier, clarifier, cypher,
+# composer, moderation) and the graph tier (retrieval, resolver) - against the
+# frozen graph, with the root .env's OPENAI_API_KEY. About 100 small calls,
+# under 3 minutes. `--eval-runs` writes one row per suite to evals/runs/, and
+# the second line posts it to Supabase `eval_runs` for the admin console's AI
+# tab (docs/plans/admin-metrics.md). The `-` keeps going on a red run so the
 # container still comes down; read the summary at the end.
 evals: test-graph-up
-	-cd services/retriever && uv run --no-sync python -m pytest -v -m integration --timeout=180 tests/test_eval_cases.py tests/test_classifier_cases.py tests/test_clarifier_cases.py tests/test_composer_cases.py
+	-cd services/retriever && uv run --no-sync python -m pytest -v --timeout=180 --eval-runs tests/test_eval_cases.py tests/test_classifier_cases.py tests/test_clarifier_cases.py tests/test_composer_cases.py tests/test_retrieval_cases.py tests/test_retrieval_vector_cases.py tests/test_resolver_cases.py
+	-cd services/retriever && uv run --no-sync python -m agent.scripts.eval_runs
 	$(MAKE) test-graph-down
 
 # --------------- release (see README.md, Releasing) ----------------------------------------------------

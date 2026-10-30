@@ -256,6 +256,113 @@ export function Line({
   );
 }
 
+/**
+ * This window against the one before it: per row, a full bar for now and a
+ * thin muted one for before, on one scale, the value on the right.
+ */
+export function Pairs({
+  items,
+}: {
+  items: { key: string; label: React.ReactNode; now: number; prev: number; hint?: string }[];
+}) {
+  const max = Math.max(...items.flatMap((item) => [item.now, item.prev]), 1);
+  return (
+    <div className="flex flex-col gap-2.5">
+      {items.map((item) => (
+        <div
+          key={item.key}
+          className="grid grid-cols-[minmax(0,1.3fr)_1.5fr_auto] items-center gap-3"
+        >
+          <span className="min-w-0 truncate text-sm text-pro-fg">{item.label}</span>
+          <div className="flex flex-col gap-1">
+            <div className="h-2 overflow-hidden rounded-full bg-pro-elevated">
+              <div
+                className="h-full rounded-full bg-pro-accent"
+                style={{ width: `${(item.now / max) * 100}%` }}
+              />
+            </div>
+            <div className="h-1 overflow-hidden rounded-full bg-pro-elevated">
+              <div
+                className="h-full rounded-full bg-pro-dim"
+                style={{ width: `${(item.prev / max) * 100}%` }}
+              />
+            </div>
+          </div>
+          <span className="font-mono text-xs tabular-nums text-pro-muted">
+            {item.hint ?? `${item.now} / ${item.prev}`}
+          </span>
+        </div>
+      ))}
+      <span className="font-mono text-2xs text-pro-dim">thick: this window · thin: the one before</span>
+    </div>
+  );
+}
+
+/**
+ * Metrics the console cannot compute yet, each with why and what unlocks it.
+ * A missing number is said, never filled in.
+ */
+export function Unavailable({
+  items,
+}: {
+  items: readonly { metric: string; why: string; unlock: string }[];
+}) {
+  return (
+    <>
+      {items.map((item) => (
+        <Stacked key={item.metric} under={item.unlock}>
+          <span className="font-medium">{item.metric}</span>
+          <span className="text-pro-muted"> · {item.why}</span>
+        </Stacked>
+      ))}
+    </>
+  );
+}
+
+/** A list row whose quiet fact goes underneath, for facts too long to sit beside it on a phone. */
+function Stacked({ children, under }: { children: React.ReactNode; under: string }) {
+  return (
+    <div className="flex flex-col gap-0.5 border-b border-pro-border pb-2 last:border-b-0 last:pb-0">
+      <p className="text-sm leading-[1.45] text-pro-fg [overflow-wrap:anywhere]">{children}</p>
+      <p className="font-mono text-2xs text-pro-dim [overflow-wrap:anywhere]">→ {under}</p>
+    </div>
+  );
+}
+
+/**
+ * The AI and Product tabs' "what to improve": each finding with where it
+ * belongs (admin/metrics.ts writes them), or a plain all-clear.
+ */
+export function Findings({
+  title,
+  none,
+  note,
+  items,
+}: {
+  title: string;
+  none: string;
+  note?: string;
+  items: { text: string; where: string }[];
+}) {
+  return (
+    <Panel className="flex flex-col gap-3 p-5">
+      <span>
+        <Badge tone={items.length ? "warn" : "good"}>{title}</Badge>
+      </span>
+      {items.length === 0 ? (
+        <p className="text-md text-status-published">{none}</p>
+      ) : (
+        items.map((item) => (
+          <Stacked key={item.text} under={item.where}>
+            {item.text}
+          </Stacked>
+        ))
+      )}
+      {note && <p className="font-mono text-2xs text-pro-dim">{note}</p>}
+    </Panel>
+  );
+}
+
 const WINDOWS = [7, 30, 90] as const;
 
 /** The console's time window, kept in the URL so a reload keeps it. */

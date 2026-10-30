@@ -1,14 +1,12 @@
 import type { EventCard } from "@shared/protocol";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Icon } from "@/components/Icon";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
-import { calendarLink } from "@/lib/calendar";
 import { dayParts, formatDay, formatTime, hasPlace, placeOf, titleCase, weekdayOf } from "@/lib/eventText";
-import { FAMILY_COLOR, genreFamily, neon } from "@/lib/genreFamily";
-import { useTheme } from "@/lib/theme";
+import { familyColor, genreFamily } from "@/lib/genreFamily";
 import { SocialIcon } from "./SocialIcon";
 
 function formatPrice(card: EventCard, free: string): string | null {
@@ -64,12 +62,17 @@ export function shareMessage(card: EventCard, place: string, when: string | null
  */
 export const isVerified = (card: EventCard) => card.source === "pro_submission" || card.claimed === true;
 
-export const DAY_LABEL = "text-[12px] font-bold uppercase leading-none tracking-[1.6px] text-pink-text";
+const DAY_TYPE = "text-[12px] font-bold uppercase leading-none tracking-[1.6px]";
+const DAY_LABEL = cn(DAY_TYPE, "text-rail-day");
+/** The list's "FRI 23 OCT": pink text on dark, a pink tag with dark ink on light. */
+export const DAY_TAG = cn(DAY_TYPE, "inline-block rounded-[6px] bg-day-tag p-[var(--day-tag-pad)] text-day-tag-text");
+/** A card's edge: 1px on dark, 1.5px black on light. */
+const CARD_EDGE = "rounded-[16px] border-[length:var(--border-w)] border-card-border bg-card";
 /** The 11px tracked label of a detail row and of the nearby block. */
 const SECTION_LABEL = "text-[12px] font-bold uppercase leading-none tracking-[1.4px] text-text-muted";
 /** A 44px pill in the expanded card's second action row. */
 const ACTION =
-  "flex h-11 flex-1 items-center justify-center gap-1.5 rounded-pill border border-line text-[16px] font-medium leading-none text-text transition-colors hover:bg-pill";
+  "flex h-11 flex-1 items-center justify-center gap-1.5 rounded-pill border-[length:var(--border-w)] border-ghost-border text-[16px] font-medium leading-none text-text transition-colors hover:bg-pill";
 /** The 48px share targets: a circle each, in the filled secondary. */
 const ROUND =
   "inline-flex h-11 w-11 flex-none items-center justify-center rounded-full bg-pill text-text transition-colors hover:bg-muted";
@@ -89,14 +92,13 @@ export function PriceChip({ price }: { price: string | null }) {
   );
 }
 
-/** An 8px genre dot with its glow (spec §2). */
+/** An 8px genre dot with its glow (spec §2); `color` is a family's CSS variable. */
 export function GenreDot({ color, className }: { color: string; className?: string }) {
-  const theme = useTheme();
   return (
     <span
       aria-hidden="true"
-      className={cn("inline-block h-2 w-2 flex-none rounded-full", className)}
-      style={{ backgroundColor: color, boxShadow: neon(color, "dot", false, theme) }}
+      className={cn("genre-dot inline-block h-2 w-2 flex-none rounded-full", className)}
+      style={{ "--g": color } as CSSProperties}
     />
   );
 }
@@ -171,8 +173,7 @@ export function EventCardView({
     t.cards.tbc;
   const price = formatPrice(card, t.cards.free);
   const family = genreFamily(card.genres);
-  const theme = useTheme();
-  const color = FAMILY_COLOR[theme][family];
+  const color = familyColor(family);
   // The source genre after the family: what kind of night, the festival's
   // name first as a tag, then up to two slugs read as words.
   const genre = [
@@ -212,7 +213,6 @@ export function EventCardView({
 
   const day = formatDay(card.start_at, language, card.timezone);
   const link = shareLink(card);
-  const calendar = calendarLink(card, place, link);
   // Up to two other nights the same day, the nearest first when both have a
   // pin, else in the answer's order.
   const weekday = weekdayOf(card.start_at, language, card.timezone);
@@ -300,16 +300,16 @@ export function EventCardView({
     return (
       <article
         id={`event-${card.uid}`}
-        className="relative flex min-h-[62px] overflow-hidden rounded-[16px] border border-line bg-card"
+        className={cn("relative flex min-h-[62px] overflow-hidden", CARD_EDGE)}
       >
-        <div className="flex w-14 flex-none flex-col items-center justify-center gap-0.5 bg-pill py-1.5">
+        <div className="flex w-14 flex-none flex-col items-center justify-center gap-0.5 bg-rail py-1.5">
           {when ? (
             <>
               <span className={DAY_LABEL}>{when.dow}</span>
-              <span className="font-bebas text-[26px] leading-none text-text">{when.day}</span>
+              <span className="font-bebas text-[26px] leading-none text-rail-text">{when.day}</span>
             </>
           ) : (
-            <span className="font-bebas text-[26px] leading-none text-text">{t.cards.tbc}</span>
+            <span className="font-bebas text-[26px] leading-none text-rail-text">{t.cards.tbc}</span>
           )}
         </div>
         <div className="min-w-0 flex-1 py-2 pl-3 pr-2.5">
@@ -339,14 +339,14 @@ export function EventCardView({
       id={`event-${card.uid}`}
       className={cn(
         "p-2.5",
-        variant === "date" && "rounded-[16px] border border-line bg-card",
+        variant === "date" && CARD_EDGE,
       )}
     >
       {/* 1. Header, the tap that closes it. */}
       <div className="relative flex overflow-hidden rounded-[14px] bg-pill">
         <div className="flex w-16 flex-none flex-col items-center justify-center gap-1 bg-rail-strong py-2">
           <span className={DAY_LABEL}>{when?.dow ?? ""}</span>
-          <span className="font-bebas text-[34px] leading-none text-text">
+          <span className="font-bebas text-[34px] leading-none text-rail-text">
             {variant === "time" ? time : (when?.day ?? t.cards.tbc)}
           </span>
         </div>
@@ -427,7 +427,7 @@ export function EventCardView({
         )}
       </dl>
 
-      {/* 4. Actions: the way there, then save · share · source. */}
+      {/* 4. Actions: the way there and the tickets, then save · share · source. */}
       <div className="flex flex-col gap-2 border-t border-line pt-3.5">
         <div className="flex gap-2">
           {somewhere ? (
@@ -445,28 +445,23 @@ export function EventCardView({
               {t.cards.noDirections}
             </p>
           )}
-          {calendar && (
+          {/* The tickets: the link the night was published or found with,
+              else the same pill in grey saying there is none. */}
+          {card.ticket_url ? (
             <a
-              href={calendar}
+              href={card.ticket_url}
               target="_blank"
               rel="noopener noreferrer"
               className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-pill bg-text text-[16px] font-bold leading-none text-background hover:brightness-110"
             >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-[18px] w-[18px]"
-                aria-hidden="true"
-              >
-                <rect x="3" y="5" width="18" height="16" rx="2" />
-                <path d="M3 10h18M8 3v4M16 3v4" />
-              </svg>
-              {t.cards.calendar}
+              <Icon name="tickets" className="h-[18px] w-[18px]" />
+              {t.cards.tickets}
             </a>
+          ) : (
+            <p className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-pill bg-pill text-[16px] leading-none text-text-muted">
+              <Icon name="tickets" className="h-[18px] w-[18px]" />
+              {t.cards.noTickets}
+            </p>
           )}
         </div>
         <div className="flex gap-2">
@@ -639,7 +634,7 @@ export function EventCardView({
           <p className={cn(SECTION_LABEL, "px-1.5")}>{t.cards.alsoNearby(weekday)}</p>
           <ul className="flex flex-col">
             {nearby.map((other) => {
-              const otherColor = FAMILY_COLOR[theme][genreFamily(other.genres)];
+              const otherColor = familyColor(genreFamily(other.genres));
               const otherTime =
                 (other.start_time_known !== false &&
                   formatTime(other.start_at, language, other.timezone)) ||

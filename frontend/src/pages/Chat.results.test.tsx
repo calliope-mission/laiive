@@ -51,7 +51,7 @@ describe("DayGroups", () => {
   const night = (uid: string, start_at: string | null): EventCard =>
     ({ uid, name: uid, artists: [], source: "seed", start_at, timezone: "Europe/Rome" }) as EventCard;
 
-  it("labels each run of nights on the same day, upper-cased in pink", () => {
+  it("labels each run of nights on the same day, upper-cased on the day tag", () => {
     renderWith(
       <DayGroups
         events={[
@@ -65,9 +65,10 @@ describe("DayGroups", () => {
     );
     const labels = screen.getAllByText(/^(FRI|SAT) 2[34] OCT$/);
     expect(labels.map((l) => l.textContent)).toEqual(["FRI 23 OCT", "SAT 24 OCT"]);
-    expect(labels[0]?.className).toContain("text-pink-text");
+    // Pink text on dark, a pink tag on light: the tokens decide.
+    expect(labels[0]?.className).toContain("text-day-tag-text");
     // Two nights under the first label, one under the second.
-    expect(labels[0]?.parentElement?.querySelectorAll("p")).toHaveLength(3);
+    expect(labels[0]?.closest("section")?.querySelectorAll("p")).toHaveLength(3);
   });
 
   it("puts a verified night first in its day, the rest in the order sent", () => {

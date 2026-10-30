@@ -6,12 +6,14 @@ import { useSyncExternalStore } from "react";
  * it works signed out and needs no schema. Dark until they choose: the brand
  * stays dark-first.
  *
- * index.css carries both palettes under the same names; this only sets
- * `data-theme` on <html>. Canvas colours (map, genre dots) read `useTheme`.
+ * index.css carries both palettes under the same names; this sets
+ * `data-theme` on <html>, and the phone's browser bar to the ground. The map's
+ * canvas re-reads its tokens on `useTheme`.
  */
 export type Appearance = "light" | "dark" | "system";
 export type Theme = "light" | "dark";
 
+// index.html reads the same key before the first paint; change both together.
 const KEY = "laiive.appearance";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
@@ -36,7 +38,10 @@ let appearance: Appearance = stored();
 const listeners = new Set<() => void>();
 
 function apply() {
-  document.documentElement.dataset.theme = resolve(appearance);
+  const root = document.documentElement;
+  root.dataset.theme = resolve(appearance);
+  const ground = getComputedStyle(root).getPropertyValue("--ground").trim();
+  if (ground) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", ground);
   listeners.forEach((listener) => listener());
 }
 

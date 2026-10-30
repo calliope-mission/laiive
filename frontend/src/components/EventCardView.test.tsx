@@ -137,10 +137,10 @@ describe("the time a card prints", () => {
     expect(screen.getByText(description)).toBeInTheDocument();
   });
 
-  it("wears the card surface and a hairline, never the pink edge (spec §1)", () => {
+  it("wears the card surface and its edge token, never the pink edge (spec §1)", () => {
     renderCard(BERGAMO);
     const card = screen.getByRole("article");
-    expect(card.className).toContain("border-line");
+    expect(card.className).toContain("border-card-border");
     expect(card.className).toContain("bg-card");
     expect(card.className).not.toContain("border-pink");
   });
@@ -552,17 +552,17 @@ describe("sharing a card", () => {
   });
 });
 
-describe("the calendar and the other nights the same day", () => {
-  it("opens the night in Google Calendar, never as a file, and not without a date", async () => {
-    const { rerender } = renderCard(BERGAMO);
+describe("the tickets and the other nights the same day", () => {
+  it("opens the ticket link, and says so when the night has none", async () => {
+    const { rerender } = renderCard({ ...BERGAMO, ticket_url: "https://dice.fm/event/bobsin" });
     await expand();
-    const link = screen.getByRole("link", { name: en.cards.calendar });
-    expect(link.getAttribute("href")?.startsWith("https://calendar.google.com/")).toBe(true);
-    expect(link.hasAttribute("download")).toBe(false);
+    const link = screen.getByRole("link", { name: en.cards.tickets });
+    expect(link).toHaveAttribute("href", "https://dice.fm/event/bobsin");
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.className).toContain("h-12");
-    rerender(<EventCardView card={{ ...BERGAMO, start_at: null }} language="en" claimTo="/auth?kind=pro" />);
-    expect(screen.queryByRole("link", { name: en.cards.calendar })).toBeNull();
+    rerender(<EventCardView card={{ ...BERGAMO, ticket_url: null }} language="en" claimTo="/auth?kind=pro" />);
+    expect(screen.queryByRole("link", { name: en.cards.tickets })).toBeNull();
+    expect(screen.getByText(en.cards.noTickets)).toBeInTheDocument();
   });
 
   it("lists up to two other nights the same day, nearest first, and a tap opens one", async () => {

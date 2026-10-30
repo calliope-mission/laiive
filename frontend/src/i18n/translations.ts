@@ -109,27 +109,21 @@ export interface Translations {
     displayName: string;
     displayNamePlaceholder: string;
     language: string;
-    languageNote: string;
     /** Light, dark or the phone's (owner, 2026-10-28). Kept in this browser. */
     appearance: string;
     appearanceLight: string;
     appearanceDark: string;
     appearanceSystem: string;
-    /** Under the picker: on system, what the phone says now; otherwise that the choice holds. */
-    appearanceNote: (choice: "light" | "dark" | "system", phoneDark: boolean) => string;
     save: string;
     promoter: string;
-    promoterNote: string;
     /** Same section, shown to an account that is not a promoter yet. */
     becomePromoter: string;
-    becomePromoterNote: string;
     becomePromoterCta: string;
     becamePromoter: string;
     profileSaved: string;
     saveFailed: string;
     /** The places the chat keeps in mind (plans/user-places.md). */
     places: string;
-    placesNote: string;
     homePlace: string;
     homePlacePlaceholder: string;
     usualPlaces: string;
@@ -367,7 +361,9 @@ export interface Translations {
     lineup: string;
     about: string;
     directions: string;
-    calendar: string;
+    /** The ticket link's pill, and in its place when the night has none. */
+    tickets: string;
+    noTickets: string;
     /** The label over the other nights the same day: "also Friday nearby". */
     alsoNearby: (weekday: string) => string;
     /** Instagram has no share link, so the label says what the tap really does. */
@@ -508,27 +504,18 @@ export const translations: Record<Language, Translations> = {
       displayName: "display name",
       displayNamePlaceholder: "how we greet you",
       language: "language",
-      languageNote: "Saved to your account — the assistant still answers in whatever language you write in.",
       appearance: "appearance",
       appearanceLight: "light",
       appearanceDark: "dark",
       appearanceSystem: "system",
-      appearanceNote: (choice, phoneDark) =>
-        choice === "system"
-          ? `Follows your phone's setting. It's ${phoneDark ? "dark" : "light"} right now.`
-          : `Always ${choice}, whatever your phone is set to.`,
       save: "save",
       promoter: "promoter",
-      promoterNote: "What you run. Submitted events are linked to you regardless.",
       becomePromoter: "publish your own nights",
-      becomePromoterNote: "Tell us what you run and this becomes a promoter account — publishing opens straight away.",
       becomePromoterCta: "become a promoter",
       becamePromoter: "you're a promoter now — publishing is open",
       profileSaved: "profile saved",
       saveFailed: "could not save",
       places: "your places",
-      placesNote:
-        "The chat keeps them in mind: it searches from your home place when you share no location, and when it finds little it counts your usual places.",
       homePlace: "home place",
       homePlacePlaceholder: "a town, e.g. Bergamo",
       usualPlaces: "usual places",
@@ -755,7 +742,8 @@ export const translations: Record<Language, Translations> = {
       lineup: "line-up",
       about: "about",
       directions: "Directions",
-      calendar: "Calendar",
+      tickets: "Tickets",
+      noTickets: "link not available",
       alsoNearby: (weekday) => `also ${weekday} nearby`,
       shareInstagram: "copy and open Instagram",
       shareMore: "more ways to share",
@@ -886,27 +874,18 @@ export const translations: Record<Language, Translations> = {
       displayName: "nombre visible",
       displayNamePlaceholder: "cómo te saludamos",
       language: "idioma",
-      languageNote: "Se guarda en tu cuenta — el asistente sigue respondiendo en el idioma en que escribas.",
       appearance: "apariencia",
       appearanceLight: "claro",
       appearanceDark: "oscuro",
       appearanceSystem: "sistema",
-      appearanceNote: (choice, phoneDark) =>
-        choice === "system"
-          ? `Sigue el ajuste de tu móvil. Ahora está en ${phoneDark ? "oscuro" : "claro"}.`
-          : `Siempre ${choice === "light" ? "claro" : "oscuro"}, tenga el móvil lo que tenga.`,
       save: "guardar",
       promoter: "promotor",
-      promoterNote: "Lo que gestionas. Los eventos enviados se vinculan a ti igualmente.",
       becomePromoter: "publica tus propias noches",
-      becomePromoterNote: "Cuéntanos qué gestionas y esta cuenta pasa a ser de promotor — podrás publicar al momento.",
       becomePromoterCta: "hazte promotor",
       becamePromoter: "ya eres promotor — puedes publicar",
       profileSaved: "perfil guardado",
       saveFailed: "no se pudo guardar",
       places: "tus lugares",
-      placesNote:
-        "El chat los tiene en cuenta: busca desde tu lugar de casa cuando no compartes la ubicación, y cuando encuentra poco cuenta tus lugares habituales.",
       homePlace: "lugar de casa",
       homePlacePlaceholder: "una ciudad, p. ej. Bergamo",
       usualPlaces: "lugares habituales",
@@ -1135,7 +1114,8 @@ export const translations: Record<Language, Translations> = {
       lineup: "cartel",
       about: "sobre",
       directions: "Cómo llegar",
-      calendar: "Calendario",
+      tickets: "Entradas",
+      noTickets: "enlace no disponible",
       alsoNearby: (weekday) => `también el ${weekday} cerca`,
       shareInstagram: "copiar y abrir Instagram",
       shareMore: "más formas de compartir",
@@ -1266,27 +1246,18 @@ export const translations: Record<Language, Translations> = {
       displayName: "nome visibile",
       displayNamePlaceholder: "come ti salutiamo",
       language: "lingua",
-      languageNote: "Salvato nel tuo account — l'assistente risponde comunque nella lingua in cui scrivi.",
       appearance: "aspetto",
       appearanceLight: "chiaro",
       appearanceDark: "scuro",
       appearanceSystem: "sistema",
-      appearanceNote: (choice, phoneDark) =>
-        choice === "system"
-          ? `Segue l'impostazione del telefono. Ora è ${phoneDark ? "scuro" : "chiaro"}.`
-          : `Sempre ${choice === "light" ? "chiaro" : "scuro"}, qualunque sia l'impostazione del telefono.`,
       save: "salva",
       promoter: "promoter",
-      promoterNote: "Ciò che gestisci. Gli eventi inviati sono comunque collegati a te.",
       becomePromoter: "pubblica le tue serate",
-      becomePromoterNote: "Dicci cosa gestisci e questo account diventa da promoter — potrai pubblicare subito.",
       becomePromoterCta: "diventa promoter",
       becamePromoter: "ora sei un promoter — puoi pubblicare",
       profileSaved: "profilo salvato",
       saveFailed: "impossibile salvare",
       places: "i tuoi posti",
-      placesNote:
-        "La chat li tiene a mente: cerca dal tuo posto di casa quando non condividi la posizione, e quando trova poco conta i tuoi posti abituali.",
       homePlace: "posto di casa",
       homePlacePlaceholder: "una città, es. Bergamo",
       usualPlaces: "posti abituali",
@@ -1515,7 +1486,8 @@ export const translations: Record<Language, Translations> = {
       lineup: "line-up",
       about: "info",
       directions: "Indicazioni",
-      calendar: "Calendario",
+      tickets: "Biglietti",
+      noTickets: "link non disponibile",
       alsoNearby: (weekday) => `anche ${weekday} qui vicino`,
       shareInstagram: "copia e apri Instagram",
       shareMore: "altri modi per condividere",
@@ -1646,27 +1618,18 @@ export const translations: Record<Language, Translations> = {
       displayName: "nom visible",
       displayNamePlaceholder: "com et saludem",
       language: "idioma",
-      languageNote: "Es desa al teu compte — l'assistent segueix responent en l'idioma en què escriguis.",
       appearance: "aparença",
       appearanceLight: "clar",
       appearanceDark: "fosc",
       appearanceSystem: "sistema",
-      appearanceNote: (choice, phoneDark) =>
-        choice === "system"
-          ? `Segueix l'ajust del mòbil. Ara és ${phoneDark ? "fosc" : "clar"}.`
-          : `Sempre ${choice === "light" ? "clar" : "fosc"}, tingui el mòbil el que tingui.`,
       save: "desa",
       promoter: "promotor",
-      promoterNote: "El que gestiones. Els esdeveniments enviats es vinculen a tu igualment.",
       becomePromoter: "publica les teves nits",
-      becomePromoterNote: "Digues-nos què gestiones i aquest compte passa a ser de promotor — podràs publicar de seguida.",
       becomePromoterCta: "fes-te promotor",
       becamePromoter: "ja ets promotor — pots publicar",
       profileSaved: "perfil desat",
       saveFailed: "no s'ha pogut desar",
       places: "els teus llocs",
-      placesNote:
-        "El xat els té en compte: cerca des del teu lloc de casa quan no comparteixes la ubicació, i quan troba poc compta els teus llocs habituals.",
       homePlace: "lloc de casa",
       homePlacePlaceholder: "una ciutat, p. ex. Girona",
       usualPlaces: "llocs habituals",
@@ -1895,7 +1858,8 @@ export const translations: Record<Language, Translations> = {
       lineup: "cartell",
       about: "sobre",
       directions: "Com arribar",
-      calendar: "Calendari",
+      tickets: "Entrades",
+      noTickets: "enllaç no disponible",
       alsoNearby: (weekday) => `també ${weekday} a prop`,
       shareInstagram: "copia i obre Instagram",
       shareMore: "més maneres de compartir",
@@ -2026,27 +1990,18 @@ export const translations: Record<Language, Translations> = {
       displayName: "nom affiché",
       displayNamePlaceholder: "comment on te salue",
       language: "langue",
-      languageNote: "Enregistrée sur ton compte — l'assistant répond toujours dans la langue où tu écris.",
       appearance: "apparence",
       appearanceLight: "clair",
       appearanceDark: "sombre",
       appearanceSystem: "système",
-      appearanceNote: (choice, phoneDark) =>
-        choice === "system"
-          ? `Suit le réglage de ton téléphone. Il est ${phoneDark ? "sombre" : "clair"} en ce moment.`
-          : `Toujours ${choice === "light" ? "clair" : "sombre"}, quel que soit le réglage de ton téléphone.`,
       save: "enregistrer",
       promoter: "promoteur",
-      promoterNote: "Ce que tu gères. Les événements envoyés te sont rattachés de toute façon.",
       becomePromoter: "publie tes soirées",
-      becomePromoterNote: "Dis-nous ce que tu gères et ce compte devient un compte promoteur — tu pourras publier tout de suite.",
       becomePromoterCta: "devenir promoteur",
       becamePromoter: "tu es promoteur — tu peux publier",
       profileSaved: "profil enregistré",
       saveFailed: "enregistrement impossible",
       places: "tes lieux",
-      placesNote:
-        "Le chat les garde en tête : il cherche depuis ton lieu de vie quand tu ne partages pas ta position, et quand il trouve peu il compte tes lieux habituels.",
       homePlace: "lieu de vie",
       homePlacePlaceholder: "une ville, p. ex. Marseille",
       usualPlaces: "lieux habituels",
@@ -2275,7 +2230,8 @@ export const translations: Record<Language, Translations> = {
       lineup: "line-up",
       about: "à propos",
       directions: "Itinéraire",
-      calendar: "Agenda",
+      tickets: "Billets",
+      noTickets: "lien non disponible",
       alsoNearby: (weekday) => `aussi ${weekday} à côté`,
       shareInstagram: "copier et ouvrir Instagram",
       shareMore: "plus de façons de partager",

@@ -129,8 +129,15 @@ graph, never Aura. It runs by hand, once a week, from the repo root (owner, 2026
 scheduled workflow, no key in GitHub):
 
 ```bash
-make evals   # starts the frozen graph, runs the three model suites, stops it
+make evals   # starts the frozen graph, runs every eval file, records the run, stops it
 ```
+
+Each run is recorded (docs/plans/admin-metrics.md): `pytest --eval-runs` writes one row
+per suite to `evals/runs/<stamp>.json` (case ids, outcomes, the prompt version, model and
+commit), and `python -m agent.scripts.eval_runs` posts it to Supabase `eval_runs`, which
+the admin console's AI tab reads for accuracy, regressions and version comparisons. Add
+`--dry-run` to print the summary without posting. A known gap counts as a miss there:
+the label is the truth, not the xfail mark.
 
 ## What the tiers assert
 

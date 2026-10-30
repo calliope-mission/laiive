@@ -54,6 +54,31 @@ describe("admin console", () => {
     expect(graphCall?.headers["x-internal-key"]).toBe("ik");
   });
 
+  it("the AI and Product tabs are closed below admin", async () => {
+    const pro = await supabase.signToken({ sub: "pro-1", role: "pro" });
+    for (const url of ["/api/admin/console/ai", "/api/admin/console/product"]) {
+      expect((await app.inject({ url })).statusCode).toBe(401);
+      const res = await app.inject({ url, headers: { authorization: `Bearer ${pro}` } });
+      expect(res.statusCode).toBe(403);
+    }
+  });
+
+  it("ai passes the window to admin_ai", async () => {
+    const res = await app.inject({ url: "/api/admin/console/ai?days=90", headers: asAdmin() });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().fn).toBe("admin_ai");
+    expect(supabase.rpcCalls.at(-1)).toMatchObject({ fn: "admin_ai", args: { p_days: 90 } });
+  });
+
+  it("product folds the graph into the counts", async () => {
+    const res = await app.inject({ url: "/api/admin/console/product?days=7", headers: asAdmin() });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.fn).toBe("admin_product");
+    expect(body.graph).toBeTruthy();
+    expect(supabase.rpcCalls.at(-1)).toMatchObject({ fn: "admin_product", args: { p_days: 7 } });
+  });
+
   it("a window out of range falls back to 30 days", async () => {
     await app.inject({ url: "/api/admin/console/problems?days=500", headers: asAdmin() });
     expect(supabase.rpcCalls.at(-1)).toMatchObject({ fn: "admin_problems", args: { p_days: 30 } });
@@ -110,8 +135,11 @@ describe("admin console with the graph down", () => {
     );
     await down.ready();
     const res = await down.inject({ url: "/api/admin/console/usage", headers: asAdmin() });
+    const product = await down.inject({ url: "/api/admin/console/product", headers: asAdmin() });
     await down.close();
     expect(res.statusCode).toBe(200);
     expect(res.json().graph).toEqual({ error: "graph unreachable" });
+    expect(product.statusCode).toBe(200);
+    expect(product.json().graph).toEqual({ error: "graph unreachable" });
   });
 });

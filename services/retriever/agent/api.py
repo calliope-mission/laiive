@@ -250,6 +250,15 @@ GRAPH_STATS = {
         "WHERE e.status = 'scheduled' AND e.start_at >= datetime() "
         "RETURN c.name AS city, count(DISTINCT e) AS n ORDER BY n DESC LIMIT 40"
     ),
+    # The genre an upcoming night is filed under: the event's own first, else
+    # an artist's, as the search reaches it. '' for a night with none. The
+    # console maps the slug to its colour family (lib/genreFamily.ts).
+    "upcoming_by_genre": (
+        "MATCH (e:Event) WHERE e.status = 'scheduled' AND e.start_at >= datetime() "
+        "WITH [(e)-[:HAS_GENRE]->(g:Genre) | g.slug] + "
+        "[(e)<-[:PERFORMS_AT]-(:Artist)-[:HAS_GENRE]->(g:Genre) | g.slug] AS genres "
+        "RETURN coalesce(genres[0], '') AS genre, count(*) AS n ORDER BY n DESC LIMIT 80"
+    ),
 }
 
 
@@ -276,6 +285,7 @@ def graph_stats():
         "by_source": rows["by_source"],
         "added_by_week": rows["added_by_week"],
         "upcoming_by_city": rows["upcoming_by_city"],
+        "upcoming_by_genre": rows["upcoming_by_genre"],
     }
 
 
