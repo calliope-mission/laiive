@@ -62,8 +62,6 @@ export default {
         "rail-day": "var(--rail-day)",
         "rail-text": "var(--rail-text)",
         "ghost-border": "var(--ghost-border)",
-        "day-tag": "var(--day-tag-bg)",
-        "day-tag-text": "var(--day-tag-text)",
         bubble: "var(--bubble)",
         "on-bubble": "var(--on-bubble)",
         segment: "var(--segment-bg)",

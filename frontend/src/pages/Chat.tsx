@@ -5,9 +5,11 @@ import { toast } from "sonner";
 import { ApiError } from "@/api/client";
 import {
   rememberLocation,
+  rememberMessages,
   rememberView,
   sendFeedback,
   storedLocation,
+  storedMessages,
   storedView,
   streamChat,
   type ChatMessage,
@@ -20,7 +22,7 @@ import { fetchEventsByUid, useSavedUids, useToggleSaved } from "@/api/savedEvent
 import { AppHeader } from "@/components/AppHeader";
 import { Composer } from "@/components/Composer";
 import { Button } from "@/components/ui/Button";
-import { DAY_TAG, EventCardView, isVerified } from "@/components/EventCardView";
+import { EventCardView, isVerified } from "@/components/EventCardView";
 import { GenreChips } from "@/components/GenreChips";
 import { Markdown } from "@/components/Markdown";
 import { ViewSwitch } from "@/components/ViewSwitch";
@@ -63,7 +65,8 @@ export default function Chat() {
   const sharedUid = new URLSearchParams(search).get("event");
 
   const [input, setInput] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>(storedMessages);
+  useEffect(() => rememberMessages(messages), [messages]);
   const [status, setStatus] = useState<string | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
   const [location, setLocation] = useState<UserLocation | null>(storedLocation);
@@ -345,14 +348,12 @@ export default function Chat() {
   const lastIndex = messages.length - 1;
   const last = messages[lastIndex];
 
-  // `time` rows sit in a day group (list mode); `date` cards stand alone.
   // `others` is the answer the card belongs to, for its "also nearby" rows.
-  const eventCard = (card: EventCard, variant: "time" | "date", others: EventCard[]) => (
+  const eventCard = (card: EventCard, others: EventCard[]) => (
     <EventCardView
       key={card.uid}
       card={card}
       language={language}
-      variant={variant}
       open={openUid === card.uid}
       onToggle={() => (openUid === card.uid ? setOpenUid(null) : show(card.uid))}
       others={others}
@@ -366,9 +367,8 @@ export default function Chat() {
   );
 
   /**
-   * An assistant turn (spec §4): the answer at 17px, the count with the
-   * List/Map switch on the turn the map draws, the cards in day groups (the
-   * list only; on the map they are the points), then what hangs under it.
+   * An assistant turn (spec §4): the answer at 17px, the count, the cards
+   * (the list only; on the map they are the points), then what hangs under it.
    * The map's sheet shows the last one.
    */
   const assistantTurn = (message: ChatMessage, index: number, withCards: boolean) => (
@@ -387,15 +387,9 @@ export default function Chat() {
             )}
           </p>
           <ResultCards
-            events={message.events}
+            events={verifiedFirst(message.events, language)}
             capped={Boolean(message.capped)}
-            render={(page) => (
-              <DayGroups
-                events={page}
-                language={language}
-                render={(card) => eventCard(card, "time", message.events ?? NONE)}
-              />
-            )}
+            render={(page) => page.map((card) => eventCard(card, message.events ?? NONE))}
           />
         </>
       )}
@@ -525,7 +519,7 @@ export default function Chat() {
                     {picked ? (
                       picked
                         .filter((card) => visible.includes(card))
-                        .map((card) => eventCard(card, "date", visible))
+                        .map((card) => eventCard(card, visible))
                     ) : (
                       <p className="pt-1 text-md text-ink-dim">{t.map.tapPoint}</p>
                     )}
@@ -630,7 +624,7 @@ export function ResultCards({
 }: {
   events: EventCard[];
   capped: boolean;
-  /** Draws the page of cards shown so far, as one list: the day groups need the whole page. */
+  /** Draws the page of cards shown so far, as one list. */
   render: (events: EventCard[]) => ReactNode;
 }) {
   const { t } = useTranslation();
@@ -653,47 +647,21 @@ export function ResultCards({
 }
 
 /**
- * The cards in one box, grouped under their day (spec §4: "FRI 23 OCT" in
- * pink over each run of nights on that day, a hairline between groups). The
- * order is the answer's; a run is consecutive cards on the same day. Nights
- * with no date get no label.
+ * The answer's nights in its order, but inside a day the verified ones first,
+ * the rest in the time order the retriever sent (owner, 2026-10-26). A day is
+ * a run of consecutive nights on it. Per day, not per list: the retriever's
+ * date order and its cap decide which nights are here.
  */
-export function DayGroups({
-  events,
-  language,
-  render,
-}: {
-  events: EventCard[];
-  language: string;
-  render: (card: EventCard) => ReactNode;
-}) {
-  const groups: { label: string | null; events: EventCard[] }[] = [];
+export function verifiedFirst(events: EventCard[], language: string): EventCard[] {
+  const days: { day: string | null; events: EventCard[] }[] = [];
   for (const event of events) {
-    const label = formatDay(event.start_at, language, event.timezone)?.toLocaleUpperCase(language) ?? null;
-    const last = groups[groups.length - 1];
-    if (last && last.label === label) last.events.push(event);
-    else groups.push({ label, events: [event] });
+    const day = formatDay(event.start_at, language, event.timezone);
+    const last = days[days.length - 1];
+    if (last && last.day === day) last.events.push(event);
+    else days.push({ day, events: [event] });
   }
-  // Inside a day the verified nights come first, then the rest, each in the
-  // time order the retriever sent (owner, 2026-10-26). Per day, not per list:
-  // the retriever's date order and its cap decide which nights are here.
-  for (const group of groups) {
-    group.events.sort((a, b) => Number(isVerified(b)) - Number(isVerified(a)));
-  }
-  return (
-    <div className="divide-y divide-line overflow-hidden rounded-[16px] border-[length:var(--border-w)] border-card-border bg-card">
-      {groups.map((group, index) => (
-        <section key={index} className="pt-3">
-          {/* Flex, so the tag's own 12px line sets the height, as the label did. */}
-          {group.label && (
-            <p className="flex px-3.5 pb-1">
-              <span className={DAY_TAG}>{group.label}</span>
-            </p>
-          )}
-          {group.events.map(render)}
-        </section>
-      ))}
-    </div>
+  return days.flatMap(({ events: run }) =>
+    run.sort((a, b) => Number(isVerified(b)) - Number(isVerified(a))),
   );
 }
 

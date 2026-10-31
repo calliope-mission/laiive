@@ -234,9 +234,11 @@ export function MapView({
         t.cards.tbc;
       const date = formatDayMonth(e.start_at, language, e.timezone);
       const el = document.createElement("div");
-      // The family's colour as --g; index.css draws the dot, glow and date from it.
-      el.className = family === "other" ? "map-point is-other" : "map-point";
+      // The family's colour as --g; index.css draws the dot, glow and date from
+      // it. --g-ink is its darker twin, the light label's date and time.
+      el.className = "map-point";
       el.style.setProperty("--g", familyColor(family));
+      el.style.setProperty("--g-ink", `var(--g-${family}-ink)`);
       const dot = document.createElement("span");
       dot.className = "map-point__dot";
       const label = document.createElement("span");
