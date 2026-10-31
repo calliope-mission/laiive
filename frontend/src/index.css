@@ -42,9 +42,6 @@
     --rail-day: #FF4FB2;            /* WED, THU on the rail */
     --rail-text: #F4EDE1;           /* the day number */
     --ghost-border: #3A2E2E;        /* Save, Share, Source */
-    --day-tag-bg: transparent;      /* "FRI 23 OCT" over a list group */
-    --day-tag-text: #FF4FB2;
-    --day-tag-pad: 0;
     --bubble: #2C2121;              /* your own messages */
     --on-bubble: #F4EDE1;
     --segment-bg: #2C2121;          /* the List/Map switch */
@@ -173,9 +170,6 @@
     --rail-day: #FF24A4;
     --rail-text: #FFFFFF;
     --ghost-border: #0B0909;
-    --day-tag-bg: #FF24A4;
-    --day-tag-text: #0B0909;
-    --day-tag-pad: 3px 7px;
     --bubble: #0B0909;
     --on-bubble: #FFFFFF;
     --segment-bg: #FFFFFF;
@@ -193,6 +187,16 @@
     --map-label: #5E5656;
     --map-label-halo: #FFFFFF;
     --g-other: #0B0909;
+    /* A map label's date and time: the dot's colour, darkened until it reads
+       4.5:1 on the wash's darkest stop (owner, 2026-10-31). */
+    --g-electronic-ink: #546618;
+    --g-hiphop-ink: #B51A74;
+    --g-rock-ink: #A83B14;
+    --g-world-ink: #785B0C;
+    --g-jazz-ink: #0E6975;
+    --g-folk-ink: #7B46B0;
+    --g-classical-ink: #3E5CAB;
+    --g-other-ink: #0B0909;
 
     --background: 0 0% 100%;
     --foreground: 0 9% 4%;          /* #0B0909 */
@@ -401,18 +405,10 @@
   font-variant-numeric: tabular-nums;
   color: var(--g);
 }
-/* Light: the time on a highlighter tag in the family's colour, dark ink on
-   it (white on Other's black). */
+/* Light: the date and time in the dot's colour too, its darker --g-ink, on the
+   label's white halo (owner, 2026-10-31; a highlighter tag before). */
 :root[data-theme="light"] .map-point__label b {
-  color: #0B0909;
-  background: var(--g);
-  border-radius: 4px;
-  padding: 1px 5px;
-  font-size: 13px;
-  text-shadow: none;
-}
-:root[data-theme="light"] .map-point.is-other .map-point__label b {
-  color: #FFFFFF;
+  color: var(--g-ink);
 }
 
 /* A genre dot in a card or a chip; the element sets --g. */

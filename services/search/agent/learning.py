@@ -185,6 +185,11 @@ JDS_CITIES = {"Marseille": "marseille"}
 SONGKICK_METROS = {
     "Marseille": "156979-france-marseille",
 }
+# The metro pages read for their schema.org events instead (depth "schema").
+SONGKICK_SCHEMA_METROS = {
+    "Bergamo": "30282-italy-bergamo",
+    "Girona": "56332-spain-girona",
+}
 
 
 def jds_days(city: str, today: date | None = None) -> list[str]:
@@ -224,6 +229,12 @@ def songkick_months(city: str, today: date | None = None) -> list[str]:
         f"{base}/{ENGLISH_MONTHS[month.month - 1]}-{month.year}"
         for month in (today, following)
     ] + [f"{base}/genre/electronic"]
+
+
+def songkick_metro(city: str) -> list[str]:
+    """Songkick's page for the city's metro area, every upcoming show on it."""
+    metro = SONGKICK_SCHEMA_METROS.get(city)
+    return [f"https://www.songkick.com/metro-areas/{metro}"] if metro else []
 
 
 SEED_SOURCES: dict[str, dict] = {
@@ -290,6 +301,43 @@ SEED_SOURCES: dict[str, dict] = {
         "depth": "advanced",
         "agenda": ["https://www.inkclub.bergamo.it/calendario"],
     },
+    "clubdelticket.com": {
+        "cities": ["Bergamo"],
+        # A Spanish ticket site, here for La Piazzetta (via per Grumello),
+        # which sells its Latin nights there: Los Palmeras on 31 October 2026,
+        # nowhere in Eppen. The page is drawn by JavaScript and its visible
+        # text has no links, so it is read for its schema.org events, the
+        # Bergamo ones only (browser.schema_events): exact dates, the hall and
+        # the ticket page. ponytail: the home page carries the next twenty
+        # nights of every city, about a week, and its city filter lives only
+        # in the page's search box; read that if a week ahead falls short.
+        "depth": "schema",
+        # The site gives no street for La Piazzetta; Songkick does. It is the
+        # card's address, not the pin: geocode_venue asks by name first and
+        # found a restaurant called La Piazzetta in the centre (2026-10-30).
+        "hint": "LA PIAZZETTA in Bergamo is at Via per Grumello, 24127 Bergamo.",
+        "agenda": ["https://clubdelticket.com/"],
+    },
+    # Songkick's Bergamo page (owner, 2026-10-30). Keyed "www." because
+    # songkick.com is Marseille's entry, read another way: here Tavily's text
+    # keeps every name and hall and no date at all, and the November page
+    # still passed extraction._dated on its two stray ones. The page states
+    # every show as schema.org data, server-side: 43 on 2026-10-30, the next
+    # season, La Piazzetta's among them. The swept-city filter keeps the 34 in
+    # Bergamo; Druso (Ranica) has its own source, Live Club (Trezzo) is out.
+    # Read so, 34 of 34 with the right day, hall and name, twice. The ticket
+    # link is Songkick's own page for the show. Girona's page (owner,
+    # 2026-10-30) holds 12 shows, 7 in Girona by its count, 7 of 7 read right.
+    # Two of those are La Mirona, which is in Salt: a note saying so lost to
+    # the row's own city in three runs of three. lamirona.cat carries every
+    # night of the hall's, so Songkick's La Mirona rows are left out at review
+    # (Girona is swept by hand); written, a new one would open a twin hall in
+    # Girona.
+    "www.songkick.com": {
+        "cities": ["Bergamo", "Girona"],
+        "depth": "schema",
+        "agenda": songkick_metro,
+    },
     # Marseille, a one-off feed for 19-25 October 2026 (plans/marseille-sweep.md).
     # Read through WebFetch on 2026-10-13, which summarises: the date formats
     # quoted here were seen, the rest is to be checked against the dry run.
@@ -326,14 +374,29 @@ SEED_SOURCES: dict[str, dict] = {
     "lamirona.cat": {
         "cities": ["Girona"],
         # The live hall in Salt, next to Girona: "Divendres 06 novembre", artist,
-        # no year. The venue is La Mirona, Salt.
-        "hint": "Every entry is at Sala La Mirona, Salt (Girona).",
+        # no year. Told "Sala La Mirona, Salt (Girona)", the model wrote Girona
+        # as the city on all 31 nights (2026-10-30), the graph holds them in
+        # Salt as "La Mirona", and the dedup probe, which keys on the hall or
+        # the town, called 20 of them new.
+        "hint": (
+            "Every entry is at La Mirona, a concert hall in the town of Salt, "
+            "next to Girona: its venue is 'La Mirona' and its city is 'Salt', "
+            "never Girona."
+        ),
         "agenda": ["https://lamirona.cat/concerts/"],
     },
     "surtdecasa.cat": {
         "cities": ["Girona"],
         # The Girona edition's music agenda: "Dijous 29 d'octubre, 21h", name,
         # town only. Short, and the one place the province's small towns appear.
+        # Without the note, three nights in Olot and Blanes came back in Girona
+        # at halls the model made up ("Mazoni", the artist's name; 2026-10-30).
+        # With no hall, a row is shown to the reviewer and never written.
+        "hint": (
+            "Each entry is a photo credit, then its town on a line of its own, "
+            "then '### <title> <date>'. That town is the entry's city. No entry "
+            "names its venue: leave venue out, never guess one."
+        ),
         "agenda": ["https://surtdecasa.cat/girona/musica"],
     },
     # festesbanyoles.cat (the Festa Major's own programme) is not here: Tavily's
@@ -341,10 +404,11 @@ SEED_SOURCES: dict[str, dict] = {
     # 50,000 characters, 2026-10-25), so it is refused as dateless.
     "cultura.banyoles.cat": {
         "cities": ["Banyoles"],
-        # The council's culture agenda for the Festa Major: "dl. 26.10.26, 11:30 h".
-        "agenda": [
-            "https://cultura.banyoles.cat/ca/programacio/c/34185-festa-major-sant-martiria.html"
-        ],
+        # The council's culture agenda, "Propers esdeveniments" on its home page:
+        # "dv. 30.10.26 | 20:00 h", then the hall (Teatre Municipal, Auditori de
+        # l'Ateneu). Talks, cinema and exhibitions too, which the prompt leaves
+        # out. It was the Festa Major's own page until the festival ended.
+        "agenda": ["https://cultura.banyoles.cat/"],
     },
     "songkick.com": {
         "cities": ["Marseille"],

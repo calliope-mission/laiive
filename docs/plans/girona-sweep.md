@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: owner merges PR #228; decide whether Girona joins the weekly schedule
+next: none open; whether Girona joins the weekly schedule is the owner's call
 ---
 # Girona and Banyoles sweep
 
@@ -86,6 +86,37 @@ Owner (2026-10-25): a search for Girona and Banyoles for the next weeks. Fires d
       30 nights. Live through the pipeline: "Concerts at barraques de Girona?" and "festes de
       sant narcis concerts" both answer the 28 upcoming Fires nights. Word order ("girona
       fires") is plans/name-aliases.md.
+- [x] 12. Owner (2026-10-30): sweep Girona and Banyoles again. Dry runs, approved by index.
+      Census before: Girona 37 upcoming (21 in 14 days), Salt 29, Banyoles 1.
+      - Girona `81013139`: 81 candidates, 29 "new", but 20 of La Mirona's were already in
+        the graph: told "Sala La Mirona, Salt (Girona)", the model wrote Girona as the city,
+        the graph holds them in Salt as "La Mirona" / "Mirona Clubs", and the probe keys on
+        the hall or the town. Surt de Casa's three rows were in Olot and Blanes, at halls
+        the model made up. Approved 3: Drakofarra (Fires, 30 Oct), and two Sala Las Vegas
+        nights, which turned out to be in Sant Feliu de Guíxols (see the last step).
+      - Fixed the source notes (La Mirona: venue and city outright; Surt de Casa: its town
+        line is the city, no venue) and moved Banyoles to the culture agenda's home page.
+        Measured on the live text, three runs each: 31 of 31 La Mirona nights in Salt; Surt
+        de Casa in Olot and Blanes with no venue; Banyoles 0, rightly (talks, cinema).
+      - Girona `f4500c0d`: 88 candidates, 71 exists. Approved La Mirona's 3 new nights
+        (Primera Gresca, Radikal Fest, The Tyets), on the existing Salt hall. Skipped
+        Temporada Alta's rows: dated 1-4 Nov in a row, the invented-dates pattern; the graph
+        has Momi Maiga on 8 Nov and the Black Heritage Choir on 8 Dec from better pages.
+      - Banyoles `07b55efd`: 4 new, none writable (no venue, an Instagram handle as venue).
+        Not swept again: the new page has no music this fortnight.
+      Census after: Girona 40 upcoming (24 in 14 days), Salt 32, Banyoles 1.
+- [x] 13. Sala Las Vegas is in Sant Feliu de Guíxols (Carrer de Cristòfol Colom 11), ~35 km
+      out, yet its two nights were written in Girona (691d1775 Halloween Techno Party,
+      4ef80a18 Seattle Supersonics): its own page names no town and the draft takes the
+      swept city. The edit route keeps an event in its city, so both were hidden (status
+      `cancelled`, owner OK, 2026-10-30); the probe still matches them, so no sweep
+      writes them again.
+- [x] 14. Songkick's Girona page as a source (owner OK, 2026-10-30), read for its
+      schema.org events like Bergamo's: 12 shows, 7 in Girona, 7 of 7 read right. It puts
+      La Mirona in Girona; a note saying Salt lost to the row's own city three runs of three,
+      so its La Mirona rows are left out at review (lamirona.cat carries them). Girona
+      `ad7fa5f7`: 5 written (Marco Mezquida and Ara Malikian at the Auditori, Paxòfon &
+      Covers twice at McKiernans, Orchestra Fireluche at La Planeta).
 
 ## Decisions
 - Not added to the weekly schedule (`city_sweep.py`); the owner owns that list. The

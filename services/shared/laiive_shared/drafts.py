@@ -70,6 +70,12 @@ def entry_to_draft(entry: dict) -> EventDraft | None:
     elif not (isinstance(group, dict) and isinstance(group.get("name"), str)):
         data.pop("group", None)
 
+    # A ticket link that is the button's words rather than its address
+    # ("Acquista i biglietti", on three of Druso's nights by 2026-10-30) is
+    # no link a card can open.
+    if not str(data.get("ticket_url") or "").startswith(("http://", "https://")):
+        data.pop("ticket_url", None)
+
     known = {k: v for k, v in data.items() if k in EventDraft.model_fields and v}
     if data.get("price_min") == 0:
         known["price_min"] = 0.0  # free is a real value, don't drop it

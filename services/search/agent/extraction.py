@@ -8,6 +8,7 @@ Tests patch `_client` (see tests/conftest.py).
 import json
 import re
 from datetime import date
+from urllib.parse import urljoin
 
 from laiive_shared import EventDraft, EventGroupDraft
 from laiive_shared.drafts import entries_from_json, entry_to_draft, strip_fences
@@ -454,5 +455,21 @@ def _extract(
     return [
         draft
         for entry in entries_from_json(data)
-        if (draft := entry_to_draft(entry)) is not None
+        if (draft := entry_to_draft(_ticket_link(entry, url))) is not None
     ]
+
+
+# A link as the page wrote it: no spaces, no scheme, a "/" or "?" in it.
+_RELATIVE_LINK = re.compile(r"[^\s:]*[/?]\S*")
+
+
+def _ticket_link(entry: dict, url: str) -> dict:
+    """The entry with a ticket link written relative to its page ("/en/placebo",
+    "programacio_fitxa.php?idReg=5758": most of the 82 ticket links in the
+    graph that were not addresses on 2026-10-30)
+    made absolute against the page. Button words and bare domains are left
+    as they are, for entry_to_draft to drop."""
+    link = entry.get("ticket_url")
+    if isinstance(link, str) and _RELATIVE_LINK.fullmatch(link.strip()):
+        return {**entry, "ticket_url": urljoin(url, link.strip())}
+    return entry

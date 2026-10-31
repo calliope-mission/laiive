@@ -52,7 +52,6 @@ export function shareMessage(card: EventCard, place: string, when: string | null
   return `${night}\n${shareLink(card)}`;
 }
 
-/** A day label: "FRI 23 OCT" over a list group, "WED" on a date rail (spec §1). */
 /**
  * Only a promoter submission is a claim by someone who can actually make it
  * true. `claimed` is the Phase C field: once a claim on a swept listing is
@@ -62,10 +61,8 @@ export function shareMessage(card: EventCard, place: string, when: string | null
  */
 export const isVerified = (card: EventCard) => card.source === "pro_submission" || card.claimed === true;
 
-const DAY_TYPE = "text-[12px] font-bold uppercase leading-none tracking-[1.6px]";
-const DAY_LABEL = cn(DAY_TYPE, "text-rail-day");
-/** The list's "FRI 23 OCT": pink text on dark, a pink tag with dark ink on light. */
-export const DAY_TAG = cn(DAY_TYPE, "inline-block rounded-[6px] bg-day-tag p-[var(--day-tag-pad)] text-day-tag-text");
+/** The day on a date rail, "WED" (spec §1). */
+const DAY_LABEL = "text-[12px] font-bold uppercase leading-none tracking-[1.6px] text-rail-day";
 /** A card's edge: 1px on dark, 1.5px black on light. */
 const CARD_EDGE = "rounded-[16px] border-[length:var(--border-w)] border-card-border bg-card";
 /** The 11px tracked label of a detail row and of the nearby block. */
@@ -114,12 +111,11 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /**
- * One night, two shapes (spec §4-§6). Collapsed it is a compact row: `time`
- * leads with the hour (list mode, inside a day group) and `date` with a
- * date rail (map mode and the saved list, a card of its own). Open, both
- * show the same body: a header that closes it, the details, the actions and
- * the share row. The page may own which card is open (`open`/`onToggle`, one
- * at a time); left alone the card opens itself.
+ * One night (spec §5-§6). Collapsed it is a card of its own with a date rail,
+ * everywhere: the list, the map and the saved list (owner, 2026-10-31; the
+ * list led with the hour before). Open: a header that closes it, the details,
+ * the actions and the share row. The page may own which card is open
+ * (`open`/`onToggle`, one at a time); left alone the card opens itself.
  */
 export function EventCardView({
   card,
@@ -127,7 +123,6 @@ export function EventCardView({
   saved,
   onToggleSave,
   claimTo,
-  variant = "date",
   open,
   onToggle,
   others,
@@ -150,7 +145,6 @@ export function EventCardView({
    * one uid query for all N cards instead of N subscriptions.
    */
   onToggleSave?: (uid: string, next: boolean) => void;
-  variant?: "time" | "date";
   open?: boolean;
   onToggle?: () => void;
   /** The answer's other nights, for "also <weekday> nearby" (spec §6): the same day, nearest first. */
@@ -273,28 +267,6 @@ export function EventCardView({
   );
   const venue = card.venue || card.city || "";
 
-  if (!expanded && variant === "time") {
-    // C1 (spec §4): the hour, the title over the venue, the price.
-    return (
-      <article
-        id={`event-${card.uid}`}
-        className="relative flex min-h-[60px] items-center gap-3 py-1.5 pb-3 pl-3.5 pr-2.5"
-      >
-        <span className="w-12 flex-none font-bebas text-[26px] leading-none text-text">{time}</span>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <h4 className="min-w-0 truncate text-[17px] font-bold leading-tight text-text">
-              {titleButton("w-full truncate")}
-            </h4>
-            {mark}
-          </div>
-          <p className="truncate text-[14px] leading-tight text-text-muted">{venue}</p>
-        </div>
-        <PriceChip price={price} />
-      </article>
-    );
-  }
-
   if (!expanded) {
     // C2 (spec §5): the date rail, the title over "dot · time · venue", the price.
     return (
@@ -337,17 +309,14 @@ export function EventCardView({
   return (
     <article
       id={`event-${card.uid}`}
-      className={cn(
-        "p-2.5",
-        variant === "date" && CARD_EDGE,
-      )}
+      className={cn("p-2.5", CARD_EDGE)}
     >
       {/* 1. Header, the tap that closes it. */}
       <div className="relative flex overflow-hidden rounded-[14px] bg-pill">
         <div className="flex w-16 flex-none flex-col items-center justify-center gap-1 bg-rail-strong py-2">
           <span className={DAY_LABEL}>{when?.dow ?? ""}</span>
           <span className="font-bebas text-[34px] leading-none text-rail-text">
-            {variant === "time" ? time : (when?.day ?? t.cards.tbc)}
+            {when?.day ?? t.cards.tbc}
           </span>
         </div>
         <div className="min-w-0 flex-1 px-3 py-2.5">
