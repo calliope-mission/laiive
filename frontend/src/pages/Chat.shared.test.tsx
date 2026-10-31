@@ -71,3 +71,18 @@ describe("a shared link", () => {
     expect(api.fetchEventsByUid).not.toHaveBeenCalled();
   });
 });
+
+describe("coming back to the chat", () => {
+  it("keeps the conversation when the chat is left for the menu and opened again", async () => {
+    api.fetchEventsByUid.mockResolvedValue([BOBSIN]);
+    const { unmount } = openAt("/?event=e1");
+    expect(await screen.findByRole("heading", { name: "BobSin" })).toBeInTheDocument();
+    unmount();
+    api.fetchEventsByUid.mockClear();
+    openAt("/");
+    // Straight from the tab's storage, with no second lookup.
+    expect(screen.getByRole("heading", { name: "BobSin" })).toBeInTheDocument();
+    expect(screen.getByText(en.chat.shared)).toBeInTheDocument();
+    expect(api.fetchEventsByUid).not.toHaveBeenCalled();
+  });
+});

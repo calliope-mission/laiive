@@ -164,6 +164,31 @@ export function storedLocation(): UserLocation | null {
   }
 }
 
+const MESSAGES_KEY = "laiive-chat";
+
+/**
+ * The conversation, kept for this tab (owner, 2026-10-31): a trip to the menu
+ * unmounts the chat, and a reload starts the page again. sessionStorage, not
+ * localStorage: closing the tab ends it, so a "tonight" answer never comes
+ * back days later.
+ */
+export function storedMessages(): ChatMessage[] {
+  try {
+    const messages = JSON.parse(sessionStorage.getItem(MESSAGES_KEY) ?? "[]");
+    return Array.isArray(messages) ? messages : [];
+  } catch {
+    return [];
+  }
+}
+
+export function rememberMessages(messages: ChatMessage[]): void {
+  try {
+    sessionStorage.setItem(MESSAGES_KEY, JSON.stringify(messages));
+  } catch {
+    // Full or blocked storage: the chat still holds until the page goes.
+  }
+}
+
 /** The chat's two shapes of the same answer: cards, or a map with the answer under it. */
 export type View = "list" | "map";
 const VIEW_KEY = "laiive-view";

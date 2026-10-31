@@ -40,12 +40,18 @@ describe("genreFamily", () => {
     }
   });
 
-  it("light: the time sits on a tag in the family colour, dark ink on the neon, white on Other's black", () => {
+  it("light: a label's date and time are the dot's colour, darkened to 4.5:1 on every stop of the wash", () => {
+    const ground = (cssToken(light, "--map-wash") ?? "").match(/#[0-9A-F]{6}/gi) ?? [];
+    expect(ground).toHaveLength(4);
+    for (const family of GENRE_FAMILIES) {
+      const ink = cssToken(light, `--g-${family}-ink`) ?? "";
+      for (const stop of ground) {
+        expect(contrast(ink, stop), `${family} on ${stop}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
     for (const family of GENRE_FAMILIES.filter((f) => f !== "other")) {
       expect(hex(light, family), `${family} is the same neon in light`).toBe("");
-      expect(contrast("#0B0909", hex(dark, family)), family).toBeGreaterThanOrEqual(4.5);
     }
-    expect(contrast("#FFFFFF", hex(light, "other"))).toBeGreaterThanOrEqual(4.5);
   });
 
   it("a family is its CSS variable", () => {

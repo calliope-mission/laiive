@@ -37,7 +37,6 @@ function renderCard(
   extra: {
     saved?: boolean;
     onToggleSave?: (uid: string, next: boolean) => void;
-    variant?: "time" | "date";
     open?: boolean;
     onToggle?: () => void;
     others?: EventCard[];
@@ -92,13 +91,13 @@ describe("the time a card prints", () => {
     expect(container.textContent).toContain("BobSin");
   });
 
-  it("leads the list row with the hour, then the title over the venue", () => {
-    renderCard(BERGAMO, undefined, { variant: "time" });
-    const row = screen.getByRole("article");
-    expect(row.textContent?.startsWith("22:00")).toBe(true);
+  it("is one shape everywhere: the date rail first, then the title over the time and venue", () => {
+    renderCard(BERGAMO);
+    const card = screen.getByRole("article");
+    // The rail's day leads; the hour comes after the name (owner, 2026-10-31).
+    expect(card.textContent?.startsWith("SAT")).toBe(true);
+    expect(card.textContent?.indexOf("22:00")).toBeGreaterThan(card.textContent?.indexOf("BobSin") ?? 0);
     expect(screen.getByText("train station square")).toBeInTheDocument();
-    // No rail in the list: the day label sits over the group (Chat's DayGroups).
-    expect(screen.queryByText("SAT")).not.toBeInTheDocument();
   });
 
   it("names the family and the source genre when open, two genres at most", async () => {
@@ -252,21 +251,18 @@ describe("where a card says it came from", () => {
     source_domain: "ecodibergamo.it",
   };
 
-  it("puts a red ! right of the name on both closed shapes, and a tick on a pro night", () => {
-    for (const variant of ["time", "date"] as const) {
-      const { unmount } = renderCard(WEB, undefined, { variant });
-      const bang = screen.getByLabelText(en.cards.webAria);
-      expect(bang.textContent).toBe("!");
-      expect(bang.className).toContain("text-mark-unverified");
-      // Right of the name, not inside the heading.
-      expect(bang.previousElementSibling?.tagName).toBe("H4");
-      unmount();
-      const { unmount: off } = renderCard(BERGAMO, undefined, { variant }); // pro_submission
-      const tick = screen.getByLabelText(en.cards.verifiedAria);
-      expect(tick.className).toContain("text-mark-verified");
-      expect(tick.previousElementSibling?.tagName).toBe("H4");
-      off();
-    }
+  it("puts a red ! right of the name on a closed card, and a tick on a pro night", () => {
+    const { unmount } = renderCard(WEB);
+    const bang = screen.getByLabelText(en.cards.webAria);
+    expect(bang.textContent).toBe("!");
+    expect(bang.className).toContain("text-mark-unverified");
+    // Right of the name, not inside the heading.
+    expect(bang.previousElementSibling?.tagName).toBe("H4");
+    unmount();
+    renderCard(BERGAMO); // pro_submission
+    const tick = screen.getByLabelText(en.cards.verifiedAria);
+    expect(tick.className).toContain("text-mark-verified");
+    expect(tick.previousElementSibling?.tagName).toBe("H4");
   });
 
   it("keeps a web night's time and price, and says only the one line of risk", async () => {

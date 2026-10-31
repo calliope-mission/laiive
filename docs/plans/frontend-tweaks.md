@@ -1,7 +1,7 @@
 ---
 status: active
 step: foundation
-next: owner merges the pre-release adjustments PR, then checks the map labels on the phone
+next: owner pushes feat/chat-state-and-cards and merges its PR, then checks step 7 on the phone
 ---
 # Frontend tweaks before continuing the roadmap
 
@@ -38,6 +38,15 @@ A batch of small frontend changes the owner asked for on 2026-10-07, ahead of st
   or a grey "link not available" pill without one; the calendar code goes
   (`lib/calendar.ts`, its test, `cards.calendar`). The event form already had its
   ticket link field, so it stays as it is (owner).
+
+- [x] 7. Three asks (owner, 2026-10-31). (a) The chat survives a trip to the menu: the
+  conversation is kept in `sessionStorage`, so the menu and a reload keep it and closing
+  the tab ends it (owner chose this over memory only and `localStorage`, where a
+  "tonight" answer would come back days later). (b) Every card is the map's card: the
+  date rail on the left, the time under the name, in list mode too. The list's day
+  headers go (owner: the rail already says the day); verified nights still come first
+  inside a day. (c) Light map labels: the date and time in the dot's colour, no
+  highlighter tag; each family darkened until it reads 4.5:1 on the wash's darkest stop.
 
 ## Decisions
 - Live accents: the mark stencil is the supplied `mask-mark.png` (owner's call, 2026-10-07), copied
@@ -78,3 +87,12 @@ A batch of small frontend changes the owner asked for on 2026-10-07, ahead of st
   owner's word; `brand-rules.md` names it as the one cyan door. The listing's page stays
   reachable as the "source" action under the card. `cards.webClaim` and
   `cards.webSourceFallback` had no reader left and went from the five languages.
+- Step 7 (2026-10-31): the chat is the whole conversation under `laiive-chat` in
+  `sessionStorage`, written on every change, so a question left mid-answer comes back
+  with the part that had arrived and no thumbs. The card's `time` variant, `DayGroups`
+  and the `--day-tag-*` tokens are gone; `verifiedFirst` keeps the per-day order and
+  now runs over the whole answer, not one page. The light inks are fixed hex
+  (`--g-*-ink`), each the neon scaled toward black until 4.5:1 on `#FFCDEA`; the dark
+  labels keep the neon. Checked on a dev build at 390 x 844 with a seeded conversation:
+  the list's cards have the rail, the light labels compute to the inks with no
+  background, dark is unchanged, and a trip to /auth and back keeps the four points.
