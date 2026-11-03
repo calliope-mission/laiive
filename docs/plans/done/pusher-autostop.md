@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: launch
-next: owner loads the admin console once while the pusher sleeps; read its wake time in the logs
+next: none; try `suspend` only if a cold write ever feels too slow
 ---
 # Pusher sleeps when idle
 
@@ -24,8 +24,9 @@ that does go through the proxy) fixes that and keeps the pusher off the internet
       first time the pusher sleeps. Done 2026-11-03: IP by the owner, pusher v20 and
       gateway v36 by Claude (`--local-only`); only the private v6 is listed.
 - [x] It sleeps: stopped at 10:55 UTC, 8 minutes after it booted (10:47).
-- [ ] It wakes: an admin console load reaches it over Flycast (`/health`); note the
-      cold time from the logs.
+- [x] It wakes: a pro `POST /chat/stream` through the gateway started it at 11:28:20
+      UTC and was answered at 11:28:24, about 4 s from machine start; two more
+      requests followed on the warm machine.
 
 ## Decisions
 - `stop`, not `suspend`: suspend wakes faster but resumes stale Neo4j/Redis sockets;
