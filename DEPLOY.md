@@ -4,7 +4,8 @@ Owner-run runbook for the first deploy (Phase 6, R2 second option: Fly).
 Everything repo-side is already in place: `deploy/fly/*.toml`, `make
 fly-deploy-*`, `frontend/public/_redirects`, the 202+poll sweep shape.
 Data stays managed as-is (Neo4j Aura + Supabase). Budget guardrail:
-$30–50/mo all-in — the four shared-cpu-1x machines below land ~$8–12/mo.
+$30–50/mo all-in — the four shared-cpu-1x machines below land ~$12–15/mo (the
+pusher sleeps between writes; the other three are always on).
 
 **Search is not on Fly.** The search service runs only in a local Docker
 (`make search-up`), never on Fly — owner's decision, 2026-10-13 (CLAUDE.md).
@@ -35,6 +36,9 @@ flyctl apps create laiive-retriever
 flyctl apps create laiive-pusher
 flyctl apps create laiive-redis
 flyctl volumes create redis_data --app laiive-redis --region fra --size 1
+# Before the pusher's first deploy, or flyctl gives it public IPs: the
+# gateway reaches the sleeping pusher at laiive-pusher.flycast.
+flyctl ips allocate-v6 --private -a laiive-pusher
 ```
 
 Names are load-bearing: the tomls and the gateway's `.internal` URLs use

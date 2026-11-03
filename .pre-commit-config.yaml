@@ -72,7 +72,9 @@ repos:
   # One mypy hook per service: retriever, pusher and search each have a top-level
   # `agent` package, and a single invocation spanning two of them dies on
   # "Duplicate module named agent" — which only surfaces on commits that touch
-  # several services at once.
+  # several services at once. Each keeps its own --cache-dir too: in one shared
+  # .mypy_cache the retriever's `agent` answered for search's, and a changed
+  # search test failed with "agent has no attribute discovery" (2026-11-03).
   #
   # Held in the 1.x line: mypy 2.x is a major release and this is a lint gate on
   # every commit, not a migration project.
@@ -83,26 +85,26 @@ repos:
         alias: mypy-retriever
         name: mypy (retriever)
         additional_dependencies: ["types-requests"]
-        args: ["--ignore-missing-imports", "--no-strict-optional"]
+        args: ["--ignore-missing-imports", "--no-strict-optional", "--cache-dir=.mypy_cache/retriever"]
         files: "^services/retriever/.*\\.py$"
       - id: mypy
         alias: mypy-pusher
         name: mypy (pusher)
         additional_dependencies: ["types-requests"]
-        args: ["--ignore-missing-imports", "--no-strict-optional"]
+        args: ["--ignore-missing-imports", "--no-strict-optional", "--cache-dir=.mypy_cache/pusher"]
         files: "^services/pusher/.*\\.py$"
       - id: mypy
         alias: mypy-search
         name: mypy (search)
         additional_dependencies: ["types-requests"]
-        args: ["--ignore-missing-imports", "--no-strict-optional"]
+        args: ["--ignore-missing-imports", "--no-strict-optional", "--cache-dir=.mypy_cache/search"]
         files: "^services/search/.*\\.py$"
       - id: mypy
         alias: mypy-shared
         name: mypy (shared)
         # types-redis: shared lazily imports redis in geocode_store
         additional_dependencies: ["types-requests", "types-redis"]
-        args: ["--ignore-missing-imports", "--no-strict-optional"]
+        args: ["--ignore-missing-imports", "--no-strict-optional", "--cache-dir=.mypy_cache/shared"]
         files: "^services/shared/.*\\.py$"
 
   #######################################################################

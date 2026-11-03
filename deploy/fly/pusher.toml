@@ -1,10 +1,22 @@
-# laiive pusher — private (no [http_service]): reachable only over Fly's 6PN
-# as laiive-pusher.internal:8003, which with INTERNAL_API_KEY is the same
-# boundary compose draws with expose-only ports.
+# laiive pusher — private: no public IP, reachable only at its Flycast address
+# laiive-pusher.flycast (`flyctl ips allocate-v6 --private`), which with
+# INTERNAL_API_KEY is the same boundary compose draws with expose-only ports.
+# Flycast goes through Fly's proxy, so the machine sleeps when idle and wakes
+# on the next request; a `.internal` address only reaches a running machine.
 # Deploy: make fly-deploy-pusher. See DEPLOY.md for the secrets list.
 app = "laiive-pusher"
 primary_region = "fra"
 kill_timeout = 120
+
+[http_service]
+  internal_port = 8003
+  # Flycast is HTTP-only.
+  force_https = false
+  # Writes are rare and hand-triggered, so it sleeps between them: the first
+  # write after a quiet spell waits a few seconds for the machine to boot.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
 
 [checks]
   [checks.livez]
