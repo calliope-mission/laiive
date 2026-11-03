@@ -1,7 +1,7 @@
 ---
 status: active
 step: launch
-next: owner OK for the Fly steps, then allocate the Flycast IP and deploy pusher then gateway
+next: owner loads the admin console once while the pusher sleeps; read its wake time in the logs
 ---
 # Pusher sleeps when idle
 
@@ -17,13 +17,15 @@ that does go through the proxy) fixes that and keeps the pusher off the internet
       HTTP-only), `auto_stop_machines = "stop"`, `min_machines_running = 0`.
 - [x] `gateway.toml`: `PUSHER_URL = "http://laiive-pusher.flycast"`. `DEPLOY.md`: the
       Flycast IP in step 1, the cost line.
-- [ ] Fly (owner OK): `flyctl ips allocate-v6 --private -a laiive-pusher` first, or the
+- [x] Fly (owner OK): `flyctl ips allocate-v6 --private -a laiive-pusher` first, or the
       deploy hands the pusher public IPs; `make fly-deploy-pusher`; `flyctl ips list -a
       laiive-pusher` shows only the private v6 (release anything public); then
       `make fly-deploy-gateway` straight away, since the old `.internal` URL breaks the
-      first time the pusher sleeps.
-- [ ] Check: an admin console load wakes it (`/health`); time one write from cold;
-      after ~10 idle minutes `flyctl machines list -a laiive-pusher` shows it stopped.
+      first time the pusher sleeps. Done 2026-11-03: IP by the owner, pusher v20 and
+      gateway v36 by Claude (`--local-only`); only the private v6 is listed.
+- [x] It sleeps: stopped at 10:55 UTC, 8 minutes after it booted (10:47).
+- [ ] It wakes: an admin console load reaches it over Flycast (`/health`); note the
+      cold time from the logs.
 
 ## Decisions
 - `stop`, not `suspend`: suspend wakes faster but resumes stale Neo4j/Redis sockets;
@@ -33,6 +35,11 @@ that does go through the proxy) fixes that and keeps the pusher off the internet
   and Fly only stops a machine after minutes without connections: no lost records.
 - Known cost: the admin console's 8 s health probe can show the pusher red on the
   first load after a sleep.
+- The old standby (08019d4bd66418) lost its standby role in the v20 deploy: it is now
+  a second ordinary machine, stopped, that the proxy may also start. Only its disk
+  is billed while stopped.
+- The owner's first deploys from the terminal left no release (cause not found;
+  the checkout was also still before the merge). `--local-only` went through.
 - Rollback: revert the two tomls and redeploy pusher then gateway.
 - Local Docker: the leftover `laiive-retriever` container (not part of `make
   search-up`, ~570 MB) was stopped on 2026-11-03.
