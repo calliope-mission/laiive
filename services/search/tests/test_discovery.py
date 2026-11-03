@@ -104,8 +104,12 @@ def test_marseille_is_searched_in_french_and_teaches_the_store_nothing(
 
 def test_girona_is_searched_in_catalan_in_spain(mock_tavily, monkeypatch):
     """Girona and Banyoles share the Catalan set; neither teaches the store."""
+    from datetime import datetime
+
     from agent import learning
 
+    now = datetime.now()
+    month_year = f"{discovery.CATALAN_MONTHS[now.month - 1]} {now.year}"
     recorded = []
     monkeypatch.setattr(learning, "record_queries", recorded.append)
     for city in ("Girona", "Banyoles"):
@@ -117,7 +121,7 @@ def test_girona_is_searched_in_catalan_in_spain(mock_tavily, monkeypatch):
         assert all(b["country"] == "spain" for b in searches)
         assert all(city in b["query"] for b in searches)
         assert all(
-            "octubre 2026" in b["query"] or "{month_year}" not in t
+            month_year in b["query"] or "{month_year}" not in t
             for b, t in zip(searches, discovery.CATALAN_TEMPLATES, strict=True)
         )
     assert recorded == []
