@@ -245,6 +245,9 @@ SEED_SOURCES: dict[str, dict] = {
         # /event-list is the whole upcoming programme as "name, sab 19 set,
         # Druso": 17 of its 18 nights came back, rightly dated, and the one
         # left out was a flea market. The home page is its first three.
+        # Read in the browser since 2026-11-05: Tavily's copy was September's
+        # programme, so 2 of the 17 upcoming nights came back; the browser read 17.
+        "depth": "browser",
         "agenda": ["https://www.drusobg.com/event-list"],
     },
     "dastebergamo.com": {

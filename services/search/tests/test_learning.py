@@ -334,12 +334,12 @@ class TestVouchedAgendas:
         ]
         # One call per depth in use, never one per page.
         assert len(extracts) == 2
-        druso = next(
-            e for e in extracts if "https://www.drusobg.com/event-list" in e["urls"]
+        daste = next(
+            e for e in extracts if "https://www.dastebergamo.com/eventi/" in e["urls"]
         )
         # Basic, not advanced: half the price, and advanced failed outright on
         # drusobg.it/eventi/ where basic succeeded.
-        assert druso["extract_depth"] == "basic"
+        assert daste["extract_depth"] == "basic"
 
     def test_a_city_with_no_vouched_source_does_not_extract(
         self, mock_learning_http, mock_tavily
@@ -360,7 +360,7 @@ class TestVouchedAgendas:
             call.kwargs["messages"][0]["content"]
             for call in mock_openai.chat.completions.create.call_args_list
         )
-        assert "drusobg.com" in read
+        assert "dastebergamo.com" in read
         assert "https://example.com/agenda" in read
 
     def test_the_extract_is_billed_in_the_report(self, mock_learning_http):
@@ -612,7 +612,7 @@ class TestVouchedPagesAreReadInWholeEntries:
             payload={
                 "results": [
                     {
-                        "url": "https://www.drusobg.com/event-list",
+                        "url": "https://www.dastebergamo.com/eventi/",
                         "content": "snippet",
                         "raw_content": "SEARCH-SNIPPET",
                         "score": 0.9,
@@ -621,11 +621,11 @@ class TestVouchedPagesAreReadInWholeEntries:
             }
         )
         discovery.sweep_city("Bergamo")
-        druso = [p for p in _prompts(mock_openai) if "drusobg.com" in p]
-        assert len(druso) == 1
+        daste = [p for p in _prompts(mock_openai) if "dastebergamo.com" in p]
+        assert len(daste) == 1
         # What the /extract fake answers with for this URL, and only that.
-        assert "DRUSO agenda" in druso[0]
-        assert "SEARCH-SNIPPET" not in druso[0]
+        assert "DASTE eventi" in daste[0]
+        assert "SEARCH-SNIPPET" not in daste[0]
 
     def test_each_source_is_fetched_at_its_own_depth(
         self, mock_learning_http, mock_tavily
