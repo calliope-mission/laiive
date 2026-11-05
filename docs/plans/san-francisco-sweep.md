@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: owner merges #259 and releases (the chip); start flows/serve.py for the weekly sweeps
+next: owner starts flows/serve.py in a terminal of their own, so the weekly sweeps fire
 ---
 # Sweeps of 2026-11-05: Bergamo, Torino, Marseille, San Francisco
 
@@ -16,7 +16,7 @@ Francisco, the first city outside Europe, with a "this weekend" chip.
 - [x] The chip's question on production answers with this weekend's San Francisco shows.
 - [x] Search container back without the dry-run override (auto-write on again).
 - [x] PR to `develop`: #259, `make check` passed.
-- [ ] Owner merges and releases, so the chip shows.
+- [x] Merged (#259) and released as v0.19.0 (#260): the chip is on laiive.com.
 - [ ] `flows/serve.py` started, so the weekly sweeps (San Francisco among them) fire.
 
 ## Sweeps
