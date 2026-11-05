@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: PR to develop (make check first); the chip reaches users with the next release
+next: owner merges #259 and releases (the chip); start flows/serve.py for the weekly sweeps
 ---
 # Sweeps of 2026-11-05: Bergamo, Torino, Marseille, San Francisco
 
@@ -15,7 +15,9 @@ Francisco, the first city outside Europe, with a "this weekend" chip.
 - [x] Approve by index after reading the candidates: 226 events written, 0 errors.
 - [x] The chip's question on production answers with this weekend's San Francisco shows.
 - [x] Search container back without the dry-run override (auto-write on again).
-- [ ] PR to `develop`, then release, so the chip shows.
+- [x] PR to `develop`: #259, `make check` passed.
+- [ ] Owner merges and releases, so the chip shows.
+- [ ] `flows/serve.py` started, so the weekly sweeps (San Francisco among them) fire.
 
 ## Sweeps
 - Aura's host stopped resolving in the container during the first four sweeps: 458 of 510
