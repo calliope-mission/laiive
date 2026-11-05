@@ -189,7 +189,13 @@ SONGKICK_METROS = {
 SONGKICK_SCHEMA_METROS = {
     "Bergamo": "30282-italy-bergamo",
     "Girona": "56332-spain-girona",
+    "London": "24426-uk-london",
+    "San Francisco": "26330-us-sf-bay-area",
 }
+# A big metro's first page is two or three days of shows, so these read more
+# pages, of the whole listing and of its electronic one, where the DJ nights
+# are (2026-11-05: London's page 1 ends on the 10th, page 2 opens there).
+SONGKICK_SCHEMA_PAGES = {"London": 3, "San Francisco": 2}
 
 
 def jds_days(city: str, today: date | None = None) -> list[str]:
@@ -234,7 +240,18 @@ def songkick_months(city: str, today: date | None = None) -> list[str]:
 def songkick_metro(city: str) -> list[str]:
     """Songkick's page for the city's metro area, every upcoming show on it."""
     metro = SONGKICK_SCHEMA_METROS.get(city)
-    return [f"https://www.songkick.com/metro-areas/{metro}"] if metro else []
+    if not metro:
+        return []
+    base = f"https://www.songkick.com/metro-areas/{metro}"
+    pages = SONGKICK_SCHEMA_PAGES.get(city)
+    if not pages:
+        return [base]
+    listings = [base, f"{base}/genre/electronic"]
+    return [
+        listing if n == 1 else f"{listing}?page={n}"
+        for listing in listings
+        for n in range(1, pages + 1)
+    ]
 
 
 SEED_SOURCES: dict[str, dict] = {
@@ -337,9 +354,24 @@ SEED_SOURCES: dict[str, dict] = {
     # (Girona is swept by hand); written, a new one would open a twin hall in
     # Girona.
     "www.songkick.com": {
-        "cities": ["Bergamo", "Girona"],
+        "cities": ["Bergamo", "Girona", "London", "San Francisco"],
         "depth": "schema",
         "agenda": songkick_metro,
+    },
+    # The Bay Area's electronic listing (2026-11-05), for San Francisco's DJ
+    # nights: about 78,000 characters, a month or so, every row "Thu: Nov 5 |
+    # (8pm-2am) Title @ Venue (Town) tags price". Read in the browser, the
+    # whole table. Rows of Oakland, San Jose or Sacramento are left at review.
+    "19hz.info": {
+        "cities": ["San Francisco"],
+        "depth": "browser",
+        "date_first": True,
+        "hint": (
+            "Each row is 'weekday: month day | (hours) title @ venue (town) tags "
+            "price'. The town in brackets is the row's city. The DJs named in "
+            "the title are its artists."
+        ),
+        "agenda": ["https://19hz.info/eventlisting_BayArea.php"],
     },
     # Marseille, a one-off feed for 19-25 October 2026 (plans/marseille-sweep.md).
     # Read through WebFetch on 2026-10-13, which summarises: the date formats
