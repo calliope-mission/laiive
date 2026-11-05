@@ -35,7 +35,8 @@ Francisco, the first city outside Europe, with a "this weekend" chip.
 - Bergamo, re-sweep (4ebde584): 156, 43 written, 15 of them Druso's.
 
 ## Decisions
-- San Francisco is hand-run only: it is not in `DEFAULT_CITIES` or the weekly schedule.
+- San Francisco is swept weekly (owner, 2026-11-05): `san-francisco-weekly`, Wednesday 13:00
+  Madrid time, three hours after Marseille. The schedule fires only while `flows/serve.py` runs.
 - Druso is read in the browser (2026-11-05): Tavily's copy of /event-list was September's
   programme. The browser read all 17 upcoming nights (the flea market rightly dropped).
   The tests that used Druso as their Tavily-extracted agenda now use Daste.

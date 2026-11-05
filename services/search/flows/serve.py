@@ -19,6 +19,7 @@ try:
     from flows.city_sweep import (
         BERGAMO_PROVINCE,
         MARSEILLE,
+        SAN_FRANCISCO,
         TORINO_PROVINCE,
         city_sweep,
     )
@@ -27,6 +28,7 @@ except ImportError:
     from city_sweep import (  # type: ignore[no-redef]
         BERGAMO_PROVINCE,
         MARSEILLE,
+        SAN_FRANCISCO,
         TORINO_PROVINCE,
         city_sweep,
     )
@@ -41,8 +43,8 @@ if __name__ == "__main__":
         # run is over an hour in which any failure is reported against a single
         # run. Split, each province gets its own history and its own retry.
         #
-        # All three fire Wednesday — Bergamo 04:00, Torino 07:00, Marseille
-        # 10:00 — three hours apart, so they only collide on Tavily/OpenAI if
+        # All four fire Wednesday — Bergamo 04:00, Torino 07:00, Marseille
+        # 10:00, San Francisco 13:00 — three hours apart, so they only collide on Tavily/OpenAI if
         # a run overruns. The weekly backfill (Mon 04:30) is the other Tavily
         # spender, one search per venue it cannot geocode; it has Monday to itself.
         city_sweep.to_deployment(
@@ -61,6 +63,12 @@ if __name__ == "__main__":
             name="marseille-weekly",
             parameters={"cities": MARSEILLE},
             schedule=Cron("0 10 * * 3", timezone="Europe/Madrid"),
+        ),
+        # English phrasings (owner, 2026-11-05), three hours after Marseille.
+        city_sweep.to_deployment(
+            name="san-francisco-weekly",
+            parameters={"cities": SAN_FRANCISCO},
+            schedule=Cron("0 13 * * 3", timezone="Europe/Madrid"),
         ),
         backfill.to_deployment(
             name="backfill-weekly",

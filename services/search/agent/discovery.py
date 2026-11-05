@@ -139,8 +139,8 @@ CATALAN_MONTHS = (
     "desembre",
 )
 
-# San Francisco (owner, 2026-11-05): the first city outside Europe, a hand-run
-# feed for a "this weekend" chip. Same bypass of the learning store.
+# San Francisco (owner, 2026-11-05): the first city outside Europe, swept
+# weekly and behind a "this weekend" chip. Same bypass of the learning store.
 ENGLISH_TEMPLATES = [
     "{city} concerts live music calendar {month_year}",
     "{city} live music venues shows this week {month_year}",
