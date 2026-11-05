@@ -139,9 +139,26 @@ CATALAN_MONTHS = (
     "desembre",
 )
 
+# San Francisco (owner, 2026-11-05): the first city outside Europe, a hand-run
+# feed for a "this weekend" chip. Same bypass of the learning store.
+ENGLISH_TEMPLATES = [
+    "{city} concerts live music calendar {month_year}",
+    "{city} live music venues shows this week {month_year}",
+    "things to do in {city} this weekend concerts {month_year}",
+    "{city} club nights DJ techno house {month_year}",
+    "{city} jazz club shows {month_year}",
+    "{city} indie rock punk shows tickets {month_year}",
+]
+
 # City -> (country for Tavily, language of its listings, templates, months).
 # A city not here is Italian, as every sweep before this one.
 FOREIGN_CITIES = {
+    "San Francisco": (
+        "united states",
+        "en",
+        ENGLISH_TEMPLATES,
+        learning.ENGLISH_MONTHS,
+    ),
     "Marseille": ("france", "fr", FRENCH_TEMPLATES, learning.FRENCH_MONTHS),
     "Girona": ("spain", "ca", CATALAN_TEMPLATES, CATALAN_MONTHS),
     "Banyoles": ("spain", "ca", CATALAN_TEMPLATES, CATALAN_MONTHS),
