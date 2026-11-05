@@ -421,7 +421,7 @@ export default function Chat() {
     </>
   );
 
-  /* Three real queries, sent verbatim. An empty chat gives no clue what it
+  /* Real queries, sent verbatim. An empty chat gives no clue what it
      will understand, and a promoter's event is only found if somebody asks
      in a shape that reaches it. Filled pills like the action chips, so they
      read as buttons, and no `lowercase`: the city names keep their capitals

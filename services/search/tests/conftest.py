@@ -93,10 +93,10 @@ def mock_address_lookup():
 TAVILY_EXTRACT_PAYLOAD = {
     "results": [
         {
-            "url": "https://www.drusobg.com/event-list",
+            "url": "https://www.dastebergamo.com/eventi/",
             # Dated, as a listing is: a vouched page with no dates in its
             # text is not read at all (extraction._dated).
-            "raw_content": "DRUSO agenda - Test Night at Test Venue, sab 19 set",
+            "raw_content": "DASTE eventi - Test Night at Test Venue, sab 19 set",
         }
     ],
     "failed_results": [],

@@ -60,13 +60,18 @@ TORINO_PROVINCE = [
 # carry the towns around it (Aix, La Ciotat...), which keep their own names.
 MARSEILLE = ["Marseille"]
 
-# Bergamo, Torino and Marseille are the whole discovery surface, deliberately:
+# San Francisco joined on 2026-11-05 (owner) after a hand-run sweep: English
+# phrasings in FOREIGN_CITIES, the agendas carry Oakland and Berkeley by name.
+SAN_FRANCISCO = ["San Francisco"]
+
+# Bergamo, Torino, Marseille and San Francisco are the whole discovery surface, deliberately:
 # the two provinces are the ones the owner can walk into and check, and a source
 # list that learns from yield (flows feeding search_domains) is only worth
 # trusting where someone can tell a real local listing from a well-formed
 # aggregator page. Marseille joined the calendar on 2026-10-14 after a hand-run
-# sweep. Madrid, Barcelona, Berlin and Girona are no longer swept; their events stay.
-DEFAULT_CITIES = BERGAMO_PROVINCE + TORINO_PROVINCE + MARSEILLE
+# sweep, San Francisco on 2026-11-05. Madrid, Barcelona, Berlin and Girona are no
+# longer swept; their events stay.
+DEFAULT_CITIES = BERGAMO_PROVINCE + TORINO_PROVINCE + MARSEILLE + SAN_FRANCISCO
 
 # /sweep answers 202 in well under a minute; the sweep itself (2-6 min live)
 # runs in the service's background and lands on the report we then poll.

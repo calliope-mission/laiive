@@ -438,13 +438,15 @@ export const translations: Record<Language, Translations> = {
       placeholder: "search your event here…",
       statusReading: "reading your question…",
       statusSearching: "searching for events…",
-      // The owner's three (2026-10-16), one per city with events: a genre and
+      // The owner's three (2026-10-16), one per city with events, and San
+      // Francisco (owner, 2026-11-05), the first city outside Europe: a genre and
       // a weekend, a week, and an open one. The city names are the graph's own
       // in every language, because the chips are sent verbatim.
       examples: [
         "electronic music this weekend in Marseille",
         "concerts in Torino next week",
         "what's on in Bergamo?",
+        "concerts this weekend in San Francisco",
       ],
       promoteAsk: "do you promote live music? are you a musician?",
       promoteCta: "click here",
@@ -815,6 +817,7 @@ export const translations: Record<Language, Translations> = {
         "música electrónica este fin de semana en Marseille",
         "conciertos en Torino la semana que viene",
         "¿qué hay en Bergamo?",
+        "conciertos este fin de semana en San Francisco",
       ],
       promoteAsk: "¿promueves música en directo? ¿eres músico?",
       promoteCta: "pulsa aquí",
@@ -1187,6 +1190,7 @@ export const translations: Record<Language, Translations> = {
         "musica elettronica questo fine settimana a Marseille",
         "concerti a Torino la settimana prossima",
         "cosa c'è a Bergamo?",
+        "concerti questo fine settimana a San Francisco",
       ],
       promoteAsk: "promuovi musica dal vivo? sei un musicista?",
       promoteCta: "clicca qui",
@@ -1559,6 +1563,7 @@ export const translations: Record<Language, Translations> = {
         "música electrònica aquest cap de setmana a Marseille",
         "concerts a Torino la setmana que ve",
         "què hi ha a Bergamo?",
+        "concerts aquest cap de setmana a San Francisco",
       ],
       promoteAsk: "promous música en directe? ets músic?",
       promoteCta: "fes clic aquí",
@@ -1931,6 +1936,7 @@ export const translations: Record<Language, Translations> = {
         "musique électronique ce week-end à Marseille",
         "concerts à Torino la semaine prochaine",
         "que faire à Bergamo ?",
+        "concerts ce week-end à San Francisco",
       ],
       promoteAsk: "tu organises des concerts ? tu es musicien ?",
       promoteCta: "clique ici",
