@@ -903,6 +903,11 @@ def test_canonical_city_name_keeps_what_it_cannot_improve():
     # worse than the split it is meant to fix.
     assert canonical_city_name("12, Kantstraße, Berlin") == ""
     assert canonical_city_name("") == ""
+    # The area around the asked city is not its name: London stays London.
+    assert (
+        canonical_city_name("Greater London, England, United Kingdom", "London") == ""
+    )
+    assert canonical_city_name("Torino, Piemonte, Italia", "Turin") == "Torino"
 
 
 def test_no_geocoder_leaves_the_city_as_written():

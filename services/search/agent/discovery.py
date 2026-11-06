@@ -141,6 +141,8 @@ CATALAN_MONTHS = (
 
 # San Francisco (owner, 2026-11-05): the first city outside Europe, swept
 # weekly and behind a "this weekend" chip. Same bypass of the learning store.
+# London (owner, 2026-11-05) shares them; both asked deeper for DJ sets, clubs,
+# venues' own calendars and local agendas, hence the second half.
 ENGLISH_TEMPLATES = [
     "{city} concerts live music calendar {month_year}",
     "{city} live music venues shows this week {month_year}",
@@ -148,6 +150,12 @@ ENGLISH_TEMPLATES = [
     "{city} club nights DJ techno house {month_year}",
     "{city} jazz club shows {month_year}",
     "{city} indie rock punk shows tickets {month_year}",
+    "{city} gigs listings this week {month_year}",
+    "{city} DJ sets tonight club lineup {month_year}",
+    "{city} venue events calendar upcoming shows {month_year}",
+    "{city} local events listings music nightlife {month_year}",
+    "{city} underground rave warehouse party {month_year}",
+    "{city} disco drum and bass garage night {month_year}",
 ]
 
 # City -> (country for Tavily, language of its listings, templates, months).
@@ -159,6 +167,7 @@ FOREIGN_CITIES = {
         ENGLISH_TEMPLATES,
         learning.ENGLISH_MONTHS,
     ),
+    "London": ("united kingdom", "en", ENGLISH_TEMPLATES, learning.ENGLISH_MONTHS),
     "Marseille": ("france", "fr", FRENCH_TEMPLATES, learning.FRENCH_MONTHS),
     "Girona": ("spain", "ca", CATALAN_TEMPLATES, CATALAN_MONTHS),
     "Banyoles": ("spain", "ca", CATALAN_TEMPLATES, CATALAN_MONTHS),

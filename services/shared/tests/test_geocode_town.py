@@ -144,3 +144,21 @@ def test_an_entry_from_before_the_town_field_keeps_the_distance_guard_only(
     )
     assert hit is not None and hit.lat == 45.8100834
     assert hit.in_town("Bergamo") is None
+
+
+def test_a_london_street_is_in_london_though_its_town_is_a_borough():
+    """Nominatim fills a London address's town fields with its borough; only
+    the display name says Greater London (22 of 87 venues fell to the
+    centroid, 2026-11-06). Another city keeps the strict check."""
+    soho = GeocodeResult(
+        lat=51.5175,
+        lng=-0.1405,
+        country_code="GB",
+        display_name=(
+            "The Social, 5, Little Portland Street, East Marylebone, Mayfair, "
+            "City of Westminster, Greater London, England, W1W 7JD, United Kingdom"
+        ),
+        localities=("city of westminster",),
+    )
+    assert soho.in_town("London") is True
+    assert soho.in_town("Bergamo") is False

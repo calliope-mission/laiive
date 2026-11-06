@@ -57,6 +57,12 @@ SETTLEMENT_TYPES = frozenset({"city", "town", "village", "hamlet"})
 # 21 km away on it (2026-10-15).
 LOCALITY_FIELDS = ("city", "town", "village", "hamlet")
 
+# A city whose addresses carry a borough in those fields, never the city: a
+# London street answers "City of Westminster" or "London Borough of Hackney",
+# and only its display name's "Greater London" says London. 22 of 87 London
+# venues fell back to the city centroid on that (2026-11-06).
+METRO_AREAS = {"london": "greater london"}
+
 # (venue, city) -> street address, or None. Injected by the caller so this
 # module stays free of search/LLM clients; see services/search/agent/address_lookup.py.
 AddressResolver = Callable[[str, str | None], str | None]
@@ -90,7 +96,13 @@ class GeocodeResult:
         """Whether the answer is in `city`; None when it cannot say (old cache)."""
         if self.localities is None:
             return None
-        return norm(city) in self.localities
+        town = norm(city)
+        if town in self.localities:
+            return True
+        area = METRO_AREAS.get(town)
+        return bool(area) and area in (
+            norm(part) for part in self.display_name.split(",")
+        )
 
     def bbox_diagonal_km(self) -> float | None:
         if self.bbox is None:
