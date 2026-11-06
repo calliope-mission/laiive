@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: owner OKs renaming the City "Greater London" to "London" and the venue re-pin; then PR
+next: release v0.20.0 (#264) carries the fix to the retriever and the pusher; then status done
 ---
 # London sweep, and a deeper San Francisco one
 
@@ -19,9 +19,13 @@ the same for San Francisco's DJ sets, local agendas and clubs. Then feed the gra
 - [x] Approved by index: London 209 written, San Francisco 287, 0 errors.
 - [x] Container back without the override (auto-write on, 25 pages), with the fix below.
 - [x] Fix: "London" became "Greater London" (see Decisions), in the writer and the resolver.
-- [ ] Owner OK, then: rename the City node, and re-pin the 22 London venues left on the
-      city centroid (the backfill's repair sweep, through the gateway).
-- [ ] Ask "concerts in London this week" on production. PR to `develop`.
+- [x] Owner OK (2026-11-06): City "Greater London" renamed "London" (one Cypher in the
+      container, 87 venues kept). The backfill's repair (80 venues, through the gateway)
+      pinned 33 venues across the graph; London is 86 of 87 on the street (The Steelyard
+      left on the centroid).
+- [x] "concerts in London this week" on production: "Plenty of concerts in London this
+      week", Skepta, Walk Off The Earth, Howling Bells. PRs #262 and #263 merged.
+- [ ] Release v0.20.0 (#264), retriever and pusher deployed first.
 
 ## Sweeps of 2026-11-06
 - London (088fa365): 252 candidates, 209 written. Songkick carried most, its electronic
