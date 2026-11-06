@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: owner answers step 7 (inferred genres, fixed list, backfill OK); formats in traces
+next: owner spot-checks 20 backfilled genres; rebuild search; formats in traces
 ---
 # Genres on cards, on artists, and close genres
 
@@ -90,8 +90,9 @@ similarity between genres lets the chat offer genres close to what was asked.
         and artists. The empty Genre nodes stay; nothing links to them.
 
 - [ ] 7. Every event gets a genre (owner, 2026-11-06: "there must be a semantic link to
-      fit it inside a genre, even if it does not fit perfectly"). PROPOSED, waiting on
-      the owner's three answers below.
+      fit it inside a genre, even if it does not fit perfectly"). Owner's answers, same
+      day: guess, but only on a strong link; a fixed list in groups for the map colours,
+      free words on the card; write the existing events.
   - Census 2026-11-06 (read only): 1,191 upcoming events, 724 (61%) with no genre, 699
     with none on their artists either. Most are named acts read from schema.org rows
     (Songkick, infoconcert: "Carl Craig", "Claudio Baglioni", "DJ Stingray") whose
@@ -100,21 +101,28 @@ similarity between genres lets the chat offer genres close to what was asked.
   - 281 Genre nodes, 64 of them with Wikidata labels and NEAR; the 217 that sweeps
     added since ("folk-latin-balkan-electronic", "variete") are invisible to the
     close-genre widening of step 4.
-  - a. After extraction, one small call (`add_genres`, like `add_formats`, so it
-       cannot lose an event) for drafts with no genre: name, artists, venue,
-       description, page URL. The model picks one or two from a fixed list, the
-       closest fit even when loose, and may use what it knows of a named act.
-       Left out only when nothing points anywhere. Stored with `genre_inferred: true`
-       so a stated genre and a guessed one can be told apart.
-  - b. The fixed list: the tree's clean slugs plus the ones it misses (house,
-       tech-house, disco, drum-and-bass, metal, soul, hip-hop, chanson), about 45,
-       each with labels and NEAR. A page's own compound slug is mapped onto it too.
-  - c. Backfill the 724 with the same call, 30 a batch (about 25 calls, a few
-       cents), through a script beside `genre_tree.py` (Aura write: owner OK first).
-       Artists get their events' genres as in step 2; claimed artists are skipped.
-  - d. Measure before the backfill: 60 random genre-less events, truth by hand where
-       clear; the owner spot-checks 20. Then "jazz in Marseille", "techno in London"
-       before and after.
+  - [x] a. `laiive_shared.genres.guess_genres`: free words ("italian pop"), kept only
+       when the model says "high" with a reason, "known act: ..." or "stated: ...";
+       a venue alone or a vague word is never high. The search sweep calls it after
+       the formats (`extraction.add_genres`) for drafts the page left without one.
+  - [x] b. The groups are the frontend's eight colour families (`lib/genreFamily.ts`,
+       slug table then word match), already there: nothing to build. The card shows
+       the free words.
+  - [x] Measured (60 random genre-less events, read only): gpt-4o-mini sure of 21, two
+       "christmas"; gpt-4o sure of 37, 36 right by hand (the miss: two soloists at
+       the Opéra filed "opera", from the venue). gpt-4o is used.
+  - [x] c. Backfill (owner OK): `agent.scripts.backfill_genres`, dry run then
+       `--write`, through `update_event`. 724 without a genre: 369 written in two runs
+       (a DNS flap failed 180 reads of the first, nothing half-written). Now 355 of
+       1,191 upcoming (30%) have none; electronic 34 -> 87, jazz 36 -> 61, techno
+       10 -> 18. The rest are acts the model does not know (local bands, small
+       Marseille listings); a few known ones were missed (Feu! Chatterton).
+  - [ ] Owner spot-checks 20 written genres (the scratchpad TSV of the run).
+  - [ ] Rebuild the search container from develop once merged, so sweeps guess.
+  - Not done: no `genre_inferred` mark (the edit path has no such field; add it with
+    the writer if guessed and stated genres must be told apart). The backfill sets
+    the event's genre, not its artists'. New slugs ("french-pop", "fado") have no
+    labels or NEAR until `genre_tree build` + `write` re-run (an Aura write).
 
 ## Decisions (step 7)
 - Owner, 2026-11-06: musicals, musical theatre, operetta, music shows and jam sessions
