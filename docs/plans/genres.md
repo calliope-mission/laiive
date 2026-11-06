@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: owner spot-checks 20 backfilled genres; owner checks formats in sweep traces
+next: owner checks formats and genres in the next sweep traces
 ---
 # Genres on cards, on artists, and close genres
 
@@ -117,7 +117,13 @@ similarity between genres lets the chat offer genres close to what was asked.
        1,191 upcoming (30%) have none; electronic 34 -> 87, jazz 36 -> 61, techno
        10 -> 18. The rest are acts the model does not know (local bands, small
        Marseille listings); a few known ones were missed (Feu! Chatterton).
-  - [ ] Owner spot-checks 20 written genres (the scratchpad TSV of the run).
+  - [x] Owner spot-checked 20 written genres (2026-11-06): 17 right, 3 imprecise.
+       Fixed through `update_event`: El Último Tributo spanish-pop -> spanish-rock (a
+       tribute to El Último de la Fila), Nitin Sawhney electronic -> world-fusion, Anna
+       von Hausswolff experimental -> art-pop. The prompt now asks for the act's
+       best-known, most specific style and a tribute's covered act's style. Same 60
+       plus the three: sure of 34 (37 before), none newly wrong, the tribute right,
+       NERO dubstep, The Field minimal techno, Feu! Chatterton now chanson.
   - [x] Search container rebuilt from develop (2026-11-06): sweeps now guess.
   - Not done: no `genre_inferred` mark (the edit path has no such field; add it with
     the writer if guessed and stated genres must be told apart). The backfill sets

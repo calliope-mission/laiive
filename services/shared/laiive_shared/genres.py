@@ -28,7 +28,11 @@ Return JSON {{"genres": [{{"i": number, "genre": string, "confidence": "high" | 
 
 - genre: the style in one to three plain words, lowercase, as a listings page
   would write it ("techno", "italian pop", "opera", "heavy metal", "jazz").
-  The closest style, even when the act mixes several.
+  The closest style, even when the act mixes several: the one the act is best
+  known for, as specific as you are sure of ("trip hop", "art pop", "gothic
+  rock"), not the broad family ("electronic", "experimental") when you know more.
+  A tribute act plays the style of the act it covers: a tribute to El Último de
+  la Fila is "spanish rock", whatever language its name is in.
 - confidence "high" ONLY when one of these holds, and "why" says which:
   "known act: <style it is known for>" when the performer, band or DJ is one
   you know well; or "stated: <the words>" when the name or description says
