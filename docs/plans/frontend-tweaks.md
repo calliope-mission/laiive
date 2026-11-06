@@ -1,7 +1,7 @@
 ---
 status: active
 step: foundation
-next: owner pushes feat/chat-state-and-cards and merges its PR, then checks step 7 on the phone
+next: owner merges feat/welcome-chips-map-chat, then checks steps 7 and 8 on the phone
 ---
 # Frontend tweaks before continuing the roadmap
 
@@ -47,6 +47,11 @@ A batch of small frontend changes the owner asked for on 2026-10-07, ahead of st
   headers go (owner: the rail already says the day); verified nights still come first
   inside a day. (c) Light map labels: the date and time in the dot's colour, no
   highlighter tag; each family darkened until it reads 4.5:1 on the wash's darkest stop.
+
+- [x] 8. Three asks (owner, 2026-11-06). (a) A welcome chip for London, "concerts in London
+      this week". (b) Marseille's chip asks "concerts this weekend", not electronic music: it
+      found too little. (c) Dark by default: already so for a new visitor (`lib/theme.ts`,
+      the boot script in `index.html`); nothing changed. The map's chat is in `map-mode.md`.
 
 ## Decisions
 - Live accents: the mark stencil is the supplied `mask-mark.png` (owner's call, 2026-10-07), copied

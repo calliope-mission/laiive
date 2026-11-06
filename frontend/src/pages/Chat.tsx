@@ -369,7 +369,7 @@ export default function Chat() {
   /**
    * An assistant turn (spec §4): the answer at 17px, the count, the cards
    * (the list only; on the map they are the points), then what hangs under it.
-   * The map's sheet shows the last one.
+   * The map's sheet shows every turn, without the cards.
    */
   const assistantTurn = (message: ChatMessage, index: number, withCards: boolean) => (
     <div key={index} className="flex flex-col gap-3.5">
@@ -420,6 +420,21 @@ export default function Chat() {
       {message.requestId && <TurnFeedback requestId={message.requestId} />}
     </>
   );
+
+  /** Every turn: the reader's bubbles and the answers, with their cards in the list only. */
+  const conversation = (withCards: boolean) =>
+    messages.map((message, index) =>
+      message.role === "user" ? (
+        <p
+          key={index}
+          className="max-w-[85%] self-end whitespace-pre-wrap rounded-[22px] bg-bubble px-4 py-2.5 text-[16px] leading-[1.45] text-on-bubble"
+        >
+          {message.content}
+        </p>
+      ) : (
+        assistantTurn(message, index, withCards)
+      ),
+    );
 
   /* Real queries, sent verbatim. An empty chat gives no clue what it
      will understand, and a promoter's event is only found if somebody asks
@@ -516,20 +531,24 @@ export default function Chat() {
                   <div className="flex justify-center py-2">{examples}</div>
                 ) : (
                   <>
+                    {/* The chat under the map too, without its cards: the
+                        points are the cards (owner, 2026-11-06; only the tap
+                        ask and the extras were here from 2026-10-25). */}
+                    {conversation(false)}
+                    {statusLine}
                     {picked ? (
                       picked
                         .filter((card) => visible.includes(card))
                         .map((card) => eventCard(card, visible))
                     ) : (
-                      <p className="pt-1 text-md text-ink-dim">{t.map.tapPoint}</p>
+                      last?.role === "assistant" && (
+                        <p className="pt-1 text-md text-ink-dim">{t.map.tapPoint}</p>
+                      )
                     )}
                     {unplaced > 0 && (
                       <p className="pt-1 text-md text-ink-dim">{t.chat.withoutPlace(unplaced)}</p>
                     )}
-                    {last?.role === "assistant" && (
-                      <div className="flex flex-col gap-2.5 pt-1">{turnExtras(last, lastIndex)}</div>
-                    )}
-                    {statusLine}
+                    <div ref={bottomRef} />
                   </>
                 )}
               </div>
@@ -554,18 +573,7 @@ export default function Chat() {
               </div>
             ) : (
               <div className="mx-auto flex max-w-3xl flex-col gap-3.5 py-4">
-                {messages.map((message, index) =>
-                  message.role === "user" ? (
-                    <p
-                      key={index}
-                      className="max-w-[85%] self-end whitespace-pre-wrap rounded-[22px] bg-bubble px-4 py-2.5 text-[16px] leading-[1.45] text-on-bubble"
-                    >
-                      {message.content}
-                    </p>
-                  ) : (
-                    assistantTurn(message, index, true)
-                  ),
-                )}
+                {conversation(true)}
                 {statusLine}
                 <div ref={bottomRef} />
               </div>

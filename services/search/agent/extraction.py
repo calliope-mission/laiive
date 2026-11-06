@@ -142,7 +142,8 @@ _DATE = re.compile(
     r"|\b(?:0?[1-9]|[12]\d|3[01])[./](?:0?[1-9]|1[0-2])(?![\d:])"
     # "24 de octubre", "24 d'octubre": the Spanish and Catalan "of".
     rf"|\b\d{{1,2}}°?\s+(?:de\s+|d['’])?(?:(?:{_WEEKDAYS})[a-zì]*\s+)?(?:{_MONTHS})[a-z]*\b"
-    rf"|\b(?:{_EN_MONTHS})[a-z]*\s+\d{{1,2}}(?!\d)"
+    # "Thu: Nov 5" (19hz.info) opens with its weekday, so it is one alternative.
+    rf"|\b(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*[:.,]?\s+)?(?:{_EN_MONTHS})[a-z]*\s+\d{{1,2}}(?!\d)"
     rf"|\b(?:{_WEEKDAYS})[a-zì]*\.?\s+\d{{1,2}}(?!\d)",
     re.IGNORECASE,
 )

@@ -461,6 +461,19 @@ class TestVouchedPagesAreReadInWholeEntries:
             assert len(home) == 1
             assert f"{day} Sab Settembre" in home[0]
 
+    def test_an_english_weekday_line_opens_an_entry(self):
+        """19hz.info's rows open "Thu: Nov 5"; uncut, its 78,000 characters
+        went to the model as one block."""
+        rows = "".join(
+            f"Thu: Nov {day}\n(9pm-2am)\tNight {day} @ Audio (San Francisco)\t"
+            + "house " * 30
+            + "\n"
+            for day in range(1, 29)
+        )
+        chunks = extraction._entry_chunks(rows)
+        assert len(chunks) > 2
+        assert all(chunk.startswith("Thu: Nov ") for chunk in chunks)
+
     def test_a_date_first_page_is_read_a_chunk_at_a_time(self, mock_openai):
         chunks = extraction._entry_chunks(self.LISTING)
         mock_openai.chat.completions.create.side_effect = [
@@ -852,3 +865,18 @@ def test_each_city_reads_its_own_songkick_metro_page():
     assert "https://www.songkick.com/metro-areas/30282-italy-bergamo" in bergamo
     assert not any("girona" in url for url in bergamo)
     assert learning.agenda_urls("Torino", "schema") == []
+
+
+def test_a_big_metro_reads_more_pages_and_its_electronic_listing():
+    from agent import learning
+
+    base = "https://www.songkick.com/metro-areas/24426-uk-london"
+    london = learning.agenda_urls("London", "schema")
+    assert london == [
+        base,
+        f"{base}?page=2",
+        f"{base}?page=3",
+        f"{base}/genre/electronic",
+        f"{base}/genre/electronic?page=2",
+        f"{base}/genre/electronic?page=3",
+    ]

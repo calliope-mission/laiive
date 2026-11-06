@@ -406,7 +406,7 @@ def write_event(
             # Turin, which is two City nodes and a search that finds half its
             # events. Done before the venue lookup so both ask for one place.
             # A picked venue keeps its node's city — that identity is settled.
-            city = canonical_city_name(city_geo.display_name) or city
+            city = canonical_city_name(city_geo.display_name, city) or city
         venue_geo = geocoder.geocode_venue(
             ident.name,
             # A picked venue may carry its street while the draft does not

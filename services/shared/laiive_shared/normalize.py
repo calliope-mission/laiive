@@ -194,7 +194,7 @@ def clean_city_name(city: str) -> str:
     return _PROVINCE_SUFFIX.sub("", city.strip()).strip() or city.strip()
 
 
-def canonical_city_name(display_name: str) -> str:
+def canonical_city_name(display_name: str, asked: str = "") -> str:
     """The local name of a place, from a geocoder's display name.
 
     An English page writes Turin, an Italian one Torino, and City identity is
@@ -211,4 +211,11 @@ def canonical_city_name(display_name: str) -> str:
     # A house number or postcode as the leading component means the answer was
     # an address, not a place, and renaming a city after it would be worse than
     # the split it is fixing.
-    return "" if first.isdigit() else first
+    if first.isdigit():
+        return ""
+    # A wider name that holds the asked one is the area around it, not a better
+    # spelling of it: "London" answers "Greater London", and 209 events went to
+    # a City of that name nobody asks for (2026-11-06).
+    if asked and norm(asked) != norm(first) and norm(asked) in norm(first).split():
+        return ""
+    return first
