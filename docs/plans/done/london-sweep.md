@@ -1,7 +1,7 @@
 ---
 status: done
 step: supply
-next: none; San Francisco and London are on the weekly calendar only if the owner adds London
+next: none. San Francisco is swept weekly; London is hand-run until the owner adds it
 ---
 # London sweep, and a deeper San Francisco one
 
