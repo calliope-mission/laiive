@@ -1,7 +1,7 @@
 ---
 status: active
 step: launch
-next: owner checks K3 light on the phone against the PNGs (step 13)
+next: K3 undone; owner checks the round 2 light on the phone (map roads, promoter palette)
 ---
 # Light mode
 
@@ -100,9 +100,10 @@ today's light recipes with K3 colours.
       street, light and dark, before and after: none moved (261, 306, 114, 174 boxes).
       Light computes the K3 role values; dark is identical value by value. 350 tests,
       typecheck, `make check`.
-- [ ] 13. Owner checks light on the phone against the K3 PNGs, and sends
-      `laiive-k3-colors.css` if the wash, the chip fade or the point glows should take
-      its exact values.
+- [x] 13. Undone (owner, 2026-11-06: "undo last k3 ui changes, go back to previous ui
+      version"). PR #272 reverted on develop before any release: the frontend is
+      byte for byte the "A + acid map" round 2 again. Round 3 above stays as the record
+      of what was tried.
 
 ## Decisions (round 3)
 - 2026-11-06: the browser bar is `#0B0909` in both themes now: it takes the header's

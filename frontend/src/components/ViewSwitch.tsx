@@ -17,7 +17,7 @@ export function ViewSwitch({ view, onChange }: { view: View; onChange: (view: Vi
       aria-pressed={view === value}
       className={cn(
         "h-9 rounded-pill px-3.5 text-[15px] leading-none transition-colors",
-        view === value ? "bg-segment-on font-bold text-segment-on-text" : "text-text",
+        view === value ? "bg-text font-bold text-background" : "text-text",
       )}
     >
       {label}
@@ -27,7 +27,7 @@ export function ViewSwitch({ view, onChange }: { view: View; onChange: (view: Vi
     // The light edge is an inset ring, not a border, so the pill keeps its size.
     <div
       className={cn(
-        "on-light mr-1 inline-flex flex-none rounded-pill bg-segment p-1",
+        "mr-1 inline-flex flex-none rounded-pill bg-segment p-1",
         "ring-inset ring-[length:var(--border-w)] ring-segment-border",
       )}
     >

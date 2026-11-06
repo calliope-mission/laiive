@@ -421,7 +421,7 @@ export function EventCardView({
               href={card.ticket_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-pill bg-text text-[16px] font-bold leading-none text-on-text hover:brightness-110"
+              className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-pill bg-text text-[16px] font-bold leading-none text-background hover:brightness-110"
             >
               <Icon name="tickets" className="h-[18px] w-[18px]" />
               {t.cards.tickets}

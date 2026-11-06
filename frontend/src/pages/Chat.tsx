@@ -448,7 +448,7 @@ export default function Chat() {
           key={example}
           type="button"
           onClick={() => void send(example)}
-          className="inline-flex min-h-11 items-center rounded-pill bg-action px-4 text-md leading-tight text-action-text transition-colors hover:bg-muted"
+          className="inline-flex min-h-11 items-center rounded-pill bg-pill px-4 text-md leading-tight text-text transition-colors hover:bg-muted"
         >
           {example}
         </button>
@@ -582,7 +582,7 @@ export default function Chat() {
         )}
       </div>
 
-      <div className="on-dark relative z-20 flex-shrink-0 border-t border-rule bg-chrome px-4 pb-[max(env(safe-area-inset-bottom),14px)] pt-3 sm:px-5">
+      <div className="relative z-20 flex-shrink-0 border-t border-rule bg-chrome px-4 pb-[max(env(safe-area-inset-bottom),14px)] pt-3 sm:px-5">
         <Composer
           value={input}
           onChange={setInput}
@@ -621,8 +621,8 @@ const RESULTS_PAGE = 10;
 const EDGE = "border-[0.8px] border-pink/80";
 const ASK = cn("rounded-pill lowercase text-text transition-colors hover:bg-muted", EDGE);
 const ACT =
-  "inline-flex h-11 items-center gap-1.5 self-start rounded-pill bg-action px-4 text-md lowercase " +
-  "text-action-text transition-colors hover:bg-muted";
+  "inline-flex h-11 items-center gap-1.5 self-start rounded-pill bg-pill px-4 text-md lowercase " +
+  "text-text transition-colors hover:bg-muted";
 const LOOK = cn(ASK, "self-start px-4 py-1.5 text-md");
 
 export function ResultCards({
