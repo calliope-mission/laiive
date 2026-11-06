@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: supply
-next: release v0.20.0 (#264) carries the fix to the retriever and the pusher; then status done
+next: none; San Francisco and London are on the weekly calendar only if the owner adds London
 ---
 # London sweep, and a deeper San Francisco one
 
@@ -25,7 +25,7 @@ the same for San Francisco's DJ sets, local agendas and clubs. Then feed the gra
       left on the centroid).
 - [x] "concerts in London this week" on production: "Plenty of concerts in London this
       week", Skepta, Walk Off The Earth, Howling Bells. PRs #262 and #263 merged.
-- [ ] Release v0.20.0 (#264), retriever and pusher deployed first.
+- [x] Released v0.20.0 (#264), retriever and pusher deployed first; the London chip is live.
 
 ## Sweeps of 2026-11-06
 - London (088fa365): 252 candidates, 209 written. Songkick carried most, its electronic
