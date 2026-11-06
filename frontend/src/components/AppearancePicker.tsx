@@ -4,11 +4,12 @@ import { cn } from "@/lib/cn";
 import { setAppearance, useAppearance, type Appearance } from "@/lib/theme";
 
 // Pictures of the two themes, so fixed colours: each card shows its theme
-// whatever the page is wearing (the mockup's "Appearance" board). Light is the
-// "A + acid map" look (owner, 2026-10-29): white, a black card edge.
+// whatever the page is wearing (the mockup's "Appearance" board). Light is K3
+// "Pink inside" (owner, 2026-11-06): a pink page, a black header, white cards
+// on a black edge.
 const LOOK = {
-  light: { ground: "#FFFFFF", chrome: "#FFFFFF", line: "#E8E4DE", edge: "#0B0909", card: "#FFFFFF", pink: "#FF24A4", ink: "#0B0909", meta: "#CFCAC2", pill: "#F3F3EF" },
-  dark: { ground: "#0B0909", chrome: "#1A1414", line: "#3A2E2E", edge: "#3A2E2E", card: "#211919", pink: "#FF4FB2", ink: "#F4EDE1", meta: "#5A4A4A", pill: "#2C2121" },
+  light: { ground: "#FFF0F7", chrome: "#0B0909", chromeInk: "#FFFFFF", line: "#0B0909", edge: "#0B0909", card: "#FFFFFF", pink: "#FF24A4", ink: "#0B0909", meta: "#5E5656", pill: "#0B0909" },
+  dark: { ground: "#0B0909", chrome: "#1A1414", chromeInk: "#F4EDE1", line: "#3A2E2E", edge: "#3A2E2E", card: "#211919", pink: "#FF4FB2", ink: "#F4EDE1", meta: "#5A4A4A", pill: "#2C2121" },
 } as const;
 
 /** Each card is both pictures, clipped: all of one, all of the other, or half and half. */
@@ -24,7 +25,7 @@ function Preview({ look, clip }: { look: keyof typeof LOOK; clip: string }) {
     <div aria-hidden="true" className="absolute inset-0" style={{ background: c.ground, clipPath: clip }}>
       <div
         className="flex h-[18px] items-center border-b pl-2 font-bebas text-[12px] leading-none"
-        style={{ background: c.chrome, borderColor: c.line, color: c.ink }}
+        style={{ background: c.chrome, borderColor: c.line, color: c.chromeInk }}
       >
         <span style={{ color: c.pink }}>L</span>AIIVE
       </div>

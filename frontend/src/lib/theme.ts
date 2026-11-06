@@ -40,8 +40,9 @@ const listeners = new Set<() => void>();
 function apply() {
   const root = document.documentElement;
   root.dataset.theme = resolve(appearance);
-  const ground = getComputedStyle(root).getPropertyValue("--ground").trim();
-  if (ground) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", ground);
+  // The browser bar takes the header's colour, black in both themes since K3.
+  const bar = getComputedStyle(root).getPropertyValue("--bar").trim();
+  if (bar) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bar);
   listeners.forEach((listener) => listener());
 }
 

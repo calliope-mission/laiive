@@ -14,8 +14,8 @@
         var light =
           appearance === "light" ||
           (appearance === "system" && !matchMedia("(prefers-color-scheme: dark)").matches);
+        // The browser bar stays #0B0909 in both: it takes the header's colour.
         document.documentElement.dataset.theme = light ? "light" : "dark";
-        if (light) document.querySelector('meta[name="theme-color"]').setAttribute("content", "#FFFFFF");
       } catch (e) {
         // Storage refused (a private window): dark, the default.
       }

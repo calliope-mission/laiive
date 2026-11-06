@@ -78,7 +78,7 @@ export function UserMenu() {
       {open && (
         <div
           className={cn(
-            "absolute right-0 z-20 mt-1 w-60 overflow-hidden rounded-[26px] border p-2",
+            "on-light absolute right-0 z-20 mt-1 w-60 overflow-hidden rounded-[26px] border p-2",
             pro ? "border-pro-border bg-pro-elevated" : "border-border bg-popover",
           )}
         >
