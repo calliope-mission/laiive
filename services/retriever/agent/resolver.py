@@ -341,7 +341,7 @@ class Resolver:
         if self.geocoder is None:
             return None
         place = self.geocoder.geocode(asked)
-        return canonical_city_name(place.display_name) if place else None
+        return canonical_city_name(place.display_name, asked) if place else None
 
     @staticmethod
     def _entity(
