@@ -46,12 +46,6 @@
     --on-bubble: #F4EDE1;
     --segment-bg: #2C2121;          /* the List/Map switch */
     --segment-border: transparent;
-    --segment-on: #F4EDE1;          /* the switch's chosen side */
-    --segment-on-text: #0B0909;
-    --action-bg: #2C2121;           /* the welcome's questions and the action chips */
-    --action-text: #F4EDE1;
-    --bar: #0B0909;                 /* the browser bar, the header's colour */
-    --on-text: #0B0909;             /* ink on a text-coloured fill: the tickets pill */
     --chip-on-bg: rgba(33, 25, 25, 0.92);  /* genre chips over the map */
     --chip-on-border: #3A2E2E;
     --chip-off-bg: rgba(11, 9, 9, 0.7);
@@ -154,51 +148,45 @@
     --status-rejected: 0 78% 53%;   /* #E72828 */
   }
 
-  /* Light, K3 "Pink inside" (owner, 2026-11-06; "A + acid map" before): a
-     pink page, white cards on a black edge, a black header and composer bar.
-     The promoter side keeps the warm palette derived in the first round
-     (docs/plans/light-mode.md). Pink as text is #C8006E (#FF24A4 is 3.1:1 on
-     white). */
+  /* Light, "A + acid map" (owner, 2026-10-29): the consumer side from
+     assets/brand/laiive-theme-tokens.css, the promoter side derived in the
+     warm style of the first round (docs/plans/light-mode.md). Pink and lime
+     fills stay; pink as text darkens to #C8006E (#FF24A4 is 3.1:1 on white). */
   :root[data-theme="light"] {
     color-scheme: light;
 
     --pink-text: #C8006E;
     --text: #0B0909;
     --text-muted: #5E5656;
-    --ground: #FFF0F7;
-    --map-base: #FBE6F4;            /* where the map needs a solid under its wash */
-    --rail-strong: #FF24A4;
-    --line: #EDE6EC;
+    --ground: #FFFFFF;
+    --map-base: #FFFFFF;
+    --rail-strong: #0B0909;
+    --line: #E8E4DE;
     --label-halo: #FFFFFF;
 
     --border-w: 1.5px;
     --card-border: #0B0909;
-    --rail: #FF24A4;
-    --rail-day: #0B0909;
-    --rail-text: #0B0909;
+    --rail: #0B0909;
+    --rail-day: #FF24A4;
+    --rail-text: #FFFFFF;
     --ghost-border: #0B0909;
     --bubble: #0B0909;
     --on-bubble: #FFFFFF;
     --segment-bg: #FFFFFF;
     --segment-border: #0B0909;
-    --segment-on: #FF24A4;
-    --segment-on-text: #0B0909;
-    --action-bg: #0B0909;
-    --action-text: #FFFFFF;
-    --on-text: #FFFFFF;
-    --chip-on-bg: #FFE5F4;
+    --chip-on-bg: #FFFFFF;
     --chip-on-border: #0B0909;
     --chip-off-bg: rgba(255, 255, 255, 0.6);
-    --chip-off-border: #E9B8D3;
-    --map-wash: linear-gradient(150deg, #FFD9EE 0%, #FBE6F4 45%, #F1E6FF 75%, #E4DCFF 100%);
-    --map-fade: linear-gradient(rgba(251, 230, 244, 0.85), rgba(251, 230, 244, 0));
+    --chip-off-border: #CFCAC2;
+    --map-wash: linear-gradient(150deg, #EBFFAA 0%, #FBFFF0 42%, #FFF3FA 58%, #FFCDEA 100%);
+    --map-fade: linear-gradient(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0));
     --map-land: transparent;        /* the wash shows through */
-    --map-water: #D1E2FF;           /* the mockup's #C6F2FF to #DCD2FF as one solid: a fill cannot be a gradient */
+    --map-water: #C6E0FF;           /* the mockup's cyan-to-lavender as one solid: a fill cannot be a gradient */
     --map-road: rgba(255, 255, 255, 0.8);
     --map-road-major: rgba(255, 255, 255, 0.95);
     --map-label: #5E5656;
     --map-label-halo: #FFFFFF;
-    --g-other: #9A8F9A;
+    --g-other: #0B0909;
     /* A map label's date and time: the dot's colour, darkened until it reads
        4.5:1 on the wash's darkest stop (owner, 2026-10-31). */
     --g-electronic-ink: #546618;
@@ -210,27 +198,27 @@
     --g-classical-ink: #3E5CAB;
     --g-other-ink: #0B0909;
 
-    --background: 332 100% 97.1%;   /* #FFF0F7 */
+    --background: 0 0% 100%;
     --foreground: 0 9% 4%;          /* #0B0909 */
     --card: 0 0% 100%;
     --card-foreground: 0 9% 4%;
     --popover: 0 0% 100%;
     --popover-foreground: 0 9% 4%;
 
-    --muted: 325 100% 94.9%;        /* #FFE5F4  hovers */
+    --muted: 60 14.3% 94.5%;        /* #F3F3EF  hovers */
     --muted-foreground: 0 4.4% 35.3%; /* #5E5656 */
     --ink-dim: 0 4.4% 35.3%;
-    --pill: #FFEEF7;                /* the open card's header, share circles, the empty pills */
+    --pill: #F3F3EF;
 
     --destructive: 0 74% 45%;       /* #C81E1E: the red at 4.5:1 on white */
-    --border: 309 16.3% 91.6%;      /* #EDE6EC */
+    --border: 36 17.9% 89%;         /* #E8E4DE */
 
     --hairline: 0 0% 0%;            /* black at 7% on light */
-    --chrome: 0 9% 4%;              /* header and composer: black (see .on-dark) */
-    --field: 0 0% 100%;             /* #FFFFFF */
-    --field-border: 309 16.3% 91.6%;
-    --control: 325 100% 94.9%;
-    --rule: 309 16.3% 91.6%;
+    --chrome: 0 0% 100%;            /* header and composer: white, on a 1px line */
+    --field: 60 14.3% 94.5%;        /* #F3F3EF */
+    --field-border: 36 17.9% 89%;
+    --control: 60 14.3% 94.5%;
+    --rule: 36 17.9% 89%;
 
     --pro-bg: 27 36% 95%;           /* #F7F2EE */
     --pro-bg-card: 0 0% 100%;
@@ -417,11 +405,10 @@
   font-variant-numeric: tabular-nums;
   color: var(--g);
 }
-/* Light: the date and time bold black on the label's white halo (K3, owner,
-   2026-11-06; the dot's darker --g-ink from 2026-10-31, a highlighter tag
-   before). */
+/* Light: the date and time in the dot's colour too, its darker --g-ink, on the
+   label's white halo (owner, 2026-10-31; a highlighter tag before). */
 :root[data-theme="light"] .map-point__label b {
-  color: var(--text);
+  color: var(--g-ink);
 }
 
 /* A genre dot in a card or a chip; the element sets --g. */
@@ -429,37 +416,8 @@
   background: var(--g);
   box-shadow: 0 0 6px 1px var(--g);
 }
-/* Light: a black ring, no glow (K3; only the map's points glow). */
 :root[data-theme="light"] .genre-dot {
-  box-shadow: 0 0 0 1.5px #0B0909;
-}
-
-/* K3's black bars in light (owner, 2026-11-06): the header and the composer
-   are black with white text and icons, so inside them the text tokens turn
-   white. What sits on them and stays light (the composer's field, the
-   List/Map switch, the account menu) takes the light tokens back. Dark is
-   untouched: both rules are light only. */
-:root[data-theme="light"] .on-dark {
-  --text: #FFFFFF;
-  --text-muted: #FFFFFF;
-  --foreground: 0 0% 100%;
-  --card-foreground: 0 0% 100%;
-  --ink-dim: 0 0% 100%;
-  --rule: 0 9% 4%;                /* the bar's own edge, black on black */
-}
-:root[data-theme="light"] .on-light {
-  --text: #0B0909;
-  --text-muted: #5E5656;
-  --foreground: 0 9% 4%;
-  --card-foreground: 0 9% 4%;
-  --ink-dim: 0 4.4% 35.3%;
-  --rule: 309 16.3% 91.6%;
-}
-/* The black chips' hover: the shared muted hover would light them up under
-   their white text. */
-:root[data-theme="light"] .bg-action:hover {
-  background-color: var(--action-bg);
-  opacity: 0.9;
+  box-shadow: 0 0 0 1.5px #0B0909, 0 0 3px 1px var(--g);
 }
 
 /* Less motion: one ring held as a soft halo; the other two go. */

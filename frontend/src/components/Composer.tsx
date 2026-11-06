@@ -87,7 +87,7 @@ export function Composer({
     // items-end, not items-center: when the field grows past one line the send
     // stays on the bottom row with it, as it does everywhere else.
     <div className={cn("mx-auto flex max-w-3xl items-end", pro ? "gap-3" : "gap-2.5")}>
-      <div className="on-light relative min-w-0 flex-1">
+      <div className="relative min-w-0 flex-1">
         <textarea
           ref={field}
           rows={1}
