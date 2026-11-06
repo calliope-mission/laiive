@@ -1,7 +1,7 @@
 ---
 status: active
 step: launch
-next: owner merges the anti-flash PR, then checks light on the phone (map roads on the wash, the derived promoter palette)
+next: owner checks K3 light on the phone against the PNGs (step 13)
 ---
 # Light mode
 
@@ -72,6 +72,46 @@ Claude here; the tokens file and the owner's written spec are what it follows).
 - [x] 8. Genre colours and glows as CSS (`--g`), map repaint from CSS variables.
 - [x] 9. Settings: the new order, the explaining texts gone.
 - [x] 10. Checks at 390 x 844 (computed colours in both themes), tests, `make check`, PR.
+
+## Round 3: K3 "Pink inside" (owner, 2026-11-06)
+Colour only, light only; dark stays exactly as it is. The owner's brief holds the role
+table (hex values). Its reference files (`assets/brand/laiive-k3-*.png`, `-colors.css`)
+are not in the repo, so the wash, the fade under the chips and the point glows keep
+today's light recipes with K3 colours.
+- Pink page (`#FFF0F7`), white cards on the black edge, dividers `#EDE6EC`.
+- Black header and composer bar with white text and icons; the field, the List/Map
+  switch and the account menu inside them stay light. Done with two scoping classes
+  (`on-dark` on the bars, `on-light` on what sits in them), no layout change.
+- Date rail and the open card's date column pink with black text; the open card's
+  header block `#FFEEF7`; the List/Map switch's on side pink.
+- Example and action chips are black pills with white text (the "secondary button"
+  role; the mockups do not draw them).
+- Genre chips on `#FFE5F4`, off on a `#E9B8D3` edge; genre dots a black ring, no glow;
+  Other `#9A8F9A`. Map wash pink to lavender, water `#D1E2FF`, the label's time black.
+- The browser bar follows the black header in both themes.
+
+## Steps, round 3
+- [x] 11. Tokens and the two scoping classes in `index.css`; class names where a role
+      had no token of its own: the switch's chosen side (`segment-on`), the black chips
+      (`action`), the tickets pill's ink (`on-text`), the browser bar (`--bar`). The
+      settings preview of light repainted in K3.
+- [x] 12. Checked at 390 x 844 (a frame on the dev server, the canned London answer;
+      the PNGs cannot be read here): every element's box in list, open card, map and
+      street, light and dark, before and after: none moved (261, 306, 114, 174 boxes).
+      Light computes the K3 role values; dark is identical value by value. 350 tests,
+      typecheck, `make check`.
+- [ ] 13. Owner checks light on the phone against the K3 PNGs, and sends
+      `laiive-k3-colors.css` if the wash, the chip fade or the point glows should take
+      its exact values.
+
+## Decisions (round 3)
+- 2026-11-06: the browser bar is `#0B0909` in both themes now: it takes the header's
+  colour (light was white). The promoter screens keep their own light palette, so in
+  light a promoter's white header sits under a black bar.
+- The welcome's example questions and the action chips ("show more", "use my location")
+  are drawn nowhere in K3; they take the secondary-button role, black with white text.
+- The map label's time is black, so the `--g-*-ink` colours are no longer read by any
+  rule (MapView still sets `--g-ink`); left in place, harmless.
 
 ## Decisions
 - 2026-10-28: step `launch`; everything goes light; dark by default (owner).

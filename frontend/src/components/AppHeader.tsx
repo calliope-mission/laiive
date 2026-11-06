@@ -24,7 +24,7 @@ export function AppHeader({ children }: { children?: ReactNode }) {
   const { data: savedUids } = useSavedUids(user?.id);
   const hasSaved = (savedUids?.length ?? 0) > 0;
   return (
-    <header className="flex-shrink-0 border-b border-rule bg-chrome px-4 pb-2 pt-3 sm:px-5">
+    <header className="on-dark flex-shrink-0 border-b border-rule bg-chrome px-4 pb-2 pt-3 sm:px-5">
       <div className="mx-auto flex max-w-3xl items-center justify-between">
         <Link to="/">
           <Mark size={30} live />
