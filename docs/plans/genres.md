@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: owner checks formats in sweep traces; pusher formats with their own measurement
+next: owner answers step 7 (inferred genres, fixed list, backfill OK); formats in traces
 ---
 # Genres on cards, on artists, and close genres
 
@@ -88,6 +88,41 @@ similarity between genres lets the chat offer genres close to what was asked.
   - [x] Old genre tags moved to `e.format` (owner ran it, 2026-10-13): 11 events
         (tribute 9, workshop 1, party 1), 15 HAS_GENRE edges removed from events
         and artists. The empty Genre nodes stay; nothing links to them.
+
+- [ ] 7. Every event gets a genre (owner, 2026-11-06: "there must be a semantic link to
+      fit it inside a genre, even if it does not fit perfectly"). PROPOSED, waiting on
+      the owner's three answers below.
+  - Census 2026-11-06 (read only): 1,191 upcoming events, 724 (61%) with no genre, 699
+    with none on their artists either. Most are named acts read from schema.org rows
+    (Songkick, infoconcert: "Carl Craig", "Claudio Baglioni", "DJ Stingray") whose
+    page states no style, so the extraction prompt ("only the fields you can identify")
+    leaves genre out. Only 40 of the 724 carry a description worth reading.
+  - 281 Genre nodes, 64 of them with Wikidata labels and NEAR; the 217 that sweeps
+    added since ("folk-latin-balkan-electronic", "variete") are invisible to the
+    close-genre widening of step 4.
+  - a. After extraction, one small call (`add_genres`, like `add_formats`, so it
+       cannot lose an event) for drafts with no genre: name, artists, venue,
+       description, page URL. The model picks one or two from a fixed list, the
+       closest fit even when loose, and may use what it knows of a named act.
+       Left out only when nothing points anywhere. Stored with `genre_inferred: true`
+       so a stated genre and a guessed one can be told apart.
+  - b. The fixed list: the tree's clean slugs plus the ones it misses (house,
+       tech-house, disco, drum-and-bass, metal, soul, hip-hop, chanson), about 45,
+       each with labels and NEAR. A page's own compound slug is mapped onto it too.
+  - c. Backfill the 724 with the same call, 30 a batch (about 25 calls, a few
+       cents), through a script beside `genre_tree.py` (Aura write: owner OK first).
+       Artists get their events' genres as in step 2; claimed artists are skipped.
+  - d. Measure before the backfill: 60 random genre-less events, truth by hand where
+       clear; the owner spot-checks 20. Then "jazz in Marseille", "techno in London"
+       before and after.
+
+## Decisions (step 7)
+- Owner, 2026-11-06: musicals, musical theatre, operetta, music shows and jam sessions
+  count as concerts. Measured that day on the Donizetti, ChorusLife, Daste and BoPo
+  pages: the extraction prompt already keeps them (Ghost, La danza delle libellule,
+  Belle e la Bestia); they were left out at hand review. A prompt line saying so
+  changed none of the rows, so it was not kept. Talks about music at a concert hall
+  ("MUSICA 109. LEZIONI", "PARLA GAVAZZENI") are kept by the prompt too; not fixed.
 
 ## Decisions (step 3)
 - Closeness = half tree, half name embedding. Tree: 1.0 parent/child, 0.7 a shared
