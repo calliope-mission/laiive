@@ -12,6 +12,7 @@ from urllib.parse import urljoin
 
 from laiive_shared import EventDraft, EventGroupDraft
 from laiive_shared.drafts import entries_from_json, entry_to_draft, strip_fences
+from laiive_shared.genres import guess_genres
 from laiive_shared.normalize import EVENT_FORMATS, GROUP_KINDS
 from loguru import logger
 from openai import OpenAI
@@ -241,7 +242,38 @@ def extract_events_from_page(
         drafts = []
         for chunk in _entry_chunks(text):
             drafts.extend(_extract_with_fallback(chunk, url=url, city=city, hint=hint))
-    return add_groups(add_formats(drafts), text[:GROUP_PAGE_HEAD_CHARS], url)
+    drafts = add_genres(add_formats(drafts), url)
+    return add_groups(drafts, text[:GROUP_PAGE_HEAD_CHARS], url)
+
+
+def add_genres(drafts: list[EventDraft], url: str) -> list[EventDraft]:
+    """A genre for each draft whose page named none, when the model is sure.
+
+    Its own call, like the formats, so it cannot lose an event. gpt-4o, not
+    mini: on 60 genre-less events of the graph (2026-11-06) mini was sure of
+    21, two of them "christmas"; gpt-4o of 37, 36 of them right
+    (plans/genres.md, step 7).
+    """
+    bare = [d for d in drafts if not d.genre]
+    events = [
+        {
+            k: v
+            for k, v in {
+                "name": d.name,
+                "artists": d.artists,
+                "venue": d.venue,
+                "description": (d.description or "")[:300],
+                "url": url,
+            }.items()
+            if v
+        }
+        for d in bare
+    ]
+    for i, genre in guess_genres(
+        _client, settings.extraction_fallback_model, events
+    ).items():
+        bare[i].genre = genre
+    return drafts
 
 
 # Its own call, after extraction, not two more fields in EXTRACTION_PROMPT:

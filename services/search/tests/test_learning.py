@@ -855,6 +855,27 @@ def test_formats_label_the_drafts_and_a_failed_call_changes_nothing(monkeypatch)
     assert extraction.add_formats([EventDraft(name="x")])[0].format is None
 
 
+def test_a_draft_without_a_genre_gets_the_sure_guess(monkeypatch):
+    """Only drafts the page left without a genre are asked about, and a
+    stated genre is never replaced (plans/genres.md, step 7)."""
+    from unittest.mock import Mock
+
+    from laiive_shared import EventDraft
+
+    drafts = [EventDraft(name="Jazz trio", genre="jazz"), EventDraft(name="Goldie")]
+    reply = Mock()
+    reply.choices = [Mock()]
+    reply.choices[0].message.content = (
+        '{"genres": [{"i": 0, "genre": "drum and bass", "confidence": "high",'
+        ' "why": "known act: drum and bass"}]}'
+    )
+    client = Mock()
+    client.chat.completions.create.return_value = reply
+    monkeypatch.setattr(extraction, "_client", client)
+    extraction.add_genres(drafts, "https://example.com/")
+    assert [d.genre for d in drafts] == ["jazz", "drum and bass"]
+
+
 def test_each_city_reads_its_own_songkick_metro_page():
     from agent import learning
 
