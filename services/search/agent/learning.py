@@ -311,11 +311,15 @@ SEED_SOURCES: dict[str, dict] = {
         # 2026-11-06). One page, the month's programme: a heading "GIOVEDI 5 |
         # 21.00" with no month, the date in full only in the blurb ("giovedì
         # 5 novembre"). Mostly talks, dinners and workshops; a few lives.
+        # 16,000 characters, past the 12,000 one call reads: the choir show of
+        # the 25th fell off the end. Every entry opens on its heading line.
+        "date_first": True,
         "hint": (
             "Every entry is at BoPo, via Concordia 6/A, in the town of "
             "Ponteranica, next to Bergamo: its venue is 'BoPo' and its city is "
             "'Ponteranica', never Bergamo. Each heading is 'WEEKDAY day | hour' "
-            "with no month; the month is in the entry's own text."
+            "with no month; the month is in the entry's own text. A choir's "
+            "show (a 'coro' singing, even with readings) is a concert."
         ),
         "agenda": ["https://bopoponteranica.it/eventi"],
     },
