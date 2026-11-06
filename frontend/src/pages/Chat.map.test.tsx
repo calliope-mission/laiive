@@ -80,7 +80,9 @@ describe("map mode", () => {
     expect(await screen.findByTestId("map")).toHaveAttribute("data-points", "1");
     // The same switch, the map segment pressed now.
     expect(screen.getByRole("button", { name: en.chat.viewMap })).toHaveAttribute("aria-pressed", "true");
-    // Under the map nothing but the ask for a tap: no card, no answer text (owner, 2026-10-25).
+    // Under the map the chat, then the ask for a tap, and no card before one
+    // (owner, 2026-11-06; only the ask was there from 2026-10-25).
+    expect(screen.getByText(en.chat.shared)).toBeInTheDocument();
     expect(screen.getByText(en.map.tapPoint)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "BobSin" })).not.toBeInTheDocument();
     expect(localStorage.getItem("laiive-view")).toBe("map");
@@ -97,7 +99,7 @@ describe("map mode", () => {
     open();
     expect(await screen.findByTestId("map")).toHaveAttribute("data-points", "1");
     expect(screen.queryByRole("button", { name: "BobSin" })).not.toBeInTheDocument();
-    expect(screen.queryByText(en.chat.shared)).not.toBeInTheDocument();
+    expect(screen.getByText(en.chat.shared)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "tap" }));
     expect(screen.queryByText(en.map.tapPoint)).not.toBeInTheDocument();

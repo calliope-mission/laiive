@@ -250,3 +250,7 @@ the map. Tune on the phone, not the monitor.
 - 2026-10-26 (owner, sixth look, `docs/plans/frontend-tweaks.md` step 3): a tap on a point's
   label opens the night like a tap on its dot (the label no longer swallows pointer events);
   the List/Map switch leaves the map for the header; the label text is 14px.
+- 2026-11-06 (owner): the chat shows under the map too: the reader's questions and the
+  answers, without their cards (the points are the cards), then the tapped point's nights.
+  Replaces 2026-10-25's "nothing before a tap but the ask". Branch
+  `feat/welcome-chips-map-chat`.
