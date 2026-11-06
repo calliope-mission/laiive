@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: owner spot-checks 20 backfilled genres; rebuild search; formats in traces
+next: owner spot-checks 20 backfilled genres; owner checks formats in sweep traces
 ---
 # Genres on cards, on artists, and close genres
 
@@ -118,11 +118,17 @@ similarity between genres lets the chat offer genres close to what was asked.
        10 -> 18. The rest are acts the model does not know (local bands, small
        Marseille listings); a few known ones were missed (Feu! Chatterton).
   - [ ] Owner spot-checks 20 written genres (the scratchpad TSV of the run).
-  - [ ] Rebuild the search container from develop once merged, so sweeps guess.
+  - [x] Search container rebuilt from develop (2026-11-06): sweeps now guess.
   - Not done: no `genre_inferred` mark (the edit path has no such field; add it with
     the writer if guessed and stated genres must be told apart). The backfill sets
-    the event's genre, not its artists'. New slugs ("french-pop", "fado") have no
-    labels or NEAR until `genre_tree build` + `write` re-run (an Aura write).
+    the event's genre, not its artists'.
+  - [x] `genre_tree build` + `write` re-run (owner, 2026-11-06): 322 genres, 303
+    matched to Wikidata, 3,697 NEAR (160 before). The jump is the sweeps' compound
+    slugs ("house-tech-house-techno"): one sharing a Wikidata id with another is the
+    same genre and links at 1.0, outside the per-genre cap. Known wrong pair:
+    metalcore -> "hard-dance-hard-techno-hardcore-makina" 0.80 (Wikidata's
+    "hardcore" is both punk and techno); it only widens a search under 5 results.
+    No NEAR yet for fado, k-pop, singer-songwriter's neighbours beyond acoustic.
 
 ## Decisions (step 7)
 - Owner, 2026-11-06: musicals, musical theatre, operetta, music shows and jam sessions
