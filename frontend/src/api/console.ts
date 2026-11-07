@@ -314,6 +314,61 @@ export function useAi(days: number) {
   });
 }
 
+/** One model bench run: a role, a model, a repeat (migration 35,
+ * docs/plans/model-bench.md). Counts are per run; costs in dollars. */
+export interface BenchRun {
+  ran_at: string;
+  bench: string;
+  role: "classifier" | "query_builder" | "composer";
+  model: string;
+  label: string | null;
+  reasoning: string | null;
+  repeat: number;
+  baseline: boolean;
+  git_sha: string | null;
+  prompt_version: string | null;
+  suites: string | null;
+  passed: number;
+  failed: number;
+  xfailed: number;
+  skipped: number;
+  calls: number;
+  errors: number;
+  timeouts: number;
+  empty: number;
+  invalid_json: number;
+  uncosted_calls: number;
+  prompt_tokens: number;
+  completion_tokens: number;
+  reasoning_tokens: number;
+  cached_tokens: number;
+  cost_usd: number;
+  price_in: number | null;
+  price_out: number | null;
+  latency_p50_ms: number | null;
+  latency_p95_ms: number | null;
+  ttft_p50_ms: number | null;
+  ttft_p95_ms: number | null;
+  providers: Record<string, number>;
+  harness_calls: number;
+  duration_ms: number | null;
+  partial: boolean;
+  cases: { suite: string; id: string; outcome: string; ms: number | null; usd: number }[];
+}
+
+export interface ModelBench {
+  window_days: number;
+  runs: BenchRun[];
+}
+
+export function useModels(days: number) {
+  return useQuery({
+    queryKey: ["admin", "console", "models", days],
+    staleTime: 60_000,
+    queryFn: () => read<ModelBench>(`models?days=${days}`),
+  });
+}
+
 export function useProduct(days: number) {
   return useQuery({
     queryKey: ["admin", "console", "product", days],

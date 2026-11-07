@@ -2,8 +2,10 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AiTab } from "./AiTab";
+import { bench } from "./bench.fixtures";
 import { HomeworkTab } from "./HomeworkTab";
 import { ai, product } from "./metrics.fixtures";
+import { ModelsTab } from "./ModelsTab";
 import { ProductTab } from "./ProductTab";
 import { ProblemsTab } from "./ProblemsTab";
 import { A } from "./strings";
@@ -147,6 +149,7 @@ function console_(route: string) {
       <Route path="/admin" element={<AdminConsole />}>
         <Route path="usage" element={<UsageTab />} />
         <Route path="ai" element={<AiTab />} />
+        <Route path="models" element={<ModelsTab />} />
         <Route path="product" element={<ProductTab />} />
         <Route path="problems" element={<ProblemsTab />} />
         <Route path="homework" element={<HomeworkTab />} />
@@ -164,6 +167,7 @@ beforeEach(() => {
     if (path.includes("/homework")) return json(HOMEWORK);
     if (path.includes("/console/ai")) return json(ai());
     if (path.includes("/console/product")) return json(product());
+    if (path.includes("/console/models")) return json(bench());
     throw new Error(`unexpected ${path}`);
   });
 });
@@ -178,10 +182,16 @@ describe("admin console", () => {
     expect(screen.getAllByRole("link", { name: A.console.tabs.problems })).toHaveLength(1);
   });
 
-  it("has six tabs, the two metric tabs after Usage", async () => {
+  it("has seven tabs, the metric tabs after Usage", async () => {
     console_("/admin/usage");
     await screen.findAllByText("484");
-    const names = [A.console.tabs.usage, A.console.tabs.ai, A.console.tabs.product, A.console.tabs.problems];
+    const names = [
+      A.console.tabs.usage,
+      A.console.tabs.ai,
+      A.console.tabs.models,
+      A.console.tabs.product,
+      A.console.tabs.problems,
+    ];
     for (const name of names) {
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
     }
@@ -199,6 +209,23 @@ describe("admin console", () => {
     expect(screen.getByText("Multimodal extraction F1")).toBeInTheDocument();
     // A missing metric is a dash, never a number.
     expect(screen.getAllByText("—").length).toBeGreaterThan(5);
+  });
+
+  it("models compares each role's models against the baseline", async () => {
+    console_("/admin/models?days=30");
+    expect(api.fetch).toHaveBeenCalledWith("/api/admin/console/models?days=30");
+    // The classifier role opens first: one run, no baseline.
+    expect(await screen.findByText(A.console.models.noBaseline)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: A.console.models.roles.composer }));
+    expect(await screen.findByText(A.console.models.partial(1))).toBeInTheDocument();
+    // Cheap at 83% is 17 points under: the suggestion stays on the baseline.
+    expect(screen.getByText("the baseline is already the cheapest")).toBeInTheDocument();
+    expect(screen.getByText("−16.7 pts")).toBeInTheDocument();
+    expect(screen.getByText("×0.067")).toBeInTheDocument();
+    expect(screen.getAllByText("front")).toHaveLength(2);
+    expect(screen.getByRole("img", { name: /Quality vs cost: Cheap 83% at \$0.002/ })).toBeInTheDocument();
+    expect(screen.getByText("answer_quality/c")).toBeInTheDocument();
+    expect(screen.getByText("✓✓ → ✓✗")).toBeInTheDocument();
   });
 
   it("product shows growth, cohorts and supply by genre family", async () => {
