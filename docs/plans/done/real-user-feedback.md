@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: evals
-next: fixes moved to their own plans (follow-up-context, event-data-quality, genres, date-ranges-in-code, dedup, retrieval-accuracy)
+next: none; fixes moved to their own plans (follow-up-context, event-data-quality, genres, date-ranges-in-code, dedup, retrieval-accuracy)
 ---
 # Real-user feedback into fixes
 
@@ -97,6 +97,8 @@ say, not only from cases we wrote ourselves.
       logs the owner plans, then re-run step 1.
 
 ## Decisions
+- Closed by the owner, 2026-11-07. Step 5 was only for low volume and is not done; if
+  feedback runs dry, it belongs to `self-improvement-loop.md`.
 - Phoenix stays local (owner, 2026-10-09): no Phoenix Cloud. The feedback read needs only
   Supabase. The owner removes the unused `LANGFUSE_*` Fly secrets.
 - Reads only. Supabase writes are still handed to the owner as commands.

@@ -127,7 +127,7 @@ Two other sets went with the ReAct orchestrator whose vocabulary they encoded
 unflagged failure from Supabase and groups them into threads (lines of failure or
 success), with counts and a trend against the last run. `failure_modes.json` holds the
 thread names, descriptions and counts so the names carry over between runs; it never
-holds user text. Plan: `docs/plans/real-user-feedback.md`.
+holds user text. Plan: `docs/plans/done/real-user-feedback.md`.
 
 ## How to run them
 

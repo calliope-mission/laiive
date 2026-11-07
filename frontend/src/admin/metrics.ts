@@ -268,7 +268,7 @@ export function aiOpportunities(ai: Ai, today = new Date()): Opportunity[] {
   if (mode && mode.n >= MODE_MIN) {
     out.push({
       text: `Your labels put most wrong answers under "${mode.mode}" (${mode.n} of ${r.labels.wrong}).`,
-      where: "docs/plans/real-user-feedback.md",
+      where: "docs/plans/done/real-user-feedback.md",
     });
   }
 
