@@ -12,6 +12,7 @@ from agent.classifier import (
     drop_repeated,
     drop_unasked,
     enforce,
+    venue_name_is_not_a_filter,
     merge_previous,
     now_in,
     numbered_radius,
@@ -151,6 +152,22 @@ class TestProfile:
             sub_queries=[Constraints(city="Bergamo")],
         )
         assert drop_unasked(c, None, "tonight").sub_queries[0].city == "Bergamo"
+
+    def test_the_venue_name_is_not_a_filter(self):
+        def leg(message, **fields):
+            c = Classification(
+                query_type="event_search",
+                moment="first_query",
+                sub_queries=[Constraints(genre="jazz", venue_type="club", **fields)],
+            )
+            return venue_name_is_not_a_filter(c, message).sub_queries[0]
+
+        q = leg("what's on at paprica jazz club?", venue="Paprica Jazz Club")
+        assert (q.genre, q.venue_type) == (None, None)
+        q = leg("jazz at paprica jazz club", venue="Paprica Jazz Club")
+        assert (q.genre, q.venue_type) == ("jazz", None)
+        q = leg("jazz clubs in Bergamo")  # no venue named: both stay
+        assert (q.genre, q.venue_type) == ("jazz", "club")
 
     def test_nothing_usable_is_no_profile(self):
         assert profile_from(None) is None

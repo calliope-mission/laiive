@@ -872,6 +872,27 @@ def drop_unasked(
     return c
 
 
+def venue_name_is_not_a_filter(c: Classification, message: str) -> Classification:
+    """A named venue drops its venue type, and a genre the message only says
+    inside the venue's name.
+
+    Live, Claude Haiku 5.5 (2026-11-07, 3 of 3): "what's on at paprica jazz
+    club?" came back as the venue plus genre jazz and type club, which hid the
+    club's events (it is filed as a bar, its events are not all jazz). The venue
+    already decides its type. "jazz at paprica jazz club" says jazz twice, once
+    outside the name, so that genre stays.
+    """
+    said = norm(message)
+    for q in c.sub_queries:
+        if not q.venue:
+            continue
+        q.venue_type = None
+        if q.genre and (g := norm(q.genre)) in (venue := norm(q.venue)):
+            if said.count(g) <= venue.count(g):
+                q.genre = None
+    return c
+
+
 # A clock time in the message: a digit or a named hour. Without one the user
 # set no hour this turn.
 HOUR_WORDS = re.compile(
@@ -1155,6 +1176,7 @@ class Classifier:
                 c = numbered_radius(c, user_message)
                 c = typed_hours(c, previous or [], user_message)
                 c = drop_unasked(c, profile, user_message, previous)
+                c = venue_name_is_not_a_filter(c, user_message)
                 c = drop_repeated(c, previous or [], user_message)
                 c = merge_previous(c, previous or [])
                 c = resolve_distance(c, previous or [], user_message)
