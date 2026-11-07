@@ -1,0 +1,159 @@
+---
+status: active
+step: evals
+next: step 1, models.toml and the runner's plan, list and preflight
+---
+# Model bench: the eval suites over many models, per role
+
+Owner, 2026-11-07: for each LLM role, run the existing suites against many models through
+OpenRouter, 3 repeats each, store the results, and show them in the admin console.
+
+Overlap: this covers the last item of `model-routing.md` ("`python -m evals.run --suite x
+--models a,b`; pick role models from a cost/quality table") for the three retriever roles,
+but does not replace it. That item stays open: model-routing builds the production call
+layer (`laiive_shared/llm.py`); this is a test-only harness that changes no production
+call. It also gives `evals-and-monitoring.md` E3 its comparison view, and E4's per-case
+cost and time for bench runs (not for `make evals`).
+
+## What exists (read 2026-11-07)
+- Python 3.13 everywhere, so `tomllib` (stdlib) reads the config.
+- Every chat call goes through `agent.utils.llm_utils.get_openai_client()`, which builds
+  `OpenAI(...)` at call time. Test files call it by name, so patching
+  `agent.utils.llm_utils.OpenAI` reaches every caller.
+- Calls per role: classifier and clarifier use `response_format=json_object`; the query
+  builder does not; the composer streams (`stream=True`) and swallows any error into a
+  "hit a snag" reply, so the wrapper must record the error itself.
+- Suites: classifier 108 cases + clarifier 8, query generation 5 (two tests per case, the
+  second needs the frozen graph), composer 17 (plus one language-check call per case, at
+  `CLASSIFIER_MODEL`), turns 32 (only on the local branch `test/turn-cases`, not on develop).
+- Admin copy is English only in `frontend/src/admin/strings.ts`, on purpose, not in
+  `translations.ts`. The bench strings follow that.
+- The AI tab draws with `Tile`, `Columns` (vertical bars), `Rows` (horizontal bars),
+  `Line`, `Section` from `admin/ui.tsx`; no scatter exists. Data: one SQL function per tab,
+  one gateway route behind `requireRole("admin")`, helpers in `admin/metrics.ts`.
+- OpenRouter, checked 2026-11-07 (docs + the public `/api/v1/models`):
+  - All 13 proposed slugs exist; none has an `expiration_date`; all list `response_format`.
+  - Usage and `usage.cost` now come back on every reply. `usage: {include: true}` and
+    `stream_options.include_usage` are deprecated no-ops: not sent. Fields:
+    `usage.prompt_tokens`, `completion_tokens`, `completion_tokens_details.reasoning_tokens`,
+    `prompt_tokens_details.cached_tokens`, `cost`.
+  - `provider: {data_collection: "deny"}`; `reasoning: {effort: "none" | "low" | ...}`.
+    A model with `reasoning.mandatory` rejects `"none"` (Gemini 3.8 Flash, Sonnet 5.5,
+    GPT-6.1 Sol: all set to low, as proposed).
+  - The serving provider sits under `openrouter_metadata` in the reply; exact path read
+    off the smoke run's raw reply.
+  - Five models drop `temperature` (Haiku 5.5, Sonnet 5.5, GPT-6.1 Terra, GPT-6.1 Sol,
+    GPT-6 Luna): they run at their own default, not at the classifier's 0 or the composer's
+    0.7. `require_parameters` is not sent, or those five would fail every call.
+
+## Design
+1. Config `services/retriever/evals/bench/models.toml`. `[defaults]` repeats = 3,
+   data_collection = "deny". One `[[model]]` per entry: id, label, roles, reasoning (one
+   word for every role, or a table per role), baseline, note. The 13 models as proposed.
+   Plan size: classifier 6 models, query_builder 10, composer 11 = 27 pairs, 81 pytest runs.
+2. Runner `agent/scripts/model_bench.py`, subcommands `run` (default) and `post`.
+   - Flags: `--roles`, `--models`, `--repeats`, `--max-usd` (default 2.00), `--dry-run`,
+     `--list`, `--resume`, `--with-turns`.
+   - Per (role, model, repeat): one pytest subprocess with `sys.executable -m pytest`
+     (the same venv Python as `uv run --no-sync python`, without a second uv) from
+     services/retriever, `--bench`, the role's env var set to the slug, the other two
+     `*_MODEL` vars removed from the child env so they fall back to `.env`/config.
+     Suites: classifier -> classifier + clarifier files; query_builder ->
+     `test_eval_cases.py -k generated_cypher`; composer -> `test_composer_cases.py`, plus
+     `test_turn_cases.py` with `--with-turns`.
+   - Preflight, free, before any spend: `GET /api/v1/models`; fail on a missing slug, a
+     past `expiration_date`, `"none"` on a mandatory-reasoning model, a missing
+     `OPENROUTER_API_KEY` (never printed), or the frozen graph down on 7689 when
+     query_builder or turns are planned. Warn on no `response_format` for the classifier
+     role and on an effort the model does not list. Print prices and the run count.
+   - Budget: each run gets the budget left; the plugin stops the session (`pytest.exit`)
+     once real cost passes it, the runner stops scheduling. A stopped run is written with
+     `partial: true`. Running cost printed after each run.
+   - `--resume`: reuse the newest `evals/bench/<stamp>/`, skip complete result files.
+   - `make bench`: test-graph-up, run, post, test-graph-down, args as make variables
+     (`make bench ROLES=composer MODELS=... REPEATS=1 MAX_USD=0.25`). Command-line make
+     variables beat the `-include .env`, and the runner sets the model env itself.
+3. Plugin `tests/bench_plugin.py`, registered by a `--bench` option in `tests/conftest.py`.
+   - Patches `agent.utils.llm_utils.OpenAI` with a proxy client. A chat call whose model
+     has a `/` (an OpenRouter slug, so the bench model) goes to OpenRouter with
+     `OPENROUTER_API_KEY`; every other call (embeddings, moderation, and chat calls at the
+     default models, like the composer suite's language check) stays on the real OpenAI
+     client, as today. Reason: OpenRouter needs the `openai/` prefix, and the roles not under
+     test must stay exactly as production runs them. Those harness calls are logged with
+     tokens, no cost, and are outside the budget (about $0.001 per composer run).
+   - Bench calls get `provider.data_collection`, and the model's `reasoning` effort for this
+     role (nothing for "default"), merged into any `extra_body`.
+   - Recorded per call: test id (contextvar set in a `runtest_call` hook), model, wall ms,
+     time to first content token (streams), tokens in/out/reasoning/cached, `usage.cost`,
+     provider, error, timeout, empty reply, invalid JSON (when `json_object` was asked).
+     Streams pass each chunk through as it arrives; usage is read off the chunk that has it.
+     Lines go to `BENCH_CALLS_FILE` (JSONL).
+   - At session end: one result JSON per run in `evals/bench/<stamp>/`: role, model, label,
+     reasoning, repeat, baseline, git sha, prompt versions, price in/out, counts (from the
+     existing `Collector`), per case {id, outcome, ms, usd}, latency and TTFT p50/p95,
+     token sums, cost, error/timeout/invalid counts, providers, partial. `evals/bench/` gets
+     its own `.gitignore` (`*/`), so models.toml stays tracked and the root `.gitignore`,
+     which has the owner's uncommitted edit, is not touched.
+4. Storage: `supabase/migrations/20261107000035_model_bench_runs.sql`, table
+   `model_bench_runs` (one row per run, the aggregates as columns, `cases jsonb`, unique on
+   bench + role + model + repeat), RLS on, service role only, like `eval_runs`; function
+   `admin_model_bench(p_days)` like `admin_ai`. SQL test in `supabase/tests/`, run in Docker.
+   Not applied: the owner runs `supabase db push`.
+   `model_bench.py post [--dry-run] [--dir]` posts the newest bench dir with
+   `on_conflict` + ignore-duplicates, so a re-post is harmless and a refused post leaves the
+   files for a retry. Reuses `agent.scripts.eval_runs.post` with a table argument.
+5. Gateway `GET /api/admin/console/models` -> `admin_model_bench`, test in
+   `test/admin.test.ts`.
+6. Frontend: a seventh tab "Models" (`/admin/models`), `admin/ModelsTab.tsx`, the arithmetic
+   in `admin/bench.ts` with `bench.test.ts`, `useModels` in `api/console.ts`, copy in
+   `strings.ts`.
+   - Role switch (3 buttons, like `WindowSwitch`); filters: the days window (`WindowSwitch`),
+     git sha and prompt version (native `<select>`). Partial runs left out, counted on a line.
+   - Table per model: price in/out, pass rate mean and min-max over repeats, flaky cases,
+     latency p50/p95, TTFT p50/p95 (composer), tokens in/out/reasoning, cost per run, per 100
+     cases, per passed case, error rate, deltas against the role's baseline.
+   - Quality vs cost scatter: hand-rolled SVG, cost on a log axis (prices span 100x), the
+     Pareto front as a line. Latency bars: the existing `Rows`.
+   - Cases that differ from the baseline, each repeat's outcome as a mark.
+   - Hint: "cheapest model within 2 points of baseline", labelled as a suggestion, with the
+     case count beside it.
+   - Pass rate counts a known gap as a miss, like the AI tab (decision 2026-10-29).
+
+## Steps
+- [ ] 1. Branch `feat/model-bench`, this plan, models.toml, runner config + `--list` +
+      `--dry-run` + preflight, with tests (fake models list).
+- [ ] 2. Plugin: proxy, wrapper, call log, result file; `--bench` in conftest;
+      `OPENROUTER_API_KEY` optional in `config.py` and `.example.env`. Tests with fake
+      clients: stream passthrough (chunks arrive one by one), TTFT, cost and token
+      extraction, error and invalid-JSON records, budget stop, aggregator.
+- [ ] 3. Runner loop: subprocess per run, budget, resume, `make bench`. Tests.
+- [ ] 4. Migration + SQL test, `post` subcommand, gateway route + test.
+- [ ] 5. Models tab, `bench.ts` + tests, a Console test for the tab.
+- [ ] 6. `make check` green. Hand the owner `supabase db push`.
+- [ ] 7. After "approved": one smoke run (`--roles composer --models
+      inclusionai/ling-3.0-flash --repeats 1 --max-usd 0.25`: streams, so TTFT is tested;
+      about $0.002), then `post --dry-run`, the tab fed from that file locally. Stop.
+- [ ] 8. Owner: db push, deploy gateway + frontend, the full bench.
+
+## Estimates (my arithmetic from prompt sizes and listed prices, not measured)
+- Classifier run: ~116 calls x ~2.7k tokens in, $0.03-0.10. Query builder run: 5 calls,
+  under $0.10 even on Sonnet with reasoning. Composer run: 17 calls, $0.01-0.15.
+- Full bench, no turns: about $4-6, so pass `--max-usd 6`; the default 2.00 stops it.
+  About 2 hours, one call at a time.
+
+## Ceilings
+- Query generation has 5 cases: one miss is 6-7 points over 3 repeats, so its "2 points"
+  hint means "same score". The tab shows the case count beside it.
+- Latency and TTFT go through OpenRouter for every row, baseline included, so rows compare
+  with each other, not with production (OpenAI direct).
+- The classifier role is scored on the classifier and clarifier suites only; nothing
+  scores `detect_language`, which shares that model in production.
+- `data_collection: deny` may leave a model with no provider; its calls then fail and show
+  as errors. Only a real call shows that.
+
+## Decisions
+- 2026-11-07 (owner): `feat/model-bench` is stacked on `test/turn-cases`, so
+  `--with-turns` works now; the PR goes after that branch's.
+- 2026-11-07 (owner): `.example.env` gets one line, committed alone; the owner's own edit
+  there stays unstaged.
+- 2026-11-07 (owner): a seventh tab, "Models", not a section of the AI tab.
