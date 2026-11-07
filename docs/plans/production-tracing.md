@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: owner sets the Fly secrets on retriever and pusher (DEPLOY.md), then `make phoenix && make traces` (step 4)
+next: owner runs `make traces` (Phoenix up), then check one prod turn and one publish with a cost (step 4)
 ---
 # Production tracing
 
@@ -18,6 +18,9 @@ Phoenix, not from OpenAI (`docs/plans/admin-console.md`).
 - Phoenix 20.15 answers cost per project and window over GraphQL
   (`costSummary(timeRange)`, `traceTokenCostTimeSeries`, `topModelsByCost`). Checked on the
   local server 2026-10-28.
+- Since 2026-10-29 the retriever and pusher carry the three `PHOENIX_*` secrets and
+  production sends: 244 batches were waiting in `trace_batches` on 2026-11-07
+  (2026-10-29 to that morning), none pulled yet.
 
 ## Design (owner, 2026-10-28: the laptop pulls from Supabase)
 Options weighed: our own Phoenix on Fly (~$6/month, live), Arize cloud free (15 days of
@@ -42,7 +45,7 @@ $0, Phoenix stays on the laptop, not live.
 - [x] 1. Migration: `trace_batches`, `daily_costs`, the 30-day cron (with the console
       migration). Gateway inbox route (`src/traces.ts`) with tests.
 - [x] 2. `make traces` script (`agent/scripts/traces.py`) with a check on the replay.
-- [ ] 3. Owner: `supabase db push`, Fly secrets on retriever and pusher
+- [x] 3. Owner: `supabase db push`, Fly secrets on retriever and pusher
       (`PHOENIX_ENABLED`, endpoint, key), deploy gateway. I hand the commands.
 - [ ] 4. One chat turn and one publish in production show up in the local Phoenix with a
       cost after `make traces`.
@@ -57,3 +60,5 @@ $0, Phoenix stays on the laptop, not live.
 - Not checked end to end yet: the replay into Phoenix is tested on built batches only.
   Step 4 is the first real one.
 - 2026-10-29: migration 33 pushed (owner) and the gateway with the inbox deployed, released as v0.18.0. Step 3 is down to the Fly secrets.
+- 2026-11-07: step 3 done (secrets listed as deployed on both apps, same digests). The
+  30-day cron starts dropping the first batches around 2026-11-28 if nobody pulls.
