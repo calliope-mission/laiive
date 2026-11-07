@@ -56,7 +56,11 @@ describe("admin console", () => {
 
   it("the AI and Product tabs are closed below admin", async () => {
     const pro = await supabase.signToken({ sub: "pro-1", role: "pro" });
-    for (const url of ["/api/admin/console/ai", "/api/admin/console/product"]) {
+    for (const url of [
+      "/api/admin/console/ai",
+      "/api/admin/console/product",
+      "/api/admin/console/models",
+    ]) {
       expect((await app.inject({ url })).statusCode).toBe(401);
       const res = await app.inject({ url, headers: { authorization: `Bearer ${pro}` } });
       expect(res.statusCode).toBe(403);
@@ -68,6 +72,13 @@ describe("admin console", () => {
     expect(res.statusCode).toBe(200);
     expect(res.json().fn).toBe("admin_ai");
     expect(supabase.rpcCalls.at(-1)).toMatchObject({ fn: "admin_ai", args: { p_days: 90 } });
+  });
+
+  it("models passes the window to admin_model_bench", async () => {
+    const res = await app.inject({ url: "/api/admin/console/models?days=7", headers: asAdmin() });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().fn).toBe("admin_model_bench");
+    expect(supabase.rpcCalls.at(-1)).toMatchObject({ fn: "admin_model_bench", args: { p_days: 7 } });
   });
 
   it("product folds the graph into the counts", async () => {
