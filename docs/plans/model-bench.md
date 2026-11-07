@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: resume re-runs the 7 redo runs; then owner runs supabase db push and the post
+next: owner runs supabase db push, then the post, deploys gateway + frontend, picks models
 ---
 # Model bench: the eval suites over many models, per role
 
@@ -148,6 +148,12 @@ cost and time for bench runs (not for `make evals`).
       2026-11-07: 81 runs in about 2 h 40 min, $1.53. 74 clean; 7 redone with
       `--resume` after three fixes (below): Mistral's 3 composer runs, Ling's classifier
       r2 and r3 (429s upstream), and two DeepSeek composer runs killed by a stalled stream.
+      Redo: $0.15. Total spent with the smoke run: $1.68. 81 results in
+      `evals/bench/20261107T132039Z/`, waiting for the post.
+      Seen in the numbers (one bench, not a decision): the production query builder
+      GPT-4o passes 3 of 5 on every repeat, missing qg_003 and qg_004 because it writes
+      `(v:Venue)-[:HOSTED_AT]->(e:Event)`, the relation backwards; DeepSeek V4 Flash and
+      GPT-6 Luna pass 5 of 5 at about 1/17 of the cost.
 
 ## Estimates (my arithmetic from prompt sizes and listed prices, not measured)
 - Classifier run: ~116 calls x ~2.7k tokens in, $0.03-0.10. Query builder run: 5 calls,
