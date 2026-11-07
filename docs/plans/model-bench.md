@@ -120,15 +120,19 @@ cost and time for bench runs (not for `make evals`).
    - Pass rate counts a known gap as a miss, like the AI tab (decision 2026-10-29).
 
 ## Steps
-- [ ] 1. Branch `feat/model-bench`, this plan, models.toml, runner config + `--list` +
+- [x] 1. Branch `feat/model-bench`, this plan, models.toml, runner config + `--list` +
       `--dry-run` + preflight, with tests (fake models list).
-- [ ] 2. Plugin: proxy, wrapper, call log, result file; `--bench` in conftest;
+      Done 2026-11-07: `--dry-run` prints 81 runs (27 pairs x 3); the warnings are the
+      five temperature-less models and Ling's unlisted efforts.
+- [x] 2. Plugin: proxy, wrapper, call log, result file; `--bench` in conftest;
       `OPENROUTER_API_KEY` optional in `config.py` and `.example.env`. Tests with fake
       clients: stream passthrough (chunks arrive one by one), TTFT, cost and token
       extraction, error and invalid-JSON records, budget stop, aggregator.
-- [ ] 3. Runner loop: subprocess per run, budget, resume, `make bench`. Tests.
-- [ ] 4. Migration + SQL test, `post` subcommand, gateway route + test.
-- [ ] 5. Models tab, `bench.ts` + tests, a Console test for the tab.
+      Done 2026-11-07; also checked free with `--bench` on the corpus-shape tests.
+- [x] 3. Runner loop: subprocess per run, budget, resume, `make bench`. Tests.
+- [x] 4. Migration + SQL test, `post` subcommand, gateway route + test.
+      Done 2026-11-07: `supabase/tests/model_bench.test.sql` passes in Docker.
+- [x] 5. Models tab, `bench.ts` + tests, a Console test for the tab.
 - [ ] 6. `make check` green. Hand the owner `supabase db push`.
 - [ ] 7. After "approved": one smoke run (`--roles composer --models
       inclusionai/ling-3.0-flash --repeats 1 --max-usd 0.25`: streams, so TTFT is tested;
@@ -157,3 +161,17 @@ cost and time for bench runs (not for `make evals`).
 - 2026-11-07 (owner): `.example.env` gets one line, committed alone; the owner's own edit
   there stays unstaged.
 - 2026-11-07 (owner): a seventh tab, "Models", not a section of the AI tab.
+- 2026-11-07: `usage.include` and `stream_options.include_usage` are not sent: OpenRouter's
+  docs mark both as no-ops, usage and cost come on every reply.
+- 2026-11-07: only a chat call naming a slug goes to OpenRouter; the roles not under test
+  stay on OpenAI direct, as production runs them, and are logged as harness calls with
+  tokens but no cost, outside the budget.
+- 2026-11-07: the budget is checked between tests, so a run can overshoot by one test's
+  calls. A stopped run is posted with `partial: true`; the tab counts it and leaves it out.
+- 2026-11-07: the job travels in a JSON file (`BENCH_JOB`) beside `BENCH_CALLS_FILE`, not in
+  a dozen env vars. Results, calls, job and pytest log sit together in
+  `evals/bench/<stamp>/`, ignored by `evals/bench/.gitignore`.
+- 2026-11-07: the poster reuses `agent.scripts.eval_runs.post` (a table and an
+  `on_conflict` argument added), not a copy.
+- 2026-11-07: the tab keeps its role and filters in local state: `useDays` rewrites the
+  query string, which would drop them.
