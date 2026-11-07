@@ -41,15 +41,15 @@ def test_the_shipped_file_plans_81_runs():
     assert defaults == {"repeats": 3, "data_collection": "deny"}
     assert len(models) == 13
     assert len(mb.plan(models, repeats=defaults["repeats"])) == 81
-    baselines = {r for m in models if m["baseline"] for r in m["roles"]}
-    assert baselines == {"classifier", "query_builder", "composer"}
+    baselines = sorted(r for m in models for r in m["baseline"])
+    assert baselines == ["classifier", "composer", "query_builder"]  # one each
 
 
 def test_the_file_reads_one_word_or_a_table_of_reasoning(models_file):
     defaults, (base, new) = mb.load_models(models_file)
     assert defaults["repeats"] == 2 and defaults["data_collection"] == "deny"
     assert base["reasoning"] == {"classifier": "default", "composer": "default"}
-    assert base["label"] == "Base" and base["baseline"] is True
+    assert base["label"] == "Base" and base["baseline"] == ["classifier", "composer"]
     assert new["label"] == "vendor/new"
     assert new["reasoning"] == {"composer": "none", "query_builder": "low"}
 
@@ -151,6 +151,12 @@ def test_the_run_sets_only_the_role_under_test(monkeypatch, tmp_path):
     assert env["CLASSIFIER_MODEL"] == "v/m"
     assert "COMPOSER_MODEL" not in env and "QUERY_BUILDER_MODEL" not in env
     assert env["BENCH_JOB"].endswith("j") and env["BENCH_CALLS_FILE"].endswith("c")
+
+
+def test_the_role_under_test_drops_production_reasoning(tmp_path):
+    env = mb.child_env("composer", "v/m", tmp_path / "j", tmp_path / "c")
+    assert env["COMPOSER_REASONING"] == ""
+    assert "QUERY_BUILDER_REASONING" not in env or env["QUERY_BUILDER_REASONING"]
 
 
 def test_turns_join_the_composer_only_when_asked():

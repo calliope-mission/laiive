@@ -84,13 +84,16 @@ def load_models(path: Path = MODELS_FILE) -> tuple[dict, list[dict]]:
         reasoning = entry.get("reasoning", "default")
         if isinstance(reasoning, str):
             reasoning = {role: reasoning for role in roles}
+        # true: every role it is tried on; or the roles it is production for.
+        baseline = entry.get("baseline", False)
+        baseline = list(roles) if baseline is True else list(baseline or [])
         models.append(
             {
                 "id": slug,
                 "label": entry.get("label") or slug,
                 "roles": roles,
                 "reasoning": {role: reasoning.get(role, "default") for role in roles},
-                "baseline": bool(entry.get("baseline", False)),
+                "baseline": baseline,
                 "note": entry.get("note", ""),
             }
         )
@@ -116,7 +119,7 @@ def plan(
                 "label": slug,
                 "roles": list(roles),
                 "reasoning": {r: "default" for r in roles},
-                "baseline": False,
+                "baseline": [],
                 "note": "from --models",
             }
             for slug in slugs
@@ -219,11 +222,14 @@ def pytest_args(role: str, with_turns: bool) -> list[str]:
 
 def child_env(role: str, slug: str, job_file: Path, calls_file: Path) -> dict[str, str]:
     """The run's environment: the role under test set to the slug, the other
-    roles removed so .env or config.py supply them, never a leftover export."""
+    roles removed so .env or config.py supply them, never a leftover export.
+    The role's own *_REASONING is emptied: the slug's effort travels in the
+    plugin's extra_body, and config's would be production's, not the slug's."""
     env = {
         k: v for k, v in os.environ.items() if k not in {s for s, _ in ROLES.values()}
     }
     env[ROLES[role][0]] = slug
+    env[ROLES[role][0].replace("_MODEL", "_REASONING")] = ""
     env["BENCH_JOB"] = str(job_file)
     env["BENCH_CALLS_FILE"] = str(calls_file)
     env["PYTHONIOENCODING"] = "utf-8"
@@ -317,7 +323,9 @@ def run(args, out_dir: Path = BENCH_DIR) -> int:
     if args.list:
         for model in models:
             efforts = ", ".join(f"{r} {e}" for r, e in model["reasoning"].items())
-            flag = "  baseline" if model["baseline"] else ""
+            flag = (
+                f"  baseline {','.join(model['baseline'])}" if model["baseline"] else ""
+            )
             print(
                 f"{model['id']}  {model['label']}  [{efforts}]{flag}  {model['note']}"
             )
@@ -360,7 +368,7 @@ def run(args, out_dir: Path = BENCH_DIR) -> int:
         for slug, model in rows.items():
             p_in, p_out = price(catalog.get(slug, {}))
             prices = f"${p_in}/${p_out} per M" if p_in is not None else "no price"
-            flag = "  baseline" if model["baseline"] else ""
+            flag = "  baseline" if role in model["baseline"] else ""
             print(f"  {slug}  {prices}  reasoning {model['reasoning'][role]}{flag}")
     for warning in warnings:
         print(f"warning: {warning}")
@@ -394,7 +402,7 @@ def run(args, out_dir: Path = BENCH_DIR) -> int:
             "label": model["label"],
             "reasoning": model["reasoning"][role],
             "repeat": repeat,
-            "baseline": model["baseline"],
+            "baseline": role in model["baseline"],
             "data_collection": defaults["data_collection"],
             "budget_usd": left,
             "price_in": p_in,
