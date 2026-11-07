@@ -49,6 +49,14 @@ def test_a_nodeid_names_its_suite_and_case():
         )
         == "resolver"
     )
+    assert (
+        eval_runs.suite_of("tests/test_turn_cases.py::test_turn_case[named-event]")
+        == "turns"
+    )
+    assert (
+        eval_runs.suite_of("tests/test_turn_cases.py::test_the_corpus_is_well_formed")
+        is None
+    )
     # The corpus-shape tests are not cases.
     assert (
         eval_runs.suite_of(

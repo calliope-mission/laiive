@@ -131,14 +131,16 @@ check-graph: test-graph-up
 
 # The weekly batch, run by hand (owner, 2026-10-13: no schedule, no key in
 # GitHub). Every eval file - the model tier (classifier, clarifier, cypher,
-# composer, moderation) and the graph tier (retrieval, resolver) - against the
-# frozen graph, with the root .env's OPENAI_API_KEY. About 100 small calls,
-# under 3 minutes. `--eval-runs` writes one row per suite to evals/runs/, and
+# composer, moderation), the graph tier (retrieval, resolver) and the
+# end-to-end turns - against the frozen graph, with the root .env's
+# OPENAI_API_KEY. About 250 small calls, under 8 minutes. To compare a setup,
+# run it with the model in the environment (COMPOSER_MODEL=... make evals),
+# three times: one run is noise. `--eval-runs` writes one row per suite to evals/runs/, and
 # the second line posts it to Supabase `eval_runs` for the admin console's AI
 # tab (docs/plans/admin-metrics.md). The `-` keeps going on a red run so the
 # container still comes down; read the summary at the end.
 evals: test-graph-up
-	-cd services/retriever && uv run --no-sync python -m pytest -v --timeout=180 --eval-runs tests/test_eval_cases.py tests/test_classifier_cases.py tests/test_clarifier_cases.py tests/test_composer_cases.py tests/test_retrieval_cases.py tests/test_retrieval_vector_cases.py tests/test_resolver_cases.py
+	-cd services/retriever && uv run --no-sync python -m pytest -v --timeout=180 --eval-runs tests/test_eval_cases.py tests/test_classifier_cases.py tests/test_clarifier_cases.py tests/test_composer_cases.py tests/test_retrieval_cases.py tests/test_retrieval_vector_cases.py tests/test_resolver_cases.py tests/test_turn_cases.py
 	-cd services/retriever && uv run --no-sync python -m agent.scripts.eval_runs
 	$(MAKE) test-graph-down
 

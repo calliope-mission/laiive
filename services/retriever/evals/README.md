@@ -98,6 +98,21 @@ harness to invoke: the twelve cases are loaded by pytest, from
   missing genres — which is exactly what the real graph does have. That stays the Aura
   tier's question.
 
+- `datasets/turns/test_cases.json` — 32 end-to-end turns for the whole `Pipeline`, loaded by
+  `tests/test_turn_cases.py` (`integration` and `graph`). Each case plays its turns the way
+  the chat does (history, the last search sent back as `previous` and `shown`) over the
+  frozen graph above, live models, frozen geocoder, and judges the last one: the events
+  that must come back (`shows`), must not (`hides`), nothing else (`only`), none at all
+  (`no_cards`) or a question back (`asks_back`), then the reply's rules (sentence budget,
+  no card name the person did not type, the conversation's language). The asks come from
+  real chats, mostly thumbs down, **rewritten**: no user text is kept. A named time
+  (`when`: tonight, this weekend) cannot be frozen, since queries filter on the
+  database's clock, so the test keeps the candidates inside the window on the day it
+  runs. Nine known gaps on the first runs (2026-11-07), each the same failure a user
+  reported. This is the suite to compare setups with: models are settings
+  (`COMPOSER_MODEL=gpt-4o-mini make evals`), the run row names every model and prompt,
+  and one run is noise, so run three. Plan: `docs/plans/evals-and-monitoring.md`.
+
 There is no `routing` suite and there should not be: `route()` is a pure function over a
 `Classification`, and `tests/test_router.py` already covers every branch of it — twelve
 cases including the two the roadmap calls out. A dataset would restate them in JSON.
