@@ -19,16 +19,24 @@ class Settings(BaseSettings):
     # Local: never a Fly secret, never in compose. No production call reads it.
     openrouter_api_key: str = Field("", alias="OPENROUTER_API_KEY")
 
-    # Models per role (05-decisions R3): cheap classifier, correctness-critical
-    # Cypher long tail, tone-critical composer. Swapping any is a one-line change.
-    # Dated snapshots, not the floating alias: the containers carry no root .env
-    # and no *_MODEL Fly secret (DEPLOY.md 2), so these literals ARE production,
-    # and an alias lets OpenAI change what serves them with no deploy. Every
-    # caller here swallows a bad reply, so drift would degrade output silently.
-    # Bump deliberately; the env alias unpins in one flyctl call.
-    classifier_model: str = Field("gpt-4o-mini-2024-07-18", alias="CLASSIFIER_MODEL")
-    query_builder_model: str = Field("gpt-4o-2024-08-06", alias="QUERY_BUILDER_MODEL")
-    composer_model: str = Field("gpt-4o-2024-08-06", alias="COMPOSER_MODEL")
+    # The classifier and clarifier on Claude (llm_utils.AnthropicChat).
+    anthropic_api_key: str = Field("", alias="ANTHROPIC_API_KEY")
+
+    # Models per role, picked off the model bench (owner, 2026-11-07,
+    # docs/plans/model-bench.md step 9): fast classifier, correctness-critical
+    # Cypher long tail, tone-critical composer. The containers carry no root .env
+    # and no *_MODEL Fly secret (DEPLOY.md 2), so these literals ARE production.
+    # Neither OpenAI model has a dated snapshot yet; pin one when it does, since
+    # every caller here swallows a bad reply and drift degrades output silently.
+    # A `claude-` name goes to Anthropic. Rollback with no deploy: flyctl secrets
+    # set CLASSIFIER_MODEL=gpt-4o-mini-2024-07-18, QUERY_BUILDER_MODEL and
+    # COMPOSER_MODEL=gpt-4o-2024-08-06 with both *_REASONING set empty.
+    classifier_model: str = Field("claude-haiku-5-5", alias="CLASSIFIER_MODEL")
+    query_builder_model: str = Field("gpt-6-luna", alias="QUERY_BUILDER_MODEL")
+    composer_model: str = Field("gpt-6.1-terra", alias="COMPOSER_MODEL")
+    # reasoning_effort as the bench ran them; empty sends none (gpt-4o).
+    query_builder_reasoning: str = Field("low", alias="QUERY_BUILDER_REASONING")
+    composer_reasoning: str = Field("none", alias="COMPOSER_REASONING")
     embeddings_model: str = Field("text-embedding-3-small", alias="EMBEDDINGS_MODEL")
     # Voice input is public (anonymous callers included), so the model choice
     # and the size cap in laiive_shared.speech are both cost decisions.

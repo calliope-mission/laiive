@@ -1095,7 +1095,7 @@ def now_in(timezone: str | None) -> datetime:
 
 class Classifier:
     def __init__(self, client=None):
-        self.client = client or get_openai_client()
+        self.client = client or get_openai_client(settings.classifier_model)
 
     def classify(
         self,

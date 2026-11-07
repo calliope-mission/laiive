@@ -28,7 +28,6 @@ from agent.classifier import (
     previous_searches,
     profile_from,
 )
-from agent.utils.llm_utils import get_openai_client
 
 # Every case is read on this clock, so "tonight" and "tomorrow" are a fixed
 # thing to assert rather than whatever zone the runner happens to sit in.
@@ -138,7 +137,7 @@ def _matches(actual, expected) -> bool:
 @pytest.mark.parametrize("case", PARAMS)
 def test_classifier_case(case):
     expect = case["expect"]
-    result = Classifier(get_openai_client()).classify(
+    result = Classifier().classify(
         case["message"],
         case.get("history"),
         has_location=case.get("has_location", False),

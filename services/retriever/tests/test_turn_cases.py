@@ -31,6 +31,10 @@ from agent.pipeline import Pipeline, TurnResult
 from config import settings
 from tests.graph_fixture import DATASET as RETRIEVAL, GRAPH, _FrozenGeocoder
 
+# The harness checks the reply language with its own model: not a model under
+# test, so it stays put when CLASSIFIER_MODEL moves to a model OpenAI lacks.
+DETECTOR = "gpt-4o-mini-2024-07-18"
+
 CASES = json.loads(
     (RETRIEVAL.parent / "turns" / "test_cases.json").read_text(encoding="utf-8")
 )["test_cases"]
@@ -187,7 +191,7 @@ def _reply_problems(case: dict, result: TurnResult, client) -> list[str]:
         wrong.append(f"names the cards: {leaked}")
     if not case.get("check_language", True):
         return wrong
-    language = detect_language(client, settings.classifier_model, text)
+    language = detect_language(client, DETECTOR, text)
     if language != case["language"]:
         wrong.append(f"answered in {language}, not {case['language']}")
     return wrong
