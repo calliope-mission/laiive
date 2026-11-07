@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: supply
-next: none open; whether Girona joins the weekly schedule is the owner's call
+next: none; whether Girona joins the weekly schedule is the owner's call
 ---
 # Girona and Banyoles sweep
 
@@ -119,6 +119,7 @@ Owner (2026-10-25): a search for Girona and Banyoles for the next weeks. Fires d
       Covers twice at McKiernans, Orchestra Fireluche at La Planeta).
 
 ## Decisions
+- Closed by the owner, 2026-11-07.
 - Not added to the weekly schedule (`city_sweep.py`); the owner owns that list. The
   `DEFAULT_CITIES` note "Girona is no longer swept; its events stay" still holds.
 - Tavily credits: 11 per Girona sweep, 11 per Banyoles; three Girona runs and two Banyoles

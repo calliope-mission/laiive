@@ -43,16 +43,16 @@
       "id": "price-ceiling",
       "leg": "template",
       "constraints": {"price_max": 12},
-      "expect": ["mad-late-1", "bgm-rock-1", "mad-jazz-2", "bcn-acoustic-1", "mad-free-1"],
+      "expect": ["mad-late-1", "bgm-rock-1", "mad-jazz-2", "bcn-acoustic-1", "mad-free-1", "bgm-free-1"],
       "why": "the filter is price_min <= ceiling, so a 12-euro door passes and the free jam does too"
     },
     {
       "id": "a-whole-country",
       "leg": "template",
       "constraints": {"country_code": "IT"},
-      "expect": ["bgm-rock-1", "bgm-jazz-1", "bgm-metal-1", "tor-rock-1", "tor-jazz-1", "tor-indie-1", "tor-c2c-1", "tor-c2c-2", "tor-c2c-3", "tor-late-1", "ven-rock-1"],
+      "expect": ["bgm-rock-1", "bgm-jazz-1", "bgm-metal-1", "tor-rock-1", "tor-jazz-1", "tor-indie-1", "tor-c2c-1", "tor-c2c-2", "tor-c2c-3", "tor-late-1", "ven-rock-1", "bgm-candle-1", "bgm-daste-1", "bgm-dieci-1", "bgm-free-1", "bgm-ink-1", "grs-dieci-1", "dlm-jazz-1"],
       "forbidden": ["mrs-rock-1", "gro-jazz-1"],
-      "why": "country is a filter of its own, not a city spelled differently: Bergamo, Torino and Venaria Reale answer, Marseille and Girona do not"
+      "why": "country is a filter of its own, not a city spelled differently: Bergamo, Grassobbio, Dalmine, Torino and Venaria Reale answer, Marseille and Girona do not"
     },
     {
       "id": "the-next-three-days",
@@ -242,15 +242,26 @@
       "why": "an explicit radius always searches around the city's own centre as one ring, so the theatre in Venaria Reale, 8 km out, joins; Bergamo, 170 km away, does not"
     },
     {
-      "id": "near-me-from-bergamo-stops-at-the-cap",
+      "id": "near-me-from-bergamo-stays-in-town",
       "leg": "nearby",
-      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md); was near-me-from-bergamo-stops-at-the-cap until 2026-11-07, when Bergamo gained five venues and the cap moved to the Girona case below",
       "constraints": {},
       "location": {"latitude": 45.6983, "longitude": 9.6773},
-      "expect": ["bgm-rock-1", "bgm-jazz-1", "bgm-metal-1"],
-      "forbidden": ["tor-rock-1", "tor-c2c-1"],
+      "expect": ["bgm-rock-1", "bgm-jazz-1", "bgm-metal-1", "bgm-candle-1", "bgm-daste-1", "bgm-dieci-1", "bgm-free-1", "bgm-ink-1"],
+      "forbidden": ["grs-dieci-1", "dlm-jazz-1", "tor-rock-1", "tor-c2c-1"],
+      "within_km": 3,
+      "why": "four events inside 2 km is under five, eight inside 3 km is enough, so the ring stops there: Grassobbio (6 km) and Dalmine (7 km) wait for a wider ask, and Torino, 170 km away, never enters"
+    },
+    {
+      "id": "near-me-from-girona-stops-at-the-cap",
+      "leg": "nearby",
+      "source": "2026-11-07: the cap check that near-me-from-bergamo carried until Bergamo had enough events of its own",
+      "constraints": {},
+      "location": {"latitude": 41.9794, "longitude": 2.8214},
+      "expect": ["gro-jazz-1", "gro-indie-1", "gro-electronic-1"],
+      "forbidden": ["bcn-jazz-1", "bcn-techno-2"],
       "within_km": 50,
-      "why": "three events is under five at every ring, so the answer comes from the 50 km cap, and Torino, 170 km away, never enters: a Bergamo user's usual Torino is out of reach for 'near me', only a named place gets there"
+      "why": "three events is under five at every ring, so the answer comes from the 50 km cap, and Barcelona, about 90 km away, never enters: a Girona user's usual Barcelona is out of reach for 'near me', only a named place gets there"
     }
   ]
 }

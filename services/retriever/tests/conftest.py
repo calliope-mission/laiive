@@ -72,11 +72,22 @@ def pytest_addoption(parser):
         action="store_true",
         help="write evals/runs/<stamp>.json, one row per eval suite (make evals)",
     )
+    # The model bench (docs/plans/model-bench.md): agent.scripts.model_bench
+    # starts each run with this flag and a job file in BENCH_JOB.
+    parser.addoption(
+        "--bench",
+        action="store_true",
+        help="model bench run: route the model under test to OpenRouter (BENCH_JOB)",
+    )
 
 
 def pytest_configure(config):
     if config.getoption("--eval-runs", default=False):
         config.stash[_RUNS] = _eval_runs.Collector()
+    if config.getoption("--bench", default=False):
+        from tests import bench_plugin
+
+        config.pluginmanager.register(bench_plugin.from_env(), "bench")
 
 
 @pytest.hookimpl(wrapper=True)

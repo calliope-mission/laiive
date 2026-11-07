@@ -131,15 +131,34 @@ check-graph: test-graph-up
 
 # The weekly batch, run by hand (owner, 2026-10-13: no schedule, no key in
 # GitHub). Every eval file - the model tier (classifier, clarifier, cypher,
-# composer, moderation) and the graph tier (retrieval, resolver) - against the
-# frozen graph, with the root .env's OPENAI_API_KEY. About 100 small calls,
-# under 3 minutes. `--eval-runs` writes one row per suite to evals/runs/, and
+# composer, moderation), the graph tier (retrieval, resolver) and the
+# end-to-end turns - against the frozen graph, with the root .env's
+# OPENAI_API_KEY. About 250 small calls, under 8 minutes. To compare a setup,
+# run it with the model in the environment (COMPOSER_MODEL=... make evals),
+# three times: one run is noise. `--eval-runs` writes one row per suite to evals/runs/, and
 # the second line posts it to Supabase `eval_runs` for the admin console's AI
 # tab (docs/plans/admin-metrics.md). The `-` keeps going on a red run so the
 # container still comes down; read the summary at the end.
 evals: test-graph-up
-	-cd services/retriever && uv run --no-sync python -m pytest -v --timeout=180 --eval-runs tests/test_eval_cases.py tests/test_classifier_cases.py tests/test_clarifier_cases.py tests/test_composer_cases.py tests/test_retrieval_cases.py tests/test_retrieval_vector_cases.py tests/test_resolver_cases.py
+	-cd services/retriever && uv run --no-sync python -m pytest -v --timeout=180 --eval-runs tests/test_eval_cases.py tests/test_classifier_cases.py tests/test_clarifier_cases.py tests/test_composer_cases.py tests/test_retrieval_cases.py tests/test_retrieval_vector_cases.py tests/test_resolver_cases.py tests/test_turn_cases.py
 	-cd services/retriever && uv run --no-sync python -m agent.scripts.eval_runs
+	$(MAKE) test-graph-down
+
+# The model bench (docs/plans/model-bench.md): each role's suites over the models in
+# services/retriever/evals/bench/models.toml, through OpenRouter (OPENROUTER_API_KEY in
+# the root .env, local only). Arguments are make variables, all optional:
+#   make bench ROLES=composer MODELS=vendor/a,vendor/b REPEATS=1 MAX_USD=0.25 TURNS=1
+#   make bench DRY=1     the plan and the preflight, no paid call
+#   make bench RESUME=1  finish the newest bench folder
+# The runner sets each role's *_MODEL in each run's environment itself, so the
+# `-include .env` above cannot override it. The post skips rows already stored.
+BENCH_ARGS = $(if $(ROLES),--roles $(ROLES)) $(if $(MODELS),--models $(MODELS)) \
+	$(if $(REPEATS),--repeats $(REPEATS)) $(if $(MAX_USD),--max-usd $(MAX_USD)) \
+	$(if $(TURNS),--with-turns) $(if $(DRY),--dry-run) $(if $(RESUME),--resume)
+
+bench: test-graph-up
+	-cd services/retriever && uv run --no-sync python -m agent.scripts.model_bench run $(BENCH_ARGS)
+	$(if $(DRY),,-cd services/retriever && uv run --no-sync python -m agent.scripts.model_bench post)
 	$(MAKE) test-graph-down
 
 # --------------- release (see README.md, Releasing) ----------------------------------------------------
