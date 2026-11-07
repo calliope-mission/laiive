@@ -1,0 +1,2 @@
+# One folder per bench run (evals/bench/<stamp>/); the Supabase table is the record.
+*/

@@ -218,6 +218,19 @@ def test_the_post_is_the_plain_insert_and_a_refusal_exits(tmp_path):
             script.post(ROWS)
 
 
+def test_a_post_with_a_unique_key_skips_the_rows_already_stored():
+    with (
+        patch.object(settings, "supabase_url", "https://sb.test/"),
+        patch.object(settings, "supabase_service_role_key", "sk"),
+        patch.object(script, "_http") as http,
+    ):
+        http.post.return_value = MagicMock(status_code=201)
+        script.post(ROWS, table="model_bench_runs", on_conflict="bench,role")
+        (url,), kwargs = http.post.call_args
+    assert url == "https://sb.test/rest/v1/model_bench_runs?on_conflict=bench,role"
+    assert kwargs["headers"]["Prefer"] == "return=minimal,resolution=ignore-duplicates"
+
+
 def test_a_dry_run_prints_and_posts_nothing(tmp_path, capsys):
     path = eval_runs.write(ROWS, tmp_path)
     with patch.object(script, "post") as post:

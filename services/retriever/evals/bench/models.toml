@@ -1,0 +1,125 @@
+# The model bench (docs/plans/model-bench.md): which models each role is tried on.
+# Edit freely: the next `make bench` reads this file, no code change.
+#
+# Per model:
+#   id        OpenRouter slug (https://openrouter.ai/models). Must contain a "/".
+#   label     what the admin console shows
+#   roles     any of "classifier" (CLASSIFIER_MODEL: classifier + clarifier suites),
+#             "query_builder" (QUERY_BUILDER_MODEL: query generation),
+#             "composer" (COMPOSER_MODEL: answer quality, and turns with --with-turns)
+#   reasoning "none" | "low" | "default" (send nothing), one word for every role or a
+#             table per role. A model whose reasoning is mandatory refuses "none".
+#   baseline  true for what production runs today; the console's deltas are against it
+#   note      free text, shown beside the label
+#
+# Prices are not kept here: the preflight reads them off OpenRouter each run.
+
+[defaults]
+repeats = 3
+# "deny": only providers that do not keep or train on prompts. Some eval cases are
+# real user asks, rewritten.
+data_collection = "deny"
+
+[[model]]
+id = "openai/gpt-4o-mini-2024-07-18"
+label = "GPT-4o mini"
+roles = ["classifier"]
+reasoning = "default"
+baseline = true
+note = "production classifier"
+
+[[model]]
+id = "openai/gpt-4o-2024-08-06"
+label = "GPT-4o"
+roles = ["query_builder", "composer"]
+reasoning = "default"
+baseline = true
+note = "production query builder and composer"
+
+[[model]]
+id = "anthropic/claude-haiku-5.5"
+label = "Claude Haiku 5.5"
+roles = ["classifier", "query_builder", "composer"]
+reasoning = { classifier = "none", query_builder = "low", composer = "none" }
+baseline = false
+note = ""
+
+[[model]]
+id = "google/gemini-3.1-flash-lite"
+label = "Gemini 3.1 Flash Lite"
+roles = ["classifier", "composer"]
+reasoning = "none"
+baseline = false
+note = ""
+
+[[model]]
+id = "openai/gpt-6.1-terra"
+label = "GPT-6.1 Terra"
+roles = ["query_builder", "composer"]
+reasoning = { query_builder = "low", composer = "none" }
+baseline = false
+note = ""
+
+[[model]]
+id = "google/gemini-3.8-flash"
+label = "Gemini 3.8 Flash"
+roles = ["query_builder"]
+reasoning = "low"
+baseline = false
+note = "reasoning is mandatory"
+
+[[model]]
+id = "mistralai/mistral-large-4-0"
+label = "Mistral Large 4"
+roles = ["composer"]
+reasoning = "none"
+baseline = false
+note = ""
+
+[[model]]
+id = "anthropic/claude-sonnet-5.5"
+label = "Claude Sonnet 5.5"
+roles = ["query_builder", "composer"]
+reasoning = "low"
+baseline = false
+note = "ceiling reference; reasoning is mandatory"
+
+[[model]]
+id = "openai/gpt-6.1-sol"
+label = "GPT-6.1 Sol"
+roles = ["query_builder", "composer"]
+reasoning = "low"
+baseline = false
+note = "reasoning is mandatory"
+
+[[model]]
+id = "deepseek/deepseek-v4-pro-0813"
+label = "DeepSeek V4 Pro"
+roles = ["query_builder", "composer"]
+reasoning = { query_builder = "low", composer = "none" }
+baseline = false
+note = ""
+
+[[model]]
+id = "deepseek/deepseek-v4-flash-0731"
+label = "DeepSeek V4 Flash"
+roles = ["classifier", "query_builder", "composer"]
+reasoning = { classifier = "none", query_builder = "low", composer = "none" }
+baseline = false
+note = ""
+
+[[model]]
+id = "openai/gpt-6-luna"
+label = "GPT-6 Luna"
+roles = ["classifier", "query_builder", "composer"]
+reasoning = { classifier = "none", query_builder = "low", composer = "none" }
+baseline = false
+note = ""
+
+[[model]]
+id = "inclusionai/ling-3.0-flash"
+label = "Ling 3.0 Flash"
+roles = ["classifier", "query_builder", "composer"]
+reasoning = { classifier = "none", query_builder = "low", composer = "none" }
+baseline = false
+note = ""

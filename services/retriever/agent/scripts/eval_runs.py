@@ -39,22 +39,28 @@ def summary(rows: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def post(rows: list[dict]) -> None:
+def post(
+    rows: list[dict], table: str = "eval_runs", on_conflict: str | None = None
+) -> None:
+    """The plain PostgREST insert. With `on_conflict` (the columns of a unique
+    key) a row already there is skipped, so a second post of the same file is
+    harmless (the model bench's runs)."""
     if not settings.supabase_url:
         raise SystemExit("SUPABASE_URL is empty: nothing posted")
     key = settings.supabase_service_role_key
+    url = settings.supabase_url.rstrip("/") + f"/rest/v1/{table}"
+    prefer = "return=minimal"
+    if on_conflict:
+        url += f"?on_conflict={on_conflict}"
+        prefer += ",resolution=ignore-duplicates"
     response = _http.post(
-        settings.supabase_url.rstrip("/") + "/rest/v1/eval_runs",
-        headers={
-            "apikey": key,
-            "Authorization": f"Bearer {key}",
-            "Prefer": "return=minimal",
-        },
+        url,
+        headers={"apikey": key, "Authorization": f"Bearer {key}", "Prefer": prefer},
         json=rows,
     )
-    if response.status_code != 201:
+    if response.status_code not in (200, 201):
         raise SystemExit(
-            f"eval_runs insert failed: {response.status_code} {response.text[:300]}"
+            f"{table} insert failed: {response.status_code} {response.text[:300]}"
         )
 
 
