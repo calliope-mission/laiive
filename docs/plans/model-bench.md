@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: step 1, models.toml and the runner's plan, list and preflight
+next: owner says "approved" for the smoke run (step 7), and runs supabase db push
 ---
 # Model bench: the eval suites over many models, per role
 
@@ -133,7 +133,9 @@ cost and time for bench runs (not for `make evals`).
 - [x] 4. Migration + SQL test, `post` subcommand, gateway route + test.
       Done 2026-11-07: `supabase/tests/model_bench.test.sql` passes in Docker.
 - [x] 5. Models tab, `bench.ts` + tests, a Console test for the tab.
-- [ ] 6. `make check` green. Hand the owner `supabase db push`.
+- [x] 6. `make check` green. Hand the owner `supabase db push`.
+      Done 2026-11-07: `make check` exit 0 on `13ecd75` (retriever 447, gateway 137,
+      frontend 357, graph tier 78). Migration 35 not applied.
 - [ ] 7. After "approved": one smoke run (`--roles composer --models
       inclusionai/ling-3.0-flash --repeats 1 --max-usd 0.25`: streams, so TTFT is tested;
       about $0.002), then `post --dry-run`, the tab fed from that file locally. Stop.
