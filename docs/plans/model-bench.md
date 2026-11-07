@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: owner says "approved" for the smoke run (step 7), and runs supabase db push
+next: full bench running (--max-usd 8); then owner runs supabase db push and the post
 ---
 # Model bench: the eval suites over many models, per role
 
@@ -139,7 +139,12 @@ cost and time for bench runs (not for `make evals`).
 - [ ] 7. After "approved": one smoke run (`--roles composer --models
       inclusionai/ling-3.0-flash --repeats 1 --max-usd 0.25`: streams, so TTFT is tested;
       about $0.002), then `post --dry-run`, the tab fed from that file locally. Stop.
-- [ ] 8. Owner: db push, deploy gateway + frontend, the full bench.
+      Done 2026-11-07 (owner "go", $0.25 cap): 14 of 17 pass, 17 calls, 0 errors, $0.00018,
+      p50 1247 ms, first token p50 1191 ms, every call served by Novita and costed. The 3
+      misses are real: the reply leaked card names. The provider is the reply's top-level
+      `provider` field. `post --dry-run` lists the one row.
+- [ ] 8. The full bench (owner, 2026-11-07: `--max-usd 8`, not 6), run by Claude without
+      the post; owner: db push, the post, deploy gateway + frontend.
 
 ## Estimates (my arithmetic from prompt sizes and listed prices, not measured)
 - Classifier run: ~116 calls x ~2.7k tokens in, $0.03-0.10. Query builder run: 5 calls,
