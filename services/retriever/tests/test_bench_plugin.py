@@ -101,6 +101,7 @@ def test_a_slug_goes_to_openrouter_with_the_bench_body_and_a_plain_name_stays_on
         "api_key": ROUTER_KEY,
         "base_url": "https://openrouter.ai/api/v1",
         "max_retries": 3,
+        "timeout": 120.0,
     }
     sent = router.calls[0]["extra_body"]
     assert sent == {
@@ -322,8 +323,21 @@ def test_the_result_sums_the_bench_calls_and_attributes_them_to_cases():
         "outcome": "failed",
         "ms": 5200,
         "usd": 0.0,
+        "error": True,
     }
     assert by_id["a"]["ms"] == 100  # the harness call's 50 ms is not the model's
+    assert by_id["a"]["error"] is False
+
+
+def test_a_case_whose_model_call_failed_is_a_miss_even_if_the_fallback_passed():
+    """The composer's "hit a snag" reply passes some rule checks: seen live,
+    17 errored calls read as 7 of 17 passed."""
+    failed_call = {**call("b", 50), "error": "BadRequestError: 400"}
+    result = bp.summarise(JOB, ROWS, [call("a", 100), failed_call], partial=False)
+    by_id = {c["id"]: c for c in result["cases"]}
+    assert by_id["b"]["outcome"] == "failed" and by_id["b"]["error"] is True
+    assert by_id["a"]["outcome"] == "passed"
+    assert (result["passed"], result["failed"]) == (1, 2)
 
 
 class FakeSession:

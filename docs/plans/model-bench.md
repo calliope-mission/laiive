@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: full bench running (--max-usd 8); then owner runs supabase db push and the post
+next: resume re-runs the 7 redo runs; then owner runs supabase db push and the post
 ---
 # Model bench: the eval suites over many models, per role
 
@@ -145,6 +145,9 @@ cost and time for bench runs (not for `make evals`).
       `provider` field. `post --dry-run` lists the one row.
 - [ ] 8. The full bench (owner, 2026-11-07: `--max-usd 8`, not 6), run by Claude without
       the post; owner: db push, the post, deploy gateway + frontend.
+      2026-11-07: 81 runs in about 2 h 40 min, $1.53. 74 clean; 7 redone with
+      `--resume` after three fixes (below): Mistral's 3 composer runs, Ling's classifier
+      r2 and r3 (429s upstream), and two DeepSeek composer runs killed by a stalled stream.
 
 ## Estimates (my arithmetic from prompt sizes and listed prices, not measured)
 - Classifier run: ~116 calls x ~2.7k tokens in, $0.03-0.10. Query builder run: 5 calls,
@@ -182,3 +185,10 @@ cost and time for bench runs (not for `make evals`).
   `on_conflict` argument added), not a copy.
 - 2026-11-07: the tab keeps its role and filters in local state: `useDays` rewrites the
   query string, which would drop them.
+- 2026-11-07, from the full bench: a case whose model call failed is a miss, whatever its
+  rule checks said. The composer's "hit a snag" fallback passed 7 of 17 checks on 17
+  failed calls. Result files keep `error` per case.
+- 2026-11-07: the OpenRouter client has its own 120 s timeout, under pytest's 180 s: a
+  stalled stream killed two runs whole (no result file) before it.
+- 2026-11-07: Mistral Large 4 composer runs at reasoning "low": OpenRouter lists "none",
+  Mistral refuses it with a 400. The preflight cannot see that; only a call does.

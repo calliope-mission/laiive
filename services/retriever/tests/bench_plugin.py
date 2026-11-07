@@ -38,6 +38,7 @@ import pytest
 from tests import eval_runs
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1"
+ROUTER_TIMEOUT_S = 120.0
 
 # The test a call belongs to. Set around the whole protocol, so a fixture's
 # calls count too: the query-generation fixture generates every case's Cypher
@@ -121,6 +122,9 @@ class BenchOpenAI:
             "api_key": router_key,
             "base_url": OPENROUTER_URL,
             "max_retries": kwargs.get("max_retries", 2),
+            # Under pytest's 180 s per test: a stalled stream becomes one
+            # recorded error, not a killed run with no result file.
+            "timeout": ROUTER_TIMEOUT_S,
         }
         self._cls = real_cls
         self._log = log
@@ -224,22 +228,31 @@ def summarise(job: dict, rows: list[dict], calls: list[dict], *, partial: bool) 
         if not c["test"]:
             continue
         key = (eval_runs.suite_of(c["test"]), eval_runs.case_id(c["test"]))
-        spent = per_case.setdefault(key, {"ms": 0, "usd": 0.0})
+        spent = per_case.setdefault(key, {"ms": 0, "usd": 0.0, "error": False})
         spent["ms"] += c["ms"]
         spent["usd"] += c.get("usd") or 0.0
-    cases = [
-        {
-            "suite": row["suite"],
-            "id": case["id"],
-            "outcome": case["outcome"],
-            "ms": per_case.get((row["suite"], case["id"]), {}).get("ms"),
-            "usd": round(
-                per_case.get((row["suite"], case["id"]), {}).get("usd", 0.0), 6
-            ),
-        }
-        for row in rows
-        for case in row["cases"]
-    ]
+        spent["error"] = spent["error"] or "error" in c
+    cases = []
+    for row in rows:
+        for case in row["cases"]:
+            spent = per_case.get((row["suite"], case["id"]), {})
+            outcome = case["outcome"]
+            # The callers swallow a failed call (the composer's "hit a snag"
+            # reply, the classifier's fallback), and that fallback can pass a
+            # rule check: a case whose model call failed is a miss, never a pass.
+            if spent.get("error") and outcome in ("passed", "xpassed"):
+                outcome = "failed"
+            cases.append(
+                {
+                    "suite": row["suite"],
+                    "id": case["id"],
+                    "outcome": outcome,
+                    "ms": spent.get("ms"),
+                    "usd": round(spent.get("usd", 0.0), 6),
+                    "error": bool(spent.get("error")),
+                }
+            )
+    counted = Counter(c["outcome"] for c in cases)
 
     def total(field: str) -> int:
         return sum(c.get(field) or 0 for c in answered)
@@ -259,10 +272,10 @@ def summarise(job: dict, rows: list[dict], calls: list[dict], *, partial: bool) 
         )
         or None,
         "suites": "+".join(r["suite"] for r in rows) or None,
-        "passed": sum(r["passed"] for r in rows),
-        "failed": sum(r["failed"] for r in rows),
-        "xfailed": sum(r["xfailed"] for r in rows),
-        "skipped": sum(r["skipped"] for r in rows),
+        "passed": counted["passed"] + counted["xpassed"],
+        "failed": counted["failed"],
+        "xfailed": counted["xfailed"],
+        "skipped": counted["skipped"],
         "calls": len(bench),
         "errors": len(bench) - len(answered),
         "timeouts": sum(1 for c in bench if c.get("timeout")),
