@@ -62,7 +62,7 @@ def get_openai_client(model: str = "") -> OpenAI | AnthropicChat:
     Tracing is not a property of the client:
     `laiive_shared.tracing.setup_tracing` instruments the openai
     module once at startup, so a plain client is traced and the pusher's
-    module-level clients are too. Claude calls are not traced yet.
+    module-level clients are too; the anthropic module the same way.
     """
     if model.startswith("claude-"):
         if not settings.anthropic_api_key:

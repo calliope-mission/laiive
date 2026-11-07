@@ -3,6 +3,8 @@
 OpenInference instruments the ``openai`` *module*, not a client, so one call at
 import time covers every OpenAI call in the process no matter who constructed
 the client — the pusher's three module-level clients included, untouched.
+The same for ``anthropic`` (the retriever's classifier): ``auto_instrument``
+turns on every OpenInference instrumentor installed.
 
 Off unless ``enabled``. ``phoenix.otel`` is imported inside the function so a
 service still boots if the tracing wheels are missing.

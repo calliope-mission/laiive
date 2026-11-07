@@ -25,8 +25,10 @@ dependencies = [
     # arize-phoenix-otel is the client half only; it is versioned separately
     # from the Phoenix server and does not pull it in.
     "arize-phoenix-otel>=0.16.0",
-    # register(auto_instrument=True) is a no-op for OpenAI without this.
+    # register(auto_instrument=True) is a no-op for a provider without its
+    # instrumentor: OpenAI, and Anthropic for the retriever's classifier.
     "openinference-instrumentation-openai>=0.1.60",
+    "openinference-instrumentation-anthropic>=3.3.1",
 ]
 
 [dependency-groups]
