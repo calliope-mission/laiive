@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: owner sets ANTHROPIC_API_KEY on laiive-retriever, drops the three *_MODEL lines from .env, merges, deploys
+next: owner sets ANTHROPIC_API_KEY on laiive-retriever, drops the three *_MODEL lines from .env, merges the PR, deploys
 ---
 # Model bench: the eval suites over many models, per role
 
@@ -218,9 +218,11 @@ cost and time for bench runs (not for `make evals`).
 - 2026-11-07: `classifier.venue_name_is_not_a_filter`: Haiku read "paprica jazz club" as
   the venue plus genre jazz and type club, 3 of 3, which hid the club's events. A named
   venue drops its type, and a genre said only inside the name goes.
-- 2026-11-07: Claude calls are not traced (Phoenix instruments the openai module only),
-  so the classifier's cost is missing from `daily_costs` until an Anthropic instrumentor
-  is added, which is another dependency.
+- 2026-11-07 (owner: "Phoenix should read other providers"): Claude calls are traced,
+  `openinference-instrumentation-anthropic` beside the OpenAI one in laiive-shared
+  (`register(auto_instrument=True)` picks up both). Phoenix had no price for any of the
+  three new models, so they would cost $0: `make traces` adds the missing ones as custom
+  models before the replay (`traces.PRICES`), checked live, each span costed at list price.
 - 2026-11-07: the composer and turn suites check the reply language with a fixed
   gpt-4o-mini, not the classifier's model: the harness, not a model under test.
 - 2026-11-07: `baseline` in models.toml is `true` or a list of roles; the three new
