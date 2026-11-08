@@ -127,6 +127,10 @@ class Composer:
                     settings.composer_reasoning, settings.llm_temperature_composer
                 ),
                 stream=True,
+                # Without it a streamed call reports no tokens, and Phoenix (so the
+                # console's daily_costs) prices the composer at $0. The usage comes
+                # in a last chunk with no choices, which the loop below skips.
+                stream_options={"include_usage": True},
             )
             for chunk in stream:
                 if chunk.choices and (delta := chunk.choices[0].delta.content):
