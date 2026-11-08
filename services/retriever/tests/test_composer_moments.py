@@ -57,6 +57,8 @@ class FakeStream:
             chunk = Mock()
             chunk.choices = [Mock(delta=Mock(content=token))]
             yield chunk
+        # What include_usage adds: a last chunk with the token counts and no choices.
+        yield Mock(choices=[])
 
 
 class TestComposeStream:
@@ -79,6 +81,8 @@ class TestComposeStream:
         deltas, call = self._compose()
         assert deltas == ["Three ", "jazz ", "nights."]
         assert call["stream"] is True
+        # The tokens reach the trace, so the composer is not priced at $0.
+        assert call["stream_options"] == {"include_usage": True}
 
     def test_ground_truth_and_situation_reach_the_prompt(self):
         _, call = self._compose()
