@@ -413,6 +413,12 @@ def previous_searches(raw: list[dict] | None) -> list[Constraints]:
 # A night out ends at 06:00 the next morning, so a 01:00 DJ set is "tonight".
 NIGHT_END = 6
 
+# "The next two weeks" is no calendar week: named this_week..next_week it was 8
+# days on a Sunday (plans/next-n-days.md). A rolling window from today, today
+# being day 1; the model copies the number typed and code multiplies the weeks.
+ROLLING_WHEN = re.compile(r"next_(\d{1,2})_(day|week)s?")
+MAX_ROLLING_DAYS = 62
+
 # The day words in the five UI languages, read in code like the around words:
 # the model files "sabato", "dissabte" and "saturday" as this_weekend (3 of 3
 # probes, 2026-10-18; owner: Saturday is Saturday, not the weekend) and a
@@ -560,6 +566,11 @@ def _resolve(
         return _span(today, _month_start(today, 1) - timedelta(days=1))
     if when == "next_month":
         return _span(_month_start(today, 1), _month_start(today, 2) - timedelta(days=1))
+    if rolling := ROLLING_WHEN.fullmatch(when):
+        days = int(rolling.group(1)) * (7 if rolling.group(2) == "week" else 1)
+        if not 1 <= days <= MAX_ROLLING_DAYS:
+            return None
+        return _span(today, today + timedelta(days=days - 1))
     if when in WEEKDAYS:
         base = (
             anchor.replace(hour=0, minute=0, second=0, microsecond=0)
