@@ -34,6 +34,7 @@ SUITES = (
     ("test_retrieval_cases.py", "test_recall_case", "retrieval"),
     ("test_retrieval_vector_cases.py", "test_vector_recall_case", "retrieval_vector"),
     ("test_resolver_cases.py", "test_", "resolver"),
+    ("test_turn_cases.py", "test_turn_case", "turns"),
 )
 
 # Worst first: when two tests judge one case, the worse outcome stands.
@@ -85,7 +86,7 @@ def tags_of(item) -> list[str]:
     if not isinstance(case, dict):
         return []
     tags = []
-    if case.get("history"):
+    if case.get("history") or len(case.get("turns", [])) > 1:
         tags.append("multi_turn")
     expect = case.get("expect")
     if isinstance(expect, dict) and expect.get("clarification"):
@@ -179,6 +180,16 @@ def suite_versions() -> dict[str, dict]:
         "retrieval_vector": {
             "prompt_version": None,
             "model": settings.embeddings_model,
+        },
+        # The whole turn: every prompt and model it ran, in one string, so two
+        # setups differ in the console by exactly what was changed.
+        "turns": {
+            "prompt_version": f"classifier {CLASSIFIER_PROMPT_VERSION}, "
+            f"query_builder {QUERY_BUILDER_PROMPT_VERSION}, "
+            f"composer {COMPOSER_PROMPT_VERSION}",
+            "model": f"classifier {settings.classifier_model}, "
+            f"query_builder {settings.query_builder_model}, "
+            f"composer {settings.composer_model}",
         },
     }
 

@@ -187,6 +187,23 @@ def test_the_turn_span_carries_the_request_id_and_the_answer(spans, pipe):
     assert turn.attributes["laiive.model.composer"]
 
 
+def test_the_session_id_rides_on_the_turn_span_alone(spans, pipe):
+    """Phoenix groups a conversation's traces by OpenInference `session.id`,
+    read from any one span of a trace, so the root carries it and no stage."""
+    session = "0b6f9a52-3c1e-4d7a-9b2f-5e8c1a4d7f30"
+    drain_like_starlette(pipe.run_turn("jazz in madrid", session_id=session))
+    named = by_name(spans)
+    assert named["turn"].attributes["session.id"] == session
+    assert not [
+        n for n, s in named.items() if n != "turn" and "session.id" in s.attributes
+    ]
+
+    spans.clear()
+    drain_like_starlette(pipe.run_turn("jazz in madrid"))
+    # No session is no attribute, not "": an empty id is no conversation.
+    assert "session.id" not in by_name(spans)["turn"].attributes
+
+
 def test_the_stages_carry_what_the_turn_decided(spans, pipe):
     drain_like_starlette(pipe.run_turn("jazz in madrid"))
 

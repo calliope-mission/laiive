@@ -20,7 +20,7 @@ from config import settings
 
 from .classifier import Classification, Constraints
 from .resolver import same_name
-from .utils.llm_utils import get_openai_client
+from .utils.llm_utils import get_openai_client, sampling
 
 CLARIFIER_PROMPT_VERSION = "v1"
 
@@ -50,7 +50,7 @@ class Decision(BaseModel):
 
 class Clarifier:
     def __init__(self, client=None):
-        self.client = client or get_openai_client()
+        self.client = client or get_openai_client(settings.classifier_model)
 
     def clarify(
         self,
@@ -100,7 +100,9 @@ class Clarifier:
         response = self.client.chat.completions.create(
             model=settings.classifier_model,
             messages=messages,
-            temperature=settings.llm_temperature_classifier,
+            **sampling(
+                settings.classifier_reasoning, settings.llm_temperature_classifier
+            ),
             response_format={"type": "json_object"},
         )
         return Decision.model_validate_json(response.choices[0].message.content)

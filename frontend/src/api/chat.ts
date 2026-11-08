@@ -64,10 +64,14 @@ export async function streamChat(
   } = {},
 ): Promise<string | null> {
   const { location, profile, signal, handlers = {} } = options;
+  const session = chatSession();
 
   const response = await apiFetch("/api/chat/stream", {
     method: "POST",
     signal,
+    // A header, not a body field: the gateway checks it once and logs only the
+    // checked value beside the turn.
+    headers: session ? { "x-session-id": session } : undefined,
     body: JSON.stringify({
       messages: messages.map(({ role, content }) => ({ role, content })),
       location: location ?? null,
@@ -186,6 +190,35 @@ export function rememberMessages(messages: ChatMessage[]): void {
     sessionStorage.setItem(MESSAGES_KEY, JSON.stringify(messages));
   } catch {
     // Full or blocked storage: the chat still holds until the page goes.
+  }
+}
+
+const SESSION_KEY = "laiive-chat-session";
+let sessionInMemory: string | null = null;
+
+const mintSession = (): string | null =>
+  typeof crypto?.randomUUID === "function" ? crypto.randomUUID() : null;
+
+/**
+ * The conversation's id (docs/plans/evals-and-monitoring.md, "Session id"): a
+ * random uuid, minted on the first message and kept beside `laiive-chat`, so it
+ * lives exactly as long as the conversation: a reload keeps it, closing the tab
+ * ends it. It joins the turns of one chat in the logs and the traces; no IP, no
+ * device, never in a URL. A "new chat" button, if one comes, must drop this key
+ * with the messages. Null where the browser cannot mint one (no secure context).
+ */
+export function chatSession(): string | null {
+  try {
+    let id = sessionStorage.getItem(SESSION_KEY);
+    if (!id) {
+      id = mintSession();
+      if (id) sessionStorage.setItem(SESSION_KEY, id);
+    }
+    return id;
+  } catch {
+    // Full or blocked storage: the id holds until the page goes, like the chat.
+    sessionInMemory ??= mintSession();
+    return sessionInMemory;
   }
 }
 

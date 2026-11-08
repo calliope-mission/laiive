@@ -24,7 +24,7 @@ import httpx
 
 from config import settings
 
-from ..utils.llm_utils import get_openai_client
+from ..utils.llm_utils import get_openai_client, sampling
 
 MODES_FILE = Path(__file__).resolve().parents[2] / "evals" / "failure_modes.json"
 CHAT_ROUTES = {"/api/chat/stream", "/api/chat"}
@@ -181,9 +181,10 @@ def group(turns: list[dict], known: dict, model: str, focus: str = "") -> list[d
         )
         or "(none yet)"
     )
-    response = get_openai_client().chat.completions.create(
+    # The composer's model by default, so the composer's reasoning setting.
+    response = get_openai_client(model).chat.completions.create(
         model=model,
-        temperature=0,
+        **sampling(settings.composer_reasoning, 0),
         response_format={"type": "json_object"},
         messages=[
             {

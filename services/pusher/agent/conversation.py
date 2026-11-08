@@ -26,6 +26,7 @@ from laiive_shared import (
     missing_required,
     reply_language_instruction,
 )
+from laiive_shared.llm import sampling
 from loguru import logger
 from openai import OpenAI
 from pydantic import BaseModel
@@ -190,7 +191,10 @@ def process_turn(
     missing = [missing_required(draft) for draft in drafts]
 
     language = detect_language(
-        _client, settings.classifier_model, latest_user_text(messages)
+        _client,
+        settings.classifier_model,
+        latest_user_text(messages),
+        settings.reasoning,
     )
 
     if len(drafts) > 1:
@@ -255,7 +259,10 @@ def _walk_turn(messages: list[dict], walk: WalkInput, geocoder=None) -> PusherTu
     missing = [missing_required(draft) for draft in drafts]
 
     language = detect_language(
-        _client, settings.classifier_model, latest_user_text(messages)
+        _client,
+        settings.classifier_model,
+        latest_user_text(messages),
+        settings.reasoning,
     )
     return PusherTurn(
         drafts=drafts,
@@ -297,7 +304,7 @@ def _chat(system: str, messages: list[dict], language: str) -> str:
             # the model used to take its language cue from.
             {"role": "system", "content": reply_language_instruction(language)},
         ],
-        temperature=0.5,
+        **sampling(settings.reasoning, 0.5),
     )
     return response.choices[0].message.content.strip()
 

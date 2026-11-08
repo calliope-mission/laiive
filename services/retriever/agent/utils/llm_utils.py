@@ -1,5 +1,9 @@
-"""The one OpenAI client factory."""
+"""The one client factory: OpenAI, or Claude behind the same call shape."""
 
+from types import SimpleNamespace
+
+import anthropic
+from laiive_shared.llm import sampling  # noqa: F401  the callers import it from here
 from openai import OpenAI
 
 from config import settings
@@ -13,12 +17,60 @@ from config import settings
 MAX_RETRIES = 3
 
 
-def get_openai_client() -> OpenAI:
-    """The client every call in this service is made with.
+class AnthropicChat:
+    """Claude behind the one call the roles make: `chat.completions.create(...)`
+    and `.choices[0].message.content` (docs/plans/model-bench.md step 9).
+
+    Thinking off and no temperature: that is how the bench measured Haiku 5.5,
+    and it refuses a temperature anyway. The first system message is the system
+    prompt; a later one stays in place (the clarifier's context), which Claude
+    takes as a mid-conversation system message. No streaming: the composer is
+    not on Claude.
+    """
+
+    def __init__(self, client: anthropic.Anthropic):
+        self.client = client
+        self.chat = SimpleNamespace(completions=self)
+
+    def create(self, *, model, messages, response_format=None, stream=False, **_):
+        if stream:
+            raise NotImplementedError("no streaming through AnthropicChat")
+        kwargs = {}
+        if messages and messages[0]["role"] == "system":
+            kwargs["system"], messages = messages[0]["content"], messages[1:]
+        reply = self.client.messages.create(
+            model=model,
+            max_tokens=4096,
+            thinking={"type": "disabled"},
+            messages=messages,
+            **kwargs,
+        )
+        text = "".join(b.text for b in reply.content if b.type == "text")
+        # json_object has no Claude twin: the prompts ask for JSON, and this
+        # cuts any fence or sentence around the object.
+        if response_format and (start := text.find("{")) >= 0:
+            text = text[start : text.rfind("}") + 1]
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content=text))]
+        )
+
+
+def get_openai_client(model: str = "") -> OpenAI | AnthropicChat:
+    """The client every call in this service is made with; a `claude-` model
+    gets Claude, anything else OpenAI (an OpenRouter slug in the bench too:
+    tests/bench_plugin.py patches `OpenAI` here).
 
     Tracing is not a property of the client:
     `laiive_shared.tracing.setup_tracing` instruments the openai
     module once at startup, so a plain client is traced and the pusher's
-    module-level clients are too.
+    module-level clients are too; the anthropic module the same way.
     """
+    if model.startswith("claude-"):
+        if not settings.anthropic_api_key:
+            raise RuntimeError(f"{model} needs ANTHROPIC_API_KEY")
+        return AnthropicChat(
+            anthropic.Anthropic(
+                api_key=settings.anthropic_api_key, max_retries=MAX_RETRIES
+            )
+        )
     return OpenAI(api_key=settings.openai_api_key, max_retries=MAX_RETRIES)

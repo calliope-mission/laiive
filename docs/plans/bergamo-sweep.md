@@ -14,6 +14,19 @@ next: owner blocks portale.arci.it and re-pins La Piazzetta (#251); Eppen datele
 - [x] Ticket links on known events, through the production gateway (owner OK): 6 set.
 - [x] Songkick Bergamo as a source (owner, 2026-10-30).
 - [x] Clear the 82 ticket links that were no address (owner OK, 2026-10-30).
+- [x] BoPo (bopoponteranica.it/eventi, Ponteranica) as a Bergamo source (owner, 2026-11-06).
+      Read dry twice: Yakamoz (5 Nov) and Gotto Esplosivo (6 Nov), both right, city
+      Ponteranica. The rest are talks and dinners.
+- [x] The Pane e Guerra choir show (25 Nov) counts as a concert (owner, 2026-11-06). It was
+      past the 12,000 characters one call reads; BoPo is now read date-first, in whole
+      entries. Read dry twice: the choir show and Gotto Esplosivo, both right.
+- [x] Bergamo sweep by hand (c9e3fae6, owner OK, 2026-11-06). Aura DNS flapped, so every
+      probe failed; re-probed in the container: 70 exist, 7 similar, 37 new. Written: Gotto
+      Esplosivo (tonight) and the choir show, both BoPo. Four more were worth writing and
+      were not, because a report takes one approve: STAY CALMO djset (Daste, 23 Nov), La danza
+      delle libellule, Ghost il musical (Donizetti), Concerti al Circolino (19 Nov). They come
+      with the next sweep that writes. Left out: talks, kids' and comedy shows, Milan, Genoa,
+      Vicenza and Verona rows, rows without a venue.
 - [ ] Owner blocks portale.arci.it in Supabase `search_sources` (command handed over).
 - [ ] La Piazzetta's pin: the writer pinned it on a restaurant of the same name in the
       centre. Owner runs the Cypher in the PR (Aura write by hand).

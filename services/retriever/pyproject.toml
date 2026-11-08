@@ -5,6 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "anthropic>=2.6.0",
     "fastapi>=0.127.1",
     # eval_records: the PostgREST insert (laiive-shared already ships httpx,
     # so this costs the image nothing)

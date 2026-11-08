@@ -19,13 +19,17 @@ class Settings(BaseSettings):
     )
 
     openai_api_key: str = Field(..., alias="OPENAI_API_KEY")
-    # Dated snapshots, not the floating alias — see the note in the retriever's
-    # config. refine_draft returns the draft unchanged when a reply will not
-    # parse, so a silent model swap costs extractions with nothing in the logs.
-    conversation_model: str = Field("gpt-4o-2024-08-06", alias="OPENAI_MODEL")
-    # Same env key the retriever's classifier uses: both are the cheap
-    # "decide one small thing" model. Here it only detects the reply language.
-    classifier_model: str = Field("gpt-4o-mini-2024-07-18", alias="CLASSIFIER_MODEL")
+    # GPT-6 Luna (owner, 2026-11-08, docs/plans/model-bench.md step 10). No dated
+    # snapshot yet; pin one when it does: refine_draft returns the draft
+    # unchanged when a reply will not parse, so a silent model swap costs
+    # extractions with nothing in the logs. Rollback: `make models-rollback`.
+    conversation_model: str = Field("gpt-6-luna", alias="OPENAI_MODEL")
+    # Same env key the retriever's classifier uses, so OpenAI names only in the
+    # root .env. Here it only detects the reply language.
+    classifier_model: str = Field("gpt-6-luna", alias="CLASSIFIER_MODEL")
+    # reasoning_effort for both: "none" lets Luna take the temperatures the
+    # calls set; empty sends none (gpt-4o, gpt-4o-mini).
+    reasoning: str = Field("none", alias="PUSHER_REASONING")
     embedding_model: str = Field("text-embedding-3-small", alias="EMBEDDINGS_MODEL")
     whisper_model: str = Field("whisper-1", alias="WHISPER_MODEL")
 

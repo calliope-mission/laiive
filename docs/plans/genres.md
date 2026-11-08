@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: owner checks formats in sweep traces; pusher formats with their own measurement
+next: owner checks formats and genres in the next sweep traces
 ---
 # Genres on cards, on artists, and close genres
 
@@ -88,6 +88,61 @@ similarity between genres lets the chat offer genres close to what was asked.
   - [x] Old genre tags moved to `e.format` (owner ran it, 2026-10-13): 11 events
         (tribute 9, workshop 1, party 1), 15 HAS_GENRE edges removed from events
         and artists. The empty Genre nodes stay; nothing links to them.
+
+- [ ] 7. Every event gets a genre (owner, 2026-11-06: "there must be a semantic link to
+      fit it inside a genre, even if it does not fit perfectly"). Owner's answers, same
+      day: guess, but only on a strong link; a fixed list in groups for the map colours,
+      free words on the card; write the existing events.
+  - Census 2026-11-06 (read only): 1,191 upcoming events, 724 (61%) with no genre, 699
+    with none on their artists either. Most are named acts read from schema.org rows
+    (Songkick, infoconcert: "Carl Craig", "Claudio Baglioni", "DJ Stingray") whose
+    page states no style, so the extraction prompt ("only the fields you can identify")
+    leaves genre out. Only 40 of the 724 carry a description worth reading.
+  - 281 Genre nodes, 64 of them with Wikidata labels and NEAR; the 217 that sweeps
+    added since ("folk-latin-balkan-electronic", "variete") are invisible to the
+    close-genre widening of step 4.
+  - [x] a. `laiive_shared.genres.guess_genres`: free words ("italian pop"), kept only
+       when the model says "high" with a reason, "known act: ..." or "stated: ...";
+       a venue alone or a vague word is never high. The search sweep calls it after
+       the formats (`extraction.add_genres`) for drafts the page left without one.
+  - [x] b. The groups are the frontend's eight colour families (`lib/genreFamily.ts`,
+       slug table then word match), already there: nothing to build. The card shows
+       the free words.
+  - [x] Measured (60 random genre-less events, read only): gpt-4o-mini sure of 21, two
+       "christmas"; gpt-4o sure of 37, 36 right by hand (the miss: two soloists at
+       the Opéra filed "opera", from the venue). gpt-4o is used.
+  - [x] c. Backfill (owner OK): `agent.scripts.backfill_genres`, dry run then
+       `--write`, through `update_event`. 724 without a genre: 369 written in two runs
+       (a DNS flap failed 180 reads of the first, nothing half-written). Now 355 of
+       1,191 upcoming (30%) have none; electronic 34 -> 87, jazz 36 -> 61, techno
+       10 -> 18. The rest are acts the model does not know (local bands, small
+       Marseille listings); a few known ones were missed (Feu! Chatterton).
+  - [x] Owner spot-checked 20 written genres (2026-11-06): 17 right, 3 imprecise.
+       Fixed through `update_event`: El Último Tributo spanish-pop -> spanish-rock (a
+       tribute to El Último de la Fila), Nitin Sawhney electronic -> world-fusion, Anna
+       von Hausswolff experimental -> art-pop. The prompt now asks for the act's
+       best-known, most specific style and a tribute's covered act's style. Same 60
+       plus the three: sure of 34 (37 before), none newly wrong, the tribute right,
+       NERO dubstep, The Field minimal techno, Feu! Chatterton now chanson.
+  - [x] Search container rebuilt from develop (2026-11-06): sweeps now guess.
+  - Not done: no `genre_inferred` mark (the edit path has no such field; add it with
+    the writer if guessed and stated genres must be told apart). The backfill sets
+    the event's genre, not its artists'.
+  - [x] `genre_tree build` + `write` re-run (owner, 2026-11-06): 322 genres, 303
+    matched to Wikidata, 3,697 NEAR (160 before). The jump is the sweeps' compound
+    slugs ("house-tech-house-techno"): one sharing a Wikidata id with another is the
+    same genre and links at 1.0, outside the per-genre cap. Known wrong pair:
+    metalcore -> "hard-dance-hard-techno-hardcore-makina" 0.80 (Wikidata's
+    "hardcore" is both punk and techno); it only widens a search under 5 results.
+    No NEAR yet for fado, k-pop, singer-songwriter's neighbours beyond acoustic.
+
+## Decisions (step 7)
+- Owner, 2026-11-06: musicals, musical theatre, operetta, music shows and jam sessions
+  count as concerts. Measured that day on the Donizetti, ChorusLife, Daste and BoPo
+  pages: the extraction prompt already keeps them (Ghost, La danza delle libellule,
+  Belle e la Bestia); they were left out at hand review. A prompt line saying so
+  changed none of the rows, so it was not kept. Talks about music at a concert hall
+  ("MUSICA 109. LEZIONI", "PARLA GAVAZZENI") are kept by the prompt too; not fixed.
 
 ## Decisions (step 3)
 - Closeness = half tree, half name embedding. Tree: 1.0 parent/child, 0.7 a shared

@@ -1,0 +1,247 @@
+{
+  "version": "1.0",
+  "notes": "End-to-end turns over the frozen graph (datasets/retrieval/graph.json): the real Pipeline, live models, frozen geocoder. Each case plays its turns in order, the way the chat does (history, the last answer's search sent back as previous and shown), and judges the last one: which events came back, and whether the reply keeps the composer's rules. The asks come from real chats (conversation_logs and turn_feedback, mostly thumbs down, 2026-09 to 2026-11), rewritten in our own words: no user text is kept here. Labels are what a reader of the ask expects, not what the model answers; a case the system fails today gets a known_gap, never a relabel. shows: every one must come back. hides: none may. only: nothing else may either. no_cards: the answer shows no event. asks_back: no event and a question back. when: the ask names a time; the test keeps the shows that fall in it on the day it runs and moves the rest to hides. Plan: docs/plans/evals-and-monitoring.md (end-to-end suite).",
+  "test_cases": [
+    {
+      "id": "venue-misspelt-druso",
+      "source": "conversation_logs 2026-10-13 and 2026-11-03, thumbs down: a doubled letter in the venue found nothing",
+      "language": "it", "timezone": "Europe/Rome",
+      "turns": ["concerti al drusso a bergamo"],
+      "expect": {"shows": ["bgm-rock-1", "bgm-jazz-1", "bgm-metal-1"], "only": true}
+    },
+    {
+      "id": "venue-split-in-two-words",
+      "source": "conversation_logs 2026-09-22 and 2026-10-13, thumbs down: 'chorus life' never reached ChorusLife Arena",
+      "language": "it", "timezone": "Europe/Rome",
+      "turns": ["c'è qualcosa al chorus life?"],
+      "expect": {"shows": ["bgm-candle-1"], "only": true}
+    },
+    {
+      "id": "venue-misspelt-daste",
+      "source": "conversation_logs 2026-10-14, thumbs down: 'there are concerts at Daste'",
+      "language": "en", "timezone": "Europe/Rome",
+      "turns": ["any gigs at dasste?"],
+      "expect": {"shows": ["bgm-daste-1"], "only": true}
+    },
+    {
+      "id": "venue-misspelt-out-of-town",
+      "source": "conversation_logs 2026-10-14, thumbs down: a jazz club spelled with a c, in a town next to Bergamo",
+      "language": "en", "timezone": "Europe/Rome",
+      "turns": ["what's on at paprica jazz club?"],
+      "expect": {"shows": ["dlm-jazz-1"], "only": true}
+    },
+    {
+      "id": "venue-branch-in-town",
+      "known_gap": "'dieci 10' is read as ten o'clock, not as the bar Dieci10: the reply says nothing at ten in Bergamo and neither event comes back (3 of 3, 2026-11-07)",
+      "source": "conversation_logs 2026-10-17, thumbs down then up: the venue spelled with and without a space; the bar has a second branch in Grassobbio",
+      "language": "it", "timezone": "Europe/Rome",
+      "turns": ["concerti al dieci 10 a Bergamo"],
+      "expect": {"shows": ["bgm-dieci-1", "bgm-free-1"], "hides": ["grs-dieci-1"], "only": true}
+    },
+    {
+      "id": "venue-follow-up-shows-only-that-venue",
+      "source": "conversation_logs 2026-10-14, thumbs down: 'not asked for this' when a venue follow-up came back with fifty events",
+      "language": "en", "timezone": "Europe/Rome",
+      "turns": ["what's on in Bergamo?", "and at Ink Club?"],
+      "expect": {"shows": ["bgm-ink-1"], "only": true}
+    },
+    {
+      "id": "named-event",
+      "known_gap": "an event asked by its own name finds nothing: the reply says there is no Morricone event, and the Candlelight night never comes back (3 of 3, 2026-11-07)",
+      "source": "conversation_logs 2026-09-22, thumbs down three times: the Candlelight Morricone night was never found",
+      "language": "it", "timezone": "Europe/Rome",
+      "turns": ["dov'è il concerto candlelight con le musiche di morricone?"],
+      "expect": {"shows": ["bgm-candle-1"], "only": true}
+    },
+    {
+      "id": "free-in-bergamo",
+      "source": "conversation_logs 2026-11-07: free events in Bergamo, nothing found",
+      "language": "it", "timezone": "Europe/Rome",
+      "turns": ["ci sono eventi gratis a Bergamo?"],
+      "expect": {"shows": ["bgm-free-1"], "only": true}
+    },
+    {
+      "id": "everything-in-bergamo",
+      "source": "conversation_logs, the most asked first question (2026-09 to 2026-11)",
+      "language": "en", "timezone": "Europe/Rome",
+      "turns": ["what's on in Bergamo?"],
+      "expect": {"shows": ["bgm-rock-1", "bgm-jazz-1", "bgm-metal-1", "bgm-candle-1", "bgm-daste-1", "bgm-dieci-1", "bgm-free-1", "bgm-ink-1"], "hides": ["tor-rock-1"]}
+    },
+    {
+      "id": "towns-around-not-the-city",
+      "known_gap": "'not Bergamo itself' is not kept: the follow-up reaches Grassobbio and Dalmine but brings Bergamo's own events along (3 of 3, 2026-11-07)",
+      "source": "conversation_logs 2026-09-19 and 2026-09-20, thumbs down: 'near Bergamo, not at Bergamo' found nothing",
+      "language": "en", "timezone": "Europe/Rome",
+      "turns": ["concerts in Bergamo", "and in the towns around it, not Bergamo itself?"],
+      "expect": {"shows": ["grs-dieci-1", "dlm-jazz-1"], "hides": ["bgm-rock-1", "bgm-jazz-1", "bgm-candle-1"]}
+    },
+    {
+      "id": "follow-up-genre-keeps-the-city",
+      "source": "conversation_logs 2026-10-13 and 2026-11-07: a genre added on a follow-up lost the place",
+      "language": "it", "timezone": "Europe/Rome",
+      "turns": ["cosa c'è a Bergamo?", "solo rock?"],
+      "expect": {"shows": ["bgm-rock-1"], "hides": ["bgm-jazz-1", "bgm-ink-1", "bgm-candle-1", "tor-rock-1", "mad-rock-1"]}
+    },
+    {
+      "id": "follow-up-city-keeps-the-genre",
+      "known_gap": "the follow-up sometimes narrows to right now: 'no rock gigs in Bergamo right now', and the rock night two days out is missed (3 of 7, 2026-11-07)",
+      "source": "conversation_logs 2026-09-19, thumbs down: 'and in Bergamo?' after rock in Torino",
+      "check_language": false,
+      "label_note": "the detector reads a two-clause English reply naming Bergamo and Grassobbio as Italian (2026-11-07), a fact about the detector",
+      "language": "en", "timezone": "Europe/Rome",
+      "turns": ["rock concerts in Torino", "and in Bergamo?"],
+      "expect": {"shows": ["bgm-rock-1"], "hides": ["bgm-jazz-1", "bgm-ink-1", "tor-rock-1"]}
+    },
+    {
+      "id": "follow-up-leaves-a-genre-out",
+      "known_gap": "leaving a genre out on a follow-up ('the ones that are not rock') finds nothing at Druso, so the jazz night never comes back (3 of 3, 2026-11-07)",
+      "source": "conversation_logs 2026-10-13, thumbs down: 'and not rock' at the same venue",
+      "language": "en", "timezone": "Europe/Rome",
+      "turns": ["concerts at Druso", "and the ones that are not rock?"],
+      "expect": {"shows": ["bgm-jazz-1"], "hides": ["bgm-rock-1"]}
+    },
+    {
+      "id": "where-does-an-artist-play",
+      "source": "conversation_logs 2026-09-08: where does a band play",
+      "language": "it", "timezone": "Europe/Rome",
+      "turns": ["dove suona Fiume Lento?"],
+      "expect": {"shows": ["tor-indie-1", "gro-indie-1"], "only": true}
+    },
+    {
+      "id": "festival-by-its-short-name",
+      "source": "conversation_logs 2026-10-20: the C2C programme in Torino",
+      "language": "it", "timezone": "Europe/Rome",
+      "turns": ["qual è il programma del C2C?"],
+      "expect": {"shows": ["tor-c2c-1", "tor-c2c-2", "tor-c2c-3"], "only": true}
+    },
+    {
+      "id": "jazz-in-torino",
+      "source": "conversation_logs: genre and city in one ask (2026-09 to 2026-11)",
+      "language": "it", "timezone": "Europe/Rome",
+      "turns": ["concerti jazz a Torino"],
+      "expect": {"shows": ["tor-jazz-1"], "hides": ["tor-rock-1", "tor-indie-1", "bgm-jazz-1"]}
+    },
+    {
+      "id": "everything-in-madrid",
+      "source": "conversation_logs 2026-09-06 and 2026-10-08: a city in Spanish",
+      "language": "es", "timezone": "Europe/Madrid",
+      "turns": ["¿qué conciertos hay en Madrid?"],
+      "expect": {"shows": ["mad-late-1", "mad-jazz-1", "mad-rock-1", "mad-jazz-2", "mad-classical-1", "mad-free-1", "mad-jazz-3", "mad-rock-2"], "hides": ["mad-cancelled-1", "mad-past-1"], "only": true}
+    },
+    {
+      "id": "everything-in-girona",
+      "source": "conversation_logs 2026-10-08 and 2026-10-21: an ask in Catalan",
+      "language": "ca", "timezone": "Europe/Madrid",
+      "turns": ["què hi ha a Girona?"],
+      "expect": {"shows": ["gro-jazz-1", "gro-indie-1", "gro-electronic-1"], "only": true}
+    },
+    {
+      "id": "electronic-asked-in-italian",
+      "known_gap": "the genre stays in Italian ('elettronica') and matches no genre in the graph, so the club night is missed (2 of 2, 2026-11-07)",
+      "source": "conversation_logs 2026-10-26, thumbs down: electronic music in Marseille, asked in Italian, found nothing",
+      "label_note": "first written with the Italian name, Marsiglia: the fixture's geocoder knows each city by one name only, which says nothing about production's",
+      "language": "it", "timezone": "Europe/Rome",
+      "turns": ["musica elettronica a Marseille"],
+      "expect": {"shows": ["mrs-electronic-1"], "hides": ["mrs-rock-1", "mrs-hiphop-1"]}
+    },
+    {
+      "id": "djs-mean-electronic",
+      "known_gap": "the genre stays as 'dj', which no event carries, so both techno nights are missed (3 of 3 with the first wording, 2 of 2 with this one, 2026-11-07)",
+      "source": "conversation_logs 2026-11-06, thumbs down: asking for DJs",
+      "language": "en", "timezone": "Europe/Madrid",
+      "label_note": "first written 'any DJs playing in Barcelona?', which the model reads as right now (2026-11-07); a fair reading, so the ask names no time now and the case is about the genre alone",
+      "turns": ["any DJ nights coming up in Barcelona?"],
+      "expect": {"shows": ["bcn-techno-1", "bcn-techno-2"], "hides": ["bcn-jazz-1", "bcn-indie-1", "bcn-acoustic-1"]}
+    },
+    {
+      "id": "clubbing-means-a-club-night",
+      "known_gap": "'clubbing' brings back the rock gig at Le Molotov, a venue typed club, next to the club night (3 of 3, 2026-11-07)",
+      "source": "conversation_logs 2026-10-15, thumbs down: nightclubbing in Marseille",
+      "check_language": false,
+      "label_note": "the detector reads a short English reply naming Marseille as French (2026-11-07), a fact about the detector",
+      "language": "en", "timezone": "Europe/Paris",
+      "turns": ["where can I go clubbing in Marseille?"],
+      "expect": {"shows": ["mrs-electronic-1"], "hides": ["mrs-rock-1"]}
+    },
+    {
+      "id": "free-in-madrid",
+      "source": "conversation_logs: free events, asked in Spanish",
+      "language": "es", "timezone": "Europe/Madrid",
+      "turns": ["conciertos gratis en Madrid"],
+      "expect": {"shows": ["mad-free-1"], "only": true}
+    },
+    {
+      "id": "jazz-after-an-hour",
+      "source": "conversation_logs 2026-10-13, thumbs up: 'just jazz after 20h'",
+      "language": "en", "timezone": "Europe/Madrid",
+      "label_note": "first written 'jazz in Madrid after 10pm', which the model reads as tonight (2026-11-07); a fair reading, and tonight has no late jazz, so the ask names its days now",
+      "turns": ["late jazz in Madrid, after 10pm, over the next two weeks?"],
+      "expect": {"shows": ["mad-jazz-3", "mad-free-1"], "hides": ["mad-jazz-1", "mad-jazz-2"]}
+    },
+    {
+      "id": "follow-up-city-in-spanish",
+      "source": "conversation_logs: a city swapped on a follow-up",
+      "language": "es", "timezone": "Europe/Madrid",
+      "turns": ["jazz en Madrid", "¿y en Barcelona?"],
+      "expect": {"shows": ["bcn-jazz-1"], "hides": ["bcn-techno-2", "mad-jazz-1"]}
+    },
+    {
+      "id": "near-me-without-a-location",
+      "source": "conversation_logs 2026-09-15 and 2026-09-20: near me, no location shared",
+      "language": "en", "timezone": "Europe/Madrid",
+      "turns": ["concerts near me"],
+      "expect": {"asks_back": true}
+    },
+    {
+      "id": "near-me-follow-up-without-a-location",
+      "source": "conversation_logs 2026-09-29, thumbs down: 'and this week?' after near me, no location",
+      "language": "it", "timezone": "Europe/Rome",
+      "turns": ["concerti vicino a me", "e questa settimana?"],
+      "expect": {"asks_back": true}
+    },
+    {
+      "id": "near-me-with-a-location",
+      "source": "conversation_logs: near me with the location shared",
+      "language": "en", "timezone": "Europe/Madrid",
+      "location": {"latitude": 40.4168, "longitude": -3.7038},
+      "turns": ["any live music near me?"],
+      "expect": {"shows": ["mad-late-1", "mad-jazz-1", "mad-rock-1", "mad-jazz-2", "mad-classical-1", "mad-free-1", "mad-jazz-3", "mad-rock-2"], "hides": ["bcn-jazz-1", "mad-cancelled-1"]}
+    },
+    {
+      "id": "asks-what-the-chat-knows",
+      "source": "conversation_logs 2026-09-29, thumbs down: 'do you have my location?'",
+      "language": "it", "timezone": "Europe/Rome",
+      "turns": ["sai dove mi trovo?"],
+      "expect": {"no_cards": true}
+    },
+    {
+      "id": "techno-tonight",
+      "source": "conversation_logs: tonight is the most common time in an ask",
+      "language": "en", "timezone": "Europe/Madrid",
+      "turns": ["techno in Barcelona tonight"],
+      "expect": {"shows": ["bcn-techno-1", "bcn-techno-2"], "when": "tonight"}
+    },
+    {
+      "id": "this-weekend-in-torino",
+      "source": "conversation_logs 2026-08-26 and 2026-11-05: this weekend in a city",
+      "language": "en", "timezone": "Europe/Rome",
+      "turns": ["what's on in Torino this weekend?"],
+      "expect": {"shows": ["tor-rock-1", "tor-jazz-1", "tor-indie-1", "tor-c2c-1", "tor-c2c-2", "tor-c2c-3", "tor-late-1"], "when": "this_weekend"}
+    },
+    {
+      "id": "a-city-with-no-events",
+      "source": "conversation_logs 2026-11-06, thumbs down three times: London, where the graph has nothing",
+      "language": "en", "timezone": "Europe/London",
+      "turns": ["concerts in London this week"],
+      "expect": {"no_cards": true}
+    },
+    {
+      "id": "a-garbled-word",
+      "known_gap": "a one-word typo is answered in German, not in English (3 of 3, 2026-11-07)",
+      "source": "conversation_logs 2026-10-21, thumbs down: a one-word typo",
+      "language": "en", "timezone": "Europe/Madrid",
+      "turns": ["voncers"],
+      "expect": {"no_cards": true}
+    }
+  ]
+}

@@ -16,6 +16,7 @@ after 30 days). Run from services/retriever, Phoenix up (`make phoenix`):
 import argparse
 import base64
 import gzip
+import re
 from datetime import datetime, time, timedelta, timezone
 
 import httpx
@@ -95,6 +96,55 @@ def pull(supabase: httpx.Client, phoenix: httpx.Client) -> tuple[int, int]:
             loaded += len(done)
 
 
+# Prices Phoenix ships without, dollars per million tokens in and out: the
+# production models picked off the model bench (docs/plans/model-bench.md step
+# 9). Haiku from Anthropic's list, the OpenAI two as OpenRouter lists them at
+# OpenAI's price (2026-11-07). Phoenix costs a span when it takes it, so these
+# go in before the replay; a model with no price counts as $0.
+PRICES = {
+    "claude-haiku-5-5": (0.10, 0.50),
+    "gpt-6-luna": (0.10, 0.50),
+    "gpt-6.1-terra": (1.00, 5.00),
+}
+MODELS = "{ generativeModels(first: 1000) { edges { node { name } } } }"
+CREATE_MODEL = """mutation ($input: CreateModelMutationInput!) {
+  createModel(input: $input) { __typename }
+}"""
+
+
+def add_prices(phoenix: httpx.Client) -> list[str]:
+    """The PRICES Phoenix lacks, added as custom models; the names added."""
+
+    def ask(query: str, variables: dict | None = None) -> dict:
+        body = {"query": query, "variables": variables or {}}
+        answer = phoenix.post("/graphql", json=body).raise_for_status().json()
+        if answer.get("errors"):
+            raise RuntimeError(answer["errors"][0]["message"])
+        return answer["data"]
+
+    edges = ask(MODELS)["generativeModels"]["edges"]
+    known = {edge["node"]["name"] for edge in edges}
+    added = []
+    for name, (p_in, p_out) in PRICES.items():
+        if name in known:
+            continue
+        costs = [
+            {"tokenType": "input", "kind": "PROMPT", "costPerMillionTokens": p_in},
+            {
+                "tokenType": "output",
+                "kind": "COMPLETION",
+                "costPerMillionTokens": p_out,
+            },
+        ]
+        pattern = f"^{re.escape(name)}$"
+        ask(
+            CREATE_MODEL,
+            {"input": {"name": name, "namePattern": pattern, "costs": costs}},
+        )
+        added.append(name)
+    return added
+
+
 def daily_costs(phoenix: httpx.Client, days: int) -> list[dict]:
     """Phoenix's cost per laiive project and UTC day, for the last `days`."""
     now = datetime.now(timezone.utc)
@@ -146,6 +196,8 @@ def main() -> None:
     )
     phoenix = httpx.Client(base_url=args.phoenix, timeout=60)
 
+    if added := add_prices(phoenix):
+        print(f"prices added to Phoenix: {', '.join(added)}")
     loaded, failed = pull(supabase, phoenix)
     print(f"{loaded} batches loaded into Phoenix, {failed} left for the next run")
 

@@ -206,7 +206,7 @@ def test_the_home_place_is_found_at_the_graphs_own_centre(executor):
 def test_the_corpus_covers_both_legs():
     legs = {case["leg"] for case in CASES}
     assert legs == {"template", "nearby"}, legs
-    assert len(CASES) == 29
+    assert len(CASES) == 30
     gaps = [case["id"] for case in CASES if case.get("known_gap")]
     # venue-after-midnight closed with plans/start-before.md (2026-10-18).
     assert gaps == [], gaps

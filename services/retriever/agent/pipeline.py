@@ -178,7 +178,9 @@ def search_context(
 class Pipeline:
     def __init__(self, neo4j_client):
         self.client = get_openai_client()
-        self.classifier = Classifier(self.client)
+        # The classifier's model may be Claude; the clarifier shares it.
+        chat = get_openai_client(settings.classifier_model)
+        self.classifier = Classifier(chat)
         self.composer = Composer(self.client)
         self.safety = SafetyGuardTool(self.client)
         self.query_builder = QueryBuilderTool(neo4j_client=neo4j_client)
@@ -200,7 +202,7 @@ class Pipeline:
         # The names in the ask, checked against the graph before routing; the
         # clarifier only for what that leaves in doubt.
         self.resolver = Resolver(neo4j_client, geocoder=self.executor.geocoder)
-        self.clarifier = Clarifier(self.client)
+        self.clarifier = Clarifier(chat)
 
     def _embed(self, text: str) -> list[float]:
         response = self.client.embeddings.create(
@@ -219,6 +221,7 @@ class Pipeline:
         previous: list[dict] | None = None,
         shown: list[str] | None = None,
         profile: dict | None = None,
+        session_id: str = "",
     ) -> Iterator[MessageDelta | EventsResult | SearchContext | Status | Error]:
         """Stream one turn. Pass a TurnResult to collect side data as it runs.
 
@@ -228,6 +231,8 @@ class Pipeline:
         `previous` is the last answer's search.context, sent back by the chat,
         and `shown` the uids that answer showed. `profile` is the user's home
         place, usual places and likes, as the account page saved them.
+        `session_id` is the chat conversation's, as the gateway checked it; on
+        the turn span it is what Phoenix groups a conversation's traces by.
         """
         result = result if result is not None else TurnResult()
         places = profile_from(profile)
@@ -251,6 +256,10 @@ class Pipeline:
                 "laiive.prompt.clarifier": CLARIFIER_PROMPT_VERSION,
                 "laiive.prompt.query_builder": QUERY_BUILDER_PROMPT_VERSION,
                 "laiive.prompt.composer": COMPOSER_PROMPT_VERSION,
+                # OpenInference's attribute. Phoenix 20.15 links a trace to a
+                # session from any one span, and this is the root, so the
+                # stages need no copy. Absent rather than "" when there is none.
+                **({"session.id": session_id} if session_id else {}),
             },
         )
         try:

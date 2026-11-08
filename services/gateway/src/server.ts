@@ -10,7 +10,7 @@ import { registerFeedback } from "./feedback.js";
 import { registerEdits } from "./edits.js";
 import { registerOrgs } from "./orgs.js";
 import { registerConversationLogging } from "./logging.js";
-import { registerProxies } from "./proxy.js";
+import { registerProxies, SESSION_HEADER } from "./proxy.js";
 import { registerTraces, TRACES_PATH } from "./traces.js";
 import { registerWelcome } from "./welcome.js";
 import "./types.js";
@@ -50,7 +50,9 @@ export async function buildServer(config: GatewayConfig): Promise<FastifyInstanc
   await app.register(cors, {
     origin: config.corsAllowOrigins,
     methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["content-type", "authorization"],
+    // The session id must be allowed here before the chat sends it: a header
+    // the preflight does not allow makes the browser drop the whole request.
+    allowedHeaders: ["content-type", "authorization", SESSION_HEADER],
     exposedHeaders: ["x-request-id"],
   });
 

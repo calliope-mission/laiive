@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AiTab } from "@/admin/AiTab";
 import { HomeworkTab } from "@/admin/HomeworkTab";
+import { ModelsTab } from "@/admin/ModelsTab";
 import { ProblemsTab } from "@/admin/ProblemsTab";
 import { ProductTab } from "@/admin/ProductTab";
 import { UsageTab } from "@/admin/UsageTab";
@@ -101,6 +102,7 @@ export default function App() {
                 <Route index element={<Navigate to="usage" replace />} />
                 <Route path="usage" element={<UsageTab />} />
                 <Route path="ai" element={<AiTab />} />
+                <Route path="models" element={<ModelsTab />} />
                 <Route path="product" element={<ProductTab />} />
                 <Route path="problems" element={<ProblemsTab />} />
                 <Route path="homework" element={<HomeworkTab />} />

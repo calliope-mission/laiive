@@ -221,6 +221,34 @@ describe("conversation logging", () => {
     expect(record.status).toBe(200);
     expect(record.payload).toEqual({ message: "find jazz tonight" });
     expect(record.request_id).toBe(res.headers["x-request-id"]);
+    expect(record.session_id).toBeNull();
+  });
+
+  it("logs the checked session id, and null for one that fails the check", async () => {
+    app = await buildServer(
+      testConfig({
+        supabaseUrl: supabase.url,
+        retrieverUrl: retriever.url,
+        conversationLogging: true,
+      }),
+    );
+    await app.ready();
+
+    const id = "0b6f9a52-3c1e-4d7a-9b2f-5e8c1a4d7f30";
+    for (const [message, value] of [["kept", id], ["dropped", "not-a-uuid"]]) {
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/chat",
+        headers: { "x-session-id": value },
+        payload: { message },
+      });
+      expect(res.statusCode).toBe(200);
+    }
+
+    await expect.poll(() => supabase.logInserts.length, { timeout: 3000 }).toBe(2);
+    const rows = supabase.logInserts as { payload: { message: string }; session_id: unknown }[];
+    const byMessage = Object.fromEntries(rows.map((r) => [r.payload.message, r.session_id]));
+    expect(byMessage).toEqual({ kept: id, dropped: null });
   });
 
   it("does not log the feedback route — reasons already land in turn_feedback", async () => {
