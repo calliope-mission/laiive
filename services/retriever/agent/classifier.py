@@ -20,7 +20,7 @@ from pydantic import BaseModel, ValidationError, field_validator
 
 from config import settings
 
-from .utils.llm_utils import get_openai_client
+from .utils.llm_utils import get_openai_client, sampling
 
 CLASSIFIER_PROMPT_VERSION = "v14"
 
@@ -1161,7 +1161,9 @@ class Classifier:
             response = self.client.chat.completions.create(
                 model=settings.classifier_model,
                 messages=messages,
-                temperature=settings.llm_temperature_classifier,
+                **sampling(
+                    settings.classifier_reasoning, settings.llm_temperature_classifier
+                ),
                 response_format={"type": "json_object"},
             )
             raw = response.choices[0].message.content

@@ -17,6 +17,8 @@ field in a call it already makes); the pusher has no classifier, so
 import logging
 from typing import Optional
 
+from .llm import sampling
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_LANGUAGE = "en"
@@ -110,8 +112,9 @@ def reply_language_instruction(code: str) -> str:
     )
 
 
-def detect_language(client, model: str, text: str) -> str:
-    """One cheap call: the language of the user's own words.
+def detect_language(client, model: str, text: str, effort: str = "") -> str:
+    """One cheap call: the language of the user's own words. `effort` is the
+    model's reasoning effort ("none" for GPT-6 Luna, "" for gpt-4o-mini).
 
     Never raises — a failed detection answers in the default rather than
     failing the turn, which is the right trade for a cosmetic property.
@@ -123,8 +126,11 @@ def detect_language(client, model: str, text: str) -> str:
         response = client.chat.completions.create(
             model=model,
             messages=[{"role": "user", "content": _DETECT_PROMPT.format(text=snippet)}],
-            temperature=0.0,
-            max_tokens=5,
+            # Never more than "none": at "low" Luna spends the 5 tokens
+            # reasoning, answers empty, and every reply goes English (measured
+            # 2026-11-08). max_tokens is a 400 there; this works on both.
+            **sampling("none" if effort else "", 0.0),
+            max_completion_tokens=5,
         )
         return normalize_language(response.choices[0].message.content)
     except Exception as e:

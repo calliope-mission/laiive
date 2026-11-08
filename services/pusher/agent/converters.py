@@ -11,6 +11,7 @@ from datetime import date
 
 from laiive_shared import EventDraft, transcribe
 from laiive_shared.drafts import entries_from_json, entry_to_draft, strip_fences
+from laiive_shared.llm import sampling
 from loguru import logger
 from openai import OpenAI
 
@@ -102,7 +103,7 @@ def _ask_json(prompt: str, what: str) -> object:
     response = _client.chat.completions.create(
         model=settings.conversation_model,
         messages=[{"role": "user", "content": prompt}],
-        temperature=0.0,
+        **sampling(settings.reasoning, 0.0),
     )
     content = strip_fences(response.choices[0].message.content.strip())
     try:
@@ -186,7 +187,7 @@ def image_to_text(image_bytes: bytes, mime_type: str = "image/png") -> str:
                 ],
             }
         ],
-        temperature=0.0,
+        **sampling(settings.reasoning, 0.0),
     )
     return response.choices[0].message.content.strip()
 

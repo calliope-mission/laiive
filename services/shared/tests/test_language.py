@@ -81,6 +81,23 @@ class TestDetect:
         assert "x" * 600 in prompt
         assert "x" * 601 not in prompt
 
+    def test_a_reasoning_model_gets_its_knobs(self):
+        # GPT-6 Luna 400s on max_tokens, and on a temperature without "none":
+        # a 400 here is swallowed and every reply silently goes English.
+        client = _client_returning("ca")
+        detect_language(client, "gpt-6-luna", "vull publicar un concert", "none")
+        kwargs = client.chat.completions.create.call_args.kwargs
+        assert kwargs["reasoning_effort"] == "none"
+        assert kwargs["max_completion_tokens"] == 5
+        assert "max_tokens" not in kwargs
+        detect_language(client, "gpt-6-luna", "vull publicar un concert", "low")
+        assert (
+            client.chat.completions.create.call_args.kwargs["reasoning_effort"]
+            == "none"
+        )
+        detect_language(client, "gpt-4o-mini", "vull publicar un concert")
+        assert "reasoning_effort" not in client.chat.completions.create.call_args.kwargs
+
     def test_api_failure_answers_in_the_default(self):
         client = MagicMock()
         client.chat.completions.create.side_effect = RuntimeError("boom")

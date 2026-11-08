@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: owner sets ANTHROPIC_API_KEY on laiive-retriever, drops the three *_MODEL lines from .env, merges the PR, deploys
+next: owner drops OPENAI_MODEL from the root .env, merges feat/pusher-luna, deploys the pusher
 ---
 # Model bench: the eval suites over many models, per role
 
@@ -163,6 +163,23 @@ cost and time for bench runs (not for `make evals`).
       fails on the old models too; `venue-split-in-two-words` failed once in 4).
       Owner: `flyctl secrets set -a laiive-retriever ANTHROPIC_API_KEY=...`, delete
       CLASSIFIER_MODEL, QUERY_BUILDER_MODEL, COMPOSER_MODEL from the root `.env`, deploy.
+      Live on laiive-retriever v30 (2026-11-08).
+- [x] 10. The pusher on GPT-6 Luna (owner, 2026-11-08) and `make models-rollback
+      TO=luna|haiku` (owner's pick of the two). Branch `feat/pusher-luna`. Luna needs
+      `reasoning_effort` "none" to take the pusher's temperatures (`PUSHER_REASONING`), and
+      `max_completion_tokens` in `detect_language` (`max_tokens` is a 400); `sampling` moved
+      to `laiive_shared.llm` for both services. `CLASSIFIER_REASONING` (empty; Claude ignores
+      it) lets the classifier and clarifier run on Luna in a rollback.
+      Checked live 2026-11-08, 11 promoter texts in en/es/it/ca with truth written beside
+      them (dates incl. a wrong weekday, after midnight, tomorrow, a 3-event season, a price
+      range, a festival), x2: Luna "none" matched every field gpt-4o got and copied the date
+      wording exactly where gpt-4o added the time; both left the city empty in "Jazz Club
+      Bergamo" (the text never names it apart). 1.7 s per extraction against 1.1 s. A poster
+      image read right. Script: scratchpad, not kept.
+      The rollback, all on Luna ("none"): classifier, clarifier and composer suites 151 of
+      156. The classifier misses are `what-can-you-do` and `new-topic-drops-the-old-city`
+      (Haiku's two too), a 14.99 price cap, 2 of 3 sub-queries, and "concert" as a genre.
+      A fallback, not a pick.
 
 ## Estimates (my arithmetic from prompt sizes and listed prices, not measured)
 - Classifier run: ~116 calls x ~2.7k tokens in, $0.03-0.10. Query builder run: 5 calls,
@@ -227,3 +244,11 @@ cost and time for bench runs (not for `make evals`).
   gpt-4o-mini, not the classifier's model: the harness, not a model under test.
 - 2026-11-07: `baseline` in models.toml is `true` or a list of roles; the three new
   production models are the baselines, the gpt-4o pair notes "until 2026-11-07".
+- 2026-11-08: the pusher runs GPT-6 Luna at reasoning "none" for its conversation,
+  extraction, vision and language calls; "low" read no better and was slower (2.4 s).
+- 2026-11-08: language detection never reasons above "none": at "low" Luna spent the
+  5-token budget reasoning, answered empty, and every reply would have gone English.
+- 2026-11-08: the rollback is `make models-rollback TO=luna|haiku` (secrets only, the
+  machines restart, no image build) and `make models-restore` (unset, back to config.py).
+  The composer and the pusher cannot go on Haiku: `AnthropicChat` does not stream and the
+  pusher has no Claude client, so both are Luna in either rollback.
