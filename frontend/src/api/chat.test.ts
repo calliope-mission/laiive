@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiFetch } from "./client";
 import { streamChat, type ChatMessage } from "./chat";
 
@@ -43,5 +43,53 @@ describe("streamChat and the search context", () => {
 
     const body = JSON.parse(vi.mocked(apiFetch).mock.calls.at(-1)?.[1]?.body as string);
     expect(body.profile).toEqual(profile);
+  });
+});
+
+describe("the session id", () => {
+  beforeEach(() => sessionStorage.clear());
+
+  const sentSession = async () => {
+    vi.mocked(apiFetch).mockResolvedValue(new Response(""));
+    await streamChat([{ role: "user", content: "jazz tonight?" }]);
+    const [path, init] = vi.mocked(apiFetch).mock.calls.at(-1) ?? [];
+    const id = new Headers(init?.headers).get("x-session-id");
+    if (id) expect(path).not.toContain(id); // never in a URL
+    return id;
+  };
+
+  it("is one uuid v4 for the whole conversation, kept beside the messages", async () => {
+    const first = await sentSession();
+    expect(first).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(await sentSession()).toBe(first);
+    expect(sessionStorage.getItem("laiive-chat-session")).toBe(first);
+  });
+
+  it("starts again with a new conversation", async () => {
+    const first = await sentSession();
+    sessionStorage.clear(); // what closing the tab does
+    expect(await sentSession()).not.toBe(first);
+  });
+
+  it("holds for the page when storage is blocked", async () => {
+    const blocked = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    try {
+      const first = await sentSession();
+      expect(first).toBeTruthy();
+      expect(await sentSession()).toBe(first);
+    } finally {
+      blocked.mockRestore();
+    }
+  });
+
+  it("goes without one where the browser cannot mint it", async () => {
+    vi.stubGlobal("crypto", {});
+    try {
+      expect(await sentSession()).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
