@@ -1,4 +1,4 @@
-"""The model bench (docs/plans/model-bench.md): each role's eval suites over
+"""The model bench (docs/plans/done/model-bench.md): each role's eval suites over
 many models through OpenRouter, a few repeats each. Run from services/retriever:
 
     uv run --no-sync python -m agent.scripts.model_bench [run] [--roles composer]

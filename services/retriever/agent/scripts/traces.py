@@ -97,7 +97,7 @@ def pull(supabase: httpx.Client, phoenix: httpx.Client) -> tuple[int, int]:
 
 
 # Prices Phoenix ships without, dollars per million tokens in and out: the
-# production models picked off the model bench (docs/plans/model-bench.md step
+# production models picked off the model bench (docs/plans/done/model-bench.md step
 # 9). Haiku from Anthropic's list, the OpenAI two as OpenRouter lists them at
 # OpenAI's price (2026-11-07). Phoenix costs a span when it takes it, so these
 # go in before the replay; a model with no price counts as $0.

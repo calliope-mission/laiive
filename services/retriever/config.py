@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     internal_api_key: str = Field("", alias="INTERNAL_API_KEY")
 
     openai_api_key: str = Field(..., alias="OPENAI_API_KEY")
-    # The model bench only (tests/bench_plugin.py, docs/plans/model-bench.md).
+    # The model bench only (tests/bench_plugin.py, docs/plans/done/model-bench.md).
     # Local: never a Fly secret, never in compose. No production call reads it.
     openrouter_api_key: str = Field("", alias="OPENROUTER_API_KEY")
 
@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     anthropic_api_key: str = Field("", alias="ANTHROPIC_API_KEY")
 
     # Models per role, picked off the model bench (owner, 2026-11-07,
-    # docs/plans/model-bench.md step 9): fast classifier, correctness-critical
+    # docs/plans/done/model-bench.md step 9): fast classifier, correctness-critical
     # Cypher long tail, tone-critical composer. The containers carry no root .env
     # and no *_MODEL Fly secret (DEPLOY.md 2), so these literals ARE production.
     # Neither OpenAI model has a dated snapshot yet; pin one when it does, since

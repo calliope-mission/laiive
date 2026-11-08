@@ -62,7 +62,7 @@ export function registerAdmin(app: FastifyInstance, config: GatewayConfig): void
     db.rpc("admin_ai", { p_days: windowDays(request.query) }),
   );
 
-  // Models: the model bench's runs (migration 35, docs/plans/model-bench.md).
+  // Models: the model bench's runs (migration 35, docs/plans/done/model-bench.md).
   // The tab does the arithmetic; nothing to fold in.
   app.get("/api/admin/console/models", admin, async (request) =>
     db.rpc("admin_model_bench", { p_days: windowDays(request.query) }),

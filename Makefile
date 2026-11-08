@@ -144,7 +144,7 @@ evals: test-graph-up
 	-cd services/retriever && uv run --no-sync python -m agent.scripts.eval_runs
 	$(MAKE) test-graph-down
 
-# The model bench (docs/plans/model-bench.md): each role's suites over the models in
+# The model bench (docs/plans/done/model-bench.md): each role's suites over the models in
 # services/retriever/evals/bench/models.toml, through OpenRouter (OPENROUTER_API_KEY in
 # the root .env, local only). Arguments are make variables, all optional:
 #   make bench ROLES=composer MODELS=vendor/a,vendor/b REPEATS=1 MAX_USD=0.25 TURNS=1

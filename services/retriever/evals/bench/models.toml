@@ -1,4 +1,4 @@
-# The model bench (docs/plans/model-bench.md): which models each role is tried on.
+# The model bench (docs/plans/done/model-bench.md): which models each role is tried on.
 # Edit freely: the next `make bench` reads this file, no code change.
 #
 # Per model:

@@ -1,4 +1,4 @@
-"""The model bench's pytest side (docs/plans/model-bench.md), on with `--bench`.
+"""The model bench's pytest side (docs/plans/done/model-bench.md), on with `--bench`.
 
 `agent.scripts.model_bench` starts one pytest per (role, model, repeat), with
 the role's *_MODEL set to an OpenRouter slug, BENCH_JOB naming the job file

@@ -1,5 +1,5 @@
 """The client factory: Claude behind the OpenAI call shape, and the knobs each
-model takes (docs/plans/model-bench.md step 9)."""
+model takes (docs/plans/done/model-bench.md step 9)."""
 
 from types import SimpleNamespace
 from unittest.mock import Mock, patch

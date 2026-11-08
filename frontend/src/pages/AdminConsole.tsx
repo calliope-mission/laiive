@@ -18,7 +18,7 @@ const TABS = [
 
 /**
  * The admin console (docs/plans/admin-console.md): seven tabs as nested routes
- * (AI and Product: docs/plans/admin-metrics.md; Models: docs/plans/model-bench.md),
+ * (AI and Product: docs/plans/admin-metrics.md; Models: docs/plans/done/model-bench.md),
  * the tab bar pinned on top under the header (owner, 2026-10-29; it was at the
  * bottom, for the thumb). Seven do not fit a phone's width, so the bar scrolls sideways. The old sweep
  * queue lives on at /admin/sweeps.

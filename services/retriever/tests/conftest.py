@@ -72,7 +72,7 @@ def pytest_addoption(parser):
         action="store_true",
         help="write evals/runs/<stamp>.json, one row per eval suite (make evals)",
     )
-    # The model bench (docs/plans/model-bench.md): agent.scripts.model_bench
+    # The model bench (docs/plans/done/model-bench.md): agent.scripts.model_bench
     # starts each run with this flag and a job file in BENCH_JOB.
     parser.addoption(
         "--bench",

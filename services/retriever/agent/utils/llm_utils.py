@@ -18,7 +18,7 @@ MAX_RETRIES = 3
 
 class AnthropicChat:
     """Claude behind the one call the roles make: `chat.completions.create(...)`
-    and `.choices[0].message.content` (docs/plans/model-bench.md step 9).
+    and `.choices[0].message.content` (docs/plans/done/model-bench.md step 9).
 
     Thinking off and no temperature: that is how the bench measured Haiku 5.5,
     and it refuses a temperature anyway. The first system message is the system

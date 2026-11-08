@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: evals
-next: owner sets ANTHROPIC_API_KEY on laiive-retriever, drops the three *_MODEL lines from .env, merges the PR, deploys
+next: none; Haiku 5.5, Luna and Terra live on laiive-retriever v30 (2026-11-08)
 ---
 # Model bench: the eval suites over many models, per role
 
