@@ -93,9 +93,10 @@ is its own plan once the owner orders them):
 - The genre stays in the user's words: "elettronica" and "dj" match nothing.
 - "Clubbing" brings a rock gig at a venue typed club.
 - A one-word typo is answered in German.
-- "The next two weeks" is named as the calendar weeks, so on a Friday to Sunday it is
-  8 to 10 days and `jazz-after-an-hour` misses the show 10 days out (2026-11-08; the fix
-  is `next-n-days.md`).
+- Closed 2026-11-08: "the next two weeks" was named as the calendar weeks, so on a
+  Friday to Sunday it was 8 to 10 days and `jazz-after-an-hour` missed the show 10 days
+  out. Classifier prompt v15 names `next_2_weeks` (`done/next-n-days.md`); the case is
+  green 3 of 3 on a Sunday and left the known gaps.
 
 Decisions (2026-11-07):
 - A red that is the model's fair reading is a label error, fixed by rewording the ask
@@ -116,7 +117,9 @@ so the bench's live check of 2026-11-07 is the comparison, not those files.
 Decisions (owner, 2026-11-08):
 - Known gaps, labels kept: `what-can-you-do` (Haiku reads smalltalk) and
   `new-topic-drops-the-old-city` (Haiku reads new_topic), red in every run since the
-  bench; `jazz-after-an-hour` (the calendar weeks above).
+  bench; `jazz-after-an-hour` (the calendar weeks above, closed the same day by v15).
+  On v15's full classifier run `new-topic-drops-the-old-city` passed once (1 of 5
+  since the bench); its mark stays.
 - Variance, 3 of 3 green alone: `my-usual-places-are-those-places-it`,
   `thanks-after-a-find-is-smalltalk`, `near-me-with-a-location`.
 - Three known gaps pass: `a-garbled-word` and `follow-up-city-keeps-the-genre` in all 6

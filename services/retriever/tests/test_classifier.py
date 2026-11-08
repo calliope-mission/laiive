@@ -352,7 +352,7 @@ class TestResolveWhen:
             assert resolve_when(junk, self._at(10)) is None, junk
 
     def test_the_next_two_weeks_are_as_long_on_a_sunday_as_on_a_monday(self):
-        """this_week..next_week was 8 days on a Sunday (plans/next-n-days.md);
+        """this_week..next_week was 8 days on a Sunday (plans/done/next-n-days.md);
         a rolling window is 14 whatever the day, today being day 1."""
         assert resolve_when("next_14_days", self._at(5)) == (
             "2026-10-05T00:00:00",

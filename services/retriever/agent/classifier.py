@@ -22,7 +22,7 @@ from config import settings
 
 from .utils.llm_utils import get_openai_client, sampling
 
-CLASSIFIER_PROMPT_VERSION = "v14"
+CLASSIFIER_PROMPT_VERSION = "v15"
 
 CLASSIFIER_SYSTEM_PROMPT = """You are the query classifier of a live music events assistant backed by a graph database.
 
@@ -77,8 +77,14 @@ Rules:
 - `when` names the time; code turns it into dates, so never do calendar maths.
   Use exactly one of: "now", "tonight", "today", "tomorrow", "this_weekend",
   "next_weekend", "this_week", "next_week", "this_month", "next_month", a
-  weekday ("friday"), a date "YYYY-MM-DD", a month "YYYY-MM", or a range of any
+  weekday ("friday"), a date "YYYY-MM-DD", a month "YYYY-MM", a number of days
+  or weeks counted from today ("next_10_days", "next_2_weeks"), or a range of any
   two of these joined by ".." ("tomorrow..sunday", "2026-12-20..2026-12-31").
+  A number of days or weeks is never calendar weeks: copy the number typed.
+  "the next two weeks" → "next_2_weeks", "los próximos 10 días" →
+  "next_10_days", "nei prossimi 15 giorni" → "next_15_days", "les deux
+  prochaines semaines" → "next_2_weeks", "els propers 10 dies" →
+  "next_10_days". "This week and next" names the weeks: "this_week..next_week".
   "este finde" / "questo weekend" → "this_weekend"; "giovedì" → "thursday";
   "between friday and monday" → "friday..monday". Translate each time word
   in `time_words` to its name, word for word; write "YYYY-MM-DD" only when the
@@ -414,7 +420,7 @@ def previous_searches(raw: list[dict] | None) -> list[Constraints]:
 NIGHT_END = 6
 
 # "The next two weeks" is no calendar week: named this_week..next_week it was 8
-# days on a Sunday (plans/next-n-days.md). A rolling window from today, today
+# days on a Sunday (plans/done/next-n-days.md). A rolling window from today, today
 # being day 1; the model copies the number typed and code multiplies the weeks.
 ROLLING_WHEN = re.compile(r"next_(\d{1,2})_(day|week)s?")
 MAX_ROLLING_DAYS = 62

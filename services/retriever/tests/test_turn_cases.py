@@ -82,7 +82,6 @@ KNOWN_GAPS = [
     "electronic-asked-in-italian",
     "djs-mean-electronic",
     "clubbing-means-a-club-night",
-    "jazz-after-an-hour",
     "a-garbled-word",
 ]
 

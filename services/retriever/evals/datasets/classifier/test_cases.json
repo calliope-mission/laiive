@@ -1,6 +1,6 @@
 {
   "notes": "Golden set for agent/classifier.py. Labels are what a reader of the message would expect, not a transcript of what the model currently answers - a case the model fails is a finding, not a broken test. Every case runs with timezone Europe/Madrid, so 'today' and 'tomorrow' are that clock's. Values: a string asserts equality (case-insensitive), null asserts the field is empty, 'any' asserts it is filled, 'today'/'tomorrow' assert that date. A case with 'now' runs on that fixed Madrid clock, so its dates are exact.",
-  "prompt_version": "v14",
+  "prompt_version": "v15",
   "test_cases": [
     {
       "id": "tonight-in-madrid",
@@ -373,6 +373,36 @@
       "expect": {
         "query_type": "event_search",
         "constraints": {"city": "Torino", "date_from": "2026-10-08T00:00:00", "date_to": "2026-10-12T06:00:00"}
+      }
+    },
+    {
+      "id": "the-next-two-weeks-from-a-sunday",
+      "message": "jazz in Madrid over the next two weeks",
+      "source": "plans/done/next-n-days.md: named this_week..next_week, it was 8 days on a Sunday",
+      "now": "2026-11-08T21:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "constraints": {"city": "Madrid", "genre": "jazz", "date_from": "2026-11-08T00:00:00", "date_to": "2026-11-22T06:00:00"}
+      }
+    },
+    {
+      "id": "nei-prossimi-10-giorni-counts-days",
+      "message": "concerti a Bergamo nei prossimi 10 giorni",
+      "source": "plans/done/next-n-days.md: a number of days, today being day 1",
+      "now": "2026-11-08T21:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "constraints": {"city": "Bergamo", "date_from": "2026-11-08T00:00:00", "date_to": "2026-11-18T06:00:00"}
+      }
+    },
+    {
+      "id": "this-week-and-next-keeps-the-weeks",
+      "message": "rock in Barcelona this week and next",
+      "source": "plans/done/next-n-days.md: the user named calendar weeks, so they stay weeks",
+      "now": "2026-11-08T21:00:00",
+      "expect": {
+        "query_type": "event_search",
+        "constraints": {"city": "Barcelona", "genre": "rock", "date_from": "2026-11-08T00:00:00", "date_to": "2026-11-16T06:00:00"}
       }
     },
     {
