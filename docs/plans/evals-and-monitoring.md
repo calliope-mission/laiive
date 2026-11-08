@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: S5, owner reviews feat/session-id, then supabase db push and deploys gateway, retriever, frontend in that order
+next: S5 check, one laiive.com chat then make traces, the session in Phoenix and conversation_logs; then T1
 ---
 # Evals and monitoring (program phase 3)
 
@@ -185,6 +185,12 @@ Steps:
       `make fly-deploy-gateway`. Proposed: two PRs. First S1-S3 (migration, gateway,
       shared, retriever; harmless without the header), released and deployed; then S4
       (frontend), merged once the gateway allows the header.
+      Deployed 2026-11-08, released in v0.21.0 as one release (owner chose #279 in it):
+      migrations 35 and 36 checked live (PostgREST: the column answers, a made-up one is
+      42703); gateway deployed, its preflight allows `x-session-id` from laiive.com and
+      the preview; retriever v32 from `b169400` (#278-#280); then #281 to `main`, and
+      laiive.com serves the bundle with `laiive-chat-session`. Left: the session check
+      (one laiive.com chat, `make traces`, the session in Phoenix and `conversation_logs`).
 
 ## Evals linked to traces
 Why: `make evals` sends no spans (`tests/conftest.py` sets `PHOENIX_ENABLED=false` for
@@ -197,9 +203,10 @@ Phoenix. Nothing is uploaded to Phoenix: only the link.
       `eval-<run>-<case>`. Each case row in `eval_runs.cases` keeps its `trace_ids` (every
       suite, through one span processor); a red case prints them.
 - [ ] T3. `execute` carries the uids it returned. The composer half is a micro change
-      (owner, 2026-11-08), `942c439` on `fix/composer-stream-usage`: the stream asks for
-      usage (`include_usage`), so its tokens and cost stop reading 0 in Phoenix and
-      `daily_costs`, production included.
+      (owner, 2026-11-08): the stream asks for usage (`include_usage`), so its tokens and
+      cost stop reading 0 in Phoenix and `daily_costs`, production included. Done: #280,
+      deployed with retriever v32 (2026-11-08 17:43 UTC), released in v0.21.0. Not yet seen
+      in a trace; production composer spans before that deploy still read 0. The `execute` uids are left.
 
 ## Baselines (live graph, 2026-08-18)
 - 35 venues stamped `venue`, none beyond the 25 km city guard.
