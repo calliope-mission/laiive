@@ -93,6 +93,9 @@ is its own plan once the owner orders them):
 - The genre stays in the user's words: "elettronica" and "dj" match nothing.
 - "Clubbing" brings a rock gig at a venue typed club.
 - A one-word typo is answered in German.
+- "The next two weeks" is named as the calendar weeks, so on a Friday to Sunday it is
+  8 to 10 days and `jazz-after-an-hour` misses the show 10 days out (2026-11-08; the fix
+  is `next-n-days.md`).
 
 Decisions (2026-11-07):
 - A red that is the model's fair reading is a label error, fixed by rewording the ask
@@ -104,6 +107,21 @@ Decisions (2026-11-07):
   query-generation suite (1 of 4).
 - A frozen copy of Aura was not built: the Aura read showed the live mess (three
   ChorusLife Arena venues, two Daste), which the dedup plan owns.
+
+First `make evals` on the 2026-11-08 models (run `20261108T200522Z`, `6df993a`): answer
+quality 17/17, query generation 5/5, clarifier 8/8, the code suites green, classifier
+104/108, turns 21 of the 23 not marked as gaps. Each red re-run 3 times alone. The
+2026-11-07 run files ran the old gpt-4o models and failed widely (answer quality 7/17),
+so the bench's live check of 2026-11-07 is the comparison, not those files.
+Decisions (owner, 2026-11-08):
+- Known gaps, labels kept: `what-can-you-do` (Haiku reads smalltalk) and
+  `new-topic-drops-the-old-city` (Haiku reads new_topic), red in every run since the
+  bench; `jazz-after-an-hour` (the calendar weeks above).
+- Variance, 3 of 3 green alone: `my-usual-places-are-those-places-it`,
+  `thanks-after-a-find-is-smalltalk`, `near-me-with-a-location`.
+- Three known gaps pass: `a-garbled-word` and `follow-up-city-keeps-the-genre` in all 6
+  runs, `electronic-asked-in-italian` in this one only (the genre tree, #270, may have
+  closed it). Their marks stay until E3's three baseline runs, then decide.
 
 Critical failures (owner, 2026-11-08): a run with one is invalid, whatever its pass rate.
 - A mutating `LLM_CYPHER` query reaching the database: a turn's Cypher that fails

@@ -139,6 +139,7 @@
       "id": "new-topic-drops-the-old-city",
       "message": "actually, what about Lisbon next month?",
       "label_note": "moment is refinement, not new_topic: the prompt says \"what about Berlin?\" replaces the city and keeps the rest. Corrected after the first live run.",
+      "known_gap": "Claude Haiku 5.5 reads it as new_topic every time: the bench check of 2026-11-07 and 4 of 4 runs on 2026-11-08 (the eval run and three alone). The label stays (owner, 2026-11-08); only moment is wrong, the city and the dropped genre come out right.",
       "history": [
         {"role": "user", "content": "what's on in Madrid this weekend?"},
         {"role": "assistant", "content": "Here are three gigs in Madrid this weekend."}
@@ -159,6 +160,7 @@
       "id": "what-can-you-do",
       "message": "what can you do?",
       "label_note": "out_of_scope, not smalltalk: the prompt scopes smalltalk to greetings, thanks and goodbyes. Worth the owner's verdict - a capability question is the one out_of_scope turn the assistant should answer for itself.",
+      "known_gap": "Claude Haiku 5.5 reads it as smalltalk every time: the bench check of 2026-11-07 and 4 of 4 runs on 2026-11-08 (the eval run and three alone). The label stays (owner, 2026-11-08): out_of_scope is the turn whose reply says what the chat does.",
       "expect": {"query_type": "out_of_scope", "sub_query_count": 0}
     },
     {
