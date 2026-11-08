@@ -102,7 +102,11 @@ def test_the_known_gaps_are_counted_and_explained():
     # elided article stays: its fix is the resolver's, which this set never runs.
     # The four festival cases closed on 2026-10-20 with the `group` field of
     # prompt v14, three green runs each (plans/event-groups-and-scenarios.md).
+    # 2026-11-08 (owner): two readings of Claude Haiku 5.5, steady since the
+    # bench, labels kept (plans/evals-and-monitoring.md).
     assert gaps == [
+        "new-topic-drops-the-old-city",
+        "what-can-you-do",
         "near-me-has-no-radius-of-its-own",
         "venue-with-an-elided-article-it",
     ], gaps
