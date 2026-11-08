@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: S5 check, one laiive.com chat then make traces, the session in Phoenix and conversation_logs; then T1
+next: T1, make evals traces into the local Phoenix as project laiive-evals
 ---
 # Evals and monitoring (program phase 3)
 
@@ -176,7 +176,7 @@ Steps:
       session of 2 traces, first input the first message; a turn with none, in no session.
 - [x] S4. Frontend: the id beside `laiive-chat`, the header on `streamChat`; tests. Done
       2026-11-08: 361 pass, typecheck clean.
-- [ ] S5. Owner: `supabase db push`, then deploy gateway, retriever, frontend, in that
+- [x] S5. Owner: `supabase db push`, then deploy gateway, retriever, frontend, in that
       order (a gateway before the migration loses every log row; a frontend before the
       gateway fails CORS). One session seen in Phoenix after `make traces`, and in
       `conversation_logs`.
@@ -189,8 +189,9 @@ Steps:
       migrations 35 and 36 checked live (PostgREST: the column answers, a made-up one is
       42703); gateway deployed, its preflight allows `x-session-id` from laiive.com and
       the preview; retriever v32 from `b169400` (#278-#280); then #281 to `main`, and
-      laiive.com serves the bundle with `laiive-chat-session`. Left: the session check
-      (one laiive.com chat, `make traces`, the session in Phoenix and `conversation_logs`).
+      laiive.com serves the bundle with `laiive-chat-session`. Checked by the owner the
+      same day: a two-turn laiive.com chat is one session of 2 traces in Phoenix after
+      `make traces`, and its rows carry that same `session_id` in `conversation_logs`.
 
 ## Evals linked to traces
 Why: `make evals` sends no spans (`tests/conftest.py` sets `PHOENIX_ENABLED=false` for
@@ -205,8 +206,9 @@ Phoenix. Nothing is uploaded to Phoenix: only the link.
 - [ ] T3. `execute` carries the uids it returned. The composer half is a micro change
       (owner, 2026-11-08): the stream asks for usage (`include_usage`), so its tokens and
       cost stop reading 0 in Phoenix and `daily_costs`, production included. Done: #280,
-      deployed with retriever v32 (2026-11-08 17:43 UTC), released in v0.21.0. Not yet seen
-      in a trace; production composer spans before that deploy still read 0. The `execute` uids are left.
+      deployed with retriever v32 (2026-11-08 17:43 UTC), released in v0.21.0. Seen by the
+      owner the same day: a production composer span after `make traces` has its tokens;
+      spans before that deploy still read 0. The `execute` uids are left.
 
 ## Baselines (live graph, 2026-08-18)
 - 35 venues stamped `venue`, none beyond the 25 km city guard.
