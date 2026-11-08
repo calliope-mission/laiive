@@ -30,3 +30,17 @@ HEADER = "x-request-id"
 def request_id_from(raw: Request) -> str:
     """The gateway's id if it sent one, else a fresh uuid4."""
     return raw.headers.get(HEADER) or str(uuid.uuid4())
+
+
+SESSION_HEADER = "x-session-id"
+
+
+def session_id_from(raw: Request) -> str:
+    """The chat's session id as the gateway checked and re-injected it, else "".
+
+    Trusted for the same reason as the request id: the gateway deletes the
+    client's copy and puts back only a well-formed uuid v4 (proxy.ts). Nothing
+    is minted here: a direct call belongs to no conversation, and an id that
+    joins nothing would only look like one.
+    """
+    return raw.headers.get(SESSION_HEADER) or ""
