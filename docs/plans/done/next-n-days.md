@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: urgent-product-fix
-next: step 2, the prompt names next_N_days and next_N_weeks, version bump, three classifier cases
+next: none; ships with the next retriever deploy
 ---
 # Next N days
 
@@ -37,13 +37,19 @@ quintet 10 days out was missed. Red Friday to Sunday only, so a weekday run hide
       (`MAX_ROLLING_DAYS` 62, so 8 weeks pass and 9 do not), singular or plural
       accepted. 4 tests in `TestResolveWhen`; retriever unit suite 464 pass. No model
       emits the names yet: that is step 2.
-- [ ] 2. Prompt: the two names and the five examples; bump the classifier prompt
+- [x] 2. Prompt: the two names and the five examples; bump the classifier prompt
       version and restamp the classifier corpus. Three new classifier cases ("over the
       next two weeks", "nei prossimi 10 giorni", "this week and next" keeps the calendar
       weeks).
-- [ ] 3. Live: the whole classifier set once (a prompt change can break a case far
+      Done 2026-11-08: prompt v15, corpus restamped, 111 cases, all pinned on Sunday
+      2026-11-08 21:00 so the bug's day is the one tested.
+- [x] 3. Live: the whole classifier set once (a prompt change can break a case far
       from its target), then `jazz-after-an-hour` 3 runs on a Friday to Sunday. Green 3
       of 3: its `known_gap` goes and its id leaves `KNOWN_GAPS` in `test_turn_cases.py`.
+      Done Sunday 2026-11-08, about 22:00 Madrid: the full set 107 passed, 1 xfailed,
+      3 xpassed of 111, the three new cases green; `jazz-after-an-hour` green 3 of 3
+      (XPASS), and the live classifier named `next_2_weeks` 3 of 3 for its ask
+      (`date_to` 2026-11-22 06:00, was 2026-11-16). Gap mark and pin removed.
 
 ## Decisions
 - 2026-11-08 (owner): `jazz-after-an-hour` is a known gap until this plan lands; this

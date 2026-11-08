@@ -175,7 +175,6 @@
       "source": "conversation_logs 2026-10-13, thumbs up: 'just jazz after 20h'",
       "language": "en", "timezone": "Europe/Madrid",
       "label_note": "first written 'jazz in Madrid after 10pm', which the model reads as tonight (2026-11-07); a fair reading, and tonight has no late jazz, so the ask names its days now",
-      "known_gap": "'the next two weeks' is named this_week..next_week, which code ends on the Monday after next: on a Sunday that is 8 days and the quintet 10 days out is missed. Red Friday to Sunday only (3 of 3 alone on Sunday 2026-11-08; plans/next-n-days.md)",
       "turns": ["late jazz in Madrid, after 10pm, over the next two weeks?"],
       "expect": {"shows": ["mad-jazz-3", "mad-free-1"], "hides": ["mad-jazz-1", "mad-jazz-2"]}
     },
