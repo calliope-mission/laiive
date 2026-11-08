@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { GatewayConfig } from "./config.js";
+import { sessionIdOf } from "./proxy.js";
 import { createSupabaseAdmin } from "./supabaseAdmin.js";
 
 const LOGGED_ROUTES = [
@@ -43,6 +44,8 @@ export function registerConversationLogging(app: FastifyInstance, config: Gatewa
 
     db.insertMinimal("conversation_logs", {
       request_id: request.id,
+      // The checked value or null, never the raw header (proxy.ts).
+      session_id: sessionIdOf(request.headers) ?? null,
       user_id: request.user?.id ?? null,
       user_role: request.user?.role ?? "anon",
       route: request.url.split("?")[0],
