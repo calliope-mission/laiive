@@ -1,7 +1,7 @@
 ---
-status: todo
+status: active
 step: urgent-product-fix
-next: step 1, code names next_N_days and next_N_weeks, with unit tests
+next: step 2, the prompt names next_N_days and next_N_weeks, version bump, three classifier cases
 ---
 # Next N days
 
@@ -30,9 +30,13 @@ quintet 10 days out was missed. Red Friday to Sunday only, so a weekday run hide
   it names today. Add a fixed N for it only if a real ask needs one.
 
 ## Steps
-- [ ] 1. `_resolve` learns `next_N_days` and `next_N_weeks`; unit tests beside the
+- [x] 1. `_resolve` learns `next_N_days` and `next_N_weeks`; unit tests beside the
       existing `resolve_when` ones: N=14 asked on a Sunday and on a Monday, N=1 is
       today, weeks = 7 x N days, N=0 and N=63 unknown, one range.
+      Done 2026-11-08: one `ROLLING_WHEN` branch in `_resolve`, one bound
+      (`MAX_ROLLING_DAYS` 62, so 8 weeks pass and 9 do not), singular or plural
+      accepted. 4 tests in `TestResolveWhen`; retriever unit suite 464 pass. No model
+      emits the names yet: that is step 2.
 - [ ] 2. Prompt: the two names and the five examples; bump the classifier prompt
       version and restamp the classifier corpus. Three new classifier cases ("over the
       next two weeks", "nei prossimi 10 giorni", "this week and next" keeps the calendar
