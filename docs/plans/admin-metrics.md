@@ -182,3 +182,4 @@ Phase 3: data only the owner can make.
   live traffic gives rates, marked as proxies on the tile.
 - No model call in the opportunities: fixed rules with the evidence on the line.
 - No new dependency: no chart library, percentiles in SQL, the pytest hook is stdlib.
+- 2026-11-08 (owner): the session id of steps 5-6 is built in `evals-and-monitoring.md` ("Session id"): one conversation in sessionStorage, not the localStorage id of the Design above.
