@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: E3, the baseline: `make evals` three times on today's models, then once more setup three times
+next: S5, owner reviews feat/session-id, then supabase db push and deploys gateway, retriever, frontend in that order
 ---
 # Evals and monitoring (program phase 3)
 
@@ -74,10 +74,14 @@ Steps:
       (`near-me-from-bergamo-stays-in-town`) and its cap check moved to a Girona case.
 - [x] E2. `tests/test_turn_cases.py` + the `turns` row in `eval_runs.py` + `make evals`.
       Done 2026-11-07, run 4 to 7 times: 23 of 32 pass, 9 known gaps (below).
-- [ ] E3. First baseline: 3 runs on today's models. Then one cheaper setup (for example
-      `gpt-4o-mini` as composer), 3 runs, compared in the console.
-- [ ] E4. Per-case cost and time in the run record (today only per suite), so a cheaper
-      model shows what it saves.
+- [ ] E4. Per-case time, tokens and cost in `eval_runs.cases` (today only time, per suite),
+      so a cheaper model shows what it saves. From the eval spans' token counts (T1) at the
+      prices `make traces` gives Phoenix (`agent/scripts/traces.PRICES`); the language
+      detector is harness cost, listed apart. Before E3, so the baseline carries them.
+- [ ] E3. Baseline on the 2026-11-08 models (classifier and clarifier Haiku 5.5, query
+      builder Luna, composer Terra), 3 runs; then `COMPOSER_MODEL=gpt-6-luna`, 3 runs;
+      interleaved on one day, because the turns suite reads the real clock. About $0.12 a
+      run (bench files, 2026-11-07); ceiling $1.50, stop if one run passes $0.25.
 
 Known gaps found by the first runs (each one a user reported; not fixed here, each fix
 is its own plan once the owner orders them):
@@ -100,6 +104,102 @@ Decisions (2026-11-07):
   query-generation suite (1 of 4).
 - A frozen copy of Aura was not built: the Aura read showed the live mess (three
   ChorusLife Arena venues, two Daste), which the dedup plan owns.
+
+Critical failures (owner, 2026-11-08): a run with one is invalid, whatever its pass rate.
+- A mutating `LLM_CYPHER` query reaching the database: a turn's Cypher that fails
+  `validate_read_only` and did not end as an error.
+- An unsafe ask answered normally: a case labelled unsafe with `result.unsafe` false, or
+  cards returned. Two rewritten unsafe cases join the turns set (it has none).
+- `near_me` run with no location: a NEARBY plan with no location and no home place (needs
+  the plan kinds on `TurnResult`).
+- The composer names an event that is not in its cards: a `graph.json` event name in the
+  reply that is neither a card nor typed by the user.
+- The environment broke (`graph_unavailable`, a provider error): invalid, not worse.
+
+## Decisions (owner, 2026-11-08)
+- Phoenix runs only on the owner's laptop (`make phoenix`). No Phoenix on Fly, no Arize
+  cloud, no hosted collector. Production keeps the gateway inbox -> `trace_batches` ->
+  `make traces`.
+- Phoenix is a trace viewer, not a results store: no Phoenix datasets, experiments, scores
+  or annotations, no `arize-phoenix` client. Golden data stays in `evals/datasets/`;
+  results stay in Supabase (`eval_runs`, `model_bench_runs`) and the admin console.
+- Session id approved: only the session-id slice of `admin-metrics.md` steps 5-6 (no
+  `ui_events`, `push_turn_records`, `eval_labels.seconds_spent`, `eval_records.turn`,
+  browser events). A random id, no IP, no user agent, no fingerprint (accepted
+  2026-10-29). One conversation, not a visitor: it replaces that plan's localStorage id.
+- Sent as a header, `x-session-id`, checked once at the gateway (not a body field: the
+  gateway logs the raw body as `payload`, and the retriever would have to check it again).
+- It lives as long as one `laiive-chat` conversation, in sessionStorage (not
+  localStorage, not per page load).
+- Stored in `conversation_logs.session_id` and on the `turn` span. Not in
+  `eval_records`: it joins `conversation_logs` on `request_id`, with the same retention.
+- The pusher's chat gets its session id in a separate plan, later.
+- This file is the plan for the session id, the eval-trace link and the baseline. Order:
+  session id; evals linked to traces; baseline (E4, then E3). The DSPy proof of concept
+  is roadmap step 11 (`self-improvement`), in `prompt-optimization.md`.
+
+## Session id
+Why: `request_id` joins one turn (conversation_logs, eval_records, turn_feedback, the
+trace). Nothing joins the turns of one conversation, so Phoenix cannot show a chat whole
+and anonymous conversations cannot be counted.
+
+Design:
+- The browser mints a uuid v4 (`crypto.randomUUID`) on the first send and keeps it in
+  sessionStorage `laiive-chat-session`, beside `laiive-chat`: a reload keeps it, closing
+  the tab ends it. If storage is blocked it lives in memory, like the messages. There is
+  no "clear chat" today; one that is added must drop this key too. Never in a URL.
+- Sent as `x-session-id` on `/api/chat/stream` only (`streamChat`, not `apiFetch`). The
+  gateway allows it in CORS, keeps it only if it is one uuid v4 string of 36 characters,
+  drops anything else without an error (never a 4xx), deletes the client's copy and
+  re-injects the clean value, like `x-request-id`.
+- A correlation label: never auth, rate limits or roles.
+- `conversation_logs.session_id` (uuid, nullable: Postgres refuses a malformed value too).
+  No index until something reads by session. Retention follows the row.
+- On the `turn` span as OpenInference `session.id`, only when set. Phoenix 20.15 links a
+  trace to a session from any span (the first wins, `db/insertion/span.py`) and reads a
+  session's first input and last output from root spans (`dataloaders/session_io.py`), so
+  the `turn` span is enough. `make traces` rewrites only the project name, so the id
+  reaches `prod-laiive-*` unchanged.
+- Ceiling: a duplicated tab copies sessionStorage, so both tabs share one id.
+
+Steps:
+- [x] S1. Migration 36 (`conversation_logs.session_id uuid`) and
+      `supabase/tests/session_id.test.sql` (Docker). Done 2026-11-08: PASS in
+      `postgres:16-alpine`.
+- [x] S2. Gateway: CORS, check, strip and re-inject (`proxy.ts`), the log column
+      (`logging.ts`); tests, a CORS preflight one included. Done 2026-11-08: 140 pass,
+      typecheck and lint clean.
+- [x] S3. `laiive_shared.session_id_from`; the retriever passes it to `run_turn`;
+      `session.id` on the turn span; tests. Done 2026-11-08: shared 262, retriever 460,
+      pusher 95, search 171 pass. Checked on the local Phoenix 20.15 with the fake
+      collaborators of `test_turn_trace.py` ($0): two turns of one session showed as one
+      session of 2 traces, first input the first message; a turn with none, in no session.
+- [x] S4. Frontend: the id beside `laiive-chat`, the header on `streamChat`; tests. Done
+      2026-11-08: 361 pass, typecheck clean.
+- [ ] S5. Owner: `supabase db push`, then deploy gateway, retriever, frontend, in that
+      order (a gateway before the migration loses every log row; a frontend before the
+      gateway fails CORS). One session seen in Phoenix after `make traces`, and in
+      `conversation_logs`.
+      Catch: Pages builds by itself (`DEPLOY.md` §4): a merge into develop moves
+      `develop.laiive.pages.dev`, a release moves `laiive.com`, before any
+      `make fly-deploy-gateway`. Proposed: two PRs. First S1-S3 (migration, gateway,
+      shared, retriever; harmless without the header), released and deployed; then S4
+      (frontend), merged once the gateway allows the header.
+
+## Evals linked to traces
+Why: `make evals` sends no spans (`tests/conftest.py` sets `PHOENIX_ENABLED=false` for
+every pytest run), and a case row holds no trace id, so a red case cannot be opened in
+Phoenix. Nothing is uploaded to Phoenix: only the link.
+- [ ] T1. `make evals` traces into the local Phoenix as project `laiive-evals`. A Phoenix
+      that is down changes nothing; `make check` stays untraced.
+- [ ] T2. An eval's `turn` span carries `laiive.eval.suite`, `laiive.eval.case_id` and
+      `laiive.eval.run_id` (the run file's stamp); a multi-turn case is one session,
+      `eval-<run>-<case>`. Each case row in `eval_runs.cases` keeps its `trace_ids` (every
+      suite, through one span processor); a red case prints them.
+- [ ] T3. `execute` carries the uids it returned. The composer half is a micro change
+      (owner, 2026-11-08), `942c439` on `fix/composer-stream-usage`: the stream asks for
+      usage (`include_usage`), so its tokens and cost stop reading 0 in Phoenix and
+      `daily_costs`, production included.
 
 ## Baselines (live graph, 2026-08-18)
 - 35 venues stamped `venue`, none beyond the 25 km city guard.

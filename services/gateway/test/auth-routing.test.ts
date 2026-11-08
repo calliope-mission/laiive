@@ -309,6 +309,26 @@ describe("identity headers", () => {
     }
   });
 
+  it("forwards a well-formed session id, lowercased, and drops anything else", async () => {
+    const id = "0B6F9A52-3C1E-4D7A-9B2F-5E8C1A4D7F30";
+    const forwarded = async (value?: string | string[]) => {
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/chat",
+        headers: value === undefined ? {} : { "x-session-id": value },
+        payload: { message: "hi" },
+      });
+      // A session id that fails the check is dropped, never refused.
+      expect(res.statusCode).toBe(200);
+      return (JSON.parse(res.body) as SeenRequest).headers["x-session-id"];
+    };
+    expect(await forwarded(id)).toBe(id.toLowerCase());
+    const version1 = id.replace("-4D7A-", "-1D7A-");
+    for (const bad of ["not-a-uuid", `${id}0`, version1, [id, id], undefined]) {
+      expect(await forwarded(bad)).toBeUndefined();
+    }
+  });
+
   it("sends no internal key when none is configured", async () => {
     const res = await app.inject({
       method: "POST",
@@ -377,5 +397,19 @@ describe("cors", () => {
       },
     });
     expect(bad.headers["access-control-allow-origin"]).toBeUndefined();
+  });
+
+  it("lets the chat send its session id", async () => {
+    // Without it the browser drops the whole chat request at the preflight.
+    const res = await app.inject({
+      method: "OPTIONS",
+      url: "/api/chat/stream",
+      headers: {
+        origin: "http://localhost:8081",
+        "access-control-request-method": "POST",
+        "access-control-request-headers": "content-type,x-session-id",
+      },
+    });
+    expect(String(res.headers["access-control-allow-headers"])).toContain("x-session-id");
   });
 });

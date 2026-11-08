@@ -17,6 +17,7 @@ from laiive_shared import (
     install_internal_auth,
     register_health,
     request_id_from,
+    session_id_from,
     setup_tracing,
     sse_frame,
     transcribe,
@@ -423,6 +424,7 @@ async def chat_stream(request: ChatRequestSSE, raw: Request):
             request.previous,
             request.shown,
             request.profile,
+            session_id_from(raw),
         ),
         media_type="text/event-stream",
         headers={
@@ -443,6 +445,7 @@ def _generate(
     previous: list[dict] | None = None,
     shown: list[str] | None = None,
     profile: dict | None = None,
+    session_id: str = "",
 ):
     """Named-event frames from the shared protocol.
 
@@ -465,6 +468,7 @@ def _generate(
             previous=previous,
             shown=shown,
             profile=profile,
+            session_id=session_id,
         ):
             yield sse_frame(payload)
     except Exception as e:

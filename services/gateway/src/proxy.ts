@@ -1,7 +1,23 @@
+import type { IncomingHttpHeaders } from "node:http";
 import httpProxy, { type FastifyHttpProxyOptions } from "@fastify/http-proxy";
 import type { FastifyInstance } from "fastify";
 import type { GatewayConfig } from "./config.js";
 import { requireRole } from "./auth.js";
+
+/**
+ * The chat's session id (docs/plans/evals-and-monitoring.md, "Session id"): one
+ * conversation, a uuid v4 the browser mints. Client input, so it is kept only in
+ * exactly that shape; anything else (a second copy, a longer string, another
+ * uuid version) is dropped without an error, never a 4xx. A label that joins the
+ * turns of one chat, never identity: no auth, rate limit or role reads it.
+ */
+export const SESSION_HEADER = "x-session-id";
+const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function sessionIdOf(headers: IncomingHttpHeaders): string | undefined {
+  const raw = headers[SESSION_HEADER];
+  return typeof raw === "string" && SESSION_ID.test(raw) ? raw.toLowerCase() : undefined;
+}
 
 export function registerProxies(app: FastifyInstance, config: GatewayConfig): void {
   /**
@@ -18,8 +34,11 @@ export function registerProxies(app: FastifyInstance, config: GatewayConfig): vo
       delete out["x-user-role"];
       delete out["x-request-id"];
       delete out["x-internal-key"];
+      delete out[SESSION_HEADER];
       delete out.authorization;
       out["x-request-id"] = String(request.id);
+      const sessionId = sessionIdOf(request.headers);
+      if (sessionId) out[SESSION_HEADER] = sessionId;
       if (config.internalApiKey) out["x-internal-key"] = config.internalApiKey;
       if (request.user) {
         out["x-user-id"] = request.user.id;

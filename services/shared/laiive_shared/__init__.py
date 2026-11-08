@@ -21,7 +21,7 @@ from .language import (
     normalize_language,
     reply_language_instruction,
 )
-from .request_id import request_id_from
+from .request_id import request_id_from, session_id_from
 from .speech import (
     ALLOWED_AUDIO_SUFFIXES,
     MAX_AUDIO_BYTES,
@@ -62,6 +62,7 @@ __all__ = [
     "stage",
     "start_child",
     "request_id_from",
+    "session_id_from",
     "LIVENESS_PATH",
     "MessageDelta",
     "EventsResult",

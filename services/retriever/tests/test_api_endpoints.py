@@ -48,7 +48,9 @@ class FakePipeline:
         previous=None,
         shown=None,
         profile=None,
+        session_id="",
     ):
+        self.seen_session_id = session_id
         self.seen_timezone = timezone
         self.seen_previous = previous
         self.seen_shown = shown
@@ -129,6 +131,14 @@ class TestRequestId:
         )
         assert response.headers["x-request-id"] == "gw-123"
         assert '"request_id":"gw-123"' in response.text  # the done frame
+
+    def test_the_gateways_session_id_reaches_the_pipeline(self, client):
+        session = "0b6f9a52-3c1e-4d7a-9b2f-5e8c1a4d7f30"
+        body = {"messages": [{"role": "user", "content": "jazz"}]}
+        client.post("/chat/stream", json=body, headers={"x-session-id": session})
+        assert api_module._pipeline.seen_session_id == session
+        client.post("/chat/stream", json=body)
+        assert api_module._pipeline.seen_session_id == ""
 
     def test_the_stream_writes_an_eval_record(self, client):
         with patch.object(api_module, "_write_eval_record") as write:
