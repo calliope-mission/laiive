@@ -218,3 +218,18 @@ def write(rows: list[dict], directory: Path = RUNS_DIR) -> Path:
 
 def elapsed(started: float) -> int:
     return int((time.monotonic() - started) * 1000)
+
+
+def trace(endpoint: str, api_key: str = "") -> bool:
+    """`make evals` into the laptop's Phoenix as project laiive-evals (T1 of
+    docs/plans/evals-and-monitoring.md). Probed first: a Phoenix that is down
+    leaves the run untraced, so the exporter never retries into its end."""
+    import httpx
+    from laiive_shared import setup_tracing
+
+    try:
+        httpx.get(endpoint, timeout=1)
+    except httpx.HTTPError:
+        print(f"\nPhoenix not answering at {endpoint}: this eval run is untraced")
+        return False
+    return setup_tracing("evals", enabled=True, endpoint=endpoint, api_key=api_key)

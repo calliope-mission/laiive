@@ -84,6 +84,11 @@ def pytest_addoption(parser):
 def pytest_configure(config):
     if config.getoption("--eval-runs", default=False):
         config.stash[_RUNS] = _eval_runs.Collector()
+        # Traced into the laptop's Phoenix (T1). Only `make evals` passes
+        # --eval-runs, so `make check` and the bench stay untraced.
+        from config import settings
+
+        _eval_runs.trace(settings.phoenix_collector_endpoint, settings.phoenix_api_key)
     if config.getoption("--bench", default=False):
         from tests import bench_plugin
 
