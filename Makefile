@@ -197,3 +197,25 @@ fly-deploy-%:
 
 fly-deploy-redis:
 	flyctl deploy . --config deploy/fly/redis.toml
+
+# Production models off Terra with no image build (docs/plans/model-bench.md
+# step 10). TO=luna: every role on GPT-6 Luna, OpenAI only, so an Anthropic
+# outage too. TO=haiku: the classifier and clarifier stay on Claude Haiku 5.5.
+# The query builder, the composer and the pusher are Luna either way: the
+# composer streams, which the Claude adapter does not, and the pusher has no
+# Claude client. Setting a secret restarts the machines. `make models-restore`
+# unsets them all, back to the config.py defaults.
+TO ?= luna
+models-rollback:
+	@case "$(TO)" in luna) c=gpt-6-luna ;; haiku) c=claude-haiku-5-5 ;; \
+	  *) echo "TO=luna or TO=haiku" >&2; exit 2 ;; esac; \
+	flyctl secrets set -a laiive-retriever CLASSIFIER_MODEL=$$c CLASSIFIER_REASONING=none \
+	  QUERY_BUILDER_MODEL=gpt-6-luna QUERY_BUILDER_REASONING=low \
+	  COMPOSER_MODEL=gpt-6-luna COMPOSER_REASONING=none && \
+	flyctl secrets set -a laiive-pusher OPENAI_MODEL=gpt-6-luna CLASSIFIER_MODEL=gpt-6-luna \
+	  PUSHER_REASONING=none
+
+models-restore:
+	flyctl secrets unset -a laiive-retriever CLASSIFIER_MODEL CLASSIFIER_REASONING \
+	  QUERY_BUILDER_MODEL QUERY_BUILDER_REASONING COMPOSER_MODEL COMPOSER_REASONING
+	flyctl secrets unset -a laiive-pusher OPENAI_MODEL CLASSIFIER_MODEL PUSHER_REASONING

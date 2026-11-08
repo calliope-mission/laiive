@@ -3,6 +3,7 @@
 from types import SimpleNamespace
 
 import anthropic
+from laiive_shared.llm import sampling  # noqa: F401  the callers import it from here
 from openai import OpenAI
 
 from config import settings
@@ -73,14 +74,3 @@ def get_openai_client(model: str = "") -> OpenAI | AnthropicChat:
             )
         )
     return OpenAI(api_key=settings.openai_api_key, max_retries=MAX_RETRIES)
-
-
-def sampling(effort: str, temperature: float) -> dict:
-    """The knobs a model takes: a reasoning model gets `reasoning_effort` and
-    refuses a temperature unless the effort is "none"; an empty effort (gpt-4o,
-    the rollback) gets the temperature alone."""
-    if not effort:
-        return {"temperature": temperature}
-    if effort == "none":
-        return {"reasoning_effort": effort, "temperature": temperature}
-    return {"reasoning_effort": effort}

@@ -28,13 +28,14 @@ class Settings(BaseSettings):
     # and no *_MODEL Fly secret (DEPLOY.md 2), so these literals ARE production.
     # Neither OpenAI model has a dated snapshot yet; pin one when it does, since
     # every caller here swallows a bad reply and drift degrades output silently.
-    # A `claude-` name goes to Anthropic. Rollback with no deploy: flyctl secrets
-    # set CLASSIFIER_MODEL=gpt-4o-mini-2024-07-18, QUERY_BUILDER_MODEL and
-    # COMPOSER_MODEL=gpt-4o-2024-08-06 with both *_REASONING set empty.
+    # A `claude-` name goes to Anthropic. Rollback with no deploy:
+    # `make models-rollback TO=luna|haiku` (the Makefile has the secrets).
     classifier_model: str = Field("claude-haiku-5-5", alias="CLASSIFIER_MODEL")
     query_builder_model: str = Field("gpt-6-luna", alias="QUERY_BUILDER_MODEL")
     composer_model: str = Field("gpt-6.1-terra", alias="COMPOSER_MODEL")
-    # reasoning_effort as the bench ran them; empty sends none (gpt-4o).
+    # reasoning_effort as the bench ran them; empty sends none (gpt-4o, and
+    # Claude ignores it). "none" lets a reasoning model take the temperature.
+    classifier_reasoning: str = Field("", alias="CLASSIFIER_REASONING")
     query_builder_reasoning: str = Field("low", alias="QUERY_BUILDER_REASONING")
     composer_reasoning: str = Field("none", alias="COMPOSER_REASONING")
     embeddings_model: str = Field("text-embedding-3-small", alias="EMBEDDINGS_MODEL")
