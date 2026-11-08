@@ -1,6 +1,7 @@
 """agent.scripts.traces: a stored batch comes back as protobuf, renamed prod-*."""
 
 import base64
+import json
 import gzip
 
 from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import (
@@ -56,3 +57,30 @@ def test_a_gzipped_batch_is_opened_and_a_renamed_one_left_alone():
         "content_encoding": "gzip",
     }
     assert _projects(replayable(row)) == ["prod-laiive-pusher"]
+
+
+def test_only_the_missing_prices_are_added():
+    import httpx
+
+    from agent.scripts.traces import PRICES, add_prices
+
+    created = []
+
+    def phoenix(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        if "createModel" in body["query"]:
+            created.append(body["variables"]["input"])
+            return httpx.Response(200, json={"data": {"createModel": {}}})
+        known = [{"node": {"name": "gpt-6-luna"}}]
+        return httpx.Response(
+            200, json={"data": {"generativeModels": {"edges": known}}}
+        )
+
+    client = httpx.Client(
+        base_url="http://phoenix", transport=httpx.MockTransport(phoenix)
+    )
+    added = add_prices(client)
+    assert added == [name for name in PRICES if name != "gpt-6-luna"]
+    haiku = created[0]
+    assert haiku["namePattern"] == "^claude\-haiku\-5\-5$"
+    assert [c["costPerMillionTokens"] for c in haiku["costs"]] == [0.10, 0.50]

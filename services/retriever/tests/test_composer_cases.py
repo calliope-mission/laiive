@@ -28,7 +28,10 @@ from laiive_shared.language import detect_language
 from agent.classifier import Classification
 from agent.composer import COMPOSER_PROMPT_VERSION, Composer
 from agent.utils.llm_utils import get_openai_client
-from config import settings
+
+# The harness checks the reply language with its own model: not a model under
+# test, so it stays put when CLASSIFIER_MODEL moves to a model OpenAI lacks.
+DETECTOR = "gpt-4o-mini-2024-07-18"
 
 CASES_FILE = json.loads(
     (
@@ -179,7 +182,7 @@ def test_composed_reply_case(case):
     # per case: the detector reads a short English reply carrying "Malasana"
     # and "bossa" as Spanish, and that is a fact about the detector.
     if case.get("check_language", True):
-        language = detect_language(client, settings.classifier_model, text)
+        language = detect_language(client, DETECTOR, text)
         if language != expect["language"]:
             wrong.append(f"answered in {language}, not {expect['language']}")
 

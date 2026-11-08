@@ -178,7 +178,9 @@ def search_context(
 class Pipeline:
     def __init__(self, neo4j_client):
         self.client = get_openai_client()
-        self.classifier = Classifier(self.client)
+        # The classifier's model may be Claude; the clarifier shares it.
+        chat = get_openai_client(settings.classifier_model)
+        self.classifier = Classifier(chat)
         self.composer = Composer(self.client)
         self.safety = SafetyGuardTool(self.client)
         self.query_builder = QueryBuilderTool(neo4j_client=neo4j_client)
@@ -200,7 +202,7 @@ class Pipeline:
         # The names in the ask, checked against the graph before routing; the
         # clarifier only for what that leaves in doubt.
         self.resolver = Resolver(neo4j_client, geocoder=self.executor.geocoder)
-        self.clarifier = Clarifier(self.client)
+        self.clarifier = Clarifier(chat)
 
     def _embed(self, text: str) -> list[float]:
         response = self.client.embeddings.create(

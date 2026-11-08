@@ -50,7 +50,7 @@ class Decision(BaseModel):
 
 class Clarifier:
     def __init__(self, client=None):
-        self.client = client or get_openai_client()
+        self.client = client or get_openai_client(settings.classifier_model)
 
     def clarify(
         self,

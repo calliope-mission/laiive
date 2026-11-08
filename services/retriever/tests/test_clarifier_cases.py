@@ -14,7 +14,6 @@ import pytest
 
 from agent.clarifier import CLARIFIER_PROMPT_VERSION, Clarifier
 from agent.classifier import Classification, Constraints
-from agent.utils.llm_utils import get_openai_client
 
 CASES_FILE = json.loads(
     (
@@ -82,9 +81,7 @@ def test_clarifier_case(case):
         sub_queries=[q],
     )
     before = [doubt["note"]] if doubt.get("note") else []
-    notes = Clarifier(get_openai_client()).clarify(
-        case["message"], case.get("history"), c, before
-    )
+    notes = Clarifier().clarify(case["message"], case.get("history"), c, before)
 
     wrong: list[str] = []
     for field, want in case["expect"].items():

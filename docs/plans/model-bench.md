@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: owner runs supabase db push, then the post, deploys gateway + frontend, picks models
+next: owner sets ANTHROPIC_API_KEY on laiive-retriever, drops the three *_MODEL lines from .env, merges the PR, deploys
 ---
 # Model bench: the eval suites over many models, per role
 
@@ -136,14 +136,14 @@ cost and time for bench runs (not for `make evals`).
 - [x] 6. `make check` green. Hand the owner `supabase db push`.
       Done 2026-11-07: `make check` exit 0 on `13ecd75` (retriever 447, gateway 137,
       frontend 357, graph tier 78). Migration 35 not applied.
-- [ ] 7. After "approved": one smoke run (`--roles composer --models
+- [x] 7. After "approved": one smoke run (`--roles composer --models
       inclusionai/ling-3.0-flash --repeats 1 --max-usd 0.25`: streams, so TTFT is tested;
       about $0.002), then `post --dry-run`, the tab fed from that file locally. Stop.
       Done 2026-11-07 (owner "go", $0.25 cap): 14 of 17 pass, 17 calls, 0 errors, $0.00018,
       p50 1247 ms, first token p50 1191 ms, every call served by Novita and costed. The 3
       misses are real: the reply leaked card names. The provider is the reply's top-level
       `provider` field. `post --dry-run` lists the one row.
-- [ ] 8. The full bench (owner, 2026-11-07: `--max-usd 8`, not 6), run by Claude without
+- [x] 8. The full bench (owner, 2026-11-07: `--max-usd 8`, not 6), run by Claude without
       the post; owner: db push, the post, deploy gateway + frontend.
       2026-11-07: 81 runs in about 2 h 40 min, $1.53. 74 clean; 7 redone with
       `--resume` after three fixes (below): Mistral's 3 composer runs, Ling's classifier
@@ -154,6 +154,15 @@ cost and time for bench runs (not for `make evals`).
       GPT-4o passes 3 of 5 on every repeat, missing qg_003 and qg_004 because it writes
       `(v:Venue)-[:HOSTED_AT]->(e:Event)`, the relation backwards; DeepSeek V4 Flash and
       GPT-6 Luna pass 5 of 5 at about 1/17 of the cost.
+- [x] 9. Production models (owner, 2026-11-07, "performance", Anthropic credits): classifier
+      and clarifier Claude Haiku 5.5 through the `anthropic` package (`llm_utils.AnthropicChat`,
+      the one call shape the roles use), query builder GPT-6 Luna at reasoning low, composer
+      GPT-6.1 Terra at reasoning none, both on OpenAI direct. Branch `feat/role-models`.
+      Checked live, direct, 2026-11-07: classifier 114/116 (the misses are Haiku's bench
+      misses), composer 17/17, query generation 10/10, turns 21-22 of 23 (`jazz-after-an-hour`
+      fails on the old models too; `venue-split-in-two-words` failed once in 4).
+      Owner: `flyctl secrets set -a laiive-retriever ANTHROPIC_API_KEY=...`, delete
+      CLASSIFIER_MODEL, QUERY_BUILDER_MODEL, COMPOSER_MODEL from the root `.env`, deploy.
 
 ## Estimates (my arithmetic from prompt sizes and listed prices, not measured)
 - Classifier run: ~116 calls x ~2.7k tokens in, $0.03-0.10. Query builder run: 5 calls,
@@ -198,3 +207,23 @@ cost and time for bench runs (not for `make evals`).
   stalled stream killed two runs whole (no result file) before it.
 - 2026-11-07: Mistral Large 4 composer runs at reasoning "low": OpenRouter lists "none",
   Mistral refuses it with a 400. The preflight cannot see that; only a call does.
+- 2026-11-07 (owner): Haiku 5.5 / GPT-6 Luna / GPT-6.1 Terra in production, Haiku through
+  the `anthropic` package on the owner's Anthropic credits, the OpenAI two on the OpenAI key.
+  No OpenRouter in production: its key stays local, for the bench.
+- 2026-11-07: Luna refuses `temperature` (400 on OpenAI direct; OpenRouter dropped it
+  silently in the bench). `llm_utils.sampling` sends `reasoning_effort`, and the
+  temperature only at effort "none" or with no effort. `*_REASONING` empty is the rollback
+  to gpt-4o. The bench empties the role-under-test's `*_REASONING`: its slug's effort
+  travels in the plugin's extra_body.
+- 2026-11-07: `classifier.venue_name_is_not_a_filter`: Haiku read "paprica jazz club" as
+  the venue plus genre jazz and type club, 3 of 3, which hid the club's events. A named
+  venue drops its type, and a genre said only inside the name goes.
+- 2026-11-07 (owner: "Phoenix should read other providers"): Claude calls are traced,
+  `openinference-instrumentation-anthropic` beside the OpenAI one in laiive-shared
+  (`register(auto_instrument=True)` picks up both). Phoenix had no price for any of the
+  three new models, so they would cost $0: `make traces` adds the missing ones as custom
+  models before the replay (`traces.PRICES`), checked live, each span costed at list price.
+- 2026-11-07: the composer and turn suites check the reply language with a fixed
+  gpt-4o-mini, not the classifier's model: the harness, not a model under test.
+- 2026-11-07: `baseline` in models.toml is `true` or a list of roles; the three new
+  production models are the baselines, the gpt-4o pair notes "until 2026-11-07".

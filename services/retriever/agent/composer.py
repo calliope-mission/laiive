@@ -14,7 +14,7 @@ from loguru import logger
 from config import settings
 
 from .classifier import Classification
-from .utils.llm_utils import get_openai_client
+from .utils.llm_utils import get_openai_client, sampling
 
 COMPOSER_PROMPT_VERSION = "v6"
 
@@ -123,7 +123,9 @@ class Composer:
             stream = self.client.chat.completions.create(
                 model=settings.composer_model,
                 messages=messages,
-                temperature=settings.llm_temperature_composer,
+                **sampling(
+                    settings.composer_reasoning, settings.llm_temperature_composer
+                ),
                 stream=True,
             )
             for chunk in stream:

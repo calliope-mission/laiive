@@ -11,7 +11,7 @@ from laiive_shared.drafts import strip_fences
 from config import settings
 
 from ..classifier import now_in
-from ..utils.llm_utils import get_openai_client
+from ..utils.llm_utils import get_openai_client, sampling
 from .safety_guard import SafetyGuardTool
 
 QUERY_BUILDER_PROMPT_VERSION = "v4"
@@ -144,6 +144,6 @@ class QueryBuilderTool:
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": question},
             ],
-            temperature=0,
+            **sampling(settings.query_builder_reasoning, 0),
         )
         return strip_fences(response.choices[0].message.content.strip()).strip()
