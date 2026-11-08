@@ -1,7 +1,7 @@
 ---
 status: todo
-step: retrieval
-next: owner confirms the roadmap step, then step 1 (code names next_N_days and next_N_weeks)
+step: urgent-product-fix
+next: step 1, code names next_N_days and next_N_weeks, with unit tests
 ---
 # Next N days
 
@@ -43,4 +43,4 @@ quintet 10 days out was missed. Red Friday to Sunday only, so a weekday run hide
 
 ## Decisions
 - 2026-11-08 (owner): `jazz-after-an-hour` is a known gap until this plan lands; this
-  plan is written for it.
+  plan is written for it. Roadmap step `urgent-product-fix`, not `retrieval`.
