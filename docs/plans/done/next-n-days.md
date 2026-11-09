@@ -46,7 +46,7 @@ quintet 10 days out was missed. Red Friday to Sunday only, so a weekday run hide
 - [x] 3. Live: the whole classifier set once (a prompt change can break a case far
       from its target), then `jazz-after-an-hour` 3 runs on a Friday to Sunday. Green 3
       of 3: its `known_gap` goes and its id leaves `KNOWN_GAPS` in `test_turn_cases.py`.
-      Done Sunday 2026-11-08, about 22:00 Madrid: the full set 107 passed, 1 xfailed,
+      Done Sunday 2026-11-08, about 23:00 Madrid (22:00 UTC): the full set 107 passed, 1 xfailed,
       3 xpassed of 111, the three new cases green; `jazz-after-an-hour` green 3 of 3
       (XPASS), and the live classifier named `next_2_weeks` 3 of 3 for its ask
       (`date_to` 2026-11-22 06:00, was 2026-11-16). Gap mark and pin removed.

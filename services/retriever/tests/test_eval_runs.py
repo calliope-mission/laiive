@@ -240,3 +240,17 @@ def test_a_dry_run_prints_and_posts_nothing(tmp_path, capsys):
     with patch.object(script, "newest", return_value=None):
         with pytest.raises(SystemExit, match="no run file"):
             script.main(["--dry-run"])
+
+
+def test_an_eval_run_is_traced_only_into_a_phoenix_that_answers(capsys):
+    """Down: no tracer, one line, so the run neither changes nor waits on the
+    exporter. Up: the laiive-evals project, through the services' own setup."""
+    with patch("laiive_shared.setup_tracing", return_value=True) as setup:
+        assert eval_runs.trace("http://127.0.0.1:9") is False
+        assert not setup.called
+        assert "untraced" in capsys.readouterr().out
+        with patch("httpx.get"):
+            assert eval_runs.trace("http://localhost:6006", "k") is True
+    setup.assert_called_once_with(
+        "evals", enabled=True, endpoint="http://localhost:6006", api_key="k"
+    )

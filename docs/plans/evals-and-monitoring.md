@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: T1, make evals traces into the local Phoenix as project laiive-evals
+next: T2, the eval turn span carries suite, case and run ids; each case row keeps its trace ids
 ---
 # Evals and monitoring (program phase 3)
 
@@ -218,8 +218,14 @@ Steps:
 Why: `make evals` sends no spans (`tests/conftest.py` sets `PHOENIX_ENABLED=false` for
 every pytest run), and a case row holds no trace id, so a red case cannot be opened in
 Phoenix. Nothing is uploaded to Phoenix: only the link.
-- [ ] T1. `make evals` traces into the local Phoenix as project `laiive-evals`. A Phoenix
+- [x] T1. `make evals` traces into the local Phoenix as project `laiive-evals`. A Phoenix
       that is down changes nothing; `make check` stays untraced.
+      Done 2026-11-08: `tests/eval_runs.trace()`, called by conftest only under
+      `--eval-runs` (`make evals` alone passes it; the bench passes `--bench`), probes
+      the endpoint for a second and then calls the services' `setup_tracing("evals")`.
+      Down: one line, no tracer, so no exporter retries at the end. Test in
+      `test_eval_runs.py`; retriever unit suite 465 pass. Live: one classifier call
+      took `laiive-evals` in the local Phoenix from 0 traces to 1.
 - [ ] T2. An eval's `turn` span carries `laiive.eval.suite`, `laiive.eval.case_id` and
       `laiive.eval.run_id` (the run file's stamp); a multi-turn case is one session,
       `eval-<run>-<case>`. Each case row in `eval_runs.cases` keeps its `trace_ids` (every
