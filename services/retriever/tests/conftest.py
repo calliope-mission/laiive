@@ -88,11 +88,29 @@ def pytest_configure(config):
         # --eval-runs, so `make check` and the bench stay untraced.
         from config import settings
 
-        _eval_runs.trace(settings.phoenix_collector_endpoint, settings.phoenix_api_key)
+        _eval_runs.trace(
+            config.stash[_RUNS],
+            settings.phoenix_collector_endpoint,
+            settings.phoenix_api_key,
+        )
     if config.getoption("--bench", default=False):
         from tests import bench_plugin
 
         config.pluginmanager.register(bench_plugin.from_env(), "bench")
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call(item):
+    # The test body only: spans a fixture starts (the frozen graph's embeddings)
+    # belong to no case.
+    collector = item.config.stash.get(_RUNS, None)
+    if collector is not None:
+        collector.start(item)
+    try:
+        return (yield)
+    finally:
+        if collector is not None:
+            collector.current = None
 
 
 @pytest.hookimpl(wrapper=True)
@@ -107,5 +125,8 @@ def pytest_runtest_makereport(item, call):
 def pytest_sessionfinish(session):
     collector = session.config.stash.get(_RUNS, None)
     if collector is not None and collector.cases:
-        path = _eval_runs.write(collector.rows())
+        rows = collector.rows()
+        path = _eval_runs.write(rows, stamp=collector.run_id)
         print(f"\neval runs written to {path}")
+        for line in _eval_runs.red_traces(rows, collector.phoenix):
+            print(f"  red {line}")

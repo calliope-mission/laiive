@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: T2, the eval turn span carries suite, case and run ids; each case row keeps its trace ids
+next: T3, the execute span carries the uids it returned
 ---
 # Evals and monitoring (program phase 3)
 
@@ -245,10 +245,19 @@ Phoenix. Nothing is uploaded to Phoenix: only the link.
       Down: one line, no tracer, so no exporter retries at the end. Test in
       `test_eval_runs.py`; retriever unit suite 465 pass. Live: one classifier call
       took `laiive-evals` in the local Phoenix from 0 traces to 1.
-- [ ] T2. An eval's `turn` span carries `laiive.eval.suite`, `laiive.eval.case_id` and
+- [x] T2. An eval's `turn` span carries `laiive.eval.suite`, `laiive.eval.case_id` and
       `laiive.eval.run_id` (the run file's stamp); a multi-turn case is one session,
       `eval-<run>-<case>`. Each case row in `eval_runs.cases` keeps its `trace_ids` (every
       suite, through one span processor); a red case prints them.
+      Done 2026-11-09: `tests/eval_runs.CaseSpans` stamps every root span started in a
+      test body (not a fixture's), the language detector's included, so a red language
+      check opens too; only `turn` spans join the session. The file's stamp is now the
+      run's start. Red cases print `/redirects/traces/<id>` links. No migration:
+      `cases` is jsonb. Gotcha: Phoenix's `add_span_processor` shuts its own exporter down
+      unless `replace_default_processor=False`; the first live try exported nothing.
+      Tests in `test_eval_runs.py`, retriever unit suite 467 pass. Live: one classifier
+      case and one two-turn case with `--eval-runs`: 4 trace ids in the file, all 4 in
+      `laiive-evals` with the stamps, the two turns one session.
 - [ ] T3. `execute` carries the uids it returned. The composer half is a micro change
       (owner, 2026-11-08): the stream asks for usage (`include_usage`), so its tokens and
       cost stop reading 0 in Phoenix and `daily_costs`, production included. Done: #280,
