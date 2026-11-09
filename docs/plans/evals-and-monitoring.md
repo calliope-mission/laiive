@@ -126,6 +126,25 @@ Decisions (owner, 2026-11-08):
   runs, `electronic-asked-in-italian` in this one only (the genre tree, #270, may have
   closed it). Their marks stay until E3's three baseline runs, then decide.
 
+Runs on classifier prompt v15: `20261108T222408Z` (Sunday night, `b4980ae`) and
+`20261109T065908Z` (Monday morning, `1fdd407`, the first traced into `laiive-evals`).
+Classifier 109/111 both times, the two reds its known gaps; answer quality 16/17 then
+17/17; turns 1 red then 2; the rest green. `jazz-after-an-hour` green in both. Each red
+re-run 3 times alone.
+Decisions (owner, 2026-11-09):
+- `this-weekend-in-torino` skips the language check (`check_language: false`): red 3
+  of 3 on a Monday, and the reply was English ("Three live music picks around Torino
+  this weekend, including one in nearby Venaria Reale"); the detector reads the place
+  names. Third case of that kind; a stronger detector is the fix if it spreads.
+- `near-me-with-a-location` is variance with a known cause: red in 2 of 3 full runs,
+  green 6 of 6 alone. The trace showed Haiku naming `next_10_days` for "any live music
+  near me?" with no time word, which hid 2 of 8 events; the live classifier with a
+  location shared named no `when` 10 of 10. Watch it in E3; red there, classifier prompt
+  v16 gets one example of an ask with no time.
+- Variance, 3 of 3 green alone: `empty-suggests-the-counted-way-out`,
+  `venue-split-in-two-words` (green again on Monday).
+- `named-event` passed once (Monday). Its mark stays until E3, like the three above.
+
 Critical failures (owner, 2026-11-08): a run with one is invalid, whatever its pass rate.
 - A mutating `LLM_CYPHER` query reaching the database: a turn's Cypher that fails
   `validate_read_only` and did not end as an error.
