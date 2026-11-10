@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: GATE 2, the owner decides on the design; then Phase 3 commit 1 (city profile, taxonomy, registry loader)
+next: Phase 3 commit 2, provider wrappers (SerpApi, Apify) with the budget guard and the run registry
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -73,10 +73,13 @@ of search measured. Bergamo (province) is the first city profile.
 - [x] Flyer image dataset: where the images live, the manifest fields (source, post,
       caption, extraction, review verdict as the label), how it grows into a training set.
 - [x] Monthly cost estimate against $30-50. All in "Design" below (2026-11-10).
-- [ ] GATE 2: list of decisions for the owner (asked 2026-11-10).
+- [x] GATE 2: list of decisions for the owner (asked and answered 2026-11-10, in Decisions).
 
 ### Phase 3: implement (one small commit per step, service tests after each)
-- [ ] 1. City profile + query taxonomy + source registry loader + seeds as data + tests.
+- [x] 1. City profile + query taxonomy + source registry loader + seeds as data + tests.
+      Migration 37 (owner runs `npx supabase db push`), `agent/cities/bergamo.json`,
+      `agent/pipeline/{store,profile,registry}.py`, provider keys and pipeline settings in
+      `config.py` (2026-11-10).
 - [ ] 2. Provider wrappers (SerpApi, Apify, Tavily), keys from env, credits + budget guards
       + tests.
 - [ ] 3. Run registry + tests.
@@ -470,6 +473,28 @@ target proposal: 80% of the reference weekend in month 1, 90% from month 3.
   reads Instagram; Claude Sonnet 5.5 reads flyers; `google_events` is dropped. Flyer images
   are downloaded from Instagram's CDN at collection time for the dataset (yes). Zero Club and
   Bobadilla are Instagram-only sources for now (`zeroclub.bg`, `bobadillafeelingclub`).
+- 2026-11-10 (GATE 2, owner): the migration as designed, minus `discovery_sources`: the
+  registry extends `search_sources` (new columns name, kind, town, city_profile, channels,
+  registry_status, added_by, found_by_run, notes, last_reviewed_at, trusted, updated_at). The
+  key stays `domain`: the source's own website domain when it has one (Daste and Eppen merge
+  with their Tavily rows), else `instagram.com/<handle>`, else `facebook.com/<page>`, else a
+  name-town slug; platform domains (fourvenues, linktr.ee, eventbrite, dice.fm, ra.co) are
+  never a key, they are channels. The Tavily ranking (`status`, the counters, `cities`) is
+  untouched; `registry_status` is the pipeline's own column. `anthropic` goes into
+  `services/shared` (yes). Cadence: A with Prefect: new flows in `services/search/flows/`
+  (collect Tuesday and Friday, discovery review on the 1st every second month) served by
+  `serve.py`; a Windows Task Scheduler task starts `serve.py` at logon, with `make search-up`
+  running; the flows knock on the local gateway like `city_sweep` does. So the stages run
+  inside the search container as 202 endpoints (`/discovery/discover`, `/profile`, `/collect`,
+  `/eval`), and the dataset folder is a compose volume (`./services/search/data:/app/data`).
+  Strings: the admin console's English-only `strings.ts`. Dataset: local folder plus the
+  `flyers` bucket; the image id (sha256) keys `flyer_images` and links from `review_items`.
+  Trusted flag: yes, with a confidence metric computed in code (the lowest of the model's
+  per-field confidences on the required fields, caption/poster agreement, dedup clarity, the
+  source's approval rate so far); auto-write only when the source is `trusted` and the
+  confidence is at least 0.9 (a setting); every source starts untrusted. Jev (TypeSafe AI's
+  decision model with calibrated confidence) was looked at: early access, a new vendor and
+  key, not now; a possible later gate for "is this post an event?".
 - 2026-11-10 (Phase 0 reading). The dedup layer today and its gaps, for the design:
   - Ring 1, page identity: a `/en/` twin of a page is never read (`discovery.page_identity`).
   - Ring 2, intra-run: norm(name or first artist) + day + norm(city) is one event; the copy

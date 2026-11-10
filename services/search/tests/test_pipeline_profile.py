@@ -1,0 +1,137 @@
+"""City profiles are data: the Bergamo file has to be clean, and the fence and
+the key rule have to hold, because every provider result goes through them."""
+
+import pytest
+
+from agent.pipeline import profile
+
+
+@pytest.fixture(scope="module")
+def bergamo() -> profile.CityProfile:
+    return profile.load("bergamo")
+
+
+class TestBergamoFile:
+    def test_loads_and_is_listed(self, bergamo):
+        assert bergamo.id == "bergamo"
+        assert "bergamo" in profile.available()
+
+    def test_comuni_are_clean(self, bergamo):
+        assert bergamo.comuni[0] == "Bergamo"
+        assert len(set(bergamo.comuni)) == len(bergamo.comuni), "a duplicate comune"
+        assert all(c == c.strip() and c for c in bergamo.comuni)
+
+    def test_every_kind_of_search_has_a_provider(self, bergamo):
+        kinds = {t.kind for t in bergamo.taxonomy}
+        assert {"venue_discovery", "source_probe", "event_search"} <= kinds
+        assert all(t.provider for t in bergamo.taxonomy)
+        maps = bergamo.taxonomy_for("venue_discovery")
+        assert maps is not None and maps.terms and maps.comuni
+        # The Maps sweep's comuni are comuni of the fence, or the fence lies.
+        assert set(maps.comuni) <= set(bergamo.comuni)
+
+    def test_seed_keys_are_unique(self, bergamo):
+        keys = [
+            profile.source_key(
+                s.name,
+                s.town,
+                website=s.domain,
+                instagram=next(
+                    (c.handle for c in s.channels if c.type == "instagram"), ""
+                ),
+                facebook=next((c.url for c in s.channels if c.type == "facebook"), ""),
+            )
+            for s in bergamo.seeds
+        ]
+        assert len(set(keys)) == len(keys), "two seeds would share one registry row"
+
+    def test_seed_towns_are_in_the_fence(self, bergamo):
+        for seed in bergamo.seeds:
+            assert seed.town in bergamo.comuni, seed.name
+
+    def test_unknown_city_names_the_known_ones(self):
+        with pytest.raises(ValueError, match="bergamo"):
+            profile.load("atlantis")
+
+
+class TestFence:
+    @pytest.mark.parametrize(
+        "address",
+        [
+            "Via Vaccarezza, 8, 24040 Osio Sopra BG, Italy",
+            "Via G. Carducci 4B, Bergamo",
+            "Seriate",
+            "Piazzale degli Alpini, 24122 Bergamo",
+        ],
+    )
+    def test_inside(self, bergamo, address):
+        assert bergamo.in_province(address)
+
+    @pytest.mark.parametrize(
+        "address",
+        [
+            "Via Roma 1, 20121 Milano MI, Italy",
+            "Piazza Garibaldi, Lecco",
+            "Circolo Arci, 25121 Brescia BS",
+            "",
+        ],
+    )
+    def test_outside(self, bergamo, address):
+        assert not bergamo.in_province(address)
+
+    def test_comune_of_prefers_the_longest_name(self, bergamo):
+        assert bergamo.comune_of("Via X, 24040 Osio Sopra BG") == "Osio Sopra"
+        assert bergamo.comune_of("Via Y, Alzano Lombardo") == "Alzano Lombardo"
+        assert bergamo.comune_of("Milano") is None
+
+    def test_ll_is_the_province_centre(self, bergamo):
+        assert bergamo.ll() == "@45.6983,9.6773,11z"
+
+
+class TestSourceKey:
+    def test_own_website_is_the_key(self):
+        assert profile.source_key(
+            "Bobadilla", "Dalmine", website="https://www.bobadilla.it/"
+        ) == ("bobadilla.it")
+        assert profile.source_key("Daste", "Bergamo", website="dastebergamo.com") == (
+            "dastebergamo.com"
+        )
+
+    def test_a_platform_page_is_never_the_key(self):
+        key = profile.source_key(
+            "Zero Club",
+            "Bergamo",
+            website="https://site.fourvenues.com/en/zero-club",
+            instagram="zeroclub.bg",
+        )
+        assert key == "instagram.com/zeroclub.bg"
+
+    def test_facebook_then_slug(self):
+        assert (
+            profile.source_key(
+                "Punto di Fuga Motociclette",
+                "Bergamo",
+                facebook="https://www.facebook.com/PDFMOTOCICLETTE",
+            )
+            == "facebook.com/pdfmotociclette"
+        )
+        assert profile.source_key("Discoteca Scaccomatto", "Predore") == (
+            "discoteca-scaccomatto-predore"
+        )
+        assert profile.source_key("Kendà Sound System", "Bergamo") == (
+            "kenda-sound-system-bergamo"
+        )
+
+    def test_own_domain_drops_platforms_and_www(self):
+        assert (
+            profile.own_domain("https://www.bobadilla.it/discoteca") == "bobadilla.it"
+        )
+        assert profile.own_domain("https://linktr.ee/bolgia") == ""
+        assert profile.own_domain("https://www.instagram.com/bolgia.official/") == ""
+        assert profile.own_domain("") == ""
+
+    def test_handle_of(self):
+        assert profile.handle_of("https://www.instagram.com/Bolgia.Official/") == (
+            "bolgia.official"
+        )
+        assert profile.handle_of("@kendasoundsystem") == "kendasoundsystem"

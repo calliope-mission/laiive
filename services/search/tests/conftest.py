@@ -8,6 +8,7 @@ module-level client gets added to this list or tests hit the real API):
   agent.reports._http      — Supabase PostgREST
   agent.stats._prefect     — Prefect Cloud (scheduler panel)
   agent.learning._http     — Supabase PostgREST (source + query ranking)
+  agent.pipeline.store._http — Supabase PostgREST + Storage (the pipeline's tables)
   agent.browser.render     — headless Chromium (never launched in tests)
 
 The Tavily fake dispatches on the endpoint: /search and /extract have different
@@ -201,6 +202,26 @@ def mock_learning_http():
     http.get.return_value = http_response(200, [])
     http.post.return_value = http_response(201, [])
     with patch("agent.learning._http", http):
+        yield http
+
+
+@pytest.fixture(autouse=True)
+def mock_store_http():
+    """The pipeline's tables, empty: GET answers [], writes are accepted.
+
+    An insert answers one row with the id a test can predict; a patch answers
+    the row it would have updated. A test that wants stored rows sets
+    http.get.return_value (or side_effect by table) itself.
+    """
+    http = MagicMock()
+    http.get.return_value = http_response(200, [])
+    http.post.return_value = http_response(
+        201, [{"id": "00000000-0000-0000-0000-00000000aaaa", "status": "running"}]
+    )
+    http.patch.return_value = http_response(
+        200, [{"id": "00000000-0000-0000-0000-00000000aaaa"}]
+    )
+    with patch("agent.pipeline.store._http", http):
         yield http
 
 

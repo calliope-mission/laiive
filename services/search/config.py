@@ -21,6 +21,30 @@ class Settings(BaseSettings):
     openai_api_key: str = Field(..., alias="OPENAI_API_KEY")
     tavily_api_key: str = Field(..., alias="TAVILY_API_KEY")
 
+    # The discovery pipeline's providers (docs/plans/city-discovery-pipeline.md).
+    # Optional: the service boots without them, and a stage whose provider has
+    # no key refuses to run instead of failing mid-way. The service runs in
+    # compose, where env_file is the only source; a hand-run script must load
+    # the root .env with override=True, because an empty variable in the shell
+    # outranks the file (2026-11-10).
+    serpapi_api_key: str = Field("", alias="SERPAPI_API_KEY")
+    apify_token: str = Field("", alias="APIFY_TOKEN")
+    anthropic_api_key: str = Field("", alias="ANTHROPIC_API_KEY")
+    # Flyers are read by Claude Sonnet 5.5 (owner, 2026-11-10): printed-only,
+    # per-field confidence, JSON schema output (laiive_shared.flyer).
+    flyer_model: str = Field("claude-sonnet-5-5", alias="SEARCH_FLYER_MODEL")
+    # "always" reads every flyer a collector sees, so the dataset grows with
+    # every post; "needed" only when the caption lacks a date, a venue or an act.
+    flyer_read: str = Field("always", alias="SEARCH_FLYER_READ")
+    # A trusted source's new, complete item is written without review from this
+    # confidence up (owner, GATE 2). Every source starts untrusted.
+    trusted_confidence: float = Field(0.9, alias="SEARCH_TRUSTED_CONFIDENCE")
+    # Per provider, per run and per month; a JSON object here overrides any of
+    # the defaults in agent.pipeline.runs.BUDGETS, e.g. {"serpapi": {"run": 20}}.
+    budgets: dict[str, dict[str, float]] = Field({}, alias="SEARCH_BUDGETS")
+    # The flyer dataset's local folder (a compose volume in production).
+    data_dir: str = Field("data", alias="SEARCH_DATA_DIR")
+
     # Reports outlive a restart: they persist in Supabase (service-role only).
     supabase_url: str = Field(..., alias="SUPABASE_URL")
     supabase_service_role_key: str = Field(..., alias="SUPABASE_SERVICE_ROLE_KEY")
