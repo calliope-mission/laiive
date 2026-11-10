@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: X3's post (owner runs backfill_experiments --post), then X4, the Experiments tab
+next: X4, the Experiments tab (gateway routes, then the timeline, list and compare)
 ---
 # Evals and monitoring (program phase 3)
 
@@ -374,11 +374,14 @@ Steps (after E4, before E3):
       `test_manifest.py` and `test_eval_runs.py`; retriever unit suite 476 pass. Checked
       by hand on the Cypher-guard cases with `--eval-runs` and the poster's `--dry-run`:
       both files written, the row's `experiment_id` set, the summary line printed.
-- [ ] X3. Backfill, once (`agent/scripts/backfill_experiments.py`): a manifest per old run
+- [x] X3. Backfill, once (`agent/scripts/backfill_experiments.py`): a manifest per old run
       from `git show <sha>:<path>`, posted with `backfilled: true`; the `eval_runs` rows
       get their `experiment_id` (the file whose stamp matches their `ran_at`, or a stamp
       made from `ran_at` when no file is left). Dry run first; the owner approves the post.
-      Built 2026-11-10; the post is the owner's.
+      Done 2026-11-10 (PR #294; the owner ran `--post` that evening): 9 experiments posted,
+      72 rows linked and 2026-10-30's 8 posted. A second dry run finds 0 of 80 rows left,
+      and `admin_experiments(30)` gives back all 9, each with its suites (207 to 236
+      passed across them).
       - How it works: the prompt constants are read off `git show` with `ast` (never
         run), with the config defaults, the datasets at that sha and each suite row's
         own model. `manifest.PROMPTS` is now the one table this and the live manifest
