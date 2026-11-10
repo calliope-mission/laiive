@@ -160,6 +160,14 @@ case's root spans carry `laiive.eval.suite`, `laiive.eval.case_id` and
 `eval-<run>-<case>`. Each case row keeps its `trace_ids`, and a red case prints its
 Phoenix links (`/redirects/traces/<id>`) at the end of the run.
 
+Each case row also says what it cost: `ms` (the test body), and, from the token counts
+on its traced model calls, `calls`, `tokens` (prompt, completion, reasoning, cached) and
+`usd` at the prices in `agent/scripts/traces.PRICES`, the same Phoenix costs the trace
+with. The language detector's calls are the harness's, apart in `harness` (calls, usd).
+A model with no price counts its tokens, not its dollars (`uncosted_calls`). An
+untraced run (Phoenix down) has `ms` only. The summary prints the sums per suite and
+for the run; they are not stored, since `eval_runs` has no column for them.
+
 ## What the tiers assert
 
 | | deterministic | integration |

@@ -28,10 +28,7 @@ from laiive_shared.language import detect_language
 from agent.classifier import Classification
 from agent.composer import COMPOSER_PROMPT_VERSION, Composer
 from agent.utils.llm_utils import get_openai_client
-
-# The harness checks the reply language with its own model: not a model under
-# test, so it stays put when CLASSIFIER_MODEL moves to a model OpenAI lacks.
-DETECTOR = "gpt-4o-mini-2024-07-18"
+from tests.eval_runs import DETECTOR  # the harness's own model, counted apart
 
 CASES_FILE = json.loads(
     (
