@@ -132,7 +132,9 @@ of search measured. Bergamo (province) is the first city profile.
       `bergamo-evaluate-weekly` (Mon 08:00); the compose volume `./services/search/data`,
       `**/data` in the dockerignore; the Task Scheduler command in `services/search/README.md`
       (2026-11-10). `make check` runs at GATE 3.
-- [ ] GATE 3: show what changed before any real run.
+- [ ] GATE 3: show what changed before any real run. `make check` green on 2026-11-10 (hooks
+      over the tree, gateway and frontend typecheck, lint and build, every unit suite, the
+      graph tier); the report went to the owner the same day.
 
 ### Phase 4: first real run, dry run only
 - [ ] 1a within budgets: sources found (new vs seeds), registry size, credits, cost, best
