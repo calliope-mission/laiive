@@ -226,6 +226,15 @@ of search measured. Bergamo (province) is the first city profile.
       so a flyer and a web agenda for the same night make one item ("already queued").
       `POST /discovery/agendas`, `make agendas`, flow `agendas-city`, deployment
       `bergamo-agendas-weekly` (Wednesday 09:00 Rome). Tests: `test_pipeline_agendas.py`.
+- [x] First Stage 3b run (2026-11-10): 33 pages fetched (Tavily 7 credits, gpt-4o-mini
+      $0.10), 11 with events, 46 items: 37 pending, 9 duplicates (Dieci10's six nights and
+      ChorusLife's Papa Roach, Mannoia, Fratello Sole already in the graph from the sweep:
+      ring 2 works across the two paths), 9 past, 2 undated. Pending: Quei Bravi Ragazzi 8
+      tribute nights, Ink Club 10, Daste 5, NXT 4, Kraken 4, Teatro Donizetti 3 (opera,
+      "similar"), ChorusLife 2, Tiky Klub 1. Seen: Ink Club's page labels its own room
+      "club" and that became the venue (the room-as-venue rule, same fix as "SALA 1");
+      22 pages gave nothing, several because Stage 2 kept the home page, not the agenda
+      page (drusobg.com, not /eventi/): Stage 2 should prefer the dated sub-page.
 - [ ] 1a within budgets: sources found (new vs seeds), registry size, credits, cost, best
       and worst queries by yield.
 - [ ] GATE 5: owner reviews for a week; then the evaluation and the weekly summary.
