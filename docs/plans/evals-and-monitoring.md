@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: E4, per-case time, tokens and cost in eval_runs.cases (before E3's baseline)
+next: X1, migration 37 experiment_runs (then X2-X5, then E3)
 ---
 # Evals and monitoring (program phase 3)
 
@@ -74,10 +74,26 @@ Steps:
       (`near-me-from-bergamo-stays-in-town`) and its cap check moved to a Girona case.
 - [x] E2. `tests/test_turn_cases.py` + the `turns` row in `eval_runs.py` + `make evals`.
       Done 2026-11-07, run 4 to 7 times: 23 of 32 pass, 9 known gaps (below).
-- [ ] E4. Per-case time, tokens and cost in `eval_runs.cases` (today only time, per suite),
+- [x] E4. Per-case time, tokens and cost in `eval_runs.cases` (today only time, per suite),
       so a cheaper model shows what it saves. From the eval spans' token counts (T1) at the
       prices `make traces` gives Phoenix (`agent/scripts/traces.PRICES`); the language
       detector is harness cost, listed apart. Before E3, so the baseline carries them.
+      Done 2026-11-10 (owner chose the spans over the bench's client wrapper: no
+      production change, and `AnthropicChat` drops Claude's usage): `CaseSpans.on_end`
+      adds each model call in a case's traces to the case. Each case row gains `ms` (the
+      test body), and when traced `calls`, `tokens` {prompt, completion, reasoning,
+      cached}, `usd`, `uncosted_calls` for a model with no price, and `harness` {calls,
+      usd} for the detector (`tests/eval_runs.DETECTOR`, now named once). `PRICES` gains
+      the detector and `text-embedding-3-small` at OpenAI's list price; Phoenix had the
+      first, and `make traces` adds the second. The suite and run sums are printed in
+      the summary, not stored (owner): `eval_runs` has no column for them, so X1's
+      `admin_experiments` must add them up from `cases` in SQL, or migration 37 adds the
+      columns. Untraced, a case has `ms` only and the summary says so. Fixture calls are
+      in no case (the query-generation fixture's 5, about $0.001). Cached tokens are
+      priced as plain input. Tests in `test_eval_runs.py`; retriever unit suite 469 pass.
+      Live (Tuesday 13:34, clarifier suite only): 8 of 8, 8 Haiku calls, 4,939 tokens in
+      and 363 out, $0.0007 in all, $0.00007-$0.00009 a case, each equal to Phoenix's
+      own cost for that case's trace; 8.8 s of test bodies.
 - [ ] E3. Baseline on the 2026-11-08 models (classifier and clarifier Haiku 5.5, query
       builder Luna, composer Terra), 3 runs; then `COMPOSER_MODEL=gpt-6-luna`, 3 runs;
       interleaved on one day, because the turns suite reads the real clock. About $0.12 a
@@ -271,6 +287,82 @@ Phoenix. Nothing is uploaded to Phoenix: only the link.
       50 uids, `fetch_results_limit`); `test_turn_trace.py` pins it. Live: two turns
       cases with `--eval-runs`, every `execute` span's uid count equal to its
       `row_count`. Production carries it from the next retriever deploy.
+
+
+## Experiments (owner, 2026-11-10)
+Why: a run row says prompt version, model name and git sha, and no more. It does not say
+the reasoning effort, the dataset version, whether the tree was dirty or what the run was
+for; the `turns` row folds three models into one string. E3's three baseline runs are what
+every later change is read against, so they must still be comparable months on, and
+nothing today draws pass rate over time with the version changes marked.
+
+Decisions (owner, 2026-11-10):
+- One `experiment_runs` row per `make evals` (and, later, per `make bench`), the parent of
+  its suite rows. Its id is the run stamp (`20261109T065908Z`), the key the spans
+  (`laiive.eval.run_id`) and the run file already carry. No uuid.
+- The manifest is built by code, never by hand: git sha and a dirty flag; per role the
+  prompt version and a sha256 of the prompt text; per role model, reasoning and
+  temperature, plus the embeddings model; per dataset its `version` and a sha256 of
+  `test_cases` alone (notes may change without the labels changing), plus `graph.json`
+  and `embeddings.json`; an allowlist of the settings that move retrieval
+  (`fetch_results_limit`, `location_min_events`, `vector_k`, `vector_score_threshold`,
+  the ring steps). Never the whole `settings`: it holds keys. `setup_hash` is the sha256
+  of that manifest: same hash, same arm.
+- Version and hash both: the version says a reviewed change happened, the hash catches an
+  edit nobody bumped. No hand versions for code (router, resolver, builders,
+  `enforce()`): the git sha is their version.
+- A dirty tree runs and is marked. A baseline run (E3) must be clean, and its three runs
+  must share one `setup_hash`.
+- `LABEL=<slug>` on `make evals`, optional. The hypothesis and the reading go in this
+  file, beside the stamp. A missing label never blocks a measurement.
+- The Models tab becomes the Experiments tab. Its first view is a timeline per suite:
+  pass rate per experiment, a marker where the manifest changed from the previous one
+  (M model, P prompt, C code), a background band per dataset version, repeats (same
+  label, same hash) drawn as a cluster with their mean. Latency and cost join the
+  timeline once E4 has filled them. The bench keeps its section inside the tab.
+- Old runs are kept: the nine run files in `evals/runs/` (2026-10-30 to 2026-11-09) and
+  their `eval_runs` rows get a manifest rebuilt from their git sha (the prompt constants,
+  the dataset files and the config defaults at that commit; the row's own `model`;
+  reasoning unknown, null), marked `backfilled: true`. They are points, with markers where
+  the rebuilt manifests differ, so the timeline starts on 2026-10-30, not at E3.
+- Phoenix stays the trace viewer (2026-11-08). `experiment_runs` gets no retention: it is
+  the record every later change is read against.
+
+Steps (after E4, before E3):
+- [ ] X1. Migration 37: `experiment_runs` (id text primary key, started_at, kind
+      eval|bench, label, setup_hash, manifest jsonb, git_sha, dirty, partial, backfilled),
+      `experiment_id text` on `eval_runs` and `model_bench_runs`, `admin_experiments(p_days)`
+      (the experiments in the window with their suite rows without `cases`, and the bench
+      runs) and `admin_experiment(p_id)` (one, with `cases`). SQL test in Docker. Owner:
+      `supabase db push`.
+- [ ] X2. `tests/manifest.py`: the manifest and its hash, with tests (a prompt edit with no
+      bump changes the hash; a notes edit in a dataset does not). conftest builds it in
+      `pytest_configure`, writes `evals/runs/<stamp>.experiment.json` beside the run file
+      in `pytest_sessionfinish`, and every suite row carries `experiment_id`.
+      `agent.scripts.eval_runs` posts the parent first; a refused post leaves both files.
+      `make evals LABEL=...`.
+- [ ] X3. Backfill, once (`agent/scripts/backfill_experiments.py`): a manifest per old run
+      from `git show <sha>:<path>`, posted with `backfilled: true`; the `eval_runs` rows
+      get their `experiment_id` (the file whose stamp matches their `ran_at`, or a stamp
+      made from `ran_at` when no file is left). Dry run first; the owner approves the post.
+- [ ] X4. Gateway: `/api/admin/console/experiments` and `/experiments/:id`, tests;
+      `/models` and `admin_model_bench` go in the same PR (nothing else reads them).
+      Frontend: `ExperimentsTab.tsx` (the timeline, the list, a compare of two
+      experiments: setup diff and the cases that flipped, the bench section), the
+      arithmetic in `admin/experiments.ts` with tests (markers, bands, repeats),
+      `useExperiments` and `useExperiment`, copy in `strings.ts`, the Console test.
+- [ ] X5. One `make evals LABEL=smoke` on a clean tree: the row, the manifest, the point on
+      the timeline. Then E3.
+
+Ceilings:
+- An old run's reasoning effort and temperature are unknown, and its dirty flag cannot be
+  rebuilt: a backfilled manifest says null and is drawn as clean.
+- A provider's model name is not a weights pin (`config.py` says so for the two OpenAI
+  models): the manifest records the name, not a guarantee.
+- Trace ids outlive the Phoenix volume they point at (`:latest`, SQLite): the Supabase
+  rows are the record, the links a convenience.
+- The bench posts its experiment row when it next runs (its plugin already has a `bench`
+  stamp); not in these steps.
 
 ## Baselines (live graph, 2026-08-18)
 - 35 venues stamped `venue`, none beyond the 25 km city guard.

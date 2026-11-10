@@ -135,7 +135,7 @@ def test_the_collector_keeps_the_worse_verdict_and_tags_the_case():
     ]
     classifier, query_gen, retrieval = rows
     assert retrieval["cases"] == [
-        {"id": "r1", "outcome": "passed", "tags": ["leg:nearby"]}
+        {"id": "r1", "outcome": "passed", "tags": ["leg:nearby"], "ms": 500}
     ]
     assert (
         classifier["passed"] == 1
@@ -148,10 +148,12 @@ def test_the_collector_keeps_the_worse_verdict_and_tags_the_case():
         "id": "a",
         "outcome": "passed",
         "tags": ["multi_turn", "clarification", "user"],
+        "ms": 500,
     }
     assert classifier["duration_ms"] == 1000
+    # Two tests on one case: the worse verdict, both bodies' time.
     assert query_gen["failed"] == 1 and query_gen["cases"] == [
-        {"id": "q", "outcome": "failed", "tags": []}
+        {"id": "q", "outcome": "failed", "tags": [], "ms": 1000}
     ]
     assert query_gen["prompt_version"] is None
 
@@ -335,5 +337,82 @@ def test_an_untraced_case_row_has_no_trace_ids_and_prints_nothing():
     item = _item("tests/test_classifier_cases.py::test_classifier_case[jazz]", {})
     collector.record(item, _report(failed=True))
     rows = collector.rows()
-    assert rows[0]["cases"] == [{"id": "jazz", "outcome": "failed", "tags": []}]
+    # Time is always there; calls, tokens and dollars only when spans were seen.
+    assert rows[0]["cases"] == [
+        {"id": "jazz", "outcome": "failed", "tags": [], "ms": 500}
+    ]
     assert eval_runs.red_traces(rows, "") == []
+    assert script.summary(rows).splitlines()[1] == (
+        "run: no model calls counted (untraced: was Phoenix up?)"
+    )
+
+
+def _call(tracer, model, **tokens):
+    """One model call's span, the way the OpenInference instrumentors leave it."""
+    with tracer.start_as_current_span("llm") as span:
+        span.set_attribute("llm.model_name", model)
+        for name, count in tokens.items():
+            span.set_attribute(eval_runs.TOKENS[name], count)
+
+
+def test_a_case_adds_up_its_calls_tokens_and_dollars():
+    """E4: every model call in a case's traces, child or root, at PRICES; the
+    language detector apart as harness; a model with no price counts its
+    tokens and not its dollars; a fixture's call and a span with no tokens
+    count for nothing."""
+    collector = eval_runs.Collector()
+    tracer = _spans(collector)
+    turn = _item("tests/test_turn_cases.py::test_turn_case[jazz]", {})
+    unknown = _item("tests/test_classifier_cases.py::test_classifier_case[odd]", {})
+
+    _call(tracer, "claude-haiku-5-5", prompt=999, completion=99)  # a fixture's
+    collector.start(turn)
+    with tracer.start_as_current_span("turn"):
+        _call(tracer, "claude-haiku-5-5", prompt=3800, completion=100)
+        with tracer.start_as_current_span("execute"):
+            pass
+        _call(
+            tracer, "gpt-6.1-terra", prompt=700, completion=20, reasoning=5, cached=100
+        )
+        _call(tracer, "mystery-model", prompt=10, completion=2)
+    _call(tracer, eval_runs.DETECTOR, prompt=280, completion=1)
+    collector.start(unknown)
+    _call(tracer, "mystery-model", prompt=50, completion=5)
+    collector.current = None
+    collector.record(turn, _report(passed=True))
+    collector.record(unknown, _report(passed=True))
+
+    rows = {row["suite"]: row for row in collector.rows()}
+    [case] = rows["turns"]["cases"]
+    assert case["calls"] == 3
+    assert case["tokens"] == {
+        "prompt": 4510,
+        "completion": 122,
+        "reasoning": 5,
+        "cached": 100,
+    }
+    # Haiku 3800 x $0.10 + 100 x $0.50, Terra 700 x $1 + 20 x $5, per million.
+    assert case["usd"] == 0.00123
+    assert case["uncosted_calls"] == 1
+    # The detector: 280 x $0.15 + 1 x $0.60 per million.
+    assert case["harness"] == {"calls": 1, "usd": 0.000043}
+    [odd] = rows["classifier"]["cases"]
+    assert odd["calls"] == 1 and odd["usd"] is None and odd["uncosted_calls"] == 1
+    assert "harness" not in odd
+
+    lines = script.summary(list(rows.values())).splitlines()
+    assert lines[1].startswith("turns: 1 passed") and lines[1].endswith(
+        ") | 3 calls, 4,510 in / 122 out, $0.0012, uncosted calls: 1, "
+        "+$0.0000 harness, 0.5 s"
+    )
+    assert lines[2] == (
+        "run: 4 calls, 4,560 in / 127 out, $0.0012, uncosted calls: 2, "
+        "+$0.0000 harness, 1.0 s"
+    )
+
+
+def test_a_run_file_from_before_e4_reads_as_it_did():
+    old = [{**ROWS[0], "cases": [{"id": "a", "outcome": "passed", "tags": []}]}]
+    assert script.summary(old) == (
+        "classifier: 105 passed, 1 failed, 2 known gaps, 0 skipped (v14, mini)"
+    )

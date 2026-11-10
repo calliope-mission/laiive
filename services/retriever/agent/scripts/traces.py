@@ -96,15 +96,20 @@ def pull(supabase: httpx.Client, phoenix: httpx.Client) -> tuple[int, int]:
             loaded += len(done)
 
 
-# Prices Phoenix ships without, dollars per million tokens in and out: the
-# production models picked off the model bench (docs/plans/model-bench.md step
-# 9). Haiku from Anthropic's list, the OpenAI two as OpenRouter lists them at
-# OpenAI's price (2026-11-07). Phoenix costs a span when it takes it, so these
-# go in before the replay; a model with no price counts as $0.
+# Dollars per million tokens in and out. The production models picked off the
+# model bench (docs/plans/model-bench.md step 9): Haiku from Anthropic's list,
+# the OpenAI two as OpenRouter lists them at OpenAI's price (2026-11-07).
+# Phoenix ships without them and costs a span when it takes it, so they go in
+# before the replay; a model with no price counts as $0 there. An eval run's
+# per-case cost reads this table too (tests/eval_runs.py, E4), so two more
+# follow at OpenAI's list price: the evals' language detector (Phoenix has it,
+# so add_prices skips it) and the embedder (Phoenix lacks it and gains it).
 PRICES = {
     "claude-haiku-5-5": (0.10, 0.50),
     "gpt-6-luna": (0.10, 0.50),
     "gpt-6.1-terra": (1.00, 5.00),
+    "gpt-4o-mini-2024-07-18": (0.15, 0.60),
+    "text-embedding-3-small": (0.02, 0.0),
 }
 MODELS = "{ generativeModels(first: 1000) { edges { node { name } } } }"
 CREATE_MODEL = """mutation ($input: CreateModelMutationInput!) {
