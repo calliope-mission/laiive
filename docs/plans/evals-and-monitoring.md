@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: X4, the Experiments tab (gateway routes, then the timeline, list and compare)
+next: deploy gateway + frontend, then push migration 39; then X5, one make evals LABEL=smoke
 ---
 # Evals and monitoring (program phase 3)
 
@@ -409,6 +409,32 @@ Steps (after E4, before E3):
       experiments: setup diff and the cases that flipped, the bench section), the
       arithmetic in `admin/experiments.ts` with tests (markers, bands, repeats),
       `useExperiments` and `useExperiment`, copy in `strings.ts`, the Console test.
+      Done 2026-11-10. Choices made:
+      - A marker names only what the suite exercises. Classifier and clarifier: their
+        own role. Query generation: the query builder. Answer quality: the composer.
+        Turns: all four. The vector suite's M is the embeddings model. Retrieval,
+        resolver and safety get C alone. So a composer swap leaves the classifier's
+        timeline with just its C.
+      - A column is a setup (label + `setup_hash`); its repeats stack, the bar is their
+        mean. A column sits at its first run, so E3's interleaved day reads as two
+        columns.
+      - A band is a run of columns on one dataset hash (the suite's case file), named
+        by its version; most say "dataset", since five case files carry no version.
+      - The compare flattens both manifests to dotted lines and lists those that
+        differ, then reuses `metrics.flips` per suite. The two picks are ordered by
+        time.
+      - Cost and time show for the latest column once a run has them (none yet: every
+        stored run is from before E4).
+      - The gateway refuses an id that is not a stamp (400) and an unknown one is a 404.
+      - `/admin/models` redirects to `/admin/experiments`.
+      - The bench section is the old tab's report, fed by `admin_experiments.bench`
+        (`BenchSection.tsx`).
+      - Migration 39 drops `admin_model_bench`. Deploy the gateway and frontend first,
+        then `supabase db push`.
+      Tests: `experiments.test.ts` (8), the Console test (two cases: timeline and
+      compare, the bench inside), gateway `admin.test.ts` (14), and
+      `experiment_runs.test.sql` now applies 39. Not looked at in a browser: the SVG is
+      asserted through its label in the tests, so the first look is after deploy.
 - [ ] X5. One `make evals LABEL=smoke` on a clean tree: the row, the manifest, the point on
       the timeline. Then E3.
 

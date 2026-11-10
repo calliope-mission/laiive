@@ -42,6 +42,13 @@ alter table public.eval_runs enable row level security;
 
 \i /sb/migrations/20261107000035_model_bench_runs.sql
 \i /sb/migrations/20261110000038_experiment_runs.sql
+\i /sb/migrations/20261110000039_drop_admin_model_bench.sql
+
+do $$
+begin
+  assert to_regprocedure('public.admin_model_bench(integer)') is null,
+    'admin_model_bench is dropped: admin_experiments carries the bench runs';
+end $$;
 
 insert into public.experiment_runs
   (id, started_at, kind, label, setup_hash, manifest, git_sha, dirty, backfilled)
