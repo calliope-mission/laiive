@@ -31,6 +31,10 @@ HOME = """
 <a href="/chi-siamo">Chi siamo</a>
 <a href="https://www.example-club.it/event-list?utm_source=menu">Eventi</a>
 <a href="/event-list/2026/11/una-serata">Una serata</a>
+<a href="/event/brigade-loco-live">Brigade Loco live</a>
+<a href="/archivio-eventi/">Archivio eventi</a>
+<a href="/wp-content/plugins/events-calendar/public/css/events-calendar-public.css">x</a>
+<a href="/programma.pdf">Programma</a>
 <a href="/live/">Live</a>
 <a href="https://www.instagram.com/drusobg/">Instagram</a>
 <a href="mailto:info@example-club.it">Mail</a>

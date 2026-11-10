@@ -22,6 +22,7 @@ from typing import Any
 
 from anthropic import Anthropic
 from laiive_shared import EventDraft, check_draft, missing_required
+from laiive_shared.checks import claimed_weekday
 from laiive_shared import flyer as flyer_agent
 from laiive_shared.drafts import entries_from_json, entry_to_draft, strip_fences
 from laiive_shared.neo4j_writer import parse_start_at
@@ -206,6 +207,49 @@ def caption_start(entry: dict, posted: date) -> datetime | None:
         except ValueError:  # 29 February
             start = start.replace(year=start.year + 1, day=28)
     return start
+
+
+_MONTH_NAMES = {
+    "gennaio": 1, "febbraio": 2, "marzo": 3, "aprile": 4, "maggio": 5, "giugno": 6,
+    "luglio": 7, "agosto": 8, "settembre": 9, "ottobre": 10, "novembre": 11, "dicembre": 12,
+    "january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6,
+    "july": 7, "august": 8, "september": 9, "october": 10, "november": 11, "december": 12,
+    "gen": 1, "feb": 2, "mar": 3, "apr": 4, "mag": 5, "giu": 6, "lug": 7, "ago": 8,
+    "set": 9, "sett": 9, "ott": 10, "nov": 11, "dic": 12,
+    "jan": 1, "jun": 6, "jul": 7, "aug": 8, "sep": 9, "sept": 9, "oct": 10, "dec": 12,
+}  # fmt: skip
+_DAY_NUMBER = re.compile(r"(\d{1,2})(?:°|º|st|nd|rd|th)?")
+
+
+def resolve_claim(claim: str, start: datetime, posted: date) -> datetime | None:
+    """The date a claim like "Sabato 21 Novembre" names, decided in code: the
+    day, the month and the weekday must agree on one date in a year near the
+    post. None when the claim names no weekday or no day, or when no year
+    makes them agree (then the doubt stands: the day or the date is wrong).
+    The time is the one already read."""
+    weekday = claimed_weekday(claim)
+    if weekday is None:
+        return None
+    tokens = norm(claim).replace(",", " ").replace(".", " ").split()
+    day = next(
+        (
+            int(m.group(1))
+            for t in tokens
+            if (m := _DAY_NUMBER.fullmatch(t)) and 1 <= int(m.group(1)) <= 31
+        ),
+        None,
+    )
+    if day is None:
+        return None
+    month = next((_MONTH_NAMES[t] for t in tokens if t in _MONTH_NAMES), start.month)
+    for year in (posted.year, posted.year + 1, posted.year - 1):
+        try:
+            found = date(year, month, day)
+        except ValueError:
+            continue
+        if found.weekday() == weekday and (found - posted).days >= -7:
+            return datetime.combine(found, start.time())
+    return None
 
 
 def poster_start(
@@ -565,6 +609,14 @@ def merge(
     claim = caption.get("start_at_claim") or printed
     if claim:
         put("start_at_claim", str(claim), 0.9, fields["start_at"]["origin"])
+        # The claim's own weekday, day and month decide the date before any
+        # doubt is raised: "Sabato 21 Novembre" is the 21st whatever the model
+        # resolved (two of the first queue's three doubts were its slips).
+        read_start = parse_start_at(str(fields["start_at"]["value"]))
+        if read_start is not None:
+            fixed = resolve_claim(str(claim), read_start.replace(tzinfo=None), posted)
+            if fixed is not None and fixed.date() != read_start.date():
+                put("start_at", fixed.isoformat(), 0.9, "code")
 
     draft = entry_to_draft({k: v["value"] for k, v in fields.items()})
     if draft is None:

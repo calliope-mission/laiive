@@ -94,8 +94,10 @@ AGENDA_WEAK = (
     "evento",
     "event",
 )
+AGENDA_NEVER = ("archiv", "passat", "/past", "gallery", "galleria", "foto", "news")
 SUBPAGES_PER_SITE = 2
 _HREF = re.compile(r"""href\s*=\s*["']([^"'#\s]+)""", re.IGNORECASE)
+_ASSET = re.compile(r"\.(css|js|png|jpe?g|gif|svg|webp|ico|pdf|xml|json|woff2?|mp4)$")
 _TRACKING = re.compile(r"(utm_[a-z]+|fbclid|gclid)=[^&]*&?")
 
 
@@ -119,14 +121,36 @@ def agenda_links(html: str, base: str) -> list[str]:
         ):
             continue
         path = urlparse(url).path.lower()
+        segments = [s for s in path.split("/") if s]
+        # A file, a theme asset, an archive of past nights: not an agenda
+        # (Ninfea's "agenda" was a calendar plugin's CSS, Maite's its archive).
+        if (
+            _ASSET.search(path)
+            or "/wp-" in path
+            or any(w in path for w in AGENDA_NEVER)
+        ):
+            continue
         score = sum(2 for w in AGENDA_STRONG if w in path) + sum(
             1 for w in AGENDA_WEAK if w in path
         )
         if score:
             # The listing over one night on it: /eventi/ beats
-            # /eventi/2026/11/a-night, whatever words the deep path carries.
-            depth = path.strip("/").count("/")
-            scored[url] = max(scored.get(url, 0), score * 10 - depth * 8)
+            # /eventi/2026/11/a-night, whatever words the deep path carries;
+            # and /event/brigade-loco-live, where the agenda word is not in
+            # the last segment, is one night, not the list.
+            depth = len(segments) - 1
+            last = segments[-1] if segments else ""
+            others = [
+                w
+                for w in re.split(r"[-_.]+", last)
+                if w
+                and not w.isdigit()
+                and not any(a in w for a in AGENDA_STRONG + AGENDA_WEAK)
+            ]
+            one_night = depth >= 1 and len(others) >= 2
+            weight = score * 10 - depth * 8 - (15 if one_night else 0)
+            if weight > 0:
+                scored[url] = max(scored.get(url, 0), weight)
     return [u for u, _ in sorted(scored.items(), key=lambda kv: -kv[1])][
         :SUBPAGES_PER_SITE
     ]

@@ -276,7 +276,10 @@ class TestMerge:
         assert draft.venue == "Circolo Al Bafo" and record["venue"]["origin"] == "code"
         assert draft.city == "Seriate"
 
-    def test_a_weekday_that_is_not_that_date_is_a_doubt(self, bergamo):
+    def test_the_claim_decides_the_date_before_any_doubt(self, bergamo):
+        # The model slipped a day; the claim names Friday the 13th and that is
+        # a real date (backlog 2, 2026-11-10). A claim no date fits is still a
+        # doubt: test_pipeline_claims.py.
         post = post_of("DfeP3yXu1Lt")
         entries = [
             {
@@ -287,8 +290,9 @@ class TestMerge:
                 "venue": "Circolo al Bafo",
             }
         ]
-        _, record, doubts = extract.merge(entries, None, post, bergamo, NOW)
-        assert doubts and record["start_at"]["confidence"] <= 0.4
+        draft, record, doubts = extract.merge(entries, None, post, bergamo, NOW)
+        assert draft.start_at == "2026-11-13T21:00:00"
+        assert record["start_at"]["origin"] == "code" and doubts == []
 
 
 class TestConfidence:

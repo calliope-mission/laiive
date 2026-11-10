@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: re-check the 88 known websites for their agenda page (`make profile-sources` with --websites), then backlog item 2 (weekday claims)
+next: GATE 5, the owner reviews for a week; backlog 6 (one Stage 2 batch for the 12 unchecked candidates), then 4 (handle choice) and 7 (micro fixes)
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -266,8 +266,20 @@ of search measured. Bergamo (province) is the first city profile.
          to `EventDraft.stage`, which the writer already keeps as a Scenario INSIDE the
          venue; the review page shows "Venue - Room" and a `stage` row. A promoter's bare
          "SALA 1" names no place and is left alone. Tests: `test_pipeline_rooms.py`.
-      2. An Italian weekday-day-month claim ("Sabato 21 Novembre") resolved in code, not
-         only doubted; a mismatch becomes a doubt only after the resolution fails.
+      2. [x] Weekday claims (2026-11-10): `extract.resolve_claim` reads the claim's
+         weekday (the shared `claimed_weekday`, it/en/es/ca), day and month (Italian and
+         English names and abbreviations; the month already read when the claim has
+         none) and looks for the one date in the post's year, the next or the one
+         before, not older than a week, where the three agree; `merge` takes that date
+         over the model's (origin `code`) and the time already read. A claim no year
+         can satisfy, a weekday alone, or a date without a weekday changes nothing and
+         `check_draft`'s doubt stands as before. Tests: `test_pipeline_claims.py`.
+         Websites re-check the same day (93 sites, 28 Tavily credits): 43 dated, 13 of
+         them now on a sub-page (Druso /event-list, Bolgia /eventi/, ChorusLife
+         /it/events/, Kraken /eventi-live-music, NXT, Revel, Spazio Fase, Be up, Edoné,
+         Keller, Libera la Festa /line-up/). Two bad picks fixed in code: a calendar
+         plugin's CSS (Ninfea) and one night's page (Botèp /event/brigade-loco-live);
+         archives and assets are never candidates; Maite's /archivio-eventi-maite/ too.
       3. [x] Not music (2026-11-10): the course, the talk, the cinema programmes, the
          magician, the car meet, the Christmas lights, the gin fest and opera passed the
          prompts (11 of the owner's 14 rejects were `not_music`). Now the caption prompt
