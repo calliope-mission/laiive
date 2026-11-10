@@ -56,6 +56,41 @@ class TestWaitForRun:
         with pytest.raises(RuntimeError, match="serpapi down"):
             discovery.wait_for_run("http://gw.test:8000", "j1", "jwt")
 
+    def test_a_transient_500_or_wire_error_is_retried(self, monkeypatch):
+        import httpx
+
+        get = MagicMock(
+            side_effect=[
+                http_response(500),
+                httpx.ConnectError("ssl cut"),
+                http_response(payload={"id": "j1", "status": "done", "result": {}}),
+            ]
+        )
+        monkeypatch.setattr(discovery.httpx, "get", get)
+        monkeypatch.setattr(discovery.time, "sleep", MagicMock())
+        run = discovery.wait_for_run("http://gw.test:8000", "j1", "jwt")
+        assert run["status"] == "done" and get.call_count == 3
+
+    def test_a_4xx_is_not_retried(self, monkeypatch):
+        import httpx
+
+        self._gets(monkeypatch, [])
+        monkeypatch.setattr(
+            discovery.httpx, "get", MagicMock(return_value=http_response(404))
+        )
+        with pytest.raises(httpx.HTTPStatusError):
+            discovery.wait_for_run("http://gw.test:8000", "j1", "jwt")
+
+    def test_too_many_failed_polls_give_up(self, monkeypatch):
+        import httpx
+
+        monkeypatch.setattr(
+            discovery.httpx, "get", MagicMock(return_value=http_response(503))
+        )
+        monkeypatch.setattr(discovery.time, "sleep", MagicMock())
+        with pytest.raises(httpx.HTTPStatusError):
+            discovery.wait_for_run("http://gw.test:8000", "j1", "jwt")
+
     def test_deadline(self, monkeypatch):
         self._gets(monkeypatch, [{"id": "j1", "status": "running"}] * 3)
         with pytest.raises(TimeoutError):

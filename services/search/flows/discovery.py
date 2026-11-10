@@ -28,6 +28,8 @@ except ImportError:  # loaded with flows/ itself on sys.path
 
 REQUEST_TIMEOUT = 60.0
 POLL_INTERVAL = 10.0
+# Consecutive polls that may fail on the wire or with a 5xx before giving up.
+POLL_RETRIES = 6
 # A first discovery of sixty searches, or a collect of a hundred posts with
 # their flyers, stays well inside this.
 DEADLINE = 2400.0
@@ -42,15 +44,33 @@ def wait_for_run(
     interval: float = POLL_INTERVAL,
     deadline: float = DEADLINE,
 ) -> dict:
-    """Poll the job row until it ends; a failed job raises with its error."""
+    """Poll the job row until it ends; a failed job raises with its error.
+
+    A poll that fails on the wire or with a 5xx is retried: the job runs on
+    in the service whatever one read of its row did, and the first Stage 2
+    run was lost to a single SSL cut between the container and Supabase.
+    """
     elapsed = 0.0
+    flaky = 0
     while True:
-        response = httpx.get(
-            f"{gateway}{BASE}/runs/{run_id}",
-            headers={"Authorization": f"Bearer {jwt}"},
-            timeout=REQUEST_TIMEOUT,
-        )
-        response.raise_for_status()
+        try:
+            response = httpx.get(
+                f"{gateway}{BASE}/runs/{run_id}",
+                headers={"Authorization": f"Bearer {jwt}"},
+                timeout=REQUEST_TIMEOUT,
+            )
+            response.raise_for_status()
+        except (httpx.TransportError, httpx.HTTPStatusError) as e:
+            status = getattr(getattr(e, "response", None), "status_code", None)
+            if status is not None and status < 500:
+                raise
+            flaky += 1
+            if flaky > POLL_RETRIES:
+                raise
+            time.sleep(interval)
+            elapsed += interval
+            continue
+        flaky = 0
         run: dict = response.json()
         status = run.get("status")
         if status == "failed":
