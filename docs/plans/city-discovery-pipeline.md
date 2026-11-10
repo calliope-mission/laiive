@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: Phase 3 commit 2, provider wrappers (SerpApi, Apify) with the budget guard and the run registry
+next: Phase 3 commit 3, Stage 1 discovery runner (1a intense, 1b review) over the registry
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -80,9 +80,10 @@ of search measured. Bergamo (province) is the first city profile.
       Migration 37 (owner runs `npx supabase db push`), `agent/cities/bergamo.json`,
       `agent/pipeline/{store,profile,registry}.py`, provider keys and pipeline settings in
       `config.py` (2026-11-10).
-- [ ] 2. Provider wrappers (SerpApi, Apify, Tavily), keys from env, credits + budget guards
-      + tests.
-- [ ] 3. Run registry + tests.
+- [x] 2. Provider wrappers (SerpApi, Apify, Tavily), keys from env, credits + budget guards
+      + tests. `agent/pipeline/providers.py`; Tavily stays `agent/tavily.py` (2026-11-10).
+- [x] 3. Run registry + tests. `agent/pipeline/runs.py`: `Run` is the registry row and the
+      guard in one; one commit with step 2 (2026-11-10).
 - [ ] 4. Stage 1 discovery runner (1a intense, 1b review) + source dedup + fixture tests.
 - [ ] 5. Stage 2 source profiling -> chosen channels + tests.
 - [ ] 6. Stage 3 collectors: Tavily web, Apify Instagram (incremental, seen posts) + tests.

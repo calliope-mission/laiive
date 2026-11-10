@@ -9,6 +9,7 @@ module-level client gets added to this list or tests hit the real API):
   agent.stats._prefect     — Prefect Cloud (scheduler panel)
   agent.learning._http     — Supabase PostgREST (source + query ranking)
   agent.pipeline.store._http — Supabase PostgREST + Storage (the pipeline's tables)
+  agent.pipeline.providers._http — SerpApi, Apify and the image CDN
   agent.browser.render     — headless Chromium (never launched in tests)
 
 The Tavily fake dispatches on the endpoint: /search and /extract have different
@@ -222,6 +223,17 @@ def mock_store_http():
         200, [{"id": "00000000-0000-0000-0000-00000000aaaa"}]
     )
     with patch("agent.pipeline.store._http", http):
+        yield http
+
+
+@pytest.fixture(autouse=True)
+def mock_providers_http():
+    """No SerpApi, Apify or CDN from tests. Answers nothing: a test that wants
+    places or posts sets http.get / http.post itself."""
+    http = MagicMock()
+    http.get.return_value = http_response(200, {})
+    http.post.return_value = http_response(201, {"data": {}})
+    with patch("agent.pipeline.providers._http", http):
         yield http
 
 
