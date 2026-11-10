@@ -154,6 +154,12 @@ the admin console's AI tab reads for accuracy, regressions and version compariso
 `--dry-run` to print the summary without posting. A known gap counts as a miss there:
 the label is the truth, not the xfail mark.
 
+With Phoenix up (`make phoenix`), the run is traced as project `laiive-evals`. Each
+case's root spans carry `laiive.eval.suite`, `laiive.eval.case_id` and
+`laiive.eval.run_id` (the file's stamp); a multi-turn case's turns are one session,
+`eval-<run>-<case>`. Each case row keeps its `trace_ids`, and a red case prints its
+Phoenix links (`/redirects/traces/<id>`) at the end of the run.
+
 ## What the tiers assert
 
 | | deterministic | integration |

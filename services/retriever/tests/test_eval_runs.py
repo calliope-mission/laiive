@@ -244,13 +244,96 @@ def test_a_dry_run_prints_and_posts_nothing(tmp_path, capsys):
 
 def test_an_eval_run_is_traced_only_into_a_phoenix_that_answers(capsys):
     """Down: no tracer, one line, so the run neither changes nor waits on the
-    exporter. Up: the laiive-evals project, through the services' own setup."""
-    with patch("laiive_shared.setup_tracing", return_value=True) as setup:
-        assert eval_runs.trace("http://127.0.0.1:9") is False
+    exporter. Up: the laiive-evals project, through the services' own setup,
+    with the case stamper added."""
+    collector = eval_runs.Collector()
+    with (
+        patch("laiive_shared.setup_tracing", return_value=True) as setup,
+        patch("opentelemetry.trace.get_tracer_provider") as provider,
+    ):
+        assert eval_runs.trace(collector, "http://127.0.0.1:9") is False
         assert not setup.called
         assert "untraced" in capsys.readouterr().out
         with patch("httpx.get"):
-            assert eval_runs.trace("http://localhost:6006", "k") is True
+            assert eval_runs.trace(collector, "http://localhost:6006/v1/traces", "k")
     setup.assert_called_once_with(
-        "evals", enabled=True, endpoint="http://localhost:6006", api_key="k"
+        "evals", enabled=True, endpoint="http://localhost:6006/v1/traces", api_key="k"
     )
+    (stamper,), kwargs = provider.return_value.add_span_processor.call_args
+    assert isinstance(stamper, eval_runs.CaseSpans)
+    # Phoenix drops its exporter for the new processor unless told not to.
+    assert kwargs == {"replace_default_processor": False}
+    assert collector.phoenix == "http://localhost:6006"
+
+
+def _spans(collector):
+    from opentelemetry.sdk.trace import TracerProvider
+
+    provider = TracerProvider()
+    provider.add_span_processor(eval_runs.CaseSpans(collector))
+    return provider.get_tracer("eval-test")
+
+
+def test_a_case_stamps_its_root_spans_and_keeps_their_trace_ids():
+    """T2: a root span started inside a case carries suite, case and run; the
+    turns of a multi-turn case share one session; the ids land on the row,
+    the detector's included. Children, and spans outside any case (a
+    fixture's), are left alone."""
+    collector = eval_runs.Collector()
+    tracer = _spans(collector)
+    two_turns = _item(
+        "tests/test_turn_cases.py::test_turn_case[and-in-bergamo]",
+        {"turns": ["rock in Torino", "and in Bergamo?"]},
+    )
+    one_ask = _item("tests/test_classifier_cases.py::test_classifier_case[jazz]", {})
+
+    with tracer.start_as_current_span("fixture") as outside:
+        pass
+    collector.start(two_turns)
+    with tracer.start_as_current_span("turn") as first:
+        with tracer.start_as_current_span("classify") as child:
+            pass
+    with tracer.start_as_current_span("turn") as second:
+        pass
+    with tracer.start_as_current_span("ChatCompletion") as detector:
+        pass
+    collector.start(one_ask)
+    with tracer.start_as_current_span("classify") as alone:
+        pass
+    collector.current = None
+    collector.record(two_turns, _report(passed=True))
+    collector.record(one_ask, _report(failed=True))
+
+    run = collector.run_id
+    assert dict(first.attributes) == {
+        "laiive.eval.suite": "turns",
+        "laiive.eval.case_id": "and-in-bergamo",
+        "laiive.eval.run_id": run,
+        "session.id": f"eval-{run}-and-in-bergamo",
+    }
+    assert second.attributes["session.id"] == f"eval-{run}-and-in-bergamo"
+    # The test's own detector call: the case's, but not a turn of its session.
+    assert detector.attributes["laiive.eval.case_id"] == "and-in-bergamo"
+    assert "session.id" not in detector.attributes
+    assert "session.id" not in alone.attributes
+    assert alone.attributes["laiive.eval.case_id"] == "jazz"
+    assert not child.attributes and not outside.attributes
+
+    rows = {row["suite"]: row for row in collector.rows()}
+    [turn] = rows["turns"]["cases"]
+    assert turn["trace_ids"] == [
+        format(span.context.trace_id, "032x") for span in (first, second, detector)
+    ]
+    assert eval_runs.red_traces(list(rows.values()), "http://localhost:6006") == [
+        "classifier jazz: http://localhost:6006/redirects/traces/"
+        + format(alone.context.trace_id, "032x")
+    ]
+
+
+def test_an_untraced_case_row_has_no_trace_ids_and_prints_nothing():
+    collector = eval_runs.Collector()
+    item = _item("tests/test_classifier_cases.py::test_classifier_case[jazz]", {})
+    collector.record(item, _report(failed=True))
+    rows = collector.rows()
+    assert rows[0]["cases"] == [{"id": "jazz", "outcome": "failed", "tags": []}]
+    assert eval_runs.red_traces(rows, "") == []

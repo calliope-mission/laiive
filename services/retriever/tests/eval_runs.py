@@ -18,6 +18,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from opentelemetry.sdk.trace import SpanProcessor
+
 RUNS_DIR = Path(__file__).resolve().parents[1] / "evals" / "runs"
 
 # (test file, function prefix) -> suite. The corpus-shape tests in the same
@@ -104,6 +106,20 @@ class Collector:
     def __init__(self) -> None:
         self.cases: dict[str, dict[str, dict]] = {}
         self.seconds: dict[str, float] = {}
+        # The run file's stamp, known from the start so every span can carry it.
+        self.run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        # Suite, case id, multi-turn: the case whose test is running (T2).
+        self.current: tuple[str, str, bool] | None = None
+        self.trace_ids: dict[tuple[str, str], list[str]] = {}
+        self.phoenix = ""  # Phoenix's base URL, once the run is traced
+
+    def start(self, item) -> None:
+        """The case whose test body starts now; `None` for a test that is not one."""
+        suite = suite_of(item.nodeid)
+        self.current = None
+        if suite is not None:
+            multi = "multi_turn" in tags_of(item)
+            self.current = (suite, case_id(item.nodeid), multi)
 
     def record(self, item, report) -> None:
         outcome = outcome_of(report)
@@ -142,12 +158,59 @@ class Collector:
                     "xfailed": outcomes.count("xfailed"),
                     "skipped": outcomes.count("skipped"),
                     "cases": [
-                        {"id": cid, **case} for cid, case in sorted(cases.items())
+                        {"id": cid, **case, **self._traces(suite, cid)}
+                        for cid, case in sorted(cases.items())
                     ],
                     "duration_ms": int(self.seconds.get(suite, 0.0) * 1000),
                 }
             )
         return rows
+
+    def _traces(self, suite: str, cid: str) -> dict:
+        ids = self.trace_ids.get((suite, cid))
+        return {"trace_ids": ids} if ids else {}
+
+
+class CaseSpans(SpanProcessor):
+    """T2: every root span a case starts carries its suite, case and run, and
+    its trace id lands on the case row; the test's own calls (the language
+    detector) count, so a red check opens too. The turns of a multi-turn case
+    are one Phoenix session. Children are left alone: Phoenix groups by trace."""
+
+    def __init__(self, collector: Collector) -> None:
+        self.collector = collector
+
+    def on_start(self, span, parent_context=None) -> None:
+        current = self.collector.current
+        if current is None or span.parent is not None:
+            return
+        suite, cid, multi = current
+        run = self.collector.run_id
+        span.set_attributes(
+            {
+                "laiive.eval.suite": suite,
+                "laiive.eval.case_id": cid,
+                "laiive.eval.run_id": run,
+                **(
+                    {"session.id": f"eval-{run}-{cid}"}
+                    if multi and span.name == "turn"
+                    else {}
+                ),
+            }
+        )
+        ids = self.collector.trace_ids.setdefault((suite, cid), [])
+        ids.append(format(span.context.trace_id, "032x"))
+
+
+def red_traces(rows: list[dict], phoenix: str) -> list[str]:
+    """One line per red case that sent spans, with a Phoenix link per trace."""
+    return [
+        f"{row['suite']} {case['id']}: "
+        + " ".join(f"{phoenix}/redirects/traces/{t}" for t in case["trace_ids"])
+        for row in rows
+        for case in row["cases"]
+        if case["outcome"] == "failed" and case.get("trace_ids")
+    ]
 
 
 def suite_versions() -> dict[str, dict]:
@@ -208,9 +271,9 @@ def git_sha() -> str | None:
         return None
 
 
-def write(rows: list[dict], directory: Path = RUNS_DIR) -> Path:
+def write(rows: list[dict], directory: Path = RUNS_DIR, stamp: str = "") -> Path:
     directory.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = stamp or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     path = directory / f"{stamp}.json"
     path.write_text(json.dumps(rows, indent=1), encoding="utf-8")
     return path
@@ -220,16 +283,26 @@ def elapsed(started: float) -> int:
     return int((time.monotonic() - started) * 1000)
 
 
-def trace(endpoint: str, api_key: str = "") -> bool:
+def trace(collector: Collector, endpoint: str, api_key: str = "") -> bool:
     """`make evals` into the laptop's Phoenix as project laiive-evals (T1 of
-    docs/plans/evals-and-monitoring.md). Probed first: a Phoenix that is down
-    leaves the run untraced, so the exporter never retries into its end."""
+    docs/plans/evals-and-monitoring.md), each case's spans stamped (T2). Probed
+    first: a Phoenix that is down leaves the run untraced, so the exporter never
+    retries into its end."""
     import httpx
     from laiive_shared import setup_tracing
+    from opentelemetry import trace as otel
 
     try:
         httpx.get(endpoint, timeout=1)
     except httpx.HTTPError:
         print(f"\nPhoenix not answering at {endpoint}: this eval run is untraced")
         return False
-    return setup_tracing("evals", enabled=True, endpoint=endpoint, api_key=api_key)
+    if not setup_tracing("evals", enabled=True, endpoint=endpoint, api_key=api_key):
+        return False
+    # Phoenix's provider shuts its own exporter down when a processor is added,
+    # unless told not to: without the flag the run exports nothing.
+    otel.get_tracer_provider().add_span_processor(  # type: ignore[attr-defined]
+        CaseSpans(collector), replace_default_processor=False
+    )
+    collector.phoenix = endpoint.split("/v1/")[0].rstrip("/")
+    return True

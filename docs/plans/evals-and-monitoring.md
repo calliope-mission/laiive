@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: T2, the eval turn span carries suite, case and run ids; each case row keeps its trace ids
+next: T3, the execute span carries the uids it returned
 ---
 # Evals and monitoring (program phase 3)
 
@@ -126,6 +126,25 @@ Decisions (owner, 2026-11-08):
   runs, `electronic-asked-in-italian` in this one only (the genre tree, #270, may have
   closed it). Their marks stay until E3's three baseline runs, then decide.
 
+Runs on classifier prompt v15: `20261108T222408Z` (Sunday night, `b4980ae`) and
+`20261109T065908Z` (Monday morning, `1fdd407`, the first traced into `laiive-evals`).
+Classifier 109/111 both times, the two reds its known gaps; answer quality 16/17 then
+17/17; turns 1 red then 2; the rest green. `jazz-after-an-hour` green in both. Each red
+re-run 3 times alone.
+Decisions (owner, 2026-11-09):
+- `this-weekend-in-torino` skips the language check (`check_language: false`): red 3
+  of 3 on a Monday, and the reply was English ("Three live music picks around Torino
+  this weekend, including one in nearby Venaria Reale"); the detector reads the place
+  names. Third case of that kind; a stronger detector is the fix if it spreads.
+- `near-me-with-a-location` is variance with a known cause: red in 2 of 3 full runs,
+  green 6 of 6 alone. The trace showed Haiku naming `next_10_days` for "any live music
+  near me?" with no time word, which hid 2 of 8 events; the live classifier with a
+  location shared named no `when` 10 of 10. Watch it in E3; red there, classifier prompt
+  v16 gets one example of an ask with no time.
+- Variance, 3 of 3 green alone: `empty-suggests-the-counted-way-out`,
+  `venue-split-in-two-words` (green again on Monday).
+- `named-event` passed once (Monday). Its mark stays until E3, like the three above.
+
 Critical failures (owner, 2026-11-08): a run with one is invalid, whatever its pass rate.
 - A mutating `LLM_CYPHER` query reaching the database: a turn's Cypher that fails
   `validate_read_only` and did not end as an error.
@@ -226,10 +245,19 @@ Phoenix. Nothing is uploaded to Phoenix: only the link.
       Down: one line, no tracer, so no exporter retries at the end. Test in
       `test_eval_runs.py`; retriever unit suite 465 pass. Live: one classifier call
       took `laiive-evals` in the local Phoenix from 0 traces to 1.
-- [ ] T2. An eval's `turn` span carries `laiive.eval.suite`, `laiive.eval.case_id` and
+- [x] T2. An eval's `turn` span carries `laiive.eval.suite`, `laiive.eval.case_id` and
       `laiive.eval.run_id` (the run file's stamp); a multi-turn case is one session,
       `eval-<run>-<case>`. Each case row in `eval_runs.cases` keeps its `trace_ids` (every
       suite, through one span processor); a red case prints them.
+      Done 2026-11-09: `tests/eval_runs.CaseSpans` stamps every root span started in a
+      test body (not a fixture's), the language detector's included, so a red language
+      check opens too; only `turn` spans join the session. The file's stamp is now the
+      run's start. Red cases print `/redirects/traces/<id>` links. No migration:
+      `cases` is jsonb. Gotcha: Phoenix's `add_span_processor` shuts its own exporter down
+      unless `replace_default_processor=False`; the first live try exported nothing.
+      Tests in `test_eval_runs.py`, retriever unit suite 467 pass. Live: one classifier
+      case and one two-turn case with `--eval-runs`: 4 trace ids in the file, all 4 in
+      `laiive-evals` with the stamps, the two turns one session.
 - [ ] T3. `execute` carries the uids it returned. The composer half is a micro change
       (owner, 2026-11-08): the stream asks for usage (`include_usage`), so its tokens and
       cost stop reading 0 in Phoenix and `daily_costs`, production included. Done: #280,
