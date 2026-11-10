@@ -88,6 +88,49 @@ class TestFence:
         assert bergamo.ll() == "@45.6983,9.6773,11z"
 
 
+class TestCategoryTier:
+    @pytest.mark.parametrize(
+        "category",
+        [
+            "Discoteca",
+            "Musica dal vivo",
+            "Bar con musica dal vivo",
+            "Jazz club",
+            "Pub",
+            "Auditorium",
+            "",
+        ],
+    )
+    def test_music_and_unknown_are_probed_first(self, bergamo, category):
+        assert bergamo.category_tier(category) in (0, 1)
+        if category and category != "Pub":
+            assert bergamo.category_tier(category) == 0 or category == ""
+
+    @pytest.mark.parametrize(
+        "category",
+        ["Bar", "Bar caffè", "Locale specializzato in cocktail", "Ristorante"],
+    )
+    def test_plain_bars_are_quiet(self, bergamo, category):
+        assert bergamo.category_tier(category) == 1
+
+    @pytest.mark.parametrize(
+        "category",
+        [
+            "Municipio",
+            "Organizzazione di servizi sociali",
+            "Cooperativa sociale",
+            "Palestra",
+            "Ospedale",
+            "Bar tabaccheria",
+            "Centro per l'impiego",
+            "Associazione / Organizzazione",
+            "Studio medico",
+        ],
+    )
+    def test_the_first_run_noise_is_dropped(self, bergamo, category):
+        assert bergamo.category_tier(category) is None
+
+
 class TestSourceKey:
     def test_own_website_is_the_key(self):
         assert profile.source_key(

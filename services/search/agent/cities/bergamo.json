@@ -11,6 +11,19 @@
     "center": [45.6983, 9.6773],
     "zoom": "11z"
   },
+  "drop_categories": [
+    "associazione", "organizzazione", "municipio", "comune", "servizi sociali", "sociale",
+    "palestra", "fitness", "sportiv", "ufficio", "volontariato", "sanit", "ospedale",
+    "casa di riposo", "tabaccheria", "centro formativo", "salute", "infermier", "impiego",
+    "pulizia", "centro commerciale", "consulente", "medico", "assistenza", "disabili",
+    "scuola", "club per bambini", "matrimoni", "statale", "cooperativa", "consultorio",
+    "parrocchia", "oratorio", "banca", "assicura", "farmacia", "supermercato", "hotel",
+    "agenzia", "studio", "fondazione", "biblioteca", "centro diurno", "centro per"
+  ],
+  "quiet_categories": [
+    "bar", "caffè", "cocktail", "lounge", "ristorante", "pizzeria", "enoteca", "gelateria",
+    "pasticceria", "trattoria", "osteria", "food"
+  ],
   "comuni": [
     "Bergamo", "Seriate", "Dalmine", "Treviglio", "Romano di Lombardia", "Albino",
     "Caravaggio", "Alzano Lombardo", "Nembro", "Clusone", "Sarnico", "Lovere",
@@ -31,7 +44,7 @@
         {"q": "discoteca", "tag": "club"},
         {"q": "live club musica dal vivo", "tag": "live"},
         {"q": "circolo arci", "tag": "arci"},
-        {"q": "centro sociale", "tag": "csa"},
+        {"q": "centro sociale", "tag": "csa", "capital_only": true},
         {"q": "pub musica live", "tag": "pub"},
         {"q": "live music bar", "tag": "pub", "capital_only": true},
         {"q": "sala concerti", "tag": "hall", "capital_only": true},
@@ -132,7 +145,7 @@
      "notes": "Two rooms under one name, the second in Grassobbio.",
      "channels": [{"type": "website", "url": "https://livemusicdieci10.it/",
                    "method": "tavily_extract", "info": "text", "chosen": true}]},
-    {"name": "Punto di Fuga Motociclette", "kind": "collective", "town": "Bergamo",
+    {"name": "Punto di Fuga (PDF) Motociclette", "kind": "collective", "town": "Bergamo",
      "status": "candidate",
      "notes": "Via Grumello 61. Concerts and parties; own site and handle are Stage 2's to find.",
      "channels": [

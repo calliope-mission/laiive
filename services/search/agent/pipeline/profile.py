@@ -74,11 +74,34 @@ class CityProfile(BaseModel):
     timezone: str = "UTC"
     province: Province
     comuni: list[str] = []
+    # Maps categories (substrings, case-blind) that are never a music source
+    # (town halls, clinics, cooperatives: the first Bergamo run brought 150 of
+    # them) and those that are rarely one (plain bars), probed last.
+    drop_categories: list[str] = []
+    quiet_categories: list[str] = []
     taxonomy: list[Taxonomy] = []
     seeds: list[Seed] = []
 
     def taxonomy_for(self, kind: str) -> Taxonomy | None:
         return next((t for t in self.taxonomy if t.kind == kind), None)
+
+    def category_tier(self, category: str) -> int | None:
+        """0 for a category that sounds like music, 1 for a quiet one, None
+        for one the city says to drop. An empty category is tier 1."""
+        folded = norm(category or "")
+        if not folded:
+            return 1
+        # "Bar con musica dal vivo" is music, whatever "bar" says.
+        if any(
+            word in folded
+            for word in ("musica", "music", "concert", "disco", "jazz", "club")
+        ):
+            return 0
+        if any(norm(word) in folded for word in self.drop_categories):
+            return None
+        if any(norm(word) in folded for word in self.quiet_categories):
+            return 1
+        return 0
 
     def in_province(self, address: str) -> bool:
         """Whether an address as a provider prints it falls inside the fence.

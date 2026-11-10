@@ -185,7 +185,9 @@ def evaluate_city(city: str = "bergamo", days: int = 7, week: bool = True) -> di
 def main(argv: list[str] | None = None) -> int:
     """The make targets: the same calls, no Prefect runtime, the summary printed."""
     parser = argparse.ArgumentParser(prog="flows.discovery")
-    parser.add_argument("stage", choices=("discover", "profile", "collect", "eval"))
+    parser.add_argument(
+        "stage", choices=("discover", "profile", "collect", "eval", "prune")
+    )
     parser.add_argument("--city", default="bergamo")
     parser.add_argument("--mode", choices=("intense", "review"), default="review")
     parser.add_argument("--cap", type=int, default=None)
@@ -195,6 +197,17 @@ def main(argv: list[str] | None = None) -> int:
         "--json", action="store_true", help="print the whole result as JSON"
     )
     args = parser.parse_args(argv)
+    if args.stage == "prune":
+        gateway = gateway_url()
+        response = httpx.post(
+            f"{gateway}{BASE}/prune",
+            json={"city": args.city},
+            headers={"Authorization": f"Bearer {get_admin_jwt()}"},
+            timeout=REQUEST_TIMEOUT,
+        )
+        response.raise_for_status()
+        print(json.dumps(response.json(), indent=2, ensure_ascii=False))
+        return 0
     if args.stage == "eval":
         result = run_eval.fn(args.city, args.days, args.week)
         print(

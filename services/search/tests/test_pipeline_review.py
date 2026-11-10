@@ -236,6 +236,16 @@ class TestApi:
         )
         assert again.status_code == 409
 
+    def test_prune_endpoint(self, mock_store_http):
+        assert client.post("/discovery/prune", json={"city": "bergamo"}).json() == {
+            "pruned": 0,
+            "domains": [],
+        }
+        assert (
+            client.post("/discovery/prune", json={"city": "atlantis"}).status_code
+            == 404
+        )
+
     def test_missed_and_sources(self, mock_store_http):
         created = client.post(
             "/discovery/review/missed",

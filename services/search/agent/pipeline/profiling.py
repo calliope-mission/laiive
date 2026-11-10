@@ -69,25 +69,23 @@ def needs_probe(row: dict) -> bool:
     return not any(c.checked_at for c in registry.channels_of(row))
 
 
-_MUSICY = (
-    "discoteca",
-    "live",
-    "circolo",
-    "centro sociale",
-    "pub",
-    "bar",
-    "club",
-    "music",
-)
+def category_of(row: dict) -> str:
+    """The Maps category a discovered row carries at the head of its note."""
+    note = (row.get("notes") or "").split(" | ")[0]
+    return note.split(" · ")[0].strip() if row.get("added_by") == "discovery" else ""
 
 
-def priority(row: dict) -> tuple[int, int, str]:
-    """Active rows first, then candidates whose Maps category sounds like
-    music, then the rest; stable by name."""
-    note = (row.get("notes") or "").lower()
+def priority(row: dict, profile: CityProfile) -> tuple[int, int, str]:
+    """Active rows first, then the city's category tiers (music before plain
+    bars, dropped categories last); stable by name."""
+    tier = (
+        profile.category_tier(category_of(row))
+        if row.get("added_by") == "discovery"
+        else 0
+    )
     return (
         0 if row.get("registry_status") == "active" else 1,
-        0 if any(w in note for w in _MUSICY) else 1,
+        2 if tier is None else tier,
         row.get("name") or "",
     )
 
@@ -334,7 +332,7 @@ def profile_sources(
     ]
     if only:
         todo = [r for r in todo if r["domain"] in only]
-    todo.sort(key=priority)
+    todo.sort(key=lambda r: priority(r, profile))
     todo = todo[: cap or PROBE_CAP]
     request = {"planned": len(todo), "job_id": job_id, "only": only or []}
 

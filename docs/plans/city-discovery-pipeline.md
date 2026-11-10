@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: GATE 3, the owner reads what changed; then the migration, make search-up and the first dry run
+next: prune the first run's noise, Stage 2 on the active and music-tier sources, one collect; GATE 4
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -137,6 +137,21 @@ of search measured. Bergamo (province) is the first city profile.
       graph tier); the report went to the owner the same day.
 
 ### Phase 4: first real run, dry run only
+- [x] Migration 37 applied by the owner; `make search-up` rebuilt the search image with
+      `anthropic` and the data volume (2026-11-10).
+- [x] 1a ran 2026-11-10: 55 searches (SerpApi 66 of 200 this month), 781 places, 94 outside
+      the fence, 338 new candidates next to 35 seeds. Real finds: Druso (keyed `drusobg.com`,
+      its Maps site; the sweep's row is `drusobg.it`), NXT Bergamo, Keller Factory 2.0, Paprika
+      Jazz Club, Edoné, Spazio Polaresco, ChorusLife Arena, Tiky Klub, Under Music Club, Monangi
+      Brew Pub, Disco Kiss, Dal Randa, Feeling Club, Red Club, Luxor Club, Terminal Club,
+      Macao, Officina dell'Ozio, Rock sul Serio, Malpaga Sounds. Noise: "centro sociale" is
+      social services in Maps Italian (cooperatives, town halls, clinics), "pub musica live"
+      is every bar. Fix the same day: `drop_categories` and `quiet_categories` in the city
+      profile (code drops or de-prioritises by the Maps category), "centro sociale" capital
+      only, `POST /discovery/prune` for the rows already written, Stage 2 priority by tier.
+      PDF Motociclette came in from Maps as a second row next to the seed; the seed is now
+      named "Punto di Fuga (PDF) Motociclette" so the two match from here on; the extra row
+      is the owner's to drop in Sources.
 - [ ] 1a within budgets: sources found (new vs seeds), registry size, credits, cost, best
       and worst queries by yield. GATE 4: owner reviews the registry.
 - [ ] Stage 2 profiling, then one Stage 3+4 cycle: review queue + credit report.

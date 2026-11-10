@@ -135,6 +135,7 @@ def discover(
                     "places": len(places),
                     "inside": len(inside),
                     "new": added["new"],
+                    "dropped": added["dropped"],
                     "names": added["names"],
                 }
             )

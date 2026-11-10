@@ -87,7 +87,7 @@ class TestPlan:
                     "result": {
                         "pairs": [
                             {
-                                "q": "centro sociale",
+                                "q": "pub musica live",
                                 "comune": "Seriate",
                                 "new": 4,
                                 "inside": 9,
@@ -104,7 +104,7 @@ class TestPlan:
             ],
         )
         pairs = discover.plan(bergamo, "review", cap=3)
-        assert (pairs[0][0].q, pairs[0][1]) == ("centro sociale", "Seriate")
+        assert (pairs[0][0].q, pairs[0][1]) == ("pub musica live", "Seriate")
         assert (pairs[1][0].q, pairs[1][1]) == ("discoteca", "Bergamo")
         assert len(pairs) == 3
 

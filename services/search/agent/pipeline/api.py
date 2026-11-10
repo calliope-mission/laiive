@@ -142,6 +142,19 @@ def cities():
     return {"cities": profiles.available()}
 
 
+class PruneRequest(BaseModel):
+    city: str = Field(min_length=1)
+
+
+@router.post("/prune")
+def prune(body: PruneRequest):
+    """Candidates whose Maps category the city profile drops (town halls,
+    clinics, cooperatives) are set `dropped` so Stage 2 never probes them.
+    Synchronous: one read, one write."""
+    profile = _profile_or_404(body.city)
+    return registry.prune(profile)
+
+
 @router.get("/eval")
 def evaluation(city: str, days: int = 7, week: bool = False, record: bool = True):
     """Stage 5: the metrics over the last `days`, from the owner's decisions;

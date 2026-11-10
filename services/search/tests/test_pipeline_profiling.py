@@ -77,17 +77,39 @@ class TestHandles:
         )
         assert profiling.handles_in(text) == ["bobadillafeelingclub"]
 
-    def test_priority_active_then_musicy(self):
+    def test_priority_active_then_music_then_bars_then_dropped(self, bergamo):
         rows = [
-            {"name": "C", "registry_status": "candidate", "notes": "Via x"},
-            {"name": "B", "registry_status": "candidate", "notes": "Discoteca · Via y"},
-            {"name": "A", "registry_status": "active", "notes": ""},
+            {
+                "name": "D",
+                "registry_status": "candidate",
+                "added_by": "discovery",
+                "notes": "Municipio · Via z",
+            },
+            {
+                "name": "C",
+                "registry_status": "candidate",
+                "added_by": "discovery",
+                "notes": "Bar · Via x",
+            },
+            {
+                "name": "B",
+                "registry_status": "candidate",
+                "added_by": "discovery",
+                "notes": "Discoteca · Via y",
+            },
+            {
+                "name": "S",
+                "registry_status": "candidate",
+                "added_by": "seed",
+                "notes": "",
+            },
+            {"name": "A", "registry_status": "active", "added_by": "seed", "notes": ""},
         ]
-        assert [r["name"] for r in sorted(rows, key=profiling.priority)] == [
-            "A",
-            "B",
-            "C",
+        ordered = [
+            r["name"]
+            for r in sorted(rows, key=lambda r: profiling.priority(r, bergamo))
         ]
+        assert ordered == ["A", "B", "S", "C", "D"]
 
     def test_needs_probe_until_a_channel_is_checked(self):
         assert profiling.needs_probe(

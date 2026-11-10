@@ -115,3 +115,67 @@ class TestAddCandidates:
         bergamo = profile.load("bergamo")
         assert registry.add_candidates(bergamo, [], None)["new"] == 0
         assert posted(mock_store_http) == []
+
+    def test_dropped_categories_never_become_rows(self, mock_store_http):
+        bergamo = profile.load("bergamo")
+        found = [
+            {
+                "name": "Comune di Dalmine",
+                "address": "Dalmine",
+                "category": "Municipio",
+            },
+            {
+                "name": "Sogno Cooperativa",
+                "address": "Dalmine",
+                "category": "Cooperativa sociale",
+            },
+            {"name": "Monangi Brew Pub", "address": "Seriate", "category": "Pub"},
+        ]
+        result = registry.add_candidates(bergamo, found, None)
+        assert result["new"] == 1 and result["dropped"] == 2
+        assert [r["name"] for r in posted(mock_store_http)] == ["Monangi Brew Pub"]
+
+
+class TestPrune:
+    def test_only_untouched_discovered_candidates_in_dropped_categories(
+        self, mock_store_http
+    ):
+        bergamo = profile.load("bergamo")
+        mock_store_http.get.return_value = http_response(
+            200,
+            [
+                {
+                    "domain": "comune-di-dalmine-dalmine",
+                    "added_by": "discovery",
+                    "notes": "Municipio · Via X",
+                    "channels": [],
+                },
+                {
+                    "domain": "monangi-seriate",
+                    "added_by": "discovery",
+                    "notes": "Pub · Via Y",
+                    "channels": [],
+                },
+                {
+                    "domain": "checked-x",
+                    "added_by": "discovery",
+                    "notes": "Palestra",
+                    "channels": [{"type": "instagram", "checked_at": "2026-11-10"}],
+                },
+                {
+                    "domain": "instagram.com/bolgia.official",
+                    "added_by": "seed",
+                    "notes": "Palestra?",
+                    "channels": [],
+                },
+            ],
+        )
+        result = registry.prune(bergamo)
+        assert result == {"pruned": 1, "domains": ["comune-di-dalmine-dalmine"]}
+        patch = mock_store_http.patch.call_args
+        assert patch.kwargs["params"]["domain"] == "eq.comune-di-dalmine-dalmine"
+        assert patch.kwargs["json"]["registry_status"] == "dropped"
+        assert (
+            patch.kwargs["json"]["notes"]
+            == "Municipio · Via X | pruned: category 'Municipio'"
+        )

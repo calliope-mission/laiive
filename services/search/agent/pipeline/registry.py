@@ -161,9 +161,13 @@ def add_candidates(profile: CityProfile, found: list[dict], run_id: str | None) 
     existing = rows(profile.id)
     added: list[dict] = []
     known = 0
+    dropped = 0
     for place in found:
         name = (place.get("name") or "").strip()
         if not name:
+            continue
+        if profile.category_tier(place.get("category") or "") is None:
+            dropped += 1
             continue
         town = place.get("town") or profile.comune_of(place.get("address") or "") or ""
         if match(existing, name, town) or match(added, name, town):
@@ -209,12 +213,46 @@ def add_candidates(profile: CityProfile, found: list[dict], run_id: str | None) 
             }
         )
     store.upsert(TABLE, added)
-    return {"new": len(added), "known": known, "names": [r["name"] for r in added]}
+    return {
+        "new": len(added),
+        "known": known,
+        "dropped": dropped,
+        "names": [r["name"] for r in added],
+    }
 
 
 def update(domain: str, values: dict) -> None:
     """The registry's columns of one row (status, channels, notes, trusted...)."""
     store.patch(TABLE, {"domain": f"eq.{domain}"}, {**values, "updated_at": _now()})
+
+
+def prune(profile: CityProfile) -> dict:
+    """Discovered candidates whose Maps category the city drops, set `dropped`.
+
+    For rows written before the category fence existed, and for a city that
+    tightens its list later. Only untouched candidates: a row the owner
+    activated, or one with a checked channel, is theirs.
+    """
+    pruned: list[str] = []
+    for row in rows(profile.id, "candidate"):
+        if row.get("added_by") != "discovery":
+            continue
+        if any(c.get("checked_at") for c in row.get("channels") or []):
+            continue
+        category = (row.get("notes") or "").split(" | ")[0].split(" · ")[0].strip()
+        if profile.category_tier(category) is None:
+            pruned.append(row["domain"])
+            update(
+                row["domain"],
+                {
+                    "registry_status": "dropped",
+                    "notes": f"{row.get('notes') or ''} | pruned: category {category!r}"[
+                        :600
+                    ],
+                },
+            )
+    logger.info(f"registry {profile.id}: {len(pruned)} candidates pruned by category")
+    return {"pruned": len(pruned), "domains": pruned}
 
 
 def channels_of(row: dict) -> list[Channel]:
