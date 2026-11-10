@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: Phase 3 commit 10, make targets, Prefect flows, the compose volume; then GATE 3
+next: GATE 3, the owner reads what changed; then the migration, make search-up and the first dry run
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -124,8 +124,14 @@ of search measured. Bergamo (province) is the first city profile.
       + `GET /discovery/eval?city=&days=&week=`: precision, recall against the target,
       duplicate rate, field accuracy (kept vs changed), per source, cost per accepted event,
       plain-rule suggestions; one `discovery_runs` row (stage eval) per evaluation (2026-11-10).
-- [ ] 10. Make targets (discovery-1a, discovery-1b, collect, eval); docs only if a command
-      or env var changes. `make check`.
+- [x] 10. Make targets (discovery-1a, discovery-1b, collect, eval); docs only if a command
+      or env var changes. `make check`. `make discover [MODE=intense]`, `make profile-sources`,
+      `make collect`, `make pipeline-eval [DAYS=]` over `flows/discovery.py` (thin HTTP clients
+      of the local gateway, also the Prefect flows); `serve.py` schedules `bergamo-collect`
+      (Tue, Fri 09:00), `bergamo-discovery-review` (1st every second month) and
+      `bergamo-evaluate-weekly` (Mon 08:00); the compose volume `./services/search/data`,
+      `**/data` in the dockerignore; the Task Scheduler command in `services/search/README.md`
+      (2026-11-10). `make check` runs at GATE 3.
 - [ ] GATE 3: show what changed before any real run.
 
 ### Phase 4: first real run, dry run only

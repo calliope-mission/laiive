@@ -161,6 +161,31 @@ bench: test-graph-up
 	$(if $(DRY),,-cd services/retriever && uv run --no-sync python -m agent.scripts.model_bench post)
 	$(MAKE) test-graph-down
 
+# --------------- the city discovery pipeline (docs/plans/city-discovery-pipeline.md) -------------
+# Thin HTTP clients of the local gateway (`make search-up` first): each target
+# starts a stage in the search container, waits for its job row and prints the
+# summary with the budget line per provider. CITY=bergamo by default.
+#   make discover MODE=intense   the first, wide search for sources (1a)
+#   make discover                the review every two months (1b, the default MODE)
+#   make profile-sources         each unchecked source's channels, found and chosen
+#   make collect                 the new Instagram posts into the review queue
+#   make pipeline-eval DAYS=7    the numbers and the weekly improvement summary
+# The same flows run on a schedule from flows/serve.py (see services/search/README.md).
+CITY ?= bergamo
+MODE ?= review
+DAYS ?= 7
+discover:
+	cd services/search && uv run --no-sync python -m flows.discovery discover --city $(CITY) --mode $(MODE)
+
+profile-sources:
+	cd services/search && uv run --no-sync python -m flows.discovery profile --city $(CITY)
+
+collect:
+	cd services/search && uv run --no-sync python -m flows.discovery collect --city $(CITY)
+
+pipeline-eval:
+	cd services/search && uv run --no-sync python -m flows.discovery eval --city $(CITY) --days $(DAYS) --week
+
 # --------------- release (see README.md, Releasing) ----------------------------------------------------
 # Run on main, after the release PR from develop has merged: cz reads the
 # Conventional Commits since the last tag, picks the version, writes the

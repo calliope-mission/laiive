@@ -16,6 +16,9 @@ gateway/dist
 # served to every replica as if it were fresh.
 **/.geocode_cache.json
 **/logs
+# The search service's data folder (the flyer dataset, the spike's ledger): a
+# compose volume mounts it; it must never be baked into the image.
+**/data
 
 # Deliberately NOT excluding **/*.md: `uv sync --no-editable` builds the
 # laiive-shared wheel inside the image, and hatchling reads the `readme =

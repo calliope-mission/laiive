@@ -98,6 +98,10 @@ services:
       - .env
     environment:
       REDIS_URL: redis://redis:6379/0
+    volumes:
+      # The flyer dataset (agent/pipeline/dataset.py): the laptop folder is the
+      # primary copy, the container only writes into it. Gitignored.
+      - ./services/search/data:/app/data
     restart: unless-stopped
     healthcheck:
       <<: *python_healthcheck

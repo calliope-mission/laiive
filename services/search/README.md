@@ -57,3 +57,43 @@ completed in ~7s — the whole point of the rethink, proven end to end.
 
 Ad hoc local run without touching schedules: `uv run --env-file ../../.env`
 with the same env vars, then `python flows/city_sweep.py` directly.
+
+## City discovery pipeline (docs/plans/city-discovery-pipeline.md)
+
+Finds a city's live-music sources, picks each one's channel, collects their
+Instagram posts twice a week, reads caption and flyer into review items, and
+keeps the books. Everything under `/discovery/*` (admin only through the
+gateway), code in `agent/pipeline/`, one data file per city in `agent/cities/`.
+A stage answers 202 with a job row (`discovery_runs`) the caller polls.
+
+- `POST /discovery/discover` {city, mode intense|review} · `POST /discovery/profile`
+  · `POST /discovery/collect` · `GET /discovery/eval?city=&days=&week=` ·
+  `GET /discovery/runs[/{id}]` · `GET|POST /discovery/review/...` (the queue, the
+  decisions, missed events, the source registry).
+- Root `.env`: `SERPAPI_API_KEY`, `APIFY_TOKEN`, `ANTHROPIC_API_KEY` (all optional:
+  a stage without its key refuses to run). Settings: `SEARCH_FLYER_READ`
+  (always|needed), `SEARCH_TRUSTED_CONFIDENCE` (0.9), `SEARCH_BUDGETS` (a JSON
+  object over `agent/pipeline/runs.py` BUDGETS), `SEARCH_DATA_DIR` (the flyer
+  dataset folder; `./services/search/data` is the compose volume).
+- From the laptop, with `make search-up` running: `make discover MODE=intense`,
+  `make discover`, `make profile-sources`, `make collect`, `make pipeline-eval`
+  (`CITY=bergamo` by default). The review page is `/admin/review` on the local
+  frontend against the local gateway.
+- Schedules: `flows/serve.py` registers `bergamo-collect` (Tuesday and Friday
+  09:00), `bergamo-discovery-review` (the 1st every second month) and
+  `bergamo-evaluate-weekly` (Monday 08:00), Europe/Rome. They fire only while
+  `serve.py` and `make search-up` are up. To keep `serve.py` alive on the
+  laptop, the owner registers it once with Windows Task Scheduler (run from
+  the repo root; a hidden PowerShell at logon, restarted if it dies, run as
+  soon as the laptop is awake again):
+
+  ```powershell
+  $root = (Get-Location).Path
+  $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -WindowStyle Hidden -Command `"Set-Location '$root\services\search'; uv run --no-sync python flows/serve.py *>> data\serve.log`""
+  $trigger = New-ScheduledTaskTrigger -AtLogOn
+  $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 5) -ExecutionTimeLimit ([TimeSpan]::Zero)
+  Register-ScheduledTask -TaskName "laiive flows" -Action $action -Trigger $trigger -Settings $settings
+  Start-ScheduledTask -TaskName "laiive flows"
+  ```
+
+  `Unregister-ScheduledTask -TaskName "laiive flows" -Confirm:$false` removes it.

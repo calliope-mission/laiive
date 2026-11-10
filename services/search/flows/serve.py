@@ -23,6 +23,7 @@ try:
         TORINO_PROVINCE,
         city_sweep,
     )
+    from flows.discovery import collect_city, discover_city, evaluate_city
 except ImportError:
     from backfill import backfill  # type: ignore[no-redef]
     from city_sweep import (  # type: ignore[no-redef]
@@ -31,6 +32,11 @@ except ImportError:
         SAN_FRANCISCO,
         TORINO_PROVINCE,
         city_sweep,
+    )
+    from discovery import (  # type: ignore[no-redef]
+        collect_city,
+        discover_city,
+        evaluate_city,
     )
 
 from prefect import serve
@@ -73,5 +79,24 @@ if __name__ == "__main__":
         backfill.to_deployment(
             name="backfill-weekly",
             schedule=Cron("30 4 * * 1", timezone="Europe/Madrid"),
+        ),
+        # The city discovery pipeline (docs/plans/city-discovery-pipeline.md,
+        # owner GATE 2): the Instagram sources twice a week, the discovery
+        # review on the 1st every second month, the evaluation each Monday.
+        # Fires only while this process and `make search-up` are up.
+        collect_city.to_deployment(
+            name="bergamo-collect",
+            parameters={"city": "bergamo"},
+            schedule=Cron("0 9 * * 2,5", timezone="Europe/Rome"),
+        ),
+        discover_city.to_deployment(
+            name="bergamo-discovery-review",
+            parameters={"city": "bergamo", "mode": "review"},
+            schedule=Cron("0 8 1 */2 *", timezone="Europe/Rome"),
+        ),
+        evaluate_city.to_deployment(
+            name="bergamo-evaluate-weekly",
+            parameters={"city": "bergamo", "days": 7, "week": True},
+            schedule=Cron("0 8 * * 1", timezone="Europe/Rome"),
         ),
     )
