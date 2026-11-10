@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: GATE 4, the owner reviews the 25 pending items at /admin/review on the local stack
+next: owner decides the Apify cap and the source count before Friday's collect; then GATE 5, a week of reviews
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -193,9 +193,24 @@ of search measured. Bergamo (province) is the first city profile.
       "UBOA" for one night) and "@handle" as the venue of the source's own post. Still to
       do, from the review: a room ("SALA 1", "Lab Room") read as the venue when the source is
       the venue; resolving an Italian weekday-day-month claim in code instead of only doubting.
+- [x] GATE 4 (2026-11-10): the owner reviewed the queue: 15 approved (all written to Aura
+      through the writer, approve raises on a refusal), 11 rejected (the course, the talk, the
+      cinema, a wrong date). Decisions: probe the remaining candidates now; flyer read stays
+      `always`; the Apify cap stays 4.5 for now; sources are judged later, with a few weeks of
+      collects and `make pipeline-eval` numbers, not one by one today.
+- [x] Stage 2, batches 3 to 8 (2026-11-10): 176 candidates probed. Registry now 160 active
+      (152 with an Instagram handle), 31 silent, 40 candidate (12 unchecked: the Apify month
+      cap bound at $4.39 of 4.5 during the last two batches), 142 dropped. Month: SerpApi 90,
+      Tavily 294, Apify $4.39. Wrong handle picks seen in the readout (Michele Bellagente ->
+      @michelevilletti, LOFT -> @juiceclubit, JClub -> @popular, BAR SPRITZ -> @bambar_taormina,
+      Caffè Loto -> @zen.lounge.bar, La Passerella -> the town hall): the sources tab is where
+      they get muted; a stricter name-token rule for handle choice is on the list.
+- [!] Consequence to decide: with 152 Instagram sources and `POST_CAP` 150 the next collect
+      asks one post per source, and the Apify cap blocks it until December anyway. Options:
+      raise the Apify month cap (`SEARCH_BUDGETS`), mute the plain bars in the sources tab,
+      or raise `POST_CAP` with the cap. Owner's call before Friday's scheduled collect.
 - [ ] 1a within budgets: sources found (new vs seeds), registry size, credits, cost, best
-      and worst queries by yield. GATE 4: owner reviews the registry.
-- [ ] Stage 2 profiling, then one Stage 3+4 cycle: review queue + credit report.
+      and worst queries by yield.
 - [ ] GATE 5: owner reviews for a week; then the evaluation and the weekly summary.
 - [ ] Aura writes only with explicit OK, approved items only, through `neo4j_writer.py`.
 
