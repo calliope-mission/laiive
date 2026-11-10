@@ -101,6 +101,8 @@ of search measured. Bergamo (province) is the first city profile.
 - [ ] 7. Stage 4: caption-first extraction, shared flyer agent (Claude Sonnet 5.5), dates
       in code, parser to `EventDraft`, existing dedup, dry-run output to the review queue;
       every image read is saved to the flyer dataset with its metadata + tests.
+      7a done (2026-11-10): the shared agent `laiive_shared/flyer.py` (the spike's prompt and
+      schema, `resolve_date` in code), `anthropic` in shared's dependencies, the four locks.
 - [ ] 8. Review queue backend + UI (field-level validate / change / comment, reject
       reasons, missed event) behind admin auth + gateway and frontend tests, typecheck.
 - [ ] 9. Gold set + evaluation command + weekly improvement summary + tests.

@@ -33,6 +33,7 @@ from urllib.parse import urlsplit
 
 import httpx
 from dotenv import load_dotenv
+from laiive_shared import flyer as flyer_agent
 
 HERE = Path(__file__).resolve().parent
 SERVICE = HERE.parent
@@ -511,122 +512,10 @@ def cmd_tavily(args) -> None:
 
 # ── flyers: Claude Sonnet 5.5 reads what is printed ──────────────────────────
 
-FLYER_PROMPT = """You read a poster or flyer for a concert, a club night or a festival.
-Return ONLY what is printed on the image, in the language it is printed in. Never
-guess, never complete a name from your own knowledge, never translate. A field you
-cannot read stays null (or an empty list) with confidence 0. Confidence is 0 to 1
-and says how clearly the words are printed, not how likely they are.
-Dates: copy them as printed and split day, month and year as digits only when the
-poster prints them; a missing year stays null. Times: the hour as printed, with a
-label when the poster says what it is (doors, start, end). A festival with a lineup
-per day: fill lineup_by_day. The caption is NOT given to you on purpose."""
-
-FIELD = {
-    "type": "object",
-    "properties": {
-        "value": {"type": ["string", "null"]},
-        "confidence": {"type": "number"},
-    },
-    "required": ["value", "confidence"],
-    "additionalProperties": False,
-}
-FLYER_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "is_event_poster": {"type": "boolean"},
-        "event_name": FIELD,
-        "artists": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "value": {"type": "string"},
-                    "confidence": {"type": "number"},
-                },
-                "required": ["value", "confidence"],
-                "additionalProperties": False,
-            },
-        },
-        "venue": FIELD,
-        "address": FIELD,
-        "city": FIELD,
-        "dates": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "printed": {"type": "string"},
-                    "day": {"type": ["integer", "null"]},
-                    "month": {"type": ["integer", "null"]},
-                    "year": {"type": ["integer", "null"]},
-                    "confidence": {"type": "number"},
-                },
-                "required": ["printed", "day", "month", "year", "confidence"],
-                "additionalProperties": False,
-            },
-        },
-        "times": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "printed": {"type": "string"},
-                    "hour": {"type": ["integer", "null"]},
-                    "minute": {"type": ["integer", "null"]},
-                    "label": {"type": ["string", "null"]},
-                    "confidence": {"type": "number"},
-                },
-                "required": ["printed", "hour", "minute", "label", "confidence"],
-                "additionalProperties": False,
-            },
-        },
-        "price": {
-            "type": "object",
-            "properties": {
-                "printed": {"type": ["string", "null"]},
-                "min": {"type": ["number", "null"]},
-                "max": {"type": ["number", "null"]},
-                "currency": {"type": ["string", "null"]},
-                "confidence": {"type": "number"},
-            },
-            "required": ["printed", "min", "max", "currency", "confidence"],
-            "additionalProperties": False,
-        },
-        "ticket_url": FIELD,
-        "organizer": FIELD,
-        "lineup_by_day": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "date_printed": {"type": "string"},
-                    "artists": {"type": "array", "items": {"type": "string"}},
-                },
-                "required": ["date_printed", "artists"],
-                "additionalProperties": False,
-            },
-        },
-        "genre_words": {"type": "array", "items": {"type": "string"}},
-        "other_text": {"type": "string"},
-    },
-    "required": [
-        "is_event_poster",
-        "event_name",
-        "artists",
-        "venue",
-        "address",
-        "city",
-        "dates",
-        "times",
-        "price",
-        "ticket_url",
-        "organizer",
-        "lineup_by_day",
-        "genre_words",
-        "other_text",
-    ],
-    "additionalProperties": False,
-}
+# The prompt and the schema moved to the shared agent once the spike proved
+# them (laiive_shared.flyer); the spike reads through the same text.
+FLYER_PROMPT = flyer_agent.PROMPT
+FLYER_SCHEMA = flyer_agent.SCHEMA
 
 IT_MONTHS = (
     "gennaio",
