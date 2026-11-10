@@ -183,6 +183,11 @@ Each run is one experiment, the parent of its suite rows (Supabase `experiment_r
 there. `make evals LABEL=<slug>` says what the run was for. A run that stopped early or
 missed a suite is marked `partial`.
 
+The runs from before experiments existed (2026-10-30 to 2026-11-09) got theirs once,
+from `agent.scripts.backfill_experiments`. It rebuilds each manifest from the run's git
+sha with `git show`. Reasoning, temperature and the dirty flag cannot be rebuilt, so they
+are null, and the row is marked `backfilled`.
+
 ## What the tiers assert
 
 | | deterministic | integration |

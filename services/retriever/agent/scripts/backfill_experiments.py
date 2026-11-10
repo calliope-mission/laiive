@@ -8,7 +8,8 @@ in evals/runs when one is left, or a stamp made from `ran_at`. Its manifest is
 rebuilt from the run's git sha with `git show`: the prompt constants, the
 dataset files and the config defaults at that commit, and each suite row's own
 model. Reasoning effort, temperature and the dirty flag cannot be rebuilt and
-say null; the row is marked `backfilled`.
+say null; the row is marked `backfilled`. An old run file whose rows never
+reached `eval_runs` (2026-10-30's) is posted with its experiment.
 
 A dry run unless `--post`: it prints each experiment, what changed from the
 one before (C commit, M model, P prompt, D dataset, S setting) and how many
@@ -137,14 +138,14 @@ def headers() -> dict:
 
 
 def fetch() -> list[dict]:
-    """The suite rows no experiment holds yet."""
+    """Every suite row, linked or not: what is posted already, and what is not
+    linked yet."""
     if not settings.supabase_url:
         raise SystemExit("SUPABASE_URL is empty: nothing to read")
     response = eval_runs._http.get(
         settings.supabase_url.rstrip("/") + "/rest/v1/eval_runs",
         params={
-            "select": "id,ran_at,suite,model,git_sha",
-            "experiment_id": "is.null",
+            "select": "id,ran_at,suite,model,git_sha,experiment_id",
             "order": "ran_at,id",
         },
         headers=headers(),
@@ -171,25 +172,37 @@ def link(ids: list[int], stamp: str) -> None:
 
 def runs(rows: list[dict], directory: Path) -> list[dict]:
     """One run per `ran_at`, oldest first: its id (its file's stamp, or one
-    made from `ran_at`) and its suite rows."""
-    stamps: dict[datetime, str] = {}
-    files = sorted(directory.glob("*.json")) if directory.is_dir() else []
-    for path in files:
-        if not path.name.endswith(eval_runs.EXPERIMENT):
-            for row in json.loads(path.read_text(encoding="utf-8")):
-                stamps[datetime.fromisoformat(row["ran_at"])] = path.stem
+    made from `ran_at`) and the suite rows to link. A file from before X2 whose
+    rows were never posted is a run too, `unposted`: its rows go with it."""
+    posted = {datetime.fromisoformat(row["ran_at"]) for row in rows}
     grouped: dict[datetime, list[dict]] = {}
     for row in rows:
-        grouped.setdefault(datetime.fromisoformat(row["ran_at"]), []).append(row)
-    return [
-        {
+        if row.get("experiment_id") is None:
+            grouped.setdefault(datetime.fromisoformat(row["ran_at"]), []).append(row)
+    stamps: dict[datetime, str] = {}
+    unposted: dict[datetime, dict] = {}
+    files = sorted(directory.glob("*.json")) if directory.is_dir() else []
+    for path in files:
+        parent = path.with_name(path.stem + eval_runs.EXPERIMENT)
+        if path.name.endswith(eval_runs.EXPERIMENT) or parent.exists():
+            continue  # from X2 on: the poster's, with its own parent
+        content = json.loads(path.read_text(encoding="utf-8"))
+        for row in content:
+            at = datetime.fromisoformat(row["ran_at"])
+            stamps[at] = path.stem
+            if at not in posted:
+                unposted[at] = {"id": path.stem, "file": True, "rows": content}
+    found = {
+        at: {
             "id": stamps.get(at)
             or at.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ"),
             "file": at in stamps,
             "rows": group,
         }
-        for at, group in sorted(grouped.items())
-    ]
+        for at, group in grouped.items()
+    }
+    found.update({at: {**run, "unposted": True} for at, run in unposted.items()})
+    return [run for _, run in sorted(found.items())]
 
 
 def experiment(run: dict) -> dict:
@@ -246,8 +259,9 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     rows = fetch()
     found = runs(rows, args.runs)
-    print(f"{len(rows)} suite rows with no experiment, in {len(found)} runs")
-    planned: list[tuple[dict, list[int]]] = []
+    loose = sum(row.get("experiment_id") is None for row in rows)
+    print(f"{loose} of {len(rows)} suite rows with no experiment; {len(found)} runs")
+    planned: list[tuple[dict, dict]] = []
     before = None
     for run in found:
         shas = {row["git_sha"] for row in run["rows"]}
@@ -262,13 +276,18 @@ def main(argv: list[str] | None = None) -> None:
             )
             continue
         row = experiment(run)
+        source = "from ran_at"
+        if run["file"]:
+            source = (
+                "file, never posted: rows posted too" if run.get("unposted") else "file"
+            )
         print(
             f"{row['id']}  {sha}  {len(run['rows'])} rows  setup {row['setup_hash'][:12]}"
-            f"  {'file' if run['file'] else 'from ran_at'}"
+            f"  {source}"
             + ("  partial" if row["partial"] else "")
             + f"  | {changes(before, row['manifest'])}"
         )
-        planned.append((row, [r["id"] for r in run["rows"]]))
+        planned.append((row, run))
         before = row["manifest"]
     if not args.post:
         print("dry run: nothing written (--post writes)")
@@ -278,10 +297,14 @@ def main(argv: list[str] | None = None) -> None:
     eval_runs.post(
         [row for row, _ in planned], table="experiment_runs", on_conflict="id"
     )
-    for row, ids in planned:
-        link(ids, row["id"])
+    for row, run in planned:
+        if run.get("unposted"):
+            eval_runs.post([{**r, "experiment_id": row["id"]} for r in run["rows"]])
+        else:
+            link([r["id"] for r in run["rows"]], row["id"])
     print(
-        f"posted {len(planned)} experiments, linked {sum(len(i) for _, i in planned)} rows"
+        f"posted {len(planned)} experiments, "
+        f"{sum(len(run['rows']) for _, run in planned)} suite rows linked or posted"
     )
 
 

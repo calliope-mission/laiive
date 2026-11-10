@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: X3, backfill a manifest per old run (dry run first, owner approves the post)
+next: X3's post (owner runs backfill_experiments --post), then X4, the Experiments tab
 ---
 # Evals and monitoring (program phase 3)
 
@@ -378,6 +378,28 @@ Steps (after E4, before E3):
       from `git show <sha>:<path>`, posted with `backfilled: true`; the `eval_runs` rows
       get their `experiment_id` (the file whose stamp matches their `ran_at`, or a stamp
       made from `ran_at` when no file is left). Dry run first; the owner approves the post.
+      Built 2026-11-10; the post is the owner's.
+      - How it works: the prompt constants are read off `git show` with `ast` (never
+        run), with the config defaults, the datasets at that sha and each suite row's
+        own model. `manifest.PROMPTS` is now the one table this and the live manifest
+        share, and a test checks that both readers give the same manifest at the same
+        commit.
+      - `partial` is judged against the suites `make evals` had at that sha, so
+        2026-10-30's eight suites, from before the turns suite, count as whole.
+      - The 2026-10-30 file's rows never reached `eval_runs`. The backfill posts them
+        with their experiment, so the timeline starts there as decided; the dry run
+        names it.
+      - Re-running is safe: linked rows are left alone, and a posted file is no longer
+        unposted.
+      Dry run, read-only, Tuesday 18:05: 72 rows in 8 runs plus that file, 9
+      experiments:
+      - 2026-10-30, first;
+      - 2026-11-07: C, M composer, D graph, embeddings, retrieval cases, turns (new),
+        then four repeats, same setup;
+      - 2026-11-08 20:05: C, M all four roles (the 2026-11-08 models);
+      - 2026-11-08 22:24: C, P classifier v14>v15, D classifier;
+      - 2026-11-09: C.
+      No prompt changed without a bump.
 - [ ] X4. Gateway: `/api/admin/console/experiments` and `/experiments/:id`, tests;
       `/models` and `admin_model_bench` go in the same PR (nothing else reads them).
       Frontend: `ExperimentsTab.tsx` (the timeline, the list, a compare of two
