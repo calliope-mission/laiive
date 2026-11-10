@@ -9,8 +9,7 @@ already in seen_posts are skipped; the rest have their images downloaded
 at once, because the CDN URLs the actor returns expire in hours, and saved
 to the dataset. What comes out is the list of new posts for Stage 4.
 
-The web agendas stay with the existing Tavily sweep (agent/discovery.py),
-which already reads the vouched sites every week.
+The dated web agendas are Stage 3b (agendas.py), once a week.
 """
 
 from __future__ import annotations

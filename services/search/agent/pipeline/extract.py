@@ -477,17 +477,47 @@ def approval_rates(source_ids: list[str]) -> dict[str, float]:
     }
 
 
-def _dedup(draft: EventDraft, seen: set[tuple[str, str, str]], start: datetime) -> dict:
-    key = (
+def _key(draft: EventDraft, start: datetime) -> tuple[str, str, str]:
+    """The sweep's intra-run key: the night by name, day and city."""
+    return (
         norm(draft.name or (draft.artists[0] if draft.artists else "")),
         start.date().isoformat(),
         norm(draft.city or ""),
     )
+
+
+def pending_keys(city_profile: str) -> set[tuple[str, str, str]]:
+    """The nights already waiting in the queue, so a flyer and a web agenda
+    that announce the same one make one item, not two (the graph probe only
+    knows what was approved)."""
+    rows = store.get(
+        TABLE,
+        {
+            "city_profile": f"eq.{city_profile}",
+            "status": "eq.pending",
+            "select": "draft",
+            "limit": "2000",
+        },
+    )
+    keys = set()
+    for row in rows:
+        try:
+            draft = EventDraft.model_validate(row.get("draft") or {})
+            start = parse_start_at(draft.start_at or "")
+        except Exception:  # noqa: BLE001 - one odd row is not a lost run
+            continue
+        if start is not None:
+            keys.add(_key(draft, start))
+    return keys
+
+
+def _dedup(draft: EventDraft, seen: set[tuple[str, str, str]], start: datetime) -> dict:
+    key = _key(draft, start)
     if key in seen:
         return {
             "status": "exists",
             "matched_uid": None,
-            "matched_name": "this run",
+            "matched_name": "already queued",
             "similarity": None,
         }
     seen.add(key)
@@ -514,6 +544,74 @@ def _dedup(draft: EventDraft, seen: set[tuple[str, str, str]], start: datetime) 
     return verdict
 
 
+def enqueue(
+    profile: CityProfile,
+    draft: EventDraft,
+    record: dict[str, Any],
+    doubts: list[str],
+    *,
+    meta: dict[str, Any],
+    source: dict,
+    rate: float | None,
+    seen: set[tuple[str, str, str]],
+    counts: dict[str, int],
+    job_id: str | None,
+    now: datetime,
+) -> str | None:
+    """One resolved draft into the queue: the past dropped, the dedup rings,
+    the confidence, the trusted gate; the row's status, None for no row.
+    Shared by the flyer stage and the web agendas (`meta` is what differs:
+    platform, post id, url, image, text)."""
+    start = parse_start_at(draft.start_at or "")
+    if start is None:
+        counts["undated"] += 1
+        return None
+    if start.replace(tzinfo=None) < now.replace(tzinfo=None):
+        counts["skipped_past"] += 1
+        return None
+    dedup = _dedup(draft, seen, start.replace(tzinfo=None))
+    missing = missing_required(draft, "admin_search")
+    score = confidence(record, dedup, doubts, rate)
+    status = "duplicate" if dedup["status"] == "exists" else "pending"
+    row: dict[str, Any] = {
+        "city_profile": profile.id,
+        "run_id": job_id,
+        **meta,
+        "extraction": record,
+        "draft": draft.model_dump(exclude_none=True),
+        "missing": missing,
+        "dedup": dedup,
+        "confidence": score,
+        "status": status,
+    }
+    if (
+        status == "pending"
+        and source.get("trusted")
+        and not missing
+        and dedup["status"] == "new"
+        and score >= settings.trusted_confidence
+    ):
+        outcome = graph.write_event(draft, meta.get("source_url") or "")
+        if outcome.status == "created":
+            row.update(
+                status="approved", written_uid=outcome.uid, reviewed_at=now.isoformat()
+            )
+            counts["written"] += 1
+            logger.info(
+                f"trusted {source.get('name')}: wrote {draft.name} ({outcome.uid})"
+            )
+        elif outcome.status == "duplicate":
+            row["status"] = "duplicate"
+            row["dedup"] = {**dedup, "status": "exists", "matched_uid": outcome.uid}
+    store.insert(TABLE, row)
+    counts["items"] += 1
+    if row["status"] == "pending":
+        counts["pending"] += 1
+    elif row["status"] == "duplicate":
+        counts["duplicates"] += 1
+    return str(row["status"])
+
+
 def extract_posts(
     profile: CityProfile,
     posts: list[dict],
@@ -538,7 +636,7 @@ def extract_posts(
     rates = approval_rates(
         sorted({p["source_id"] for p in posts if p.get("source_id")})
     )
-    seen: set[tuple[str, str, str]] = set()
+    seen = pending_keys(profile.id)
     request = {"posts": len(posts), "job_id": job_id, "flyer_read": settings.flyer_read}
     with (
         Run(profile.id, "extract", "caption_read", "openai", request) as caption_run,
@@ -559,67 +657,26 @@ def extract_posts(
                 counts["undated"] += 1
                 continue
             draft, record, doubts = merged
-            start = parse_start_at(draft.start_at or "")
-            if start is None:
-                counts["undated"] += 1
-                continue
-            if start.replace(tzinfo=None) < now.replace(tzinfo=None):
-                counts["skipped_past"] += 1
-                continue
-            dedup = _dedup(draft, seen, start.replace(tzinfo=None))
-            missing = missing_required(draft, "admin_search")
-            score = confidence(
-                record, dedup, doubts, rates.get(post.get("source_id") or "")
+            enqueue(
+                profile,
+                draft,
+                record,
+                doubts,
+                meta={
+                    "source_id": post.get("source_id"),
+                    "platform": "instagram",
+                    "post_id": post.get("shortcode"),
+                    "source_url": post.get("url"),
+                    "image_sha256": (post.get("images") or [{}])[0].get("sha256"),
+                    "raw_text": post.get("caption"),
+                },
+                source=sources.get(post.get("source_id") or "") or {},
+                rate=rates.get(post.get("source_id") or ""),
+                seen=seen,
+                counts=counts,
+                job_id=job_id,
+                now=now,
             )
-            status = "duplicate" if dedup["status"] == "exists" else "pending"
-            row: dict[str, Any] = {
-                "city_profile": profile.id,
-                "run_id": job_id,
-                "source_id": post.get("source_id"),
-                "platform": "instagram",
-                "post_id": post.get("shortcode"),
-                "source_url": post.get("url"),
-                "image_sha256": (post.get("images") or [{}])[0].get("sha256"),
-                "raw_text": post.get("caption"),
-                "extraction": record,
-                "draft": draft.model_dump(exclude_none=True),
-                "missing": missing,
-                "dedup": dedup,
-                "confidence": score,
-                "status": status,
-            }
-            source = sources.get(post.get("source_id") or "") or {}
-            if (
-                status == "pending"
-                and source.get("trusted")
-                and not missing
-                and dedup["status"] == "new"
-                and score >= settings.trusted_confidence
-            ):
-                outcome = graph.write_event(draft, post.get("url") or "")
-                if outcome.status == "created":
-                    row.update(
-                        status="approved",
-                        written_uid=outcome.uid,
-                        reviewed_at=now.isoformat(),
-                    )
-                    counts["written"] += 1
-                    logger.info(
-                        f"trusted {source.get('name')}: wrote {draft.name} ({outcome.uid})"
-                    )
-                elif outcome.status == "duplicate":
-                    row["status"] = "duplicate"
-                    row["dedup"] = {
-                        **dedup,
-                        "status": "exists",
-                        "matched_uid": outcome.uid,
-                    }
-            store.insert(TABLE, row)
-            counts["items"] += 1
-            if row["status"] == "pending":
-                counts["pending"] += 1
-            elif row["status"] == "duplicate":
-                counts["duplicates"] += 1
         caption_run.found(
             results=counts["captions_read"],
             candidates=counts["items"],

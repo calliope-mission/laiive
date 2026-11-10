@@ -15,6 +15,7 @@ from fastapi import APIRouter, BackgroundTasks, Header, HTTPException
 from loguru import logger
 from pydantic import BaseModel, Field
 
+from agent.pipeline import agendas
 from agent.pipeline import collect as collect_stage
 from agent.pipeline import discover as discover_stage
 from agent.pipeline import evaluate
@@ -117,6 +118,18 @@ def collect(body: CollectRequest, background: BackgroundTasks):
     city = _profile_or_404(body.city)
     job = runs.open_job(city.id, "collect", body.model_dump())
     background.add_task(_job, job, lambda: _collect_job(city.id, body.cap, job))
+    return {"run_id": job, "city": city.id, "status": "running"}
+
+
+@router.post("/agendas", status_code=202)
+def read_agendas(body: CollectRequest, background: BackgroundTasks):
+    """Stage 3b for one city: every active source's dated web agenda, read
+    into the review queue."""
+    city = _profile_or_404(body.city)
+    job = runs.open_job(city.id, "collect", {**body.model_dump(), "kind": agendas.KIND})
+    background.add_task(
+        _job, job, lambda: agendas.read_agendas(city.id, cap=body.cap, job_id=job)
+    )
     return {"run_id": job, "city": city.id, "status": "running"}
 
 

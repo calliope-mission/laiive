@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: owner decides the Apify cap and the source count before Friday's collect; then GATE 5, a week of reviews
+next: first real Stage 3b run on the local stack, then the owner raises the Apify cap and we review the plan together
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -97,7 +97,8 @@ of search measured. Bergamo (province) is the first city profile.
       `agent/pipeline/collect.py` (one actor run for every active handle, `onlyPostsNewerThan`
       a day before the oldest last-seen post, 14 days on a first look, 60 at most),
       `dataset.py` (every image once by content hash: local folder, `flyers` bucket,
-      `flyer_images` row). The web agendas stay with the weekly Tavily sweep (2026-11-10).
+      `flyer_images` row). The web agendas were left to the weekly Tavily sweep (2026-11-10),
+      which never read them; Stage 3b below (`agendas.py`) does, since the same day.
 - [x] 7. Stage 4: caption-first extraction, shared flyer agent (Claude Sonnet 5.5), dates
       in code, parser to `EventDraft`, existing dedup, dry-run output to the review queue;
       every image read is saved to the flyer dataset with its metadata + tests.
@@ -209,13 +210,22 @@ of search measured. Bergamo (province) is the first city profile.
       asks one post per source, and the Apify cap blocks it until December anyway. Options:
       raise the Apify month cap (`SEARCH_BUDGETS`), mute the plain bars in the sources tab,
       or raise `POST_CAP` with the cap. Owner's call before Friday's scheduled collect.
-- [!] Gap found 2026-11-10 (owner: "every event is an Instagram flyer, right?"): 33 active
+- [x] Gap found 2026-11-10 (owner: "every event is an Instagram flyer, right?"): 33 active
       sources have a website with a dated agenda, chosen `tavily_extract` by Stage 2, and
-      nothing reads them. The collector's docstring says the weekly Tavily sweep covers the
+      nothing read them. The collector's docstring said the weekly Tavily sweep covers the
       web agendas; it does not: `learning.agenda_urls` only knows the hand list in
-      SEED_SOURCES, never the registry. Proposed: Stage 3b "web agendas", weekly Tavily
-      extract of those pages through the existing page extractor into the same review queue
-      (about 7 credits a week), not into the auto-writing sweep. Waiting for the owner's OK.
+      SEED_SOURCES, never the registry. Owner OK the same day.
+- [x] Stage 3b, web agendas (2026-11-10): `agent/pipeline/agendas.py` fetches every active
+      source's `tavily_extract` page (Tavily extract, 1 credit per 5 pages, 60 pages a run),
+      reads it with the sweep's page extractor (`extraction.extract_events_from_page`,
+      vouched, gpt-4o-mini) and queues each draft through `extract.enqueue`, the writer
+      the flyer stage now shares: past dropped, dedup rings, confidence, trusted gate. The
+      page's town is kept only when it names a comune the city knows, else the source's.
+      Items carry `platform: web`, `origin: page`, a stated field at 0.9 like a caption's.
+      New: `extract.pending_keys` seeds the intra-run dedup with the queue's pending nights,
+      so a flyer and a web agenda for the same night make one item ("already queued").
+      `POST /discovery/agendas`, `make agendas`, flow `agendas-city`, deployment
+      `bergamo-agendas-weekly` (Wednesday 09:00 Rome). Tests: `test_pipeline_agendas.py`.
 - [ ] 1a within budgets: sources found (new vs seeds), registry size, credits, cost, best
       and worst queries by yield.
 - [ ] GATE 5: owner reviews for a week; then the evaluation and the weekly summary.
@@ -427,7 +437,11 @@ the radius.
   `active` Instagram channels in one run (`directUrls`, `onlyPostsNewerThan` = the source's
   max `posted_at` in `seen_posts`, cap 100 posts); keyed on `inputUrl`, co-author posts kept
   under the asked handle; new rows in `seen_posts`; every image downloaded at once from the
-  CDN (signed URLs expire) into the dataset. Tavily agendas stay with the existing sweep.
+  CDN (signed URLs expire) into the dataset.
+- Stage 3b (`make agendas CITY=bergamo`, weekly): every active source's website chosen as a
+  dated agenda by Stage 2, fetched with Tavily extract, read by the sweep's page extractor,
+  queued through the same writer as the flyers (`extract.enqueue`). Not the auto-writing
+  sweep: this pipeline stays dry-run with review until a source is trusted.
 - Stage 4 (`make collect` continues): caption first (gpt-4o-mini, the existing text prompt +
   `drafts.entries_from_json`); the flyer agent (Claude Sonnet 5.5, the spike's prompt and
   schema, `laiive_shared/flyer.py`) runs when the caption lacks a date or a venue, or names

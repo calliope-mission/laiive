@@ -23,7 +23,12 @@ try:
         TORINO_PROVINCE,
         city_sweep,
     )
-    from flows.discovery import collect_city, discover_city, evaluate_city
+    from flows.discovery import (
+        agendas_city,
+        collect_city,
+        discover_city,
+        evaluate_city,
+    )
 except ImportError:
     from backfill import backfill  # type: ignore[no-redef]
     from city_sweep import (  # type: ignore[no-redef]
@@ -34,6 +39,7 @@ except ImportError:
         city_sweep,
     )
     from discovery import (  # type: ignore[no-redef]
+        agendas_city,
         collect_city,
         discover_city,
         evaluate_city,
@@ -88,6 +94,12 @@ if __name__ == "__main__":
             name="bergamo-collect",
             parameters={"city": "bergamo"},
             schedule=Cron("0 9 * * 2,5", timezone="Europe/Rome"),
+        ),
+        # The dated web agendas once a week, on a day of their own (Stage 3b).
+        agendas_city.to_deployment(
+            name="bergamo-agendas-weekly",
+            parameters={"city": "bergamo"},
+            schedule=Cron("0 9 * * 3", timezone="Europe/Rome"),
         ),
         discover_city.to_deployment(
             name="bergamo-discovery-review",

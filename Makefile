@@ -169,6 +169,7 @@ bench: test-graph-up
 #   make discover                the review every two months (1b, the default MODE)
 #   make profile-sources         each unchecked source's channels, found and chosen
 #   make collect                 the new Instagram posts into the review queue
+#   make agendas                 the dated web agendas into the review queue (weekly)
 #   make pipeline-eval DAYS=7    the numbers and the weekly improvement summary
 # The same flows run on a schedule from flows/serve.py (see services/search/README.md).
 CITY ?= bergamo
@@ -182,6 +183,9 @@ profile-sources:
 
 collect:
 	cd services/search && uv run --no-sync python -m flows.discovery collect --city $(CITY)
+
+agendas:
+	cd services/search && uv run --no-sync python -m flows.discovery agendas --city $(CITY)
 
 pipeline-eval:
 	cd services/search && uv run --no-sync python -m flows.discovery eval --city $(CITY) --days $(DAYS) --week

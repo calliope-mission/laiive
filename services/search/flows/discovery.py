@@ -192,6 +192,17 @@ def collect_city(city: str = "bergamo", cap: int | None = None) -> dict:
     return run.get("result") or {}
 
 
+@flow(name="agendas-city")
+def agendas_city(city: str = "bergamo", cap: int | None = None) -> dict:
+    """Stage 3b: every active source's dated web agenda into the review queue."""
+    body: dict[str, Any] = {"city": city}
+    if cap:
+        body["cap"] = cap
+    run = run_stage("agendas", body)
+    create_markdown_artifact(key=f"agendas-{city}", markdown=render("agendas", run))
+    return run.get("result") or {}
+
+
 @flow(name="evaluate-city")
 def evaluate_city(city: str = "bergamo", days: int = 7, week: bool = True) -> dict:
     """Stage 5: the numbers and the weekly improvement summary."""
@@ -206,7 +217,7 @@ def main(argv: list[str] | None = None) -> int:
     """The make targets: the same calls, no Prefect runtime, the summary printed."""
     parser = argparse.ArgumentParser(prog="flows.discovery")
     parser.add_argument(
-        "stage", choices=("discover", "profile", "collect", "eval", "prune")
+        "stage", choices=("discover", "profile", "collect", "agendas", "eval", "prune")
     )
     parser.add_argument("--city", default="bergamo")
     parser.add_argument("--mode", choices=("intense", "review"), default="review")
