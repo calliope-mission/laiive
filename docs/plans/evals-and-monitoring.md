@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: X5, one make evals LABEL=smoke on a clean tree (then E3)
+next: E3, the baseline (3 runs, then 3 with COMPOSER_MODEL=gpt-6-luna, interleaved, one day, clean tree)
 ---
 # Evals and monitoring (program phase 3)
 
@@ -443,8 +443,36 @@ Steps (after E4, before E3):
       compare, the bench inside), gateway `admin.test.ts` (14), and
       `experiment_runs.test.sql` now applies 39. Not looked at in a browser: the SVG is
       asserted through its label in the tests, so the first look is after deploy.
-- [ ] X5. One `make evals LABEL=smoke` on a clean tree: the row, the manifest, the point on
+- [x] X5. One `make evals LABEL=smoke` on a clean tree: the row, the manifest, the point on
       the timeline. Then E3.
+      Done Tuesday 2026-11-10, 22:33 Madrid. The owner ran it in the `laiive-x1` worktree
+      on `develop` at `a74097e` (v0.22.0), with the root `.env` copied in.
+      - **The run:** experiment `20261110T213341Z` (smoke), setup `4c7914234210`. Not
+        dirty, not partial, not backfilled; the parent was posted before its 9 suite rows.
+        220 model calls, 641,231 tokens in and 17,164 out, $0.1197 plus $0.0019 of harness,
+        350 s of test bodies. 169 cases carry trace ids.
+      - **By suite:** turns $0.056 in 142 s, classifier $0.049 in 121 s, answer quality
+        $0.013, clarifier $0.0007. Query generation shows no calls: its fixture's, as E4
+        says.
+      - **The manifest** names what each role was sent: Luna `low` with no temperature,
+        Terra `none` at 0.7, Haiku at 0.
+      - **The timeline mark:** against the 2026-11-09 run, only the commit and the turns
+        dataset's hash moved (its cases changed with no version bump: the hash caught
+        it). So the turns timeline shows C and a new band. No prompt hash moved, so the
+        backfill rebuilt the old prompts exactly.
+      - **Two reds, turns, not yet read three times:**
+        - `everything-in-bergamo`: the reply "Eight live music events waiting for you in
+          Bergamo." is English, and the detector (gpt-4o-mini) called it Italian. A
+          harness misread.
+        - `near-me-with-a-location`: one event "within 50 km" and "seven more after
+          tomorrow". The run was at 22:40, so it is probably the clock (the suite reads
+          the real time).
+      - **Six known gaps passed:**
+        - classifier `near-me-has-no-radius-of-its-own`, `venue-with-an-elided-article-it`;
+        - turns `a-garbled-word`, `electronic-asked-in-italian`,
+          `follow-up-city-keeps-the-genre`, `named-event`.
+        Per the rule they leave the pinned lists only after green re-runs, which E3's runs
+        give.
 
 Ceilings:
 - An old run's reasoning effort and temperature are unknown, and its dirty flag cannot be
