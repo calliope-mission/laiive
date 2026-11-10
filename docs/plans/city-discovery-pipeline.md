@@ -46,19 +46,21 @@ of search measured. Bergamo (province) is the first city profile.
 - [x] GATE 0 passed (owner, 2026-11-10): answers in Decisions.
 
 ### Phase 1: spike (caps: 15 SerpApi searches, $2 Apify, 20 Tavily calls, 10 vision flyers)
-- [ ] Apify: 1-2 Instagram profile-posts actors on 3 seed handles (club, collective,
-      association). Record cost per profile and per 10 posts, fields, image URLs,
-      timestamps, freshness, login-free, failure modes.
-- [ ] SerpApi `google_maps` on "discoteche Bergamo"; `google_events` on one Bergamo query.
-      Record quality, website and social links.
-- [ ] Tavily on bobadilla.it and the Zero Club fourvenues page: can it read the list?
+- [x] Apify: `apify/instagram-post-scraper` and `apify/instagram-scraper` on bolgia.official,
+      kendasoundsystem, circoloalbafo, 10 posts each; `onlyPostsNewerThan` on one handle.
+      Findings in Decisions (2026-11-10).
+- [x] SerpApi: `google_maps` x3, `google_events` x2, `google` x1 (6 of 15). Findings below.
+- [x] Tavily: extract on bobadilla.it (home, /discoteca), the fourvenues Zero Club page, RA
+      and Rockol; 2 searches (6 credits of 20). Neither seed site can be read; findings below.
 - [ ] 10 real flyers from the Apify output through Claude Sonnet 5.5 with a printed-only,
       per-field-confidence prompt (owner's model); 3 of them also through the pusher's GPT
       image agent as the baseline. Agreement with the caption per field, cost per flyer,
       failure modes. The 10 images are the first rows of the flyer dataset (metadata
       beside each).
-- [ ] Fixtures (keys stripped) under `services/search/tests/fixtures/`.
-- [ ] Findings in Decisions below. Counters printed for every provider.
+- [x] Fixtures (keys stripped, commenters and tagged users dropped) under
+      `services/search/tests/fixtures/spike/`; `scripts/spike.py` is the runner, its ledger
+      in `data/spike/ledger.json` (gitignored) enforces the caps.
+- [ ] Findings in Decisions below (flyers pending). Counters printed for every provider.
 - [ ] GATE 1: table provider x kind of search x cost x quality x verdict.
 
 ### Phase 2: design
@@ -107,8 +109,11 @@ of search measured. Bergamo (province) is the first city profile.
   circolinomalpensata_bergamo, utopia.direction.
 - Websites: https://bobadilla.it/ , https://site.fourvenues.com/en/zero-club ,
   livemusicdieci10.it (already a vouched source; two rooms under one name in two towns).
-- Collectives: Motociclette Bergamo (concerts and parties; has a site, Instagram and
-  Facebook, no Google listing; owner 2026-11-10). Its channels are Stage 2's to find.
+- Collectives: Punto di Fuga (PDF) Motociclette, via Grumello 61, Bergamo: concerts and
+  parties (owner 2026-11-10). Found by one Tavily search: an Eppen organiser page
+  (ecodibergamo.it/eventi/eppen/organizzatore/punto-di-fuga-pdf-motociclette_1850_76),
+  facebook.com/PDFMOTOCICLETTE, an Instagram location page. Its own site and handle are
+  Stage 2's to find.
 - Clubs from Google Maps: Bolgia (Osio Sopra), Zero Club (Via Evaristo Baschenis 9,
   Bergamo), Vibe Club (Treviolo), Thanka (Seriate), Discoteca Cascina Due Torri (Stezzano),
   Bobadilla Feeling Club (Dalmine), Setai (Orio al Serio), CaPoGiRo Joy Club (Curno),
@@ -135,6 +140,38 @@ of search measured. Bergamo (province) is the first city profile.
   and Grassobbio). Venue identity in the graph is the name within its city, so they are two
   Venue nodes; the extractor must carry each night's town and the source registry holds
   one source with two venues.
+- 2026-11-10 (Phase 1, Apify): the two official actors return the same posts (30 of 30
+  shortcodes) with the same fields: caption, displayUrl (a reel's thumbnail for videos),
+  images[] for carousels, timestamp, shortCode, url, type Image | Video | Sidecar,
+  locationName (the tagged place: "Circolo al Bafo", "Ink Club", "Ninfea Social Club"),
+  ownerUsername, inputUrl. Public data, no login, 20 s a run. Charged on the Free plan:
+  $0.0756 (post-scraper) and $0.0594 (instagram-scraper) for 30 posts, about $2 to $2.50
+  per 1,000; the plan's $5 a month is some 2,000 posts. `onlyPostsNewerThan` works (5 posts
+  since 1 Nov) so an incremental run pays only for new posts. A profile's feed carries
+  collaborative posts under the co-author's name: key on `inputUrl`, never `ownerUsername`.
+  Captions state weekday, day, month, hour and act ("Sabato 7 novembre, dalle 21, NEESKENS
+  live"); recaps of past nights and a language course sit beside them, so "a future event or
+  not" is code's call on the resolved date. Risks: the CDN image URLs are signed and expire
+  (download at collection time, which is a fetch of cdninstagram.com, not instagram.com);
+  the actors break when Instagram changes its pages; a private profile yields nothing.
+- 2026-11-10 (Phase 1, SerpApi): `google_maps` answers 20 places a call with address,
+  category, rating and a website flag, no social links: "discoteche Bergamo" found every
+  seed club and two more (HYPE Club, Kristall Night Club). `ll` is a bias, not a fence:
+  "circolo arci" near Bergamo answered 18 of 20 in Milan, Lecco, Monza; and "circolo arci
+  Bergamo" answered 0 (Maps reads it as a place name). So a Maps query carries the comune's
+  name or point and code keeps only addresses in the province (postcode 24xxx, "BG").
+  `google_events` answered 8 big-hall shows for "concerti Bergamo" (ChorusLife, Donizetti,
+  Candlelight; all on Eppen already) and 0 for "musica dal vivo provincia di Bergamo": not
+  worth a search. `google` (web) found Punto di Fuga's Facebook page and Instagram location
+  in one search: good for source profiling. 6 of the 250 free searches spent.
+- 2026-11-10 (Phase 1, Tavily): bobadilla.it (home and /discoteca) is hours and prices, no
+  agenda, at basic and advanced; site.fourvenues.com (Zero Club) fails at both depths and
+  shows headless Chromium a bot check ("No bots on the guest list"); ra.co and rockol.it
+  fail too. The clubs' channel is Instagram. Tavily search earned its credit twice: it found
+  Punto di Fuga's Eppen organiser page and Bobadilla's handle (@bobadillafeelingclub).
+  6 credits of 20.
+- 2026-11-10 (Phase 1, blocked): the flyer read needs `ANTHROPIC_API_KEY` in the root `.env`;
+  it is not there, not in the shell, and there is no `ant` CLI on the box.
 - 2026-11-10 (Phase 0 reading). The dedup layer today and its gaps, for the design:
   - Ring 1, page identity: a `/en/` twin of a page is never read (`discovery.page_identity`).
   - Ring 2, intra-run: norm(name or first artist) + day + norm(city) is one event; the copy

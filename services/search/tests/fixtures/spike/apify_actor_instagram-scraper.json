@@ -1,0 +1,243 @@
+{
+  "name": "instagram-scraper",
+  "username": "apify",
+  "title": "Instagram Scraper",
+  "pricingInfos": [
+    {
+      "pricingModel": "PRICE_PER_DATASET_ITEM",
+      "pricePerUnitUsd": 0.0023,
+      "reasonForChange": "",
+      "unitName": "results",
+      "startedAt": "2024-08-14T00:00:00.000Z",
+      "createdAt": "2024-07-30T08:21:20.402Z",
+      "apifyMarginPercentage": 0.2,
+      "notifiedAboutFutureChangeAt": "2024-07-30T08:22:31.428Z",
+      "notifiedAboutChangeAt": "2024-08-14T00:09:17.258Z"
+    },
+    {
+      "pricingModel": "PRICE_PER_DATASET_ITEM",
+      "reasonForChange": null,
+      "unitName": "results",
+      "pricePerUnitUsd": 0.0007,
+      "minimalMaxTotalChargeUsd": null,
+      "createdAt": "2024-12-12T18:31:59.055Z",
+      "startedAt": "2024-12-12T18:31:59.055Z",
+      "apifyMarginPercentage": 0.2,
+      "notifiedAboutChangeAt": "2024-12-12T19:09:18.861Z"
+    },
+    {
+      "pricingModel": "PRICE_PER_DATASET_ITEM",
+      "reasonForChange": null,
+      "unitName": "results",
+      "pricePerUnitUsd": 0.0023,
+      "minimalMaxTotalChargeUsd": null,
+      "createdAt": "2024-12-12T19:57:48.182Z",
+      "startedAt": "2024-12-12T19:57:48.182Z",
+      "apifyMarginPercentage": 0.2,
+      "notifiedAboutChangeAt": "2024-12-12T20:09:19.711Z"
+    },
+    {
+      "pricingModel": "PRICE_PER_DATASET_ITEM",
+      "reasonForChange": "Introducing Apify Store discounts.",
+      "unitName": "result",
+      "tieredPricing": {
+        "FREE": {
+          "tieredPricePerUnitUsd": 0.0027
+        },
+        "BRONZE": {
+          "tieredPricePerUnitUsd": 0.0023
+        },
+        "SILVER": {
+          "tieredPricePerUnitUsd": 0.0019
+        },
+        "GOLD": {
+          "tieredPricePerUnitUsd": 0.0015
+        },
+        "PLATINUM": {
+          "tieredPricePerUnitUsd": 0.0009
+        },
+        "DIAMOND": {
+          "tieredPricePerUnitUsd": 0.0005
+        }
+      },
+      "createdAt": "2025-06-06T08:10:00.000Z",
+      "startedAt": "2025-06-06T08:10:00.000Z",
+      "notifiedAboutChangeAt": "2025-06-06T08:10:00.000Z",
+      "apifyMarginPercentage": 0.2,
+      "minimalMaxTotalChargeUsd": 0.5
+    },
+    {
+      "minimalMaxTotalChargeUsd": 0.5,
+      "pricingModel": "PAY_PER_EVENT",
+      "isPriceChangeNotificationSuppressed": true,
+      "pricingPerEvent": {
+        "actorChargeEvents": {
+          "result": {
+            "eventTitle": "Result",
+            "eventDescription": "Each result written to the dataset",
+            "isOneTimeEvent": false,
+            "eventTieredPricingUsd": {
+              "FREE": {
+                "tieredEventPriceUsd": 0.002
+              },
+              "BRONZE": {
+                "tieredEventPriceUsd": 0.0023
+              },
+              "SILVER": {
+                "tieredEventPriceUsd": 0.0019
+              },
+              "GOLD": {
+                "tieredEventPriceUsd": 0.0015
+              },
+              "PLATINUM": {
+                "tieredEventPriceUsd": 0.0009
+              },
+              "DIAMOND": {
+                "tieredEventPriceUsd": 0.0005
+              }
+            },
+            "isPrimaryEvent": true
+          }
+        }
+      },
+      "createdAt": "2025-12-12T12:58:59.221Z",
+      "startedAt": "2025-12-12T12:58:59.221Z",
+      "apifyMarginPercentage": 0.2
+    },
+    {
+      "minimalMaxTotalChargeUsd": 0.5,
+      "pricingModel": "PAY_PER_EVENT",
+      "isPriceChangeNotificationSuppressed": true,
+      "pricingPerEvent": {
+        "actorChargeEvents": {
+          "result": {
+            "eventTitle": "Result",
+            "eventDescription": "Each result written to the dataset",
+            "isOneTimeEvent": false,
+            "eventTieredPricingUsd": {
+              "FREE": {
+                "tieredEventPriceUsd": 0.0027
+              },
+              "BRONZE": {
+                "tieredEventPriceUsd": 0.0023
+              },
+              "SILVER": {
+                "tieredEventPriceUsd": 0.0019
+              },
+              "GOLD": {
+                "tieredEventPriceUsd": 0.0015
+              },
+              "PLATINUM": {
+                "tieredEventPriceUsd": 0.0009
+              },
+              "DIAMOND": {
+                "tieredEventPriceUsd": 0.0005
+              }
+            },
+            "isPrimaryEvent": true
+          }
+        }
+      },
+      "createdAt": "2025-12-12T12:59:32.023Z",
+      "startedAt": "2025-12-12T12:59:32.023Z",
+      "apifyMarginPercentage": 0.2
+    },
+    {
+      "minimalMaxTotalChargeUsd": 0.0027,
+      "pricingModel": "PAY_PER_EVENT",
+      "isPriceChangeNotificationSuppressed": true,
+      "pricingPerEvent": {
+        "actorChargeEvents": {
+          "result": {
+            "eventTitle": "Result",
+            "eventDescription": "Each result written to the dataset",
+            "isOneTimeEvent": false,
+            "eventTieredPricingUsd": {
+              "FREE": {
+                "tieredEventPriceUsd": 0.0027
+              },
+              "BRONZE": {
+                "tieredEventPriceUsd": 0.0023
+              },
+              "SILVER": {
+                "tieredEventPriceUsd": 0.0019
+              },
+              "GOLD": {
+                "tieredEventPriceUsd": 0.0015
+              },
+              "PLATINUM": {
+                "tieredEventPriceUsd": 0.0009
+              },
+              "DIAMOND": {
+                "tieredEventPriceUsd": 0.0005
+              }
+            },
+            "isPrimaryEvent": true
+          }
+        }
+      },
+      "createdAt": "2025-12-12T16:10:43.534Z",
+      "startedAt": "2025-12-12T16:10:43.534Z",
+      "apifyMarginPercentage": 0.2
+    },
+    {
+      "minimalMaxTotalChargeUsd": 0.0027,
+      "pricingModel": "PAY_PER_EVENT",
+      "isPriceChangeNotificationSuppressed": true,
+      "pricingPerEvent": {
+        "actorChargeEvents": {
+          "result": {
+            "eventTitle": "Result",
+            "eventDescription": "Each result written to the dataset",
+            "isOneTimeEvent": false,
+            "eventTieredPricingUsd": {
+              "FREE": {
+                "tieredEventPriceUsd": 0.0027
+              },
+              "BRONZE": {
+                "tieredEventPriceUsd": 0.0023
+              },
+              "SILVER": {
+                "tieredEventPriceUsd": 0.0019
+              },
+              "GOLD": {
+                "tieredEventPriceUsd": 0.0015
+              },
+              "PLATINUM": {
+                "tieredEventPriceUsd": 0.0009
+              },
+              "DIAMOND": {
+                "tieredEventPriceUsd": 0.0005
+              }
+            },
+            "isPrimaryEvent": true
+          }
+        }
+      },
+      "createdAt": "2026-02-20T12:24:59.754Z",
+      "startedAt": "2026-02-20T12:24:59.754Z",
+      "apifyMarginPercentage": 0.2
+    }
+  ],
+  "stats": {
+    "totalBuilds": 4119,
+    "totalRuns": 229243725,
+    "totalUsers": 477098,
+    "lastRunStartedAt": "2026-11-10T12:10:59.159Z",
+    "totalMetamorphs": 228187,
+    "totalUsers30Days": 66665,
+    "totalUsers7Days": 35020,
+    "totalUsers90Days": 99116,
+    "publicActorRunStats30Days": {
+      "ABORTED": 14325,
+      "FAILED": 815,
+      "SUCCEEDED": 18867330,
+      "TIMED-OUT": 61160,
+      "TOTAL": 18943630
+    },
+    "actorReviewCount": 607,
+    "actorReviewRating": 4.6731991850318,
+    "bookmarkCount": 4528
+  },
+  "modifiedAt": "2026-11-10T11:47:41.526Z"
+}
