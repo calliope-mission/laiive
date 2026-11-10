@@ -32,6 +32,39 @@ RETRIEVAL = (
     "vector_score_threshold",
     "location_radius_steps",
 )
+# Role -> its module, the version and prompt constants there, and the settings
+# field naming its model. Imported here; read off `git show` by the backfill.
+PROMPTS = {
+    "classifier": (
+        "agent.classifier",
+        "CLASSIFIER_PROMPT_VERSION",
+        "CLASSIFIER_SYSTEM_PROMPT",
+        "classifier_model",
+    ),
+    "clarifier": (
+        "agent.clarifier",
+        "CLARIFIER_PROMPT_VERSION",
+        "CLARIFIER_SYSTEM_PROMPT",
+        "classifier_model",
+    ),
+    "query_builder": (
+        "agent.tools.query_builder",
+        "QUERY_BUILDER_PROMPT_VERSION",
+        "QUERY_BUILDER_PROMPT",
+        "query_builder_model",
+    ),
+    "composer": (
+        "agent.composer",
+        "COMPOSER_PROMPT_VERSION",
+        "COMPOSER_SYSTEM_PROMPT",
+        "composer_model",
+    ),
+}
+
+
+def prompt_text(template: str, rule: str) -> str:
+    """The classifier's template has the shared language rule pasted in."""
+    return template + rule if "{language_rule}" in template else template
 
 
 def digest(value) -> str:
@@ -56,12 +89,13 @@ def build(
     git_sha: str | None,
     dirty: bool | None,
     roles: dict[str, dict],
-    embeddings_model: str,
+    embeddings_model: str | None,
     datasets: dict[str, dict],
     retrieval: dict,
 ) -> dict:
     """`roles`: role -> {prompt_version, prompt, model, reasoning, temperature},
-    the prompt as text; `datasets`: file under evals/datasets -> its JSON."""
+    the prompt as text (None when an old commit's cannot be read); `datasets`:
+    file under evals/datasets -> its JSON."""
     return {
         "git_sha": git_sha,
         "dirty": dirty,
@@ -70,7 +104,9 @@ def build(
                 "prompt_version": role["prompt_version"],
                 "prompt_sha256": hashlib.sha256(
                     role["prompt"].encode("utf-8")
-                ).hexdigest(),
+                ).hexdigest()
+                if role["prompt"] is not None
+                else None,
                 "model": role["model"],
                 "reasoning": role["reasoning"],
                 "temperature": role["temperature"],
@@ -89,10 +125,13 @@ def setup_hash(manifest: dict) -> str:
 
 def dirty() -> bool | None:
     """Uncommitted edits to tracked files in the code an eval runs (retriever,
-    shared). Untracked files do not count: the run files themselves are some."""
+    shared). Untracked files do not count: the run files themselves are some.
+    From the repo root: under a git hook GIT_DIR is set, and git then takes the
+    current directory for the root (the pre-push gate)."""
     try:
         out = subprocess.run(
-            ["git", "status", "--porcelain", "--untracked-files=no", "--"]
+            ["git", "-C", str(RETRIEVER.parents[1]), "status", "--porcelain"]
+            + ["--untracked-files=no", "--"]
             + [str(RETRIEVER), str(RETRIEVER.parent / "shared")],
             capture_output=True,
             text=True,
@@ -106,61 +145,39 @@ def dirty() -> bool | None:
 
 def current() -> dict:
     """The manifest of this tree and these settings, as the run will use them."""
+    import importlib
+
     from laiive_shared import DETECTION_RULE
     from laiive_shared.llm import sampling
 
-    from agent.clarifier import CLARIFIER_PROMPT_VERSION, CLARIFIER_SYSTEM_PROMPT
-    from agent.classifier import CLASSIFIER_PROMPT_VERSION, CLASSIFIER_SYSTEM_PROMPT
-    from agent.composer import COMPOSER_PROMPT_VERSION, COMPOSER_SYSTEM_PROMPT
-    from agent.tools.query_builder import (
-        QUERY_BUILDER_PROMPT,
-        QUERY_BUILDER_PROMPT_VERSION,
-    )
     from config import settings
     from tests.eval_runs import git_sha
 
-    def role(version: str, prompt: str, model: str, effort: str, temperature: float):
+    # Reasoning effort and temperature per role; query_builder.py sends a 0.
+    sampled = {
+        "classifier": (
+            settings.classifier_reasoning,
+            settings.llm_temperature_classifier,
+        ),
+        "clarifier": (
+            settings.classifier_reasoning,
+            settings.llm_temperature_classifier,
+        ),
+        "query_builder": (settings.query_builder_reasoning, 0.0),
+        "composer": (settings.composer_reasoning, settings.llm_temperature_composer),
+    }
+    roles = {}
+    for name, (module, version, prompt, model) in PROMPTS.items():
+        source = importlib.import_module(module)
         # What the client is sent: a reasoning model takes no temperature.
-        sent = sampling(effort, temperature)
-        return {
-            "prompt_version": version,
-            "prompt": prompt,
-            "model": model,
+        sent = sampling(*sampled[name])
+        roles[name] = {
+            "prompt_version": getattr(source, version),
+            "prompt": prompt_text(getattr(source, prompt), DETECTION_RULE),
+            "model": getattr(settings, model),
             "reasoning": sent.get("reasoning_effort"),
             "temperature": sent.get("temperature"),
         }
-
-    classifier = (settings.classifier_reasoning, settings.llm_temperature_classifier)
-    roles = {
-        # The classifier's prompt has the shared language rule pasted in.
-        "classifier": role(
-            CLASSIFIER_PROMPT_VERSION,
-            CLASSIFIER_SYSTEM_PROMPT + DETECTION_RULE,
-            settings.classifier_model,
-            *classifier,
-        ),
-        "clarifier": role(
-            CLARIFIER_PROMPT_VERSION,
-            CLARIFIER_SYSTEM_PROMPT,
-            settings.classifier_model,
-            *classifier,
-        ),
-        # query_builder.py sends a literal 0.
-        "query_builder": role(
-            QUERY_BUILDER_PROMPT_VERSION,
-            QUERY_BUILDER_PROMPT,
-            settings.query_builder_model,
-            settings.query_builder_reasoning,
-            0.0,
-        ),
-        "composer": role(
-            COMPOSER_PROMPT_VERSION,
-            COMPOSER_SYSTEM_PROMPT,
-            settings.composer_model,
-            settings.composer_reasoning,
-            settings.llm_temperature_composer,
-        ),
-    }
     return build(
         git_sha=git_sha(),
         dirty=dirty(),
