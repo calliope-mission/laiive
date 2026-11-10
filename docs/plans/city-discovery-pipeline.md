@@ -209,6 +209,13 @@ of search measured. Bergamo (province) is the first city profile.
       asks one post per source, and the Apify cap blocks it until December anyway. Options:
       raise the Apify month cap (`SEARCH_BUDGETS`), mute the plain bars in the sources tab,
       or raise `POST_CAP` with the cap. Owner's call before Friday's scheduled collect.
+- [!] Gap found 2026-11-10 (owner: "every event is an Instagram flyer, right?"): 33 active
+      sources have a website with a dated agenda, chosen `tavily_extract` by Stage 2, and
+      nothing reads them. The collector's docstring says the weekly Tavily sweep covers the
+      web agendas; it does not: `learning.agenda_urls` only knows the hand list in
+      SEED_SOURCES, never the registry. Proposed: Stage 3b "web agendas", weekly Tavily
+      extract of those pages through the existing page extractor into the same review queue
+      (about 7 credits a week), not into the auto-writing sweep. Waiting for the owner's OK.
 - [ ] 1a within budgets: sources found (new vs seeds), registry size, credits, cost, best
       and worst queries by yield.
 - [ ] GATE 5: owner reviews for a week; then the evaluation and the weekly summary.
