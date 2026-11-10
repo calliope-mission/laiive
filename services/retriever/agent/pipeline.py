@@ -402,6 +402,9 @@ class Pipeline:
                         span.set_attributes(
                             {
                                 "laiive.row_count": len(outcome.cards),
+                                # Which events, not just how many: a red eval
+                                # case or a thumbs down reads what came back.
+                                "laiive.uids": [c.uid for c in outcome.cards if c.uid],
                                 "laiive.cypher": outcome.cypher or "",
                                 "laiive.note": outcome.note or "",
                                 "laiive.error": outcome.error or "",
