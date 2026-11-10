@@ -171,11 +171,16 @@ def discover_city(
 
 
 @flow(name="profile-city")
-def profile_city(city: str = "bergamo", cap: int | None = None) -> dict:
-    """Stage 2: each unchecked source's channels, found and chosen."""
+def profile_city(
+    city: str = "bergamo", cap: int | None = None, websites: bool = False
+) -> dict:
+    """Stage 2: each unchecked source's channels, found and chosen; with
+    `websites`, the known websites re-checked for their agenda page."""
     body: dict[str, Any] = {"city": city}
     if cap:
         body["cap"] = cap
+    if websites:
+        body["websites"] = True
     run = run_stage("profile", body)
     create_markdown_artifact(key=f"profile-{city}", markdown=render("profile", run))
     return run.get("result") or {}
@@ -225,6 +230,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--days", type=int, default=7)
     parser.add_argument("--week", action="store_true")
     parser.add_argument(
+        "--websites",
+        action="store_true",
+        help="profile: re-check the known websites for their agenda page only",
+    )
+    parser.add_argument(
         "--json", action="store_true", help="print the whole result as JSON"
     )
     args = parser.parse_args(argv)
@@ -250,6 +260,8 @@ def main(argv: list[str] | None = None) -> int:
     body: dict[str, Any] = {"city": args.city}
     if args.stage == "discover":
         body["mode"] = args.mode
+    if args.stage == "profile" and args.websites:
+        body["websites"] = True
     if args.cap:
         body["cap"] = args.cap
     run = run_stage.fn(args.stage, body)

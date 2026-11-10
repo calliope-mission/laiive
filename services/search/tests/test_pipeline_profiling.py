@@ -229,9 +229,10 @@ class TestChecks:
             ["https://www.dastebergamo.com/eventi/", "https://bobadilla.it/"],
             tavily_run,
         )
+        # The dated page itself, or None: the agenda sub-page when there is one.
         assert dated == {
-            "https://www.dastebergamo.com/eventi/": True,
-            "https://bobadilla.it/": False,
+            "https://www.dastebergamo.com/eventi/": "https://www.dastebergamo.com/eventi/",
+            "https://bobadilla.it/": None,
         }
         # One extract call of two pages: a credit charged, one page failed, so
         # the units read what Tavily bills, never more.
@@ -270,8 +271,8 @@ class TestChoose:
             Channel(type="website", url="https://bobadilla.it/"),
         ]
         dated = {
-            "https://www.dastebergamo.com/eventi/": True,
-            "https://bobadilla.it/": False,
+            "https://www.dastebergamo.com/eventi/": "https://www.dastebergamo.com/eventi/",
+            "https://bobadilla.it/": None,
         }
         chosen, status, _ = profiling.choose(channels, {}, dated, NOW)
         assert chosen[0].chosen and chosen[0].method == "tavily_extract"

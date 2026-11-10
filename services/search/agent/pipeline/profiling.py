@@ -15,10 +15,11 @@ from __future__ import annotations
 
 import re
 from datetime import UTC, datetime
+from urllib.parse import urljoin, urlparse
 
 from loguru import logger
 
-from agent import extraction, tavily
+from agent import extraction, learning, tavily
 from agent.pipeline import profile as profiles
 from agent.pipeline import providers, registry
 from agent.pipeline.profile import Channel, CityProfile, own_domain
@@ -61,6 +62,91 @@ _FB_RESERVED = frozenset(
 )
 _IG_URL = re.compile(r"instagram\.com/([A-Za-z0-9_.]{2,40})")
 _FB_URL = re.compile(r"facebook\.com/([A-Za-z0-9_.-]{3,80})")
+
+# A site's home page is rarely its agenda (22 of 33 dated sites gave the
+# first Stage 3b run nothing; Druso's nights are on /event-list). The agenda
+# is found by the words its path carries, read off the home page's own links.
+AGENDA_STRONG = (
+    "eventi",
+    "events",
+    "agenda",
+    "calendario",
+    "calendar",
+    "programma",
+    "programmazione",
+    "concerti",
+    "event-list",
+    "eventlist",
+    "cartellone",
+    "whats-on",
+    "whatson",
+)
+AGENDA_WEAK = (
+    "live",
+    "date",
+    "serate",
+    "gigs",
+    "spettacoli",
+    "stagione",
+    "lineup",
+    "line-up",
+    "shows",
+    "evento",
+    "event",
+)
+SUBPAGES_PER_SITE = 2
+_HREF = re.compile(r"""href\s*=\s*["']([^"'#\s]+)""", re.IGNORECASE)
+_TRACKING = re.compile(r"(utm_[a-z]+|fbclid|gclid)=[^&]*&?")
+
+
+def clean_url(url: str) -> str:
+    """No fragment, no tracking parameters, no dangling '?' or '&'."""
+    base, _, query = url.split("#")[0].partition("?")
+    query = _TRACKING.sub("", query).strip("&")
+    return f"{base}?{query}" if query else base
+
+
+def agenda_links(html: str, base: str) -> list[str]:
+    """The same site's links whose path says agenda, best first."""
+    domain = own_domain(base)
+    scored: dict[str, int] = {}
+    for href in _HREF.findall(html):
+        url = clean_url(urljoin(base, href.strip()))
+        if (
+            not url.startswith("http")
+            or own_domain(url) != domain
+            or _same_page(url, base)
+        ):
+            continue
+        path = urlparse(url).path.lower()
+        score = sum(2 for w in AGENDA_STRONG if w in path) + sum(
+            1 for w in AGENDA_WEAK if w in path
+        )
+        if score:
+            # The listing over one night on it: /eventi/ beats
+            # /eventi/2026/11/a-night, whatever words the deep path carries.
+            depth = path.strip("/").count("/")
+            scored[url] = max(scored.get(url, 0), score * 10 - depth * 8)
+    return [u for u, _ in sorted(scored.items(), key=lambda kv: -kv[1])][
+        :SUBPAGES_PER_SITE
+    ]
+
+
+def agenda_candidates(url: str) -> list[str]:
+    """The pages to test for one site, best first: the hand list's agenda for
+    a domain it knows (learning.SEED_SOURCES), the home page's own agenda
+    links, then the page itself."""
+    url = clean_url(url)
+    known = learning.SEED_SOURCES.get(own_domain(url), {}).get("agenda")
+    pages = [clean_url(u) for u in known] if isinstance(known, list) else []
+    if not pages:
+        pages = agenda_links(providers.fetch_text(url), url)
+    pages.append(url)
+    out: list[str] = []
+    for page in pages:
+        if not any(_same_page(page, seen) for seen in out):
+            out.append(page)
+    return out
 
 
 def handles_in(text: str) -> list[str]:
@@ -244,29 +330,38 @@ def _same_page(a: str, b: str) -> bool:
     return strip(a) == strip(b)
 
 
-def check_websites(urls: list[str], tavily_run: Run) -> dict[str, bool]:
-    """Tavily extract, basic, one call: whether each site is a dated listing
-    (extraction._dated, the same gate every swept page passes)."""
+def check_websites(urls: list[str], tavily_run: Run) -> dict[str, str | None]:
+    """For each site, the page that is a dated listing (extraction._dated,
+    the gate every swept page passes), the agenda sub-page before the home
+    page; None when none is. Tavily extract, basic, twenty pages a call."""
     if not urls:
         return {}
-    urls = urls[: tavily.EXTRACT_MAX_URLS]
-    credits = tavily.extract_credits(len(urls))
-    if not tavily_run.try_charge(credits):
-        return {}
-    hits = tavily.extract(urls)
-    # Only successes are billed: give back what the failures did not cost.
-    tavily_run.spend(units=tavily.extract_credits(len(hits)) - credits)
-    out = {}
-    for url in urls:
-        hit = next((h for h in hits if _same_page(h.url, url)), None)
-        out[url] = bool(hit and extraction._dated(hit.raw_content))
-    return out
+    candidates = {url: agenda_candidates(url) for url in urls}
+    pages: list[str] = []
+    for found in candidates.values():
+        pages.extend(p for p in found if not any(_same_page(p, s) for s in pages))
+    dated: list[str] = []
+    for at in range(0, len(pages), tavily.EXTRACT_MAX_URLS):
+        batch = pages[at : at + tavily.EXTRACT_MAX_URLS]
+        credits = tavily.extract_credits(len(batch))
+        if not tavily_run.try_charge(credits):
+            break
+        hits = tavily.extract(batch)
+        # Only successes are billed: give back what the failures did not cost.
+        tavily_run.spend(units=tavily.extract_credits(len(hits)) - credits)
+        dated.extend(h.url for h in hits if extraction._dated(h.raw_content))
+    return {
+        url: next(
+            (page for page in found if any(_same_page(page, d) for d in dated)), None
+        )
+        for url, found in candidates.items()
+    }
 
 
 def choose(
     channels: list[Channel],
     ig_stats: dict[str, dict],
-    site_dated: dict[str, bool],
+    site_dated: dict[str, str | None],
     now: datetime,
 ) -> tuple[list[Channel], str, str]:
     """Mark what was checked and pick the channels to collect from.
@@ -306,15 +401,20 @@ def choose(
                     f"@{channel.handle}: {stats['posts_per_month']:g} posts/month"
                 )
         elif channel.type == "website" and channel.url in site_dated:
-            dated = site_dated[channel.url]
+            dated_page = site_dated[channel.url]
             channel.checked_at = stamp
-            channel.method = "tavily_extract" if dated else "none"
+            channel.method = "tavily_extract" if dated_page else "none"
             channel.info = "text"
-            channel.chosen = dated
-            reasons.append(
-                f"{own_domain(channel.url) or channel.url}: "
-                f"{'dated agenda' if dated else 'no dated listing'}"
-            )
+            channel.chosen = bool(dated_page)
+            where = own_domain(channel.url) or channel.url
+            if dated_page and not _same_page(dated_page, channel.url):
+                # The agenda lives on a sub-page: that is the page to read.
+                channel.url = dated_page
+                reasons.append(f"{where}: dated agenda at {urlparse(dated_page).path}")
+            else:
+                reasons.append(
+                    f"{where}: {'dated agenda' if dated_page else 'no dated listing'}"
+                )
         chosen_any = chosen_any or channel.chosen
     if chosen_any:
         status = "active"
@@ -337,24 +437,43 @@ def profile_sources(
     *,
     cap: int | None = None,
     only: list[str] | None = None,
+    websites: bool = False,
     job_id: str | None = None,
     now: datetime | None = None,
 ) -> dict:
-    """Run Stage 2 for one city; the summary the job row keeps."""
+    """Run Stage 2 for one city; the summary the job row keeps.
+
+    `websites` re-checks the known websites only (the agenda sub-page, after
+    2026-11-10): no search, no Instagram, every candidate or active source
+    with a website channel, Tavily extract alone.
+    """
     profile = profiles.load(city_id)
     now = now or datetime.now(UTC)
     rows = registry.rows(profile.id)
-    todo = [
-        r
-        for r in rows
-        if r.get("registry_status") in ("candidate", "active")
-        and (needs_probe(r) or (only and r["domain"] in only))
-    ]
+    if websites:
+        todo = [
+            r
+            for r in rows
+            if r.get("registry_status") in ("candidate", "active")
+            and any(c.type == "website" and c.url for c in registry.channels_of(r))
+        ]
+    else:
+        todo = [
+            r
+            for r in rows
+            if r.get("registry_status") in ("candidate", "active")
+            and (needs_probe(r) or (only and r["domain"] in only))
+        ]
     if only:
         todo = [r for r in todo if r["domain"] in only]
     todo.sort(key=lambda r: priority(r, profile))
     todo = todo[: cap or PROBE_CAP]
-    request = {"planned": len(todo), "job_id": job_id, "only": only or []}
+    request = {
+        "planned": len(todo),
+        "job_id": job_id,
+        "only": only or [],
+        "websites": websites,
+    }
 
     sources: list[dict] = []
     statuses: dict[str, int] = {}
@@ -379,12 +498,16 @@ def profile_sources(
     ):
         found: dict[str, tuple[list[Channel], list[str]]] = {}
         for row in todo:
-            found[row["domain"]] = find_channels(row, profile, tavily_run, serpapi_run)
+            found[row["domain"]] = (
+                (registry.channels_of(row), [])
+                if websites
+                else find_channels(row, profile, tavily_run, serpapi_run)
+            )
         handles: list[str] = []
         sites: list[str] = []
         for channels, _ in found.values():
             for channel in channels:
-                if channel.type == "instagram" and channel.handle:
+                if channel.type == "instagram" and channel.handle and not websites:
                     handles.append(channel.handle)
                 elif (
                     channel.type == "website"

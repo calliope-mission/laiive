@@ -34,6 +34,23 @@ DOWNLOAD_ATTEMPTS = 3
 DOWNLOAD_RETRY_SECONDS = 2.0
 
 
+def fetch_text(url: str) -> str:
+    """A page's own HTML, for its links; "" when it will not be had. A site
+    that refuses is a site without an agenda sub-page, nothing more."""
+    try:
+        response = _http.get(
+            url,
+            headers={"User-Agent": IMAGE_USER_AGENT},
+            follow_redirects=True,
+            timeout=20.0,
+        )
+        response.raise_for_status()
+        return str(response.text or "")
+    except Exception as e:  # noqa: BLE001 - the home page is a hint, not a need
+        logger.info(f"{url}: not fetched for its links: {e}")
+        return ""
+
+
 class ProviderError(RuntimeError):
     """The provider refused, failed, or has no key."""
 

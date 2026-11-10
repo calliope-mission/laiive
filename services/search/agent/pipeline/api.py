@@ -70,6 +70,9 @@ class ProfileRequest(BaseModel):
     # Registry keys to probe again whatever their state; empty = every
     # candidate or active source with no checked channel.
     sources: list[str] = []
+    # Re-check the known websites only: the agenda sub-page, no search, no
+    # Instagram (Tavily extract alone).
+    websites: bool = False
 
 
 @router.post("/profile", status_code=202)
@@ -81,7 +84,11 @@ def profile(body: ProfileRequest, background: BackgroundTasks):
         _job,
         job,
         lambda: profiling.profile_sources(
-            city.id, cap=body.cap, only=body.sources or None, job_id=job
+            city.id,
+            cap=body.cap,
+            only=body.sources or None,
+            websites=body.websites,
+            job_id=job,
         ),
     )
     return {"run_id": job, "city": city.id, "status": "running"}

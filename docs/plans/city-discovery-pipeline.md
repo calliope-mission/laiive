@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: GATE 5, the owner reviews for a week (Instagram Tue/Fri, agendas Wed); backlog item 5 (the agenda sub-page), then 2 (weekday claims)
+next: re-check the 88 known websites for their agenda page (`make profile-sources` with --websites), then backlog item 2 (weekday claims)
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -284,8 +284,19 @@ of search measured. Bergamo (province) is the first city profile.
          decisions only. Tests: `test_pipeline_music.py`.
       4. Stage 2 handle choice: a stricter name-token rule (a photographer, a Taormina
          bar, the town hall were picked); the sources tab mutes them meanwhile.
-      5. Stage 2 agenda page: prefer the dated sub-page over the home page (drusobg.com
-         kept the home page, the agenda is /eventi/); 22 of 33 pages gave nothing.
+      5. [x] Stage 2 agenda page (2026-11-10): the home page is rarely the agenda (22 of
+         33 dated sites gave the first web run nothing; Druso's nights are on
+         /event-list). `profiling.agenda_candidates`: the hand list's agenda URL for a
+         domain `learning.SEED_SOURCES` knows, else the home page's own links whose path
+         says agenda (eventi, events, agenda, calendario, programma, concerti,
+         event-list, cartellone; weaker: live, serate, gigs, spettacoli), the listing
+         over one night on it, two at most, then the page itself; `check_websites`
+         extracts all candidates in one Tavily call (1 credit per 5) and answers the
+         first dated page per site; `choose` points the channel at it and notes
+         "dated agenda at /path". Tracking parameters and fragments are cut from URLs.
+         `profile_sources(websites=True)` (API `websites`, `--websites` on the CLI)
+         re-checks every known website alone: no search, no Instagram, the
+         Instagram channels untouched. Tests: `test_pipeline_agenda_pages.py`.
       6. The 12 candidates the Apify cap left unchecked: one more Stage 2 batch.
       7. Micro: the pusher's flyer read through the shared agent (conftest patch);
          `make start-frontend` from PowerShell (the `VAR=value` prefix fails under cmd.exe).
