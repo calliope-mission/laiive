@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: prune the first run's noise, Stage 2 on the active and music-tier sources, one collect; GATE 4
+next: GATE 4, the owner reviews the 25 pending items at /admin/review on the local stack
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -177,6 +177,22 @@ of search measured. Bergamo (province) is the first city profile.
       comune); Divina's "site" was bergamonews.it because its name carries "Bergamo": the
       site heuristic now ignores comuni names. Scaccomatto has two active rows (seed and
       Maps): to look at.
+- [x] First collect (2026-11-10, `--cap 60`): 49 active sources, 309 posts since 2026-10-27
+      (Apify $0.85), 60 processed, 124 images saved to the dataset, 59 captions ($0.01) and 59
+      flyers ($0.76, $0.013 each) read; 26 items: 25 pending, 1 duplicate; 25 posts undated
+      (recaps, photo dumps), 9 past. The 249 posts over the cap were paid for and not read:
+      the cap now sizes the actor's `resultsLimit` per source and every fetched post is read
+      (captions are near free, the flyer budget caps the model). One image lost to a DNS blip
+      before the download retry.
+- [x] First queue read (2026-11-10, 25 pending): the music nights read right (Bafo, Bolgia
+      with 5 to 9 DJs from the poster, Sabbie Mobili, Zero Club, Circolino); three items
+      carry the weekday doubt ("the flyer says Saturday but 12 November is a Thursday") at
+      0.4; two miss a venue (0.0); non-music posts came through (an embroidery course, a
+      surgery talk, two cinema programmes, a vintage market), which the reject reasons will
+      count. Fixed the same day: a date line taken as the name ("Sabato 21 Novembre" next to
+      "UBOA" for one night) and "@handle" as the venue of the source's own post. Still to
+      do, from the review: a room ("SALA 1", "Lab Room") read as the venue when the source is
+      the venue; resolving an Italian weekday-day-month claim in code instead of only doubting.
 - [ ] 1a within budgets: sources found (new vs seeds), registry size, credits, cost, best
       and worst queries by yield. GATE 4: owner reviews the registry.
 - [ ] Stage 2 profiling, then one Stage 3+4 cycle: review queue + credit report.

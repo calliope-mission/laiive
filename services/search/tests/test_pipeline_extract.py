@@ -178,6 +178,38 @@ class TestMerge:
         assert draft.start_at_claim == "Sabato 21 Novembre"
         assert doubts == []
 
+    def test_a_date_is_not_a_name_and_a_handle_is_not_a_venue(self, bergamo):
+        """The first collect: "Sabato 21 Novembre" as the night's name next to
+        a second item named UBOA for the same night, and "@zeroclub.bg" as the
+        venue of a Zero Club post."""
+        from laiive_shared.flyer import FlyerRead
+
+        post = post_of("DfZuXEsIVlQ")
+        entries = [
+            {
+                "name": "Sabato 21 Novembre",
+                "start_at": "2026-11-21T23:30:00",
+                "venue": "@bolgia.official",
+            }
+        ]
+        read = FlyerRead(data=READS["DfZuXEsIVlQ"]["extraction"])
+        draft, record, _ = extract.merge(entries, read, post, bergamo, NOW)
+        assert draft.name == "UBOA" and record["name"]["origin"] == "poster"
+        assert draft.venue == "Bolgia" and record["venue"]["origin"] == "code"
+
+    def test_a_date_name_with_no_poster_falls_back_to_the_acts(self, bergamo):
+        post = post_of("DfhaTh7uzD1")
+        entries = [
+            {
+                "name": "Martedì 10 novembre",
+                "artists": ["Radio Barabbina"],
+                "start_at": "2026-11-10T18:00:00",
+                "venue": "Bafo",
+            }
+        ]
+        draft, record, _ = extract.merge(entries, None, post, bergamo, NOW)
+        assert draft.name == "Radio Barabbina" and record["name"]["origin"] == "code"
+
     def test_poster_only_when_the_caption_names_nothing(self, bergamo):
         from laiive_shared.flyer import FlyerRead
 

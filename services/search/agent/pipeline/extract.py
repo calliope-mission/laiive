@@ -30,7 +30,7 @@ from loguru import logger
 
 from agent import extraction, graph
 from agent.pipeline import dataset, store
-from agent.pipeline.profile import CityProfile
+from agent.pipeline.profile import CityProfile, handle_of
 from agent.pipeline.runs import Run
 from config import settings
 
@@ -234,6 +234,13 @@ def poster_start(
 
 
 _SLUG = re.compile(r"[^a-z0-9]+")
+_DATE_NAME = re.compile(
+    r"^(?:(?:luned|marted|mercoled|gioved|venerd|sabat|domenic|lun|mar|mer|gio|ven|sab|dom)\w*\.?\s+)?"
+    r"\d{1,2}(?:\s*/\s*\d{1,2})?(?:\s+(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|"
+    r"settembre|ottobre|novembre|dicembre|gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)\w*)?"
+    r"(?:\s+\d{4})?$",
+    re.IGNORECASE,
+)
 
 
 def merge(
@@ -280,6 +287,21 @@ def merge(
             # Words in a caption are read reliably; the poster's own
             # confidences say how clearly its words are printed.
             put(name, caption[name], CAPTION_CONFIDENCE, "caption")
+
+    # The caption model files a date line as the name now and then ("Sabato 21
+    # Novembre" came out as the night's name on the first collect): a date is
+    # not a name, the poster's or the acts' will do.
+    if "name" in fields and _DATE_NAME.match(str(fields["name"]["value"]).strip()):
+        del fields["name"]
+    # "@zeroclub.bg" as the venue, when the handle is the source's own, is the
+    # source: its name is on the registry row.
+    venue_value = str(fields.get("venue", {}).get("value") or "")
+    if (
+        venue_value.startswith("@")
+        and handle_of(venue_value) == (post.get("handle") or "").lower()
+        and post.get("source_name")
+    ):
+        put("venue", post["source_name"], 0.9, "code")
 
     poster = read if read is not None and read.is_poster else None
     if poster:

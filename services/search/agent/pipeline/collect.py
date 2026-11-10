@@ -105,6 +105,11 @@ def collect(
     }
     since = newer_than(newest_by_handle, handles, now)
     cap = cap or POST_CAP
+    # The cap sizes what the actor is asked for, per source: a post fetched is
+    # a post paid for, so every one that comes back is read (the first run
+    # paid for 309 and read 60). Captions are near free; the flyer budget is
+    # what caps the model.
+    per_source = max(1, min(POSTS_PER_SOURCE, -(-cap // max(len(handles), 1))))
 
     posts_out: list[dict] = []
     images = 0
@@ -129,19 +134,17 @@ def collect(
             logger.info(f"collect {profile.id}: no active Instagram source")
             return {**result, "run_id": run.id, "status": run.status, "posts_list": []}
         estimate = round(
-            min(cap, len(handles) * POSTS_PER_SOURCE) * providers.APIFY_USD_PER_POST
-            + 0.01,
-            4,
+            len(handles) * per_source * providers.APIFY_USD_PER_POST + 0.01, 4
         )
         if not run.try_charge(units=0, usd=estimate):
             return {**result, "run_id": run.id, "status": run.status, "posts_list": []}
         posts, accounting = providers.instagram_posts(
-            handles, limit=POSTS_PER_SOURCE, newer_than=since
+            handles, limit=per_source, newer_than=since
         )
         run.spend(units=len(posts), usd=accounting["usd"] - estimate)
         already = seen_ids(source_ids)
         fresh = []
-        for post in posts[:cap]:
+        for post in posts:
             row = by_handle.get(post.source_handle)
             if row is None or (row["domain"], post.shortcode) in already:
                 continue
