@@ -244,16 +244,54 @@ class Run:
         )
 
 
-def recent(city_profile: str, limit: int = 50) -> list[dict]:
-    return store.get(
+def recent(city_profile: str | None, limit: int = 50) -> list[dict]:
+    params = {"select": "*", "order": "started_at.desc", "limit": str(limit)}
+    if city_profile:
+        params["city_profile"] = f"eq.{city_profile}"
+    return store.get(TABLE, params)
+
+
+def get(run_id: str) -> dict | None:
+    rows = store.get(TABLE, {"id": f"eq.{run_id}", "limit": "1"})
+    return rows[0] if rows else None
+
+
+# A stage as the API runs it is a job: one row the caller polls, kind "job",
+# provider "code", with the stage's summary as its result when it ends. The
+# provider calls under it are their own rows (their request names the job).
+JOB_KIND = "job"
+TERMINAL = ("done", "failed", "budget_stop")
+
+
+def open_job(city_profile: str, stage: str, request: dict) -> str:
+    row = store.insert(
         TABLE,
         {
-            "city_profile": f"eq.{city_profile}",
-            "select": "*",
-            "order": "started_at.desc",
-            "limit": str(limit),
+            "city_profile": city_profile,
+            "stage": stage,
+            "kind": JOB_KIND,
+            "provider": "code",
+            "request": request,
+            "status": "running",
         },
     )
+    return str(row["id"])
+
+
+def close_job(job_id: str, result: dict, error: str | None = None) -> None:
+    patch: dict[str, Any] = {
+        "status": "failed" if error else "done",
+        "result": result,
+        "error": error,
+        "finished_at": datetime.now(UTC).isoformat(),
+    }
+    for key in ("results", "new_sources", "candidates", "duplicates"):
+        if isinstance(result.get(key), int):
+            patch[key] = result[key]
+    try:
+        store.patch(TABLE, {"id": f"eq.{job_id}"}, patch)
+    except store.StoreError as e:
+        logger.error(f"job {job_id} ended but could not be recorded: {e}")
 
 
 def month_summary(city_profile: str | None = None) -> list[dict]:

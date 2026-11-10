@@ -26,6 +26,7 @@ from loguru import logger
 from pydantic import BaseModel, Field
 
 from agent import discovery, graph, learning, reports, stats
+from agent.pipeline import api as pipeline_api
 from config import settings
 
 
@@ -50,6 +51,9 @@ register_health(app, service="search")
 
 # Defence in depth behind the NetworkPolicy; unset key = no-op.
 install_internal_auth(app, expected=settings.internal_api_key)
+
+# The city discovery pipeline (agent/pipeline), under /discovery.
+app.include_router(pipeline_api.router)
 
 
 @app.exception_handler(reports.ReportStoreError)

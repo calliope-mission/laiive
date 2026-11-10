@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: Phase 3 commit 3, Stage 1 discovery runner (1a intense, 1b review) over the registry
+next: Phase 3 commit 4, Stage 2 source profiling (probe, channels, chosen)
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -84,7 +84,10 @@ of search measured. Bergamo (province) is the first city profile.
       + tests. `agent/pipeline/providers.py`; Tavily stays `agent/tavily.py` (2026-11-10).
 - [x] 3. Run registry + tests. `agent/pipeline/runs.py`: `Run` is the registry row and the
       guard in one; one commit with step 2 (2026-11-10).
-- [ ] 4. Stage 1 discovery runner (1a intense, 1b review) + source dedup + fixture tests.
+- [x] 4. Stage 1 discovery runner (1a intense, 1b review) + source dedup + fixture tests.
+      `agent/pipeline/discover.py`, the `/discovery` router (`agent/pipeline/api.py`: a stage
+      is a 202 job row the caller polls), a Maps "website" that is an Instagram page becomes
+      that channel (Zero Club) (2026-11-10).
 - [ ] 5. Stage 2 source profiling -> chosen channels + tests.
 - [ ] 6. Stage 3 collectors: Tavily web, Apify Instagram (incremental, seen posts) + tests.
 - [ ] 7. Stage 4: caption-first extraction, shared flyer agent (Claude Sonnet 5.5), dates

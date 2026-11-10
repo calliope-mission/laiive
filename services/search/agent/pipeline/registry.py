@@ -170,7 +170,11 @@ def add_candidates(profile: CityProfile, found: list[dict], run_id: str | None) 
             known += 1
             continue
         website = place.get("website") or ""
-        key = source_key(name, town, website=website)
+        instagram = place.get("instagram") or ""
+        facebook = place.get("facebook") or ""
+        key = source_key(
+            name, town, website=website, instagram=instagram, facebook=facebook
+        )
         if any(r["domain"] == key for r in existing) or any(
             r["domain"] == key for r in added
         ):
@@ -181,6 +185,10 @@ def add_candidates(profile: CityProfile, found: list[dict], run_id: str | None) 
             channels.append(
                 Channel(type="website", url=website, method="", info="text")
             )
+        if instagram:
+            channels.append(Channel(type="instagram", handle=instagram, info="both"))
+        if facebook:
+            channels.append(Channel(type="facebook", url=facebook, info="both"))
         added.append(
             {
                 "domain": key,
