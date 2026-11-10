@@ -164,6 +164,28 @@ class TestImages:
             providers.IMAGE_USER_AGENT
         )
 
+    def test_download_retries_a_wire_error(self, mock_providers_http, monkeypatch):
+        import httpx
+
+        monkeypatch.setattr(providers.time, "sleep", MagicMock())
+        response = MagicMock()
+        response.content = b"\x89PNG\r\n\x1a\n" + b"0" * 10
+        response.headers = {"content-type": "image/png"}
+        mock_providers_http.get.side_effect = [httpx.ConnectError("dns"), response]
+        data, media = providers.download("https://cdn.example/x.png")
+        assert media == "image/png" and mock_providers_http.get.call_count == 2
+
+    def test_download_gives_up_after_the_attempts(
+        self, mock_providers_http, monkeypatch
+    ):
+        import httpx
+
+        monkeypatch.setattr(providers.time, "sleep", MagicMock())
+        mock_providers_http.get.side_effect = httpx.ConnectError("dns")
+        with pytest.raises(httpx.ConnectError):
+            providers.download("https://cdn.example/x.png")
+        assert mock_providers_http.get.call_count == providers.DOWNLOAD_ATTEMPTS
+
     def test_download_refuses_a_huge_file(self, mock_providers_http):
         response = MagicMock()
         response.content = b"0" * 100

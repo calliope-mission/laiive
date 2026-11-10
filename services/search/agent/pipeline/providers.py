@@ -30,6 +30,8 @@ INSTAGRAM_ACTOR = "apify~instagram-scraper"
 # when the API returns it, this is the estimate for the guard before the run.
 APIFY_USD_PER_POST = 0.0022
 IMAGE_USER_AGENT = "laiive-collector/0.1"
+DOWNLOAD_ATTEMPTS = 3
+DOWNLOAD_RETRY_SECONDS = 2.0
 
 
 class ProviderError(RuntimeError):
@@ -288,13 +290,25 @@ def apify_usd_this_month() -> float | None:
 
 def download(url: str, *, max_bytes: int = 4 * 1024 * 1024) -> tuple[bytes, str]:
     """An image as the CDN serves it, with its media type; the signed URLs the
-    actor returns expire in hours, so this happens at collection time."""
-    response = _http.get(
-        url,
-        headers={"User-Agent": IMAGE_USER_AGENT},
-        follow_redirects=True,
-        timeout=30.0,
-    )
+    actor returns expire in hours, so this happens at collection time.
+
+    A wire error is retried a few times: the first collect lost an image to
+    one DNS blip inside the container, and a lost image is a flyer the
+    dataset never gets.
+    """
+    for attempt in range(DOWNLOAD_ATTEMPTS):
+        try:
+            response = _http.get(
+                url,
+                headers={"User-Agent": IMAGE_USER_AGENT},
+                follow_redirects=True,
+                timeout=30.0,
+            )
+            break
+        except httpx.TransportError:
+            if attempt == DOWNLOAD_ATTEMPTS - 1:
+                raise
+            time.sleep(DOWNLOAD_RETRY_SECONDS)
     response.raise_for_status()
     data = response.content
     if len(data) > max_bytes:
