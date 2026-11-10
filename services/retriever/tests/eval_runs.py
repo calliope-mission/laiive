@@ -127,6 +127,9 @@ class Collector:
         self.current: tuple[str, str, bool] | None = None
         self.trace_ids: dict[tuple[str, str], list[str]] = {}
         self.phoenix = ""  # Phoenix's base URL, once the run is traced
+        # The setup the run measures, built before the first test (X2).
+        self.manifest: dict = {}
+        self.label: str | None = None
         # E4: trace id -> case, and per case per model the calls and tokens.
         self.traces: dict[int, tuple[str, str]] = {}
         self.calls: dict[tuple[str, str], dict[str, Counter]] = {}
@@ -187,9 +190,15 @@ class Collector:
                         for cid, case in sorted(cases.items())
                     ],
                     "duration_ms": int(self.seconds.get(suite, 0.0) * 1000),
+                    # The parent row (X2): tests/manifest.experiment, posted first.
+                    "experiment_id": self.run_id,
                 }
             )
         return rows
+
+    def partial(self, interrupted: bool) -> bool:
+        """Stopped early, or not every suite ran: a point, not a whole run."""
+        return interrupted or set(self.cases) < {suite for _, _, suite in SUITES}
 
     def _traces(self, suite: str, cid: str) -> dict:
         ids = self.trace_ids.get((suite, cid))
@@ -354,7 +363,7 @@ def git_sha() -> str | None:
         return None
 
 
-def write(rows: list[dict], directory: Path = RUNS_DIR, stamp: str = "") -> Path:
+def write(rows: list[dict] | dict, directory: Path = RUNS_DIR, stamp: str = "") -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     stamp = stamp or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     path = directory / f"{stamp}.json"

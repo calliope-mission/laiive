@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: X2, tests/manifest.py and the parent row in make evals (owner pushes migration 38 first)
+next: X3, backfill a manifest per old run (dry run first, owner approves the post)
 ---
 # Evals and monitoring (program phase 3)
 
@@ -347,12 +347,33 @@ Steps (after E4, before E3):
       null for an unknown id. Test: `supabase/tests/experiment_runs.test.sql`, green in
       Docker. If 38 reaches Supabase before 37, pushing 37 needs
       `supabase db push --include-all`.
-- [ ] X2. `tests/manifest.py`: the manifest and its hash, with tests (a prompt edit with no
+- [x] X2. `tests/manifest.py`: the manifest and its hash, with tests (a prompt edit with no
       bump changes the hash; a notes edit in a dataset does not). conftest builds it in
       `pytest_configure`, writes `evals/runs/<stamp>.experiment.json` beside the run file
       in `pytest_sessionfinish`, and every suite row carries `experiment_id`.
       `agent.scripts.eval_runs` posts the parent first; a refused post leaves both files.
       `make evals LABEL=...`.
+      Done 2026-11-10. `manifest.build` takes plain values (X3 feeds it `git show`), and
+      `current()` reads this tree. Choices made:
+      - The four roles: classifier, clarifier, query_builder, composer. The classifier's
+        prompt hash covers the shared `DETECTION_RULE` pasted into it.
+      - Reasoning and temperature are what `sampling()` sends, so a reasoning model's
+        temperature is null.
+      - Datasets: every `evals/datasets/*/*.json`. A case file is hashed on `test_cases`
+        plus the composer's `cards`; `graph.json` and `embeddings.json` on everything but
+        `notes`. Parsed JSON, keys sorted, so a CRLF checkout hashes like `git show`.
+      - `dirty`: uncommitted edits to tracked files under `services/retriever` and
+        `services/shared` only, since untracked files and the rest of the repo cannot
+        move a suite.
+      - The git sha is in the manifest, so it is in `setup_hash`: a new commit is a new
+        arm, as decided.
+      - `partial`: stopped early, or fewer than the nine suites ran.
+      Five of the eight case files have no `version` (classifier, clarifier,
+      answer_quality, the two retrieval case files), nor do the two fixture files: they
+      say null, and the hash still catches their edits. `--eval-label` on pytest, `LABEL=` on `make evals`. Tests in
+      `test_manifest.py` and `test_eval_runs.py`; retriever unit suite 476 pass. Checked
+      by hand on the Cypher-guard cases with `--eval-runs` and the poster's `--dry-run`:
+      both files written, the row's `experiment_id` set, the summary line printed.
 - [ ] X3. Backfill, once (`agent/scripts/backfill_experiments.py`): a manifest per old run
       from `git show <sha>:<path>`, posted with `backfilled: true`; the `eval_runs` rows
       get their `experiment_id` (the file whose stamp matches their `ran_at`, or a stamp
