@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: Phase 2 design (data model, migration SQL, cadence, budgets, review UI, eval, cost); GATE 2
+next: GATE 2, the owner decides on the design; then Phase 3 commit 1 (city profile, taxonomy, registry loader)
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -65,15 +65,15 @@ of search measured. Bergamo (province) is the first city profile.
       the owner's answers are in Decisions.
 
 ### Phase 2: design
-- [ ] Data model: source registry, run registry, seen posts, review queue, gold set; owner
+- [x] Data model: source registry, run registry, seen posts, review queue, gold set; owner
       of each; where it lives (Supabase migration SQL for the owner, or local files).
-- [ ] Cadence mechanism, budget guards per provider (run, month, hard stop).
-- [ ] Query taxonomy structure and city profile shape.
-- [ ] Review UI plan (reuse the admin console), evaluation metrics, recall target.
-- [ ] Flyer image dataset: where the images live, the manifest fields (source, post,
+- [x] Cadence mechanism, budget guards per provider (run, month, hard stop).
+- [x] Query taxonomy structure and city profile shape.
+- [x] Review UI plan (reuse the admin console), evaluation metrics, recall target.
+- [x] Flyer image dataset: where the images live, the manifest fields (source, post,
       caption, extraction, review verdict as the label), how it grows into a training set.
-- [ ] Monthly cost estimate against $30-50.
-- [ ] GATE 2: list of decisions for the owner.
+- [x] Monthly cost estimate against $30-50. All in "Design" below (2026-11-10).
+- [ ] GATE 2: list of decisions for the owner (asked 2026-11-10).
 
 ### Phase 3: implement (one small commit per step, service tests after each)
 - [ ] 1. City profile + query taxonomy + source registry loader + seeds as data + tests.
@@ -124,6 +124,276 @@ of search measured. Bergamo (province) is the first city profile.
   (Grumello del Monte), Divina Bergamo (Grassobbio), Jam Live Studio (Nembro), Ama Club
   (Urgnano).
 - Seeds are a floor, not a ceiling; the registry records seed vs discovery.
+
+## Design (Phase 2, 2026-11-10; for GATE 2)
+
+### Where each thing lives
+| Thing | Lives in | Why |
+|---|---|---|
+| City profile, query taxonomy, seeds | `services/search/agent/cities/bergamo.json` (data file, no new dependency) | Config the owner edits; a new city is a new file. |
+| Source registry | Supabase `discovery_sources` | Product data; reviewed in the UI; survives a laptop. |
+| Run registry | Supabase `discovery_runs` | Credits and cost per run and per month, read by the UI and the eval. |
+| Seen posts | Supabase `seen_posts` | Incremental Instagram runs pay only for new posts. |
+| Review queue, gold set, missed events | Supabase `review_items` (one row per candidate; the owner's per-field decisions are the labels; a missed event is a row with `status='missed'`) | One table instead of three; the eval reads it. |
+| Flyer dataset | Images in `services/search/data/flyers/<profile>/<post>.<ext>` (gitignored), mirrored to Supabase Storage bucket `flyers`; metadata in `flyer_images` | See "Flyer dataset" below. |
+| Budgets | `config.py` settings with env aliases, defaults in code | Per provider, per run and per month; a change is an `.env` line. |
+| Tavily agenda sources | `learning.SEED_SOURCES` + `search_sources`, unchanged | The existing weekly extract keeps working; a registry row links by `domain`. |
+
+Existing code reused: `laiive_shared.drafts` (JSON -> `EventDraft`), `checks.check_draft`,
+`normalize`, `discovery.page_identity`, `graph.probe_duplicate` / `similar_event`,
+`graph.write_event` -> `neo4j_writer`, the admin proxy `/api/admin/search/*`
+(`requireRole("admin")`), `frontend/src/api/admin.ts` + `admin/ui.tsx`. Nothing in the dedup
+layer changes; the seen-posts table and a source dedup by handle/domain are the only additions.
+
+### Migration (one file, `supabase/migrations/20261110000037_discovery_pipeline.sql`)
+RLS on, no user policies: written only by the search service with the service role, like
+`search_reports`. The owner runs it (`supabase db push`), never me.
+
+```sql
+create table public.discovery_sources (
+    id text primary key,                         -- slug: 'bolgia-osio-sopra'
+    city_profile text not null,                  -- 'bergamo'
+    name text not null,
+    kind text not null check (kind in
+        ('venue', 'collective', 'association', 'agenda', 'festival', 'municipality')),
+    town text,
+    domain text,                                 -- joins search_sources when it has a site
+    -- [{type: website|instagram|facebook|agenda_page, url, handle, last_post_at,
+    --   posts_per_month, info: text|flyer|both, method: tavily_extract|apify_ig|browser|none,
+    --   chosen: bool, checked_at}]
+    channels jsonb not null default '[]'::jsonb,
+    status text not null default 'candidate'
+        check (status in ('candidate', 'active', 'silent', 'dropped')),
+    added_by text not null check (added_by in ('discovery', 'seed', 'manual')),
+    found_by_run uuid,
+    notes text not null default '',
+    last_reviewed_at timestamptz,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now()
+);
+create index discovery_sources_queue_idx on public.discovery_sources (city_profile, status);
+alter table public.discovery_sources enable row level security;
+
+create table public.discovery_runs (
+    id uuid primary key default gen_random_uuid(),
+    city_profile text not null,
+    stage text not null check (stage in ('discover', 'profile', 'collect', 'extract', 'eval')),
+    kind text not null,          -- the taxonomy's kind of search: venue_discovery, source_probe,
+                                 -- web_agenda, instagram_posts, caption_read, flyer_read, eval
+    provider text not null,      -- serpapi | tavily | apify | anthropic | openai | code
+    request jsonb not null default '{}'::jsonb,   -- query, actor, input; never a key
+    result jsonb not null default '{}'::jsonb,    -- counts, found items, eval metrics
+    status text not null default 'running'
+        check (status in ('running', 'done', 'failed', 'budget_stop')),
+    units real not null default 0,                -- searches, credits, posts or images
+    usd real not null default 0,
+    month_units_after real,                       -- the provider's own counter after the run
+    month_usd_after real,
+    results integer not null default 0,
+    new_sources integer not null default 0,
+    candidates integer not null default 0,
+    duplicates integer not null default 0,
+    error text,
+    started_at timestamptz not null default now(),
+    finished_at timestamptz
+);
+create index discovery_runs_month_idx on public.discovery_runs (provider, started_at desc);
+alter table public.discovery_runs enable row level security;
+
+create table public.seen_posts (
+    source_id text not null references public.discovery_sources (id),
+    platform text not null,                       -- 'instagram'
+    post_id text not null,                        -- the shortcode
+    posted_at timestamptz not null,
+    seen_at timestamptz not null default now(),
+    run_id uuid,
+    primary key (source_id, platform, post_id)
+);
+alter table public.seen_posts enable row level security;
+
+create table public.flyer_images (
+    sha256 text primary key,
+    path text not null,                           -- <profile>/<post_id>.<ext>, local and bucket
+    bytes integer not null,
+    media_type text not null,
+    width integer,
+    height integer,
+    city_profile text not null,
+    source_id text,
+    platform text,
+    post_id text,
+    post_url text,
+    posted_at timestamptz,
+    caption text,
+    location_name text,
+    reader jsonb,                                 -- {model, prompt_version, effort}
+    extraction jsonb,                             -- the structured read, per-field confidence
+    usd real not null default 0,
+    collected_at timestamptz not null default now()
+);
+alter table public.flyer_images enable row level security;
+
+create table public.review_items (
+    id uuid primary key default gen_random_uuid(),
+    city_profile text not null,
+    run_id uuid,
+    source_id text,
+    platform text,
+    post_id text,
+    source_url text,
+    image_sha256 text,
+    raw_text text,                                -- caption or page text
+    extraction jsonb not null default '{}'::jsonb, -- per field {value, confidence, origin}
+    draft jsonb not null default '{}'::jsonb,      -- the EventDraft as code resolved it
+    missing text[] not null default '{}',
+    dedup jsonb not null default '{}'::jsonb,      -- {status, matched_uid, matched_name, similarity}
+    status text not null default 'pending'
+        check (status in ('pending', 'approved', 'rejected', 'duplicate', 'missed')),
+    decisions jsonb not null default '{}'::jsonb,  -- per field {verdict: ok|changed, value, comment}
+    reject_reason text,
+    reviewed_by uuid,
+    reviewed_at timestamptz,
+    written_uid text,
+    created_at timestamptz not null default now()
+);
+create index review_items_queue_idx on public.review_items (city_profile, status, created_at desc);
+alter table public.review_items enable row level security;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('flyers', 'flyers', true, 4194304, '{image/jpeg,image/png,image/webp}')
+on conflict (id) do nothing;
+```
+
+Accepted and rejected per run are computed from `review_items` by `run_id` at read time, not
+counted in `discovery_runs` (no counter drift). Owner of every row: the search service.
+
+### City profile and taxonomy (`cities/bergamo.json`)
+```json
+{"id": "bergamo", "country": "IT", "languages": ["it", "en"],
+ "province": {"code": "BG", "postcode_prefix": "24", "center": [45.6983, 9.6773]},
+ "comuni": ["Bergamo", "Seriate", "Dalmine", "Treviglio", "Osio Sopra", "Ranica", "..."],
+ "taxonomy": [
+  {"kind": "venue_discovery", "provider": "serpapi_maps", "per": "comune",
+   "terms": ["discoteca", "live club", "circolo arci", "centro sociale", "pub musica dal vivo",
+             "sala concerti", "birreria live", "live music bar", "festival musica"]},
+  {"kind": "source_probe", "provider": "tavily_search", "fallback": "serpapi_google",
+   "templates": ["{name} {town} instagram", "{name} {town} eventi concerti",
+                 "{name} {town} programma serate"]},
+  {"kind": "event_search", "provider": "tavily_search",
+   "templates": ["concerti {comune} {month_year}", "serate live {comune}", "djset {comune}",
+                 "live music {comune}", "sagra musica {comune}", "aperilive {comune}"]}],
+ "seeds": [{"id": "bolgia-osio-sopra", "name": "Bolgia", "kind": "venue", "town": "Osio Sopra",
+            "channels": [{"type": "instagram", "handle": "bolgia.official"}]}, "..."]}
+```
+Each taxonomy entry is one "kind of search"; a run carries the kind, so the run registry and
+the eval can say which kind pays. Province filter in code: a Maps place is kept when its
+postcode starts with `24` or its address names a comune of the list; the model never decides
+the radius.
+
+### Stages, in code
+- Stage 1a (`make discover CITY=bergamo MODE=intense`): Maps terms x comuni (cap 60 searches),
+  province filter, dedup by normalised name + town against the registry -> `candidate` rows.
+  1b (`MODE=review`, every 2 months): the same with the 10 terms that yielded most, cap 20.
+- Stage 2 (`make profile CITY=bergamo`): for each `candidate` or `active` source without a
+  checked channel: Tavily search (1 credit), SerpApi google only when it finds nothing; the
+  found Instagram handle gets one Apify run of 5 posts (~$0.015) to read last post date,
+  posts per month and whether posts carry flyers; the website gets one Tavily extract to see
+  if it is an agenda (`_dated`) -> `channels[]` filled, `chosen` set by rules: Instagram when
+  it posts >= 2/month, website when it is a dated agenda, both when both. Names of towns and
+  venues pass through the resolver approach (`resolver`-style difflib against the graph and
+  the comuni list), never a new matcher.
+- Stage 3 (`make collect CITY=bergamo`, twice a week): Apify `instagram-scraper` on all
+  `active` Instagram channels in one run (`directUrls`, `onlyPostsNewerThan` = the source's
+  max `posted_at` in `seen_posts`, cap 100 posts); keyed on `inputUrl`, co-author posts kept
+  under the asked handle; new rows in `seen_posts`; every image downloaded at once from the
+  CDN (signed URLs expire) into the dataset. Tavily agendas stay with the existing sweep.
+- Stage 4 (`make collect` continues): caption first (gpt-4o-mini, the existing text prompt +
+  `drafts.entries_from_json`); the flyer agent (Claude Sonnet 5.5, the spike's prompt and
+  schema, `laiive_shared/flyer.py`) runs when the caption lacks a date or a venue, or names
+  no act and the post has an image. Merge in code: caption wins for price, time and ticket;
+  poster wins for lineup, venue and address when the caption lacks them; day and month must
+  agree where both have them, else the item goes to review with a doubt; the year comes from
+  the post date (next occurrence on or after `posted_at`); past filter; `check_draft`; dedup
+  rings 2 and 3 -> `review_items` row, `status='pending'`, nothing written. A per-source
+  `trusted` flag is proposed (write without review when dedup is new, fields complete,
+  confidence >= 0.9); not implemented without an OK.
+- Stage 5: run registry rows are written at run start and end by one `Run` context manager;
+  it also enforces the budget (below). `make pipeline-eval CITY=bergamo` is the evaluation.
+
+### Budget guards (settings, env aliases; defaults for Bergamo)
+| Provider | Per run | Per month | Provider counter read |
+|---|---|---|---|
+| SerpApi | 60 (1a) / 20 (1b) / 10 (probe) | 200 of 250 searches | `GET /account.json` |
+| Tavily | 60 credits | 600 of 1000 (the sweeps keep 400) | `GET /usage` |
+| Apify | $1.00 | $4.50 of $5 | `GET /v2/users/me/limits` |
+| Anthropic (flyers) | 60 images | $5.00 | none; local sum of `usage` |
+| OpenAI (captions) | 300 calls | $2.00 | Phoenix; local sum |
+
+Before every call the guard checks both the local month sum (`discovery_runs`) and the
+provider's own counter where one exists; the stricter wins; at the cap the run ends with
+`budget_stop` and prints, per provider, used this run, used this month, left. Every run prints
+the same line at its end.
+
+### Cadence
+Make targets on the host venv (`cd services/search && uv run --no-sync python -m
+agent.discovery.cli ...`): the collectors need no Chromium and the dataset folder is local.
+Scheduling, proposal A (recommended): Windows Task Scheduler, two tasks the owner registers
+once with a PowerShell command I hand over (`Register-ScheduledTask` with `StartWhenAvailable`,
+so a sleeping laptop runs it at wake): `make collect CITY=bergamo` Tuesday and Friday 09:00,
+`make discover CITY=bergamo MODE=review` on the 1st every second month. Proposal B: by hand,
+like `make evals`. No GitHub schedule, ever.
+
+### Review UI (admin console)
+- Route `/admin/review`, page `frontend/src/pages/AdminReview.tsx`, client
+  `frontend/src/api/review.ts` over the existing admin-only proxy `/api/admin/search/review/*`
+  (local gateway + local search, like `/admin/sweeps`). Types in `services/shared/ts/protocol.ts`
+  (`ReviewItem`, `FieldDecision`, `DiscoveryRun`, `DiscoverySource`).
+- Search service routes: `GET /review?status=&source=`, `GET /review/{id}`,
+  `POST /review/{id}` {decisions, status approved|rejected, reject_reason} (approve writes one
+  event through `graph.write_event` -> `neo4j_writer`, source `discovery`; the click is the
+  owner's explicit OK; no auto-write), `POST /review/missed` {name, date, venue, town, url},
+  `GET /review/runs` (run registry with month-vs-budget), `GET /review/sources`,
+  `POST /review/sources/{id}` {status}.
+- Item panel: source link, image (bucket URL), raw caption, each field with ok / change /
+  comment, dedup verdict with a link to the matched event, reject with a reason list
+  (not_music, past, duplicate, not_in_province, wrong_date, other), approve, "missed event"
+  form. Strings: the admin console's `strings.ts` is English-only by decision; the brief says
+  `translations.ts`: owner's call (GATE 2).
+
+### Evaluation (`make pipeline-eval CITY=bergamo [FROM= TO=] [--week]`)
+Reads `review_items` and `discovery_runs` in the window: field accuracy per field and source
+(ok / (ok + changed) over approved items), precision (approved / (approved + rejected)), recall
+(approved / (approved + missed), over a reference weekend the owner checks by hand), duplicate
+rate (duplicate / all), cost per accepted event (sum of run usd / approved), credits per
+provider against the month budget. Prints a table and writes one `discovery_runs` row
+(`stage='eval'`, metrics in `result`). `--week` adds the worst source and field, the top reject
+reasons and the budget line: the weekly improvement summary I propose changes from. Recall
+target proposal: 80% of the reference weekend in month 1, 90% from month 3.
+
+### Flyer dataset (the owner's training line)
+- Every image the pipeline reads is saved once by content hash to the local folder and the
+  `flyers` bucket (public, like `media`; 4 MiB cap; ~150 images a month at ~200 KB is ~30 MB a
+  month, years inside the free 1 GB), with its `flyer_images` row: post, caption, location,
+  the model's structured read with confidences, cost.
+- Labels come for free from the review: `review_items.decisions` joined on `image_sha256` give
+  the corrected value of every field. Each reviewed flyer is one labelled example.
+- When the training line starts: `make flyers-export` writes images + one JSONL (metadata,
+  model read, corrected labels) ready for a private Hugging Face dataset or a local fine-tune.
+  Not built now.
+- Risks, stated: the images are fetched from `cdninstagram.com` with a plain user agent
+  (public post media; worked in the spike); the actor may break when Instagram changes; rate
+  limits are the actor's problem, not ours; Stories are out of scope.
+
+### Monthly cost for Bergamo (twice a week, ~40 active sources)
+| Provider | Volume | Cost |
+|---|---|---|
+| Apify | ~1,000 posts (8 runs x ~40 sources x ~3 new posts) | ~$2.5 inside the $5 free |
+| Claude Sonnet 5.5 | ~150 flyers x $0.013 | ~$2 |
+| gpt-4o-mini captions | ~1,000 short calls | ~$0.3 |
+| Tavily | ~120 credits (probes + 1b), sweeps separate | $0 (free 1000) |
+| SerpApi | 1a once ~60, 1b ~20 every 2 months | $0 (free 250) |
+| Supabase storage | ~30 MB a month | $0 |
+| **Total** | | **~$5 a month** on top of today |
 
 ## Decisions
 - 2026-11-10 (owner, GATE 0): step `supply`. `SERPAPI_API_KEY` and `APIFY_TOKEN` are in the
