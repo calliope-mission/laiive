@@ -16,6 +16,7 @@ from laiive_shared.normalize import norm, source_domain
 from pydantic import BaseModel
 
 CITIES = Path(__file__).resolve().parents[1] / "cities"
+_NON_WORD = re.compile(r"[^\w]+")
 
 
 class Term(BaseModel):
@@ -89,8 +90,14 @@ class CityProfile(BaseModel):
         return next((t for t in self.taxonomy if t.kind == kind), None)
 
     def dropped_name(self, name: str) -> bool:
-        folded = f" {norm(name or '')} "
-        return any(f" {norm(word)}" in folded for word in self.drop_names)
+        """Whole words only: "caf" must not take "Café La Òla" with it, which
+        the first prune did to seven cafés."""
+        folded = f" {_NON_WORD.sub(' ', norm(name or '')).strip()} "
+        return any(
+            f" {_NON_WORD.sub(' ', norm(word)).strip()} " in folded
+            for word in self.drop_names
+            if word.strip()
+        )
 
     def category_tier(self, category: str, name: str = "") -> int | None:
         """0 for a category that sounds like music, 1 for a quiet one, None

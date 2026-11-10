@@ -143,6 +143,20 @@ class TestCategoryTier:
     def test_an_uncategorised_place_is_judged_by_its_name(self, bergamo, name):
         assert bergamo.category_tier("", name) is None
 
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "Café La Òla",
+            "Caffè Loto",
+            "Mistral Cafè",
+            "AMÒKÉ | Bar caffetteria | Sala per eventi",
+        ],
+    )
+    def test_a_cafe_is_quiet_not_dropped(self, bergamo, name):
+        """ "caf" is a drop word for the tax office; it must match whole words."""
+        assert bergamo.category_tier("", name) == 1
+        assert bergamo.category_tier("Bar caffè", name) == 1
+
     def test_a_music_name_is_not_dropped_by_a_stray_word(self, bergamo):
         assert bergamo.category_tier("", "Circolo al Bafo") == 1
         # "studio medico" drops, "Studio 54" with a music category does not.
