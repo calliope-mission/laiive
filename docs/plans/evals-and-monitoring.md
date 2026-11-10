@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: X1, migration 37 experiment_runs (then X2-X5, then E3)
+next: X2, tests/manifest.py and the parent row in make evals (owner pushes migration 38 first)
 ---
 # Evals and monitoring (program phase 3)
 
@@ -329,12 +329,24 @@ Decisions (owner, 2026-11-10):
   the record every later change is read against.
 
 Steps (after E4, before E3):
-- [ ] X1. Migration 37: `experiment_runs` (id text primary key, started_at, kind
+- [x] X1. Migration 37: `experiment_runs` (id text primary key, started_at, kind
       eval|bench, label, setup_hash, manifest jsonb, git_sha, dirty, partial, backfilled),
       `experiment_id text` on `eval_runs` and `model_bench_runs`, `admin_experiments(p_days)`
       (the experiments in the window with their suite rows without `cases`, and the bench
       runs) and `admin_experiment(p_id)` (one, with `cases`). SQL test in Docker. Owner:
       `supabase db push`.
+      Done 2026-11-10 as migration 38 (`20261110000038_experiment_runs.sql`): 37 was
+      already taken by the discovery pipeline on its own branch. `experiment_id` is a
+      foreign key, null on the rows from before, so X2's poster must send the parent
+      first. `dirty` is nullable (a backfilled run cannot rebuild it); `setup_hash` and
+      `manifest` are not. `admin_experiments` adds up each suite's `ms`, `calls`,
+      `uncosted_calls` and `usd` from its cases (E4's sums; null when no case carries
+      them, so a pre-E4 row has none and an untraced one `ms` only); the harness is left
+      out. Its bench list is `admin_model_bench`'s, so X4 can drop `/models` and that
+      function. `admin_experiment` also returns the bench rows of a bench experiment,
+      null for an unknown id. Test: `supabase/tests/experiment_runs.test.sql`, green in
+      Docker. If 38 reaches Supabase before 37, pushing 37 needs
+      `supabase db push --include-all`.
 - [ ] X2. `tests/manifest.py`: the manifest and its hash, with tests (a prompt edit with no
       bump changes the hash; a notes edit in a dataset does not). conftest builds it in
       `pytest_configure`, writes `evals/runs/<stamp>.experiment.json` beside the run file
