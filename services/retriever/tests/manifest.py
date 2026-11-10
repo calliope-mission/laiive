@@ -125,10 +125,13 @@ def setup_hash(manifest: dict) -> str:
 
 def dirty() -> bool | None:
     """Uncommitted edits to tracked files in the code an eval runs (retriever,
-    shared). Untracked files do not count: the run files themselves are some."""
+    shared). Untracked files do not count: the run files themselves are some.
+    From the repo root: under a git hook GIT_DIR is set, and git then takes the
+    current directory for the root (the pre-push gate)."""
     try:
         out = subprocess.run(
-            ["git", "status", "--porcelain", "--untracked-files=no", "--"]
+            ["git", "-C", str(RETRIEVER.parents[1]), "status", "--porcelain"]
+            + ["--untracked-files=no", "--"]
             + [str(RETRIEVER), str(RETRIEVER.parent / "shared")],
             capture_output=True,
             text=True,
