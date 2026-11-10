@@ -1,0 +1,607 @@
+"""Stage 4: a collected post into review items. Code decides, models read.
+
+The caption is read first (gpt-4o-mini, the extraction model the sweeps use),
+because it carries the date, the time and the price in words; the poster is
+read by the shared flyer agent (Claude Sonnet 5.5) for what the caption
+lacks: the lineup, the venue, the address. Then code merges: the caption
+wins on price, time and ticket link, the poster on names and places the
+caption never gave, the day and month must agree where both have them, the
+year comes from the post date, the town is checked against the comuni, the
+weekday against the date, the past is dropped, and the existing dedup rings
+(the run's own key, the graph probe, the vector neighbour) give the verdict.
+Every item lands in review_items as `pending`; nothing is written to the
+graph unless the source is trusted and the item clears the confidence bar.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from datetime import UTC, date, datetime
+from typing import Any
+
+from anthropic import Anthropic
+from laiive_shared import EventDraft, check_draft, missing_required
+from laiive_shared import flyer as flyer_agent
+from laiive_shared.drafts import entries_from_json, entry_to_draft, strip_fences
+from laiive_shared.neo4j_writer import parse_start_at
+from laiive_shared.normalize import norm
+from loguru import logger
+
+from agent import extraction, graph
+from agent.pipeline import dataset, store
+from agent.pipeline.profile import CityProfile
+from agent.pipeline.runs import Run
+from config import settings
+
+# Built once; the key may be empty on a box without one, and the read then
+# fails at call time and is logged, never at import. Patched in tests.
+_anthropic = Anthropic(api_key=settings.anthropic_api_key or None)
+
+TABLE = "review_items"
+CAPTION_PROMPT_VERSION = "caption-v1"
+# gpt-4o-mini list price per token, for the run registry.
+MINI_IN, MINI_OUT = 0.15 / 1e6, 0.60 / 1e6
+# What the guard is charged before a call; the call's own usage replaces it.
+FLYER_USD_ESTIMATE = 0.015
+CAPTION_USD_ESTIMATE = 0.001
+REQUIRED = ("name", "start_at", "venue", "city")
+# A field the caption states, in words: at the trusted bar on its own, so a
+# trusted source's plain-text announcement can be written without review.
+CAPTION_CONFIDENCE = 0.9
+# Reviewed items a source needs before its approval rate weighs on confidence.
+RATE_MIN_REVIEWED = 5
+
+CAPTION_PROMPT = """This is the caption of an Instagram post by {source} ({town}), published on {posted}.
+Extract the upcoming live music events it ANNOUNCES: concerts, DJ sets, club nights,
+jam sessions, festivals. A recap of a night that already happened, a thank-you, a
+photo dump, a menu or an opening-hours post announces nothing: return an empty list.
+
+Return JSON {{"events": [ ... ]}} where each entry carries ONLY the fields the caption
+states:
+{{
+  "name": string,            // the night's title as written (do NOT invent one)
+  "artists": [string, ...],  // the acts, DJs, bands or collectives performing
+  "start_at": "YYYY-MM-DDTHH:MM:SS", // the date the caption names, resolved from the
+                             // publish date: a weekday or a day without a year is the
+                             // NEXT such date on or after {posted}; "YYYY-MM-DD" when
+                             // no time is stated
+  "start_at_claim": string,  // the date EXACTLY as the caption words it ("Sabato 21
+                             // Novembre"), verbatim, when it names one; omit otherwise
+  "venue": string,           // the place as named; an @handle when only a handle names it
+  "address": string,
+  "city": string,
+  "price_min": number,       // OMIT unless a price is stated; 0 only when it says free,
+                             // gratis or ingresso libero
+  "price_max": number,
+  "price_currency": string,  // ISO code; EUR for the euro sign
+  "description": string,     // one short line in the caption's own words
+  "genre": string,           // lowercase-hyphenated slug when the caption names a style
+  "ticket_url": string       // only a URL that is in the caption
+}}
+
+Rules:
+- One entry per event; a weekly series ("ogni martedì") is ONE entry, for the next date.
+- NEVER invent data. Omit any field the caption does not state. A hashtag is not a venue.
+- A "lista" price (the guest list) is price_min with its amount.
+- JSON only. No explanation, no markdown fences.
+
+Caption:
+{text}"""
+
+
+# ── the two reads ─────────────────────────────────────────────────────────────
+
+
+def _usage_usd(response: Any, price_in: float, price_out: float) -> float:
+    usage = getattr(response, "usage", None)
+    try:
+        return round(
+            int(getattr(usage, "prompt_tokens", 0) or 0) * price_in
+            + int(getattr(usage, "completion_tokens", 0) or 0) * price_out,
+            6,
+        )
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def read_caption(post: dict, run: Run) -> list[dict]:
+    """The events a caption announces, as the model's raw entries."""
+    text = (post.get("caption") or "").strip()
+    if not text or not run.try_charge(1, CAPTION_USD_ESTIMATE):
+        return []
+    posted = _posted_date(post)
+    prompt = CAPTION_PROMPT.format(
+        source=post.get("source_name") or post.get("handle") or "a source",
+        town=post.get("town") or "",
+        posted=f"{posted.isoformat()} ({posted.strftime('%A')})",
+        text=text[:6000],
+    )
+    response = extraction._client.chat.completions.create(
+        model=settings.extraction_model,
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.0,
+    )
+    run.spend(usd=_usage_usd(response, MINI_IN, MINI_OUT) - CAPTION_USD_ESTIMATE)
+    content = strip_fences((response.choices[0].message.content or "").strip())
+    try:
+        data = json.loads(content)
+    except json.JSONDecodeError:
+        logger.warning(f"{post.get('url')}: unparseable caption reply: {content[:120]}")
+        return []
+    return entries_from_json(data)
+
+
+def read_poster(post: dict, run: Run) -> flyer_agent.FlyerRead | None:
+    """The first image of the post through the shared flyer agent; the read
+    is recorded on the dataset row. None when there is no image, no budget
+    or no key."""
+    images = post.get("images") or []
+    if not images:
+        return None
+    image = images[0]
+    data = dataset.load_local(image["path"]) if image.get("path") else None
+    if data is None:
+        logger.warning(
+            f"{post.get('url')}: image {image.get('path')} not on disk, not read"
+        )
+        return None
+    if not run.try_charge(1, FLYER_USD_ESTIMATE):
+        return None
+    try:
+        read = flyer_agent.read_flyer(
+            _anthropic, data, image.get("media_type") or "", model=settings.flyer_model
+        )
+    except Exception as e:  # noqa: BLE001 - one unread poster is not a lost post
+        logger.warning(f"{post.get('url')}: flyer read failed: {e}")
+        run.spend(usd=-FLYER_USD_ESTIMATE)
+        return None
+    run.spend(usd=read.usd - FLYER_USD_ESTIMATE)
+    if image.get("sha256"):
+        dataset.record_read(image["sha256"], read.reader(), read.data, read.usd)
+    return read
+
+
+def needs_poster(entries: list[dict]) -> bool:
+    """Whether the caption left out what a poster usually prints."""
+    if not entries:
+        return True
+    first = entries[0]
+    return not (first.get("start_at") and first.get("venue") and first.get("artists"))
+
+
+# ── dates and places, in code ─────────────────────────────────────────────────
+
+
+def _posted_date(post: dict) -> date:
+    stamp = post.get("timestamp") or ""
+    try:
+        return datetime.fromisoformat(stamp.replace("Z", "+00:00")).date()
+    except ValueError:
+        return datetime.now(UTC).date()
+
+
+def caption_start(entry: dict, posted: date) -> datetime | None:
+    """The caption's start, with the year checked: an announcement is never
+    for weeks before its post, so a date that far back is next year's."""
+    start = parse_start_at(str(entry.get("start_at") or ""))
+    if start is None:
+        return None
+    start = start.replace(tzinfo=None)
+    if (posted - start.date()).days > 7:
+        try:
+            start = start.replace(year=start.year + 1)
+        except ValueError:  # 29 February
+            start = start.replace(year=start.year + 1, day=28)
+    return start
+
+
+def poster_start(
+    read: flyer_agent.FlyerRead, posted: date
+) -> tuple[datetime | None, str | None, float]:
+    """The poster's first date resolved in code, its printed form and how
+    clearly it was printed; the time is the one labelled start, else the
+    first with an hour."""
+    dates = [d for d in read.data.get("dates") or [] if isinstance(d, dict)]
+    if not dates:
+        return None, None, 0.0
+    first = dates[0]
+    day = flyer_agent.resolve_date(
+        first.get("day"), first.get("month"), first.get("year"), posted
+    )
+    if day is None:
+        return None, first.get("printed"), 0.0
+    times = [
+        t
+        for t in read.data.get("times") or []
+        if isinstance(t, dict) and t.get("hour") is not None
+    ]
+    chosen = next(
+        (t for t in times if (t.get("label") or "").lower() == "start"),
+        times[0] if times else None,
+    )
+    if chosen:
+        start = datetime(
+            day.year,
+            day.month,
+            day.day,
+            int(chosen["hour"]) % 24,
+            int(chosen.get("minute") or 0),
+        )
+    else:
+        start = datetime(day.year, day.month, day.day)
+    return start, first.get("printed"), float(first.get("confidence") or 0.0)
+
+
+_SLUG = re.compile(r"[^a-z0-9]+")
+
+
+def merge(
+    entries: list[dict],
+    read: flyer_agent.FlyerRead | None,
+    post: dict,
+    profile: CityProfile,
+    now: datetime,
+) -> tuple[EventDraft, dict[str, Any], list[str]] | None:
+    """One draft from what the caption and the poster say.
+
+    Returns the draft, the per-field record ({value, confidence, origin}
+    plus the doubts and what the poster was) and the doubts; None when
+    neither names a date, because an undated post is not an event.
+    """
+    posted = _posted_date(post)
+    fields: dict[str, dict[str, Any]] = {}
+    doubts: list[str] = []
+
+    def put(name: str, value: Any, confidence: float, origin: str) -> None:
+        if value in (None, "", []):
+            return
+        fields[name] = {
+            "value": value,
+            "confidence": round(confidence, 3),
+            "origin": origin,
+        }
+
+    caption = entries[0] if entries else {}
+    for name in (
+        "name",
+        "artists",
+        "venue",
+        "address",
+        "city",
+        "price_min",
+        "price_max",
+        "price_currency",
+        "description",
+        "genre",
+        "ticket_url",
+    ):
+        if caption.get(name) not in (None, "", []):
+            # Words in a caption are read reliably; the poster's own
+            # confidences say how clearly its words are printed.
+            put(name, caption[name], CAPTION_CONFIDENCE, "caption")
+
+    poster = read if read is not None and read.is_poster else None
+    if poster:
+        if "name" not in fields and poster.value("event_name"):
+            put(
+                "name",
+                poster.value("event_name"),
+                poster.confidence("event_name"),
+                "poster",
+            )
+        poster_artists = poster.artists()
+        caption_artists = list(fields.get("artists", {}).get("value") or [])
+        known = {norm(a) for a in caption_artists}
+        added = [a for a in poster_artists if norm(a) not in known]
+        if added:
+            confidences = [
+                float(a.get("confidence") or 0)
+                for a in poster.data.get("artists") or []
+                if isinstance(a, dict)
+            ]
+            put(
+                "artists",
+                caption_artists + added,
+                min([CAPTION_CONFIDENCE, *confidences])
+                if caption_artists
+                else min(confidences or [0.0]),
+                "caption+poster" if caption_artists else "poster",
+            )
+        for name in ("venue", "address", "city", "ticket_url"):
+            if name not in fields and poster.value(name):
+                put(name, poster.value(name), poster.confidence(name), "poster")
+        price = poster.data.get("price") or {}
+        if (
+            "price_min" not in fields
+            and isinstance(price, dict)
+            and price.get("min") is not None
+        ):
+            put(
+                "price_min", price["min"], float(price.get("confidence") or 0), "poster"
+            )
+            if price.get("max") is not None:
+                put(
+                    "price_max",
+                    price["max"],
+                    float(price.get("confidence") or 0),
+                    "poster",
+                )
+            if price.get("currency"):
+                put(
+                    "price_currency",
+                    price["currency"],
+                    float(price.get("confidence") or 0),
+                    "poster",
+                )
+        if "genre" not in fields and poster.data.get("genre_words"):
+            word = str(poster.data["genre_words"][0]).lower().strip()
+            put("genre", _SLUG.sub("-", word).strip("-"), 0.6, "poster")
+
+    # The tagged location is structured data, the strongest venue signal a
+    # post carries when neither text names one.
+    if "venue" not in fields and post.get("location_name"):
+        put("venue", post["location_name"], 0.9, "code")
+    # Towns pass through the comuni list: "Osio Sopra - BG" and "SERIATE (BG)"
+    # are the comune, spelled the comune's way.
+    city_value = str(fields.get("city", {}).get("value") or "")
+    comune = profile.comune_of(city_value) or profile.comune_of(
+        str(fields.get("address", {}).get("value") or "")
+    )
+    if comune:
+        put(
+            "city",
+            comune,
+            max(fields.get("city", {}).get("confidence", 0.0), 0.9),
+            "code",
+        )
+    elif "city" not in fields:
+        put("city", post.get("town") or profile.name, 0.7, "code")
+    if "name" not in fields and fields.get("artists"):
+        put("name", ", ".join(fields["artists"]["value"][:3]), 0.7, "code")
+
+    caption_dt = caption_start(caption, posted) if caption else None
+    poster_dt, printed, poster_conf = (
+        poster_start(poster, posted) if poster else (None, None, 0.0)
+    )
+    if caption_dt and poster_dt:
+        if caption_dt.date() == poster_dt.date():
+            has_time = caption_dt.time() != datetime.min.time()
+            start = (
+                caption_dt
+                if has_time or poster_dt.time() == datetime.min.time()
+                else poster_dt
+            )
+            put("start_at", start.isoformat(), 0.95, "caption+poster")
+        else:
+            put("start_at", caption_dt.isoformat(), 0.3, "caption")
+            doubts.append(
+                f"the caption says {caption_dt.date().isoformat()}, "
+                f"the poster says {poster_dt.date().isoformat()}"
+            )
+    elif caption_dt:
+        put("start_at", caption_dt.isoformat(), CAPTION_CONFIDENCE, "caption")
+    elif poster_dt:
+        put("start_at", poster_dt.isoformat(), poster_conf, "poster")
+    else:
+        return None
+    claim = caption.get("start_at_claim") or printed
+    if claim:
+        put("start_at_claim", str(claim), 0.9, fields["start_at"]["origin"])
+
+    draft = entry_to_draft({k: v["value"] for k, v in fields.items()})
+    if draft is None:
+        return None
+    _, checks = check_draft(draft, today=now.date())
+    for doubt in checks:
+        doubts.append(doubt.question if hasattr(doubt, "question") else str(doubt))
+        if fields.get("start_at"):
+            fields["start_at"]["confidence"] = min(
+                fields["start_at"]["confidence"], 0.4
+            )
+    record = {
+        **fields,
+        "doubts": doubts,
+        "poster": {
+            "read": read is not None,
+            "is_poster": bool(poster),
+            "refused": bool(read and read.refused),
+        },
+        "versions": {
+            "caption": CAPTION_PROMPT_VERSION,
+            "flyer": flyer_agent.PROMPT_VERSION if read else None,
+        },
+    }
+    return draft, record, doubts
+
+
+def confidence(
+    record: dict[str, Any], dedup: dict, doubts: list[str], source_rate: float | None
+) -> float:
+    """One number for the owner and the trusted gate: the weakest required
+    field, cut by a doubt, a near match, and the source's record so far."""
+    value = min(float((record.get(f) or {}).get("confidence") or 0.0) for f in REQUIRED)
+    if doubts:
+        value = min(value, 0.4)
+    if dedup.get("status") == "similar":
+        value *= 0.7
+    if source_rate is not None:
+        value *= 0.5 + 0.5 * source_rate
+    return round(value, 3)
+
+
+# ── the stage ─────────────────────────────────────────────────────────────────
+
+
+def approval_rates(source_ids: list[str]) -> dict[str, float]:
+    """approved / (approved + rejected) per source, once it has enough reviews."""
+    if not source_ids:
+        return {}
+    rows = store.get(
+        TABLE,
+        {
+            "source_id": f"in.({','.join(source_ids)})",
+            "status": "in.(approved,rejected)",
+            "select": "source_id,status",
+            "limit": "5000",
+        },
+    )
+    counts: dict[str, list[int]] = {}
+    for row in rows:
+        pair = counts.setdefault(row["source_id"], [0, 0])
+        pair[0 if row["status"] == "approved" else 1] += 1
+    return {
+        s: a / (a + r) for s, (a, r) in counts.items() if a + r >= RATE_MIN_REVIEWED
+    }
+
+
+def _dedup(draft: EventDraft, seen: set[tuple[str, str, str]], start: datetime) -> dict:
+    key = (
+        norm(draft.name or (draft.artists[0] if draft.artists else "")),
+        start.date().isoformat(),
+        norm(draft.city or ""),
+    )
+    if key in seen:
+        return {
+            "status": "exists",
+            "matched_uid": None,
+            "matched_name": "this run",
+            "similarity": None,
+        }
+    seen.add(key)
+    verdict: dict[str, Any] = {
+        "status": "new",
+        "matched_uid": None,
+        "matched_name": None,
+        "similarity": None,
+    }
+    try:
+        if exact := graph.probe_duplicate(draft):
+            verdict.update(
+                status="exists", matched_uid=exact.uid, matched_name=exact.name
+            )
+        elif near := graph.similar_event(draft):
+            verdict.update(
+                status="similar",
+                matched_uid=near.uid,
+                matched_name=near.name,
+                similarity=near.score,
+            )
+    except Exception as e:  # noqa: BLE001 - dedup is advisory in a dry run
+        logger.warning(f"dedup probe failed for {key}: {e}")
+    return verdict
+
+
+def extract_posts(
+    profile: CityProfile,
+    posts: list[dict],
+    sources: dict[str, dict],
+    *,
+    job_id: str | None = None,
+    now: datetime | None = None,
+) -> dict:
+    """Every collected post into review items; the stage's summary."""
+    now = now or datetime.now()
+    counts = {
+        "posts": len(posts),
+        "items": 0,
+        "pending": 0,
+        "duplicates": 0,
+        "written": 0,
+        "undated": 0,
+        "skipped_past": 0,
+        "flyers_read": 0,
+        "captions_read": 0,
+    }
+    rates = approval_rates(
+        sorted({p["source_id"] for p in posts if p.get("source_id")})
+    )
+    seen: set[tuple[str, str, str]] = set()
+    request = {"posts": len(posts), "job_id": job_id, "flyer_read": settings.flyer_read}
+    with (
+        Run(profile.id, "extract", "caption_read", "openai", request) as caption_run,
+        Run(profile.id, "extract", "flyer_read", "anthropic", request) as flyer_run,
+    ):
+        caption_run.result = flyer_run.result = counts
+        for post in posts:
+            entries = read_caption(post, caption_run)
+            if post.get("caption"):
+                counts["captions_read"] += 1
+            read = None
+            if settings.flyer_read == "always" or needs_poster(entries):
+                read = read_poster(post, flyer_run)
+                if read is not None:
+                    counts["flyers_read"] += 1
+            merged = merge(entries, read, post, profile, now)
+            if merged is None:
+                counts["undated"] += 1
+                continue
+            draft, record, doubts = merged
+            start = parse_start_at(draft.start_at or "")
+            if start is None:
+                counts["undated"] += 1
+                continue
+            if start.replace(tzinfo=None) < now.replace(tzinfo=None):
+                counts["skipped_past"] += 1
+                continue
+            dedup = _dedup(draft, seen, start.replace(tzinfo=None))
+            missing = missing_required(draft, "admin_search")
+            score = confidence(
+                record, dedup, doubts, rates.get(post.get("source_id") or "")
+            )
+            status = "duplicate" if dedup["status"] == "exists" else "pending"
+            row: dict[str, Any] = {
+                "city_profile": profile.id,
+                "run_id": job_id,
+                "source_id": post.get("source_id"),
+                "platform": "instagram",
+                "post_id": post.get("shortcode"),
+                "source_url": post.get("url"),
+                "image_sha256": (post.get("images") or [{}])[0].get("sha256"),
+                "raw_text": post.get("caption"),
+                "extraction": record,
+                "draft": draft.model_dump(exclude_none=True),
+                "missing": missing,
+                "dedup": dedup,
+                "confidence": score,
+                "status": status,
+            }
+            source = sources.get(post.get("source_id") or "") or {}
+            if (
+                status == "pending"
+                and source.get("trusted")
+                and not missing
+                and dedup["status"] == "new"
+                and score >= settings.trusted_confidence
+            ):
+                outcome = graph.write_event(draft, post.get("url") or "")
+                if outcome.status == "created":
+                    row.update(
+                        status="approved",
+                        written_uid=outcome.uid,
+                        reviewed_at=now.isoformat(),
+                    )
+                    counts["written"] += 1
+                    logger.info(
+                        f"trusted {source.get('name')}: wrote {draft.name} ({outcome.uid})"
+                    )
+                elif outcome.status == "duplicate":
+                    row["status"] = "duplicate"
+                    row["dedup"] = {
+                        **dedup,
+                        "status": "exists",
+                        "matched_uid": outcome.uid,
+                    }
+            store.insert(TABLE, row)
+            counts["items"] += 1
+            if row["status"] == "pending":
+                counts["pending"] += 1
+            elif row["status"] == "duplicate":
+                counts["duplicates"] += 1
+        caption_run.found(
+            results=counts["captions_read"],
+            candidates=counts["items"],
+            duplicates=counts["duplicates"],
+        )
+        flyer_run.found(results=counts["flyers_read"])
+    return {**counts, "budget": [caption_run.line(), flyer_run.line()]}

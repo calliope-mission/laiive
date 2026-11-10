@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: Phase 3 commit 6, Stage 4 extraction (shared flyer agent, caption first, merge in code, review items)
+next: Phase 3 commit 8, the review queue backend and the admin UI page
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -98,11 +98,19 @@ of search measured. Bergamo (province) is the first city profile.
       a day before the oldest last-seen post, 14 days on a first look, 60 at most),
       `dataset.py` (every image once by content hash: local folder, `flyers` bucket,
       `flyer_images` row). The web agendas stay with the weekly Tavily sweep (2026-11-10).
-- [ ] 7. Stage 4: caption-first extraction, shared flyer agent (Claude Sonnet 5.5), dates
+- [x] 7. Stage 4: caption-first extraction, shared flyer agent (Claude Sonnet 5.5), dates
       in code, parser to `EventDraft`, existing dedup, dry-run output to the review queue;
       every image read is saved to the flyer dataset with its metadata + tests.
-      7a done (2026-11-10): the shared agent `laiive_shared/flyer.py` (the spike's prompt and
+      7a (2026-11-10): the shared agent `laiive_shared/flyer.py` (the spike's prompt and
       schema, `resolve_date` in code), `anthropic` in shared's dependencies, the four locks.
+      7b (2026-11-10): `agent/pipeline/extract.py`: caption (gpt-4o-mini, `caption-v1`)
+      first, poster for what it lacks (`SEARCH_FLYER_READ` always|needed), merge in code
+      (caption wins price/time/ticket, poster wins lineup/venue/address, day+month must
+      agree, year from the post date, town through the comuni list, weekday via
+      `check_draft`, past dropped), dedup rings 2 and 3, `review_items` rows `pending` or
+      `duplicate`, the confidence number, the trusted gate (`SEARCH_TRUSTED_CONFIDENCE`);
+      `/discovery/collect` runs Stage 3 then 4 in one job. Pusher wiring to the shared
+      agent: a later micro step, with its conftest patch.
 - [ ] 8. Review queue backend + UI (field-level validate / change / comment, reject
       reasons, missed event) behind admin auth + gateway and frontend tests, typecheck.
 - [ ] 9. Gold set + evaluation command + weekly improvement summary + tests.

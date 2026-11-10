@@ -17,8 +17,9 @@ from pydantic import BaseModel, Field
 
 from agent.pipeline import collect as collect_stage
 from agent.pipeline import discover as discover_stage
+from agent.pipeline import extract as extract_stage
 from agent.pipeline import profile as profiles
-from agent.pipeline import profiling, runs
+from agent.pipeline import profiling, registry, runs
 
 router = APIRouter(prefix="/discovery")
 
@@ -85,10 +86,21 @@ def profile(body: ProfileRequest, background: BackgroundTasks):
 
 
 def _collect_job(city_id: str, cap: int | None, job: str) -> dict:
-    # The posts themselves are Stage 4's input, not the registry's business:
-    # the job row keeps the counts.
+    """Stage 3 then Stage 4 in one job: the posts collected are read into
+    review items at once, while their images are fresh on disk."""
     summary = collect_stage.collect(city_id, cap=cap, job_id=job)
-    return {k: v for k, v in summary.items() if k != "posts_list"}
+    posts = summary.pop("posts_list", [])
+    if not posts:
+        return {**summary, "extract": None}
+    profile = profiles.load(city_id)
+    sources = {row["domain"]: row for row in registry.rows(profile.id)}
+    extracted = extract_stage.extract_posts(profile, posts, sources, job_id=job)
+    return {
+        **summary,
+        "extract": extracted,
+        "candidates": extracted["items"],
+        "duplicates": extracted["duplicates"],
+    }
 
 
 class CollectRequest(BaseModel):
