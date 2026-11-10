@@ -31,8 +31,11 @@ TABLE = "discovery_runs"
 BUDGETS: dict[str, dict[str, Any]] = {
     "serpapi": {"run": 60, "month": 200},
     "tavily": {"run": 60, "month": 600},
-    "apify": {"run": 1.0, "month": 4.5},
-    "anthropic": {"run": 60, "month": 5.0, "unit": "images", "money": "usd"},
+    # Owner, 2026-11-10 (plan review): the month caps follow the registry at 152
+    # Instagram sources (~2,270 posts a month); the Apify month cap is set in the
+    # owner's .env (SEARCH_BUDGETS), the run cap here is a collect of ~4 days.
+    "apify": {"run": 2.0, "month": 4.5},
+    "anthropic": {"run": 60, "month": 15.0, "unit": "images", "money": "usd"},
     "openai": {"run": 300, "month": 2.0, "unit": "calls", "money": "usd"},
 }
 

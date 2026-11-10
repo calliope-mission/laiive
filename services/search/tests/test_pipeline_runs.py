@@ -21,6 +21,15 @@ def last_patch(mock_http):
     return mock_http.patch.call_args.kwargs["json"]
 
 
+@pytest.fixture(autouse=True)
+def no_env_override(monkeypatch):
+    """The owner's .env sets SEARCH_BUDGETS (the Apify month cap); it outranks
+    a patched BUDGETS and must not reach these tests."""
+    from config import settings
+
+    monkeypatch.setattr(settings, "budgets", {})
+
+
 class TestRun:
     def test_opens_a_row_and_closes_it_done(self, mock_store_http):
         with runs.Run(

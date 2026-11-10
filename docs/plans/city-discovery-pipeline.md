@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: plan review with the owner: the volume decision (sources vs flyer reads) and the backlog order; then GATE 5
+next: GATE 5, the owner reviews for a week (Instagram Tue/Fri, agendas Wed); backlog item 1 (rooms) first, then 3 (music or not)
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -240,9 +240,25 @@ of search measured. Bergamo (province) is the first city profile.
       "club" and that became the venue (the room-as-venue rule, same fix as "SALA 1");
       22 pages gave nothing, several because Stage 2 kept the home page, not the agenda
       page (drusobg.com, not /eventi/): Stage 2 should prefer the dated sub-page.
-- [ ] Backlog from the first runs (plan review with the owner, 2026-11-10; order to agree):
-      1. Room as venue: "SALA 1", "Lab Room", "club" read as the venue when the source is
-         the venue; code puts the source's name there and keeps the room in the notes.
+- [x] Plan review, the volume (owner, 2026-11-10): 1. the plain bars, cafés and shops muted
+      for now: 24 sources `silent` through the review API with a dated note (a name that
+      says bar, café, pasticceria, tabacchi, ristorante, pizzeria, lounge, wedding, scout,
+      piscine; no dated agenda; no music word; Sprint, a hi-fi listening bar, kept), 164
+      posts a month less, reversible on the Sources tab; 2. `SEARCH_FLYER_READ` defaults to
+      `needed` (config.py); 3. the Claude month cap is $15 (BUDGETS); 4. `POSTS_PER_SOURCE`
+      10 is the actor's ceiling per source and the Apify guard is charged the expected
+      volume (each source's measured posting rate over the days asked, `expected_posts`)
+      instead of the worst case, which at 152 x 10 posts would have stopped every run; the
+      Apify run cap is $2 (a collect of about four days). Opera does not count as live
+      music for now: Teatro Donizetti's three pending items rejected `not_music` through the
+      review API. The muting takes 164 of ~2,270 posts a month: the volume is the venues,
+      so `needed` and the caps are the levers that matter.
+- [ ] Backlog from the first runs (plan review with the owner, 2026-11-10; order agreed:
+      1, 3, 5, 2, 6, 4, 7):
+      1. Rooms: "SALA 1", "Lab Room", "club" read as the venue. Owner: a room is neither
+         the venue nor the source. So code resolves the venue as a real place (the post's
+         location tag, the poster's venue, the graph's venues by the resolver approach) and
+         keeps the room apart from it; the source's name is not the answer by itself.
       2. An Italian weekday-day-month claim ("Sabato 21 Novembre") resolved in code, not
          only doubted; a mismatch becomes a doubt only after the resolution fails.
       3. Not music: the course, the talk, the cinema programme, the gin fest, the market

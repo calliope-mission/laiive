@@ -134,7 +134,45 @@ class TestNewerThan:
         assert collect.newer_than(newest, ["a", "new"], NOW) == "2026-10-27"
 
 
+class TestExpectedPosts:
+    def test_the_measured_rates_over_the_days_asked(self):
+        rows = [
+            {
+                "channels": [
+                    {
+                        "type": "instagram",
+                        "handle": "a",
+                        "chosen": True,
+                        "posts_per_month": 60,
+                    }
+                ]
+            },
+            {
+                "channels": [
+                    {
+                        "type": "instagram",
+                        "handle": "b",
+                        "chosen": True,
+                        "posts_per_month": 15,
+                    }
+                ]
+            },
+            {"channels": [{"type": "website", "url": "https://x.it/"}]},
+        ]
+        assert collect.expected_posts(rows, "2026-11-06", NOW) == pytest.approx(10.0)
+
+    def test_a_source_never_probed_counts_nothing(self):
+        rows = [{"channels": [{"type": "instagram", "handle": "a", "chosen": True}]}]
+        assert collect.expected_posts(rows, "2026-11-09", NOW) == 0.0
+
+
 class TestCollect:
+    def test_the_actor_gets_the_per_source_ceiling(self, world, mock_store_http, keys):
+        collect.collect("bergamo", now=NOW)
+        assert world.post.call_args.kwargs["json"]["resultsLimit"] == 10
+        collect.collect("bergamo", cap=4, now=NOW)
+        assert world.post.call_args.kwargs["json"]["resultsLimit"] == 2
+
     def test_new_posts_are_saved_with_their_images(
         self, world, mock_store_http, keys, tmp_path
     ):

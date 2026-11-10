@@ -35,7 +35,10 @@ class Settings(BaseSettings):
     flyer_model: str = Field("claude-sonnet-5-5", alias="SEARCH_FLYER_MODEL")
     # "always" reads every flyer a collector sees, so the dataset grows with
     # every post; "needed" only when the caption lacks a date, a venue or an act.
-    flyer_read: str = Field("always", alias="SEARCH_FLYER_READ")
+    # `needed` (owner, 2026-11-10, after the registry came out at 152 Instagram
+    # sources): the poster is read when the caption lacks a date or a venue, or
+    # names no act. `always` reads every poster, for the dataset.
+    flyer_read: str = Field("needed", alias="SEARCH_FLYER_READ")
     # A trusted source's new, complete item is written without review from this
     # confidence up (owner, GATE 2). Every source starts untrusted.
     trusted_confidence: float = Field(0.9, alias="SEARCH_TRUSTED_CONFIDENCE")

@@ -267,3 +267,12 @@ def instagram_handle(row: dict) -> str:
         if channel.type == "instagram" and channel.chosen and channel.handle:
             return channel.handle
     return ""
+
+
+def posts_per_month(row: dict) -> float:
+    """How often the chosen Instagram channel posts, as Stage 2 measured it; 0
+    for a source never probed."""
+    for channel in channels_of(row):
+        if channel.type == "instagram" and channel.chosen and channel.handle:
+            return float(channel.posts_per_month or 0.0)
+    return 0.0

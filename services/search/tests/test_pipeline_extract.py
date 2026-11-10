@@ -94,6 +94,15 @@ def image_on_disk(monkeypatch):
     )
 
 
+@pytest.fixture(autouse=True)
+def every_poster_read(monkeypatch):
+    """These tests describe the full read; the default became `needed` on
+    2026-11-10 and its own test sets it."""
+    from config import settings
+
+    monkeypatch.setattr(settings, "flyer_read", "always")
+
+
 @pytest.fixture
 def poster(mock_anthropic):
     """The poster the model reads next: one of the real Phase 1 reads."""

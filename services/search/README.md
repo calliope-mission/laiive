@@ -73,7 +73,7 @@ A stage answers 202 with a job row (`discovery_runs`) the caller polls.
   decisions, missed events, the source registry).
 - Root `.env`: `SERPAPI_API_KEY`, `APIFY_TOKEN`, `ANTHROPIC_API_KEY` (all optional:
   a stage without its key refuses to run). Settings: `SEARCH_FLYER_READ`
-  (always|needed), `SEARCH_TRUSTED_CONFIDENCE` (0.9), `SEARCH_BUDGETS` (a JSON
+  (`needed`, the default, or `always`), `SEARCH_TRUSTED_CONFIDENCE` (0.9), `SEARCH_BUDGETS` (a JSON
   object over `agent/pipeline/runs.py` BUDGETS), `SEARCH_DATA_DIR` (the flyer
   dataset folder; `./services/search/data` is the compose volume).
 - From the laptop, with `make search-up` running: `make discover MODE=intense`,

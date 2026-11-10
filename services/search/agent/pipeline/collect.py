@@ -14,7 +14,7 @@ The dated web agendas are Stage 3b (agendas.py), once a week.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from loguru import logger
 
@@ -27,9 +27,11 @@ KIND = "instagram_posts"
 TABLE = "seen_posts"
 LOOKBACK_DAYS = 14
 MAX_LOOKBACK_DAYS = 60
-POSTS_PER_SOURCE = 20
+# The ceiling the actor is given per source (owner, 2026-11-10): Daste posts
+# 150 times a month and would otherwise take the run; a post the ceiling cuts
+# is read on the next run through onlyPostsNewerThan.
+POSTS_PER_SOURCE = 10
 IMAGES_PER_POST = 4
-POST_CAP = 150
 
 
 def last_seen(source_ids: list[str]) -> dict[str, str]:
@@ -80,6 +82,15 @@ def newer_than(newest: dict[str, str], handles: list[str], now: datetime) -> str
     return floor.date().isoformat()
 
 
+def expected_posts(rows: list[dict], since: str, now: datetime) -> float:
+    """What the actor will likely return: each source's measured posting rate
+    over the days asked for. The budget guard is charged this before the call
+    (the worst case, every source at its ceiling, is 152 x 10 posts and would
+    stop every run); the actor's own bill replaces it after."""
+    days = max((now.date() - date.fromisoformat(since)).days, 1)
+    return sum(registry.posts_per_month(row) for row in rows) * days / 30
+
+
 def collect(
     city_id: str,
     *,
@@ -103,12 +114,12 @@ def collect(
         if by_handle[h]["domain"] in newest
     }
     since = newer_than(newest_by_handle, handles, now)
-    cap = cap or POST_CAP
-    # The cap sizes what the actor is asked for, per source: a post fetched is
-    # a post paid for, so every one that comes back is read (the first run
-    # paid for 309 and read 60). Captions are near free; the flyer budget is
-    # what caps the model.
-    per_source = max(1, min(POSTS_PER_SOURCE, -(-cap // max(len(handles), 1))))
+    # A cap, when given, sizes what the actor is asked for, per source: a post
+    # fetched is a post paid for, so every one that comes back is read (the
+    # first run paid for 309 and read 60). Without one, the per-source ceiling.
+    per_source = POSTS_PER_SOURCE
+    if cap:
+        per_source = max(1, min(POSTS_PER_SOURCE, -(-cap // max(len(handles), 1))))
 
     posts_out: list[dict] = []
     images = 0
@@ -132,9 +143,8 @@ def collect(
         if not handles:
             logger.info(f"collect {profile.id}: no active Instagram source")
             return {**result, "run_id": run.id, "status": run.status, "posts_list": []}
-        estimate = round(
-            len(handles) * per_source * providers.APIFY_USD_PER_POST + 0.01, 4
-        )
+        expected = expected_posts([by_handle[h] for h in handles], since, now)
+        estimate = round(max(expected, 1.0) * providers.APIFY_USD_PER_POST + 0.01, 4)
         if not run.try_charge(units=0, usd=estimate):
             return {**result, "run_id": run.id, "status": run.status, "posts_list": []}
         posts, accounting = providers.instagram_posts(
