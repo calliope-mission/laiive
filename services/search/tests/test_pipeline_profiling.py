@@ -112,6 +112,15 @@ class TestHandles:
         ]
         assert ordered == ["A", "B", "S", "C", "D"]
 
+    def test_name_tokens_skip_comuni_and_generic_words(self, bergamo):
+        assert profiling._name_tokens("Divina Bergamo", bergamo) == ["divina"]
+        assert profiling._name_tokens("Circolo Arci", bergamo) == []
+        assert profiling._name_tokens("Bobadilla Feeling Club", bergamo) == [
+            "bobadilla",
+            "feeling",
+        ]
+        assert profiling._name_tokens("Druso Ranica", bergamo) == ["druso"]
+
     def test_needs_probe_until_a_channel_is_checked(self):
         assert profiling.needs_probe(
             {"channels": [{"type": "instagram", "handle": "x"}]}

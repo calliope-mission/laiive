@@ -98,8 +98,20 @@ def priority(row: dict, profile: CityProfile) -> tuple[int, int, str]:
     )
 
 
-def _name_tokens(name: str) -> list[str]:
-    return [t for t in re.split(r"[^a-z0-9]+", profiles.slug(name)) if len(t) >= 4]
+def _name_tokens(name: str, profile: CityProfile) -> list[str]:
+    """The words of a name that could be its domain: not a comune (Divina
+    Bergamo's "site" came out as bergamonews.it), not a generic word (a bare
+    "Circolo Arci" found the national ARCI portal)."""
+    skip = (
+        {profiles.slug(c) for c in profile.comuni}
+        | set(registry._GENERIC)
+        | {"bergamo"}
+    )
+    return [
+        t
+        for t in re.split(r"[^a-z0-9]+", profiles.slug(name))
+        if len(t) >= 4 and t not in skip
+    ]
 
 
 def _ts(value: str) -> datetime | None:
@@ -148,7 +160,7 @@ def find_channels(
         except providers.ProviderError as e:
             logger.warning(f"web search failed for {row['name']!r}: {e}")
 
-    tokens = _name_tokens(row["name"])
+    tokens = _name_tokens(row["name"], profile)
     for url, text in hits:
         if not have_ig:
             for handle in handles_in(url) or handles_in(text):

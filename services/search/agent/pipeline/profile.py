@@ -136,13 +136,23 @@ class CityProfile(BaseModel):
         return self.comune_of(text) is not None
 
     def comune_of(self, text: str) -> str | None:
-        """The comune an address names, longest name first so "Osio Sopra"
-        beats "Osio"; None when it names none."""
+        """The comune an address names; None when it names none.
+
+        The last match in the text wins, because an Italian address puts the
+        town after the street and "Via Sarnico, 57, 24060 Predore BG" names
+        two comuni (that one made a second Scaccomatto row). Among matches at
+        the same place the longer name wins, so "Osio Sopra" beats "Osio".
+        """
         folded = norm(text)
-        for comune in sorted(self.comuni, key=len, reverse=True):
-            if re.search(rf"(?<!\w){re.escape(norm(comune))}(?!\w)", folded):
-                return comune
-        return None
+        best: tuple[int, int, str] | None = None
+        for comune in self.comuni:
+            for match in re.finditer(
+                rf"(?<!\w){re.escape(norm(comune))}(?!\w)", folded
+            ):
+                key = (match.start(), len(comune), comune)
+                if best is None or key[:2] > best[:2]:
+                    best = key
+        return best[2] if best else None
 
     def ll(self) -> str:
         lat, lng = self.province.center

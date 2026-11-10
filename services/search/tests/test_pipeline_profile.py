@@ -84,6 +84,12 @@ class TestFence:
         assert bergamo.comune_of("Via Y, Alzano Lombardo") == "Alzano Lombardo"
         assert bergamo.comune_of("Milano") is None
 
+    def test_comune_of_takes_the_town_not_the_street(self, bergamo):
+        """ "Via Sarnico" in Predore made a second Scaccomatto row in Sarnico."""
+        assert bergamo.comune_of("Via Sarnico, 57, 24060 Predore BG") == "Predore"
+        assert bergamo.comune_of("Via Bergamo 12, 24068 Seriate BG") == "Seriate"
+        assert bergamo.comune_of("Osio Sopra - BG") == "Osio Sopra"
+
     def test_ll_is_the_province_centre(self, bergamo):
         assert bergamo.ll() == "@45.6983,9.6773,11z"
 

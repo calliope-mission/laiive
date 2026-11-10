@@ -168,6 +168,15 @@ of search measured. Bergamo (province) is the first city profile.
       the band, the music school, the sports fields); 7 cafés taken by a prefix match ("caf")
       were given candidate status back through the review API, and drop words match whole
       words since `4996f51`.
+- [x] Stage 2, second run of 40 (2026-11-10): Tavily 44, SerpApi 5, Apify 209 posts $0.56.
+      Druso (`@drusobg`, dated agenda), ChorusLife Arena and Bergamo, Decibel Club, CaPoGiRo,
+      Scaccomatto, Cascina Due Torri, Divina, Doppio Senso, CULT!, Charleston, the brew pubs
+      active; Disco Kiss, Bulldog, Beer Garage silent (years). Wrong: a sports centre, a
+      medical centre, a riding school, a town band and a generic "Circolo Arci" (the national
+      ARCI account) went active; `drop_names` grows (sportivo, medico, psico, ippico, banda,
+      comune); Divina's "site" was bergamonews.it because its name carries "Bergamo": the
+      site heuristic now ignores comuni names. Scaccomatto has two active rows (seed and
+      Maps): to look at.
 - [ ] 1a within budgets: sources found (new vs seeds), registry size, credits, cost, best
       and worst queries by yield. GATE 4: owner reviews the registry.
 - [ ] Stage 2 profiling, then one Stage 3+4 cycle: review queue + credit report.
