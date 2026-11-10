@@ -102,6 +102,12 @@ services:
       # The flyer dataset (agent/pipeline/dataset.py): the laptop folder is the
       # primary copy, the container only writes into it. Gitignored.
       - ./services/search/data:/app/data
+    # The dev box's resolver flaps (docs/dev-box.md); through Docker's resolver
+    # the container inherited it, and an approve failed on "No address
+    # associated with hostname" for the Aura host while a review was open.
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
     restart: unless-stopped
     healthcheck:
       <<: *python_healthcheck
