@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: Phase 1 spike, inside the free tiers; GATE 1 table of provider x kind of search
+next: Phase 2 design (data model, migration SQL, cadence, budgets, review UI, eval, cost); GATE 2
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -52,7 +52,7 @@ of search measured. Bergamo (province) is the first city profile.
 - [x] SerpApi: `google_maps` x3, `google_events` x2, `google` x1 (6 of 15). Findings below.
 - [x] Tavily: extract on bobadilla.it (home, /discoteca), the fourvenues Zero Club page, RA
       and Rockol; 2 searches (6 credits of 20). Neither seed site can be read; findings below.
-- [ ] 10 real flyers from the Apify output through Claude Sonnet 5.5 with a printed-only,
+- [x] 10 real flyers from the Apify output through Claude Sonnet 5.5 with a printed-only,
       per-field-confidence prompt (owner's model); 3 of them also through the pusher's GPT
       image agent as the baseline. Agreement with the caption per field, cost per flyer,
       failure modes. The 10 images are the first rows of the flyer dataset (metadata
@@ -60,8 +60,9 @@ of search measured. Bergamo (province) is the first city profile.
 - [x] Fixtures (keys stripped, commenters and tagged users dropped) under
       `services/search/tests/fixtures/spike/`; `scripts/spike.py` is the runner, its ledger
       in `data/spike/ledger.json` (gitignored) enforces the caps.
-- [ ] Findings in Decisions below (flyers pending). Counters printed for every provider.
-- [ ] GATE 1: table provider x kind of search x cost x quality x verdict.
+- [x] Findings in Decisions below. Counters printed for every provider (`spike.py ledger`).
+- [x] GATE 1: table provider x kind of search x cost x quality x verdict. Passed 2026-11-10;
+      the owner's answers are in Decisions.
 
 ### Phase 2: design
 - [ ] Data model: source registry, run registry, seen posts, review queue, gold set; owner
@@ -170,8 +171,35 @@ of search measured. Bergamo (province) is the first city profile.
   fail too. The clubs' channel is Instagram. Tavily search earned its credit twice: it found
   Punto di Fuga's Eppen organiser page and Bobadilla's handle (@bobadillafeelingclub).
   6 credits of 20.
-- 2026-11-10 (Phase 1, blocked): the flyer read needs `ANTHROPIC_API_KEY` in the root `.env`;
-  it is not there, not in the shell, and there is no `ant` CLI on the box.
+- 2026-11-10 (Phase 1, flyers): 10 posters (4 circoloalbafo, 2 bolgia.official, 4
+  kendasoundsystem) through Claude Sonnet 5.5, printed-only prompt, JSON schema output,
+  effort low: $0.130 for the 10 ($0.013 a flyer, 3.5k-7k input tokens each). All 10 were
+  recognised as event posters. Dates: 9 of 10 read and agree with the caption on day and
+  month; the tenth poster prints no date (a weekly Tuesday night) and the model returned
+  none instead of inventing one, the caption carries it. Only 4 posters print the year, so
+  code resolves the rest from the post date. Venue on 9 of 10; the Bolgia posters add the
+  address, postcode and town the caption lacks. Lineups: 13 of the 14 Bolgia DJs are on the
+  poster only, so vision adds names the caption never had. Times on 7 of 10, prices on 0 of
+  10 (the "Lista 20€" lives in the caption). The confidence field is informative: 0.3 on a
+  banner line read as the name ("Seriate antifascista"), 0.6 on a co-headliner read as the
+  name ("BLK Donuts"). Failure modes: a stall label filed as an artist ("Prodotti Locali",
+  0.85), one OCR slip in free text ("Sariate"). Baseline, the pusher's GPT image agent on 3
+  of them: two names mangled ("The House of Wax" -> "House Wax", "La Isla del Perreo" ->
+  "La del Perreo"), one date lost ("20 NOV" without a year -> none), one time invented
+  (midnight where the poster prints none), no confidence. Verdict: Sonnet 5.5 with the
+  structured prompt is the shared flyer agent; caption first, the poster for lineup, venue
+  and address, code for the year and the merge. Fixtures `flyers_claude.json` and
+  `flyers_baseline.json`; the 10 images and their manifest rows sit in
+  `services/search/data/flyers/` (gitignored), the first rows of the dataset.
+- 2026-11-10 (dev box): the shell carries an empty `ANTHROPIC_API_KEY`, and dotenv keeps an
+  existing variable by default, so the key in the root `.env` was invisible. `spike.py`
+  loads the file with `override=True`; the pipeline's settings must do the same.
+- 2026-11-10 (GATE 1, owner): the verdict column stands. SerpApi `google_maps` finds venues
+  per comune (province filter in code); Tavily search probes a source, SerpApi `google` only
+  when Tavily finds nothing; Tavily extract reads text agendas only; `apify/instagram-scraper`
+  reads Instagram; Claude Sonnet 5.5 reads flyers; `google_events` is dropped. Flyer images
+  are downloaded from Instagram's CDN at collection time for the dataset (yes). Zero Club and
+  Bobadilla are Instagram-only sources for now (`zeroclub.bg`, `bobadillafeelingclub`).
 - 2026-11-10 (Phase 0 reading). The dedup layer today and its gaps, for the design:
   - Ring 1, page identity: a `/en/` twin of a page is never read (`discovery.page_identity`).
   - Ring 2, intra-run: norm(name or first artist) + day + norm(city) is one event; the copy

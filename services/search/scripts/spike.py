@@ -46,7 +46,7 @@ RAW = DATA / "spike" / "raw"
 FLYERS = DATA / "flyers"
 MANIFEST = FLYERS / "manifest.jsonl"
 
-load_dotenv(ROOT / ".env")
+load_dotenv(ROOT / ".env", override=True)  # an empty shell var must not shadow the file
 
 KEYS = {
     name: os.environ.get(name, "")

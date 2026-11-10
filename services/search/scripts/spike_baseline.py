@@ -42,5 +42,5 @@ for line in MANIFEST.read_text(encoding="utf-8").splitlines()[:N]:
             f"  {d.name!r} artists={d.artists} venue={d.venue!r} city={d.city!r} start={d.start_at!r}"
         )
 
-OUT.write_text(json.dumps(rows, indent=2, ensure_ascii=False), encoding="utf-8")
+OUT.write_text(json.dumps(rows, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 print(f"saved {OUT.relative_to(SEARCH)}")

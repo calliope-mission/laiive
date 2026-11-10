@@ -1,0 +1,62 @@
+[
+  {
+    "shortcode": "Dfhtgt6uk4d",
+    "owner": "circoloalbafo",
+    "prose": "Event name: House Wax\nArtist names: House Wax\nDate and time: Saturday, 14 November, 21:00 (year not shown)\nVenue: Circolo Al Bafo\nAddress: Not shown\nCity: Not shown\nPrice: Not shown\nDescription: Not shown\nGenre: Not shown\nTicket URL: Not shown",
+    "drafts": [
+      {
+        "name": "House Wax",
+        "artists": [
+          "House Wax"
+        ],
+        "start_at": "2026-11-14T21:00:00",
+        "start_at_claim": "Saturday, 14 November",
+        "venue": "Circolo Al Bafo"
+      }
+    ]
+  },
+  {
+    "shortcode": "DfZuXEsIVlQ",
+    "owner": "bolgia.official",
+    "prose": "Event name: UBOA — The Ultimate Hard Dance Experience\nArtists: Komatsu San, Lux Aeterna, KTM111, Goss++, Luscìon\nDate: Saturday, 21 November 2026\nTime: Not shown\nVenue: Lab Room, Discoteca Bolgia\nAddress: Via Vaccarezza 8\nCity: Osio Sopra, BG, Italy\nPrice: Not shown\nDescription: The ultimate hard dance experience\nGenre: Hard dance\nTicket URL: Not shown",
+    "drafts": [
+      {
+        "name": "UBOA — The Ultimate Hard Dance Experience",
+        "artists": [
+          "Komatsu San",
+          "Lux Aeterna",
+          "KTM111",
+          "Goss++",
+          "Luscìon"
+        ],
+        "start_at": "2026-11-21T00:00:00",
+        "start_at_claim": "Saturday, 21 November 2026",
+        "venue": "Lab Room, Discoteca Bolgia",
+        "address": "Via Vaccarezza 8",
+        "city": "Osio Sopra, BG, Italy",
+        "description": "The ultimate hard dance experience",
+        "genre": "hard-dance"
+      }
+    ]
+  },
+  {
+    "shortcode": "DfXKa2kIYAJ",
+    "owner": "csapacipaciana",
+    "prose": "Event name: La del Perreo — “Recuerdos de un verano calentísimo”\nArtists: Soavira, Giulia Santori, Jungle Jacco, Guacamolli, and Kenda Soundsystem\nDate and time: Not visible\nVenue: Paci Paciana\nAddress: Not visible\nCity: Not visible\nPrice: Not visible\nDescription: Event promoted with the tagline “Recuerdos de un verano calentísimo” (“Memories of a very hot summer”).\nGenre: Perreo / Latin dance music\nTicket URL: Not visible",
+    "drafts": [
+      {
+        "name": "La del Perreo — “Recuerdos de un verano calentísimo”",
+        "artists": [
+          "Soavira",
+          "Giulia Santori",
+          "Jungle Jacco",
+          "Guacamolli",
+          "Kenda Soundsystem"
+        ],
+        "venue": "Paci Paciana",
+        "description": "Event promoted with the tagline “Recuerdos de un verano calentísimo” (“Memories of a very hot summer”).",
+        "genre": "perreo"
+      }
+    ]
+  }
+]
