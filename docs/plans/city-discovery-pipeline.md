@@ -164,6 +164,10 @@ of search measured. Bergamo (province) is the first city profile.
       probed rows the owner has not reviewed), a 6-posts-in-a-day rate read as 152 a month
       (capped at 60). The poller died on one SSL cut to Supabase while the job finished in the
       service: it retries transient errors now.
+- [x] Prune by name 2026-11-10: 26 more rows `dropped` (the pensioners, the town hall office,
+      the band, the music school, the sports fields); 7 cafés taken by a prefix match ("caf")
+      were given candidate status back through the review API, and drop words match whole
+      words since `4996f51`.
 - [ ] 1a within budgets: sources found (new vs seeds), registry size, credits, cost, best
       and worst queries by yield. GATE 4: owner reviews the registry.
 - [ ] Stage 2 profiling, then one Stage 3+4 cycle: review queue + credit report.
