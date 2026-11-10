@@ -168,6 +168,21 @@ A model with no price counts its tokens, not its dollars (`uncosted_calls`). An
 untraced run (Phoenix down) has `ms` only. The summary prints the sums per suite and
 for the run; they are not stored, since `eval_runs` has no column for them.
 
+Each run is one experiment, the parent of its suite rows (Supabase `experiment_runs`).
+`tests/manifest.py` writes down the setup before the first test runs:
+- the commit and whether its retriever or shared code had uncommitted edits;
+- per role, the prompt version and the sha256 of the prompt text, the model, and the
+  reasoning effort and temperature as sent;
+- per dataset, its `version` and a hash of its labels (`test_cases`, and the composer's
+  `cards`), so a notes edit leaves it alone;
+- the embeddings model and the settings that move retrieval.
+
+`setup_hash` is the hash of that manifest: same hash, same arm. It lands in
+`evals/runs/<stamp>.experiment.json`, beside the run file, and every suite row carries
+`experiment_id`, the stamp. The poster sends the parent first, skipped when it is already
+there. `make evals LABEL=<slug>` says what the run was for. A run that stopped early or
+missed a suite is marked `partial`.
+
 ## What the tiers assert
 
 | | deterministic | integration |

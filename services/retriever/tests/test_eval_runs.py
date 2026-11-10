@@ -151,6 +151,9 @@ def test_the_collector_keeps_the_worse_verdict_and_tags_the_case():
         "ms": 500,
     }
     assert classifier["duration_ms"] == 1000
+    assert all(row["experiment_id"] == collector.run_id for row in rows)
+    # Three of the nine suites ran: a point, not a whole run.
+    assert collector.partial(interrupted=False)
     # Two tests on one case: the worse verdict, both bodies' time.
     assert query_gen["failed"] == 1 and query_gen["cases"] == [
         {"id": "q", "outcome": "failed", "tags": [], "ms": 1000}
@@ -242,6 +245,47 @@ def test_a_dry_run_prints_and_posts_nothing(tmp_path, capsys):
     with patch.object(script, "newest", return_value=None):
         with pytest.raises(SystemExit, match="no run file"):
             script.main(["--dry-run"])
+
+
+def test_a_run_is_partial_when_it_stopped_or_missed_a_suite():
+    collector = eval_runs.Collector()
+    for suite in {suite for _, _, suite in eval_runs.SUITES}:
+        collector.cases[suite] = {"a": {"outcome": "passed", "tags": []}}
+    assert not collector.partial(interrupted=False)
+    assert collector.partial(interrupted=True)
+    del collector.cases["turns"]
+    assert collector.partial(interrupted=False)
+
+
+def test_the_parent_is_posted_before_its_suites_and_a_refusal_keeps_both_files(
+    tmp_path, capsys
+):
+    stamp = "20261110T123453Z"
+    rows = [{**row, "experiment_id": stamp} for row in ROWS]
+    path = eval_runs.write(rows, tmp_path, stamp=stamp)
+    parent = eval_runs.write(
+        {"id": stamp, "label": "smoke", "setup_hash": "f" * 64, "dirty": True},
+        tmp_path,
+        stamp=f"{stamp}.experiment",
+    )
+    assert parent.name == f"{stamp}.experiment.json"
+    assert script.newest(tmp_path) == path, "the parent is never taken for a run file"
+
+    with patch.object(script, "post") as post:
+        script.main(["--file", str(path)])
+    (first, second) = post.call_args_list
+    assert first.args[0][0]["id"] == stamp
+    assert first.kwargs == {"table": "experiment_runs", "on_conflict": "id"}
+    assert second.args[0] == rows and not second.kwargs
+    assert f"experiment {stamp} (smoke): setup ffffffffffff, dirty tree" in (
+        capsys.readouterr().out
+    )
+
+    with patch.object(script, "post", side_effect=SystemExit("400")) as post:
+        with pytest.raises(SystemExit):
+            script.main(["--file", str(path)])
+    assert post.call_count == 1, "the suites wait for their parent"
+    assert path.exists() and parent.exists()
 
 
 def test_an_eval_run_is_traced_only_into_a_phoenix_that_answers(capsys):
