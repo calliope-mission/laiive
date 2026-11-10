@@ -224,6 +224,42 @@ def _name_tokens(name: str, profile: CityProfile) -> list[str]:
     ]
 
 
+def handle_matches(handle: str, name: str, profile: CityProfile) -> bool:
+    """Whether an Instagram handle a search surfaced is this source's own.
+
+    The first handle in the results was taken as it came, and a wedding
+    photographer, a bar in Taormina and the town hall of Ponte San Pietro
+    became venues' channels (backlog 4, 2026-11-10). A handle is the
+    source's when its letters hold the whole name, or the name holds the
+    handle, or one of the name's two longest own words (not a comune, not a
+    generic word, four letters or more) is in it: "hogislandbeer" carries
+    "beer", "michelevilletti" carries neither "bellagente" nor "musicista".
+    """
+    lowered = handle.lower()
+    letters = re.sub(r"[^a-z0-9]", "", lowered)
+    compact = re.sub(r"[^a-z0-9]", "", profiles.slug(name))
+    if not letters or not compact:
+        return False
+    if _carries(lowered, compact) or (len(letters) >= 4 and letters in compact):
+        return True
+    comune_parts = {
+        part for c in profile.comuni for part in profiles.slug(c).split("-")
+    }
+    words = [t for t in _name_tokens(name, profile) if t not in comune_parts]
+    longest = sorted(words, key=len, reverse=True)[:2]
+    return any(_carries(lowered, w) for w in longest)
+
+
+def _carries(handle: str, word: str) -> bool:
+    """The word ends where a handle's own word ends: at a separator, a digit,
+    the end, or a two-letter tail ("drusobg"); "thedreaminghome" does not
+    carry "dream", the letters run on."""
+    return (
+        re.search(re.escape(word) + r"(?:[._\-\d]|$|[a-z]{1,2}(?:[._\-\d]|$))", handle)
+        is not None
+    )
+
+
 def _ts(value: str) -> datetime | None:
     try:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
@@ -271,9 +307,13 @@ def find_channels(
             logger.warning(f"web search failed for {row['name']!r}: {e}")
 
     tokens = _name_tokens(row["name"], profile)
+    passed_over: list[str] = []
     for url, text in hits:
         if not have_ig:
             for handle in handles_in(url) or handles_in(text):
+                if not handle_matches(handle, row["name"], profile):
+                    passed_over.append(handle)
+                    continue
                 channels.append(
                     Channel(
                         type="instagram", handle=handle, method="apify_ig", info="both"
@@ -304,6 +344,12 @@ def find_channels(
                     type="facebook", url=url.split("?")[0], method="none", info="both"
                 )
             )
+    if not have_ig and passed_over:
+        notes.append(
+            "no handle carries the name (passed over: "
+            + ", ".join(f"@{h}" for h in dict.fromkeys(passed_over[:3]))
+            + ")"
+        )
     if not have_ig and not have_site:
         notes.append("no handle or site found by search")
     return channels, notes

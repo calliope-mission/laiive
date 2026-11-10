@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: GATE 5, the owner reviews for a week; backlog 6 (one Stage 2 batch for the 12 unchecked candidates), then 4 (handle choice) and 7 (micro fixes)
+next: GATE 5, the owner reviews for a week (Instagram Tue/Fri, agendas Wed); then `make pipeline-eval`, the weekly summary, and Phase 5
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -294,8 +294,15 @@ of search measured. Bergamo (province) is the first city profile.
          and the reason in `extraction.not_music`, by code (no reviewer), so the owner sees
          it and the evaluation counts it; the source approval rate reads the owner's
          decisions only. Tests: `test_pipeline_music.py`.
-      4. Stage 2 handle choice: a stricter name-token rule (a photographer, a Taormina
-         bar, the town hall were picked); the sources tab mutes them meanwhile.
+      4. [x] Stage 2 handle choice (2026-11-10): `profiling.handle_matches`: a handle the
+         search surfaces is the source's only when its letters hold the whole name, the
+         name holds the handle, or one of the name's two longest own words (not a comune
+         part, not a generic word, four letters or more) is in it. The photographer, the
+         Taormina bar, the town hall (twice), @popular, @zen.lounge.bar for Caffè Loto,
+         @michelevilletti and @the_dreaming_home_dolomiti all fail it; the real handles of
+         the first runs all pass. A passed-over handle is on the note. The wrong picks
+         already in the registry are the owner's to mute; the next Stage 2 will not add
+         more. Tests: `test_pipeline_handles.py`.
       5. [x] Stage 2 agenda page (2026-11-10): the home page is rarely the agenda (22 of
          33 dated sites gave the first web run nothing; Druso's nights are on
          /event-list). `profiling.agenda_candidates`: the hand list's agenda URL for a
@@ -309,9 +316,19 @@ of search measured. Bergamo (province) is the first city profile.
          `profile_sources(websites=True)` (API `websites`, `--websites` on the CLI)
          re-checks every known website alone: no search, no Instagram, the
          Instagram channels untouched. Tests: `test_pipeline_agenda_pages.py`.
-      6. The 12 candidates the Apify cap left unchecked: one more Stage 2 batch.
-      7. Micro: the pusher's flyer read through the shared agent (conftest patch);
-         `make start-frontend` from PowerShell (the `VAR=value` prefix fails under cmd.exe).
+      6. [x] The 12 candidates the Apify cap left unchecked, probed 2026-11-10: 6 active
+         (Qb, RockyBar, Sottovoce Speakeasy, The Floor is Lava, Zen Lounge Bar, and Il
+         Binario on the town hall's handle, see 4), 3 silent, 3 with nothing found.
+      7. Micro: `make start-frontend` from PowerShell [x] (2026-11-10: the API URL is a
+         target-specific `export`, like PYTHONIOENCODING, instead of a `VAR=value` prefix
+         cmd.exe cannot run). The pusher's flyer read through the shared agent: not a
+         micro step, it changes the pusher's conversational path (the image becomes a
+         structured read, not a description) and needs the `anthropic` key in the pusher's
+         Fly secrets; its own small plan step, after GATE 5.
+- [x] Second web agendas run (2026-11-10, after the re-check): 41 pages (33 before), 17 with
+      events (11), 57 items: 23 new pending, 34 duplicates of what was already queued
+      (the queue seed works), 3 turned away as not music by code, 11 past. Tavily 9
+      credits, gpt-4o-mini $0.12.
 - [ ] 1a within budgets: sources found (new vs seeds), registry size, credits, cost, best
       and worst queries by yield.
 - [ ] GATE 5: owner reviews for a week; then the evaluation and the weekly summary.

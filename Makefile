@@ -52,15 +52,20 @@ start-gateway:
 start-search:
 	cd services/search && uv sync && uv run --no-sync python -m uvicorn agent.api:app --host 127.0.0.1 --port 8004 --reload
 
+# The API URL is exported for this target rather than prefixed inline: make
+# runs recipes through cmd.exe from PowerShell, and a `VAR=value cmd` prefix
+# fails there ("'VITE_API_URL' is not recognized", 2026-11-10). GATEWAY_PORT
+# always has a value (exported below), so the variable is always set.
+start-frontend: export VITE_API_URL = http://localhost:$(GATEWAY_PORT)
 start-frontend:
-	cd frontend && npm install && $(if $(GATEWAY_PORT),VITE_API_URL=http://localhost:$(GATEWAY_PORT) )npx vite --port 8081 --strictPort
+	cd frontend && npm install && npx vite --port 8081 --strictPort
 
 # The whole chat stack in one terminal: retriever :8002, gateway :8020,
 # frontend :8081. Pusher is not part of it - `make start-pusher` separately
 # for the pro flow. The local gateway defaults to 8010, not 8000: VaiVia's
 # uvicorn owns :8000 on this box and stays. The gateway reads GATEWAY_PORT
-# from the env, and start-frontend passes the matching inline VITE_API_URL,
-# which beats frontend/.env. Deploys are untouched (fly.toml sets its own
+# from the env, and start-frontend exports the matching VITE_API_URL, which
+# beats frontend/.env. Deploys are untouched (fly.toml sets its own
 # port).
 export GATEWAY_PORT ?= 8020
 dev:
