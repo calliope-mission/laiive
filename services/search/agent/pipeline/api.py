@@ -11,7 +11,7 @@ own rows.
 from collections.abc import Callable
 from typing import Literal
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Header, HTTPException
 from loguru import logger
 from pydantic import BaseModel, Field
 
@@ -19,7 +19,7 @@ from agent.pipeline import collect as collect_stage
 from agent.pipeline import discover as discover_stage
 from agent.pipeline import extract as extract_stage
 from agent.pipeline import profile as profiles
-from agent.pipeline import profiling, registry, runs
+from agent.pipeline import profiling, registry, review, runs
 
 router = APIRouter(prefix="/discovery")
 
@@ -139,3 +139,94 @@ def get_run(run_id: str):
 @router.get("/cities")
 def cities():
     return {"cities": profiles.available()}
+
+
+# ── the review queue ─────────────────────────────────────────────────────────
+
+
+@router.get("/review")
+def review_items(
+    city: str = "", status: str = "pending", source: str = "", limit: int = 100
+):
+    """The queue: `status` takes one value, a comma-separated set, or "" for all."""
+    return {
+        "items": review.list_items(
+            city or None, status or None, source or None, min(max(limit, 1), 500)
+        )
+    }
+
+
+@router.get("/review/reasons")
+def review_reasons():
+    return {"reasons": list(review.REJECT_REASONS)}
+
+
+@router.get("/review/sources")
+def review_sources(city: str):
+    return {"sources": review.sources(city)}
+
+
+class SourceUpdate(BaseModel):
+    registry_status: Literal["candidate", "active", "silent", "dropped"] | None = None
+    trusted: bool | None = None
+    notes: str | None = None
+    kind: str | None = None
+    town: str | None = None
+    name: str | None = None
+
+
+@router.post("/review/sources/{domain:path}")
+def review_source_update(domain: str, body: SourceUpdate):
+    try:
+        return review.update_source(domain, body.model_dump())
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+class MissedRequest(BaseModel):
+    city: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    date: str = Field(min_length=4)
+    venue: str = ""
+    town: str = ""
+    url: str = ""
+    source_id: str = ""
+    note: str = ""
+
+
+@router.post("/review/missed", status_code=201)
+def review_missed(body: MissedRequest, x_user_id: str = Header("")):
+    city = _profile_or_404(body.city)
+    return review.add_missed(city.id, body.model_dump(), x_user_id)
+
+
+@router.get("/review/{item_id}")
+def review_item(item_id: str):
+    item = review.get_item(item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="No such item")
+    return item
+
+
+class DecisionRequest(BaseModel):
+    status: Literal["approved", "rejected"]
+    # Per field: {verdict: ok|changed, value, comment}.
+    decisions: dict[str, dict] = {}
+    reject_reason: str | None = None
+
+
+@router.post("/review/{item_id}")
+def review_decide(item_id: str, body: DecisionRequest, x_user_id: str = Header("")):
+    """Approve writes one event through the shared writer; the click is the
+    owner's OK for that event. Reject keeps the reason."""
+    try:
+        return review.decide(
+            item_id, body.status, body.decisions, body.reject_reason, x_user_id
+        )
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    except review.ReviewError as e:
+        code = 502 if "writer" in str(e) else 409
+        raise HTTPException(status_code=code, detail=str(e)) from e

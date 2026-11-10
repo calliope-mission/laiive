@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: Phase 3 commit 8, the review queue backend and the admin UI page
+next: Phase 3 commit 9, the evaluation command and the weekly summary
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -111,8 +111,14 @@ of search measured. Bergamo (province) is the first city profile.
       `duplicate`, the confidence number, the trusted gate (`SEARCH_TRUSTED_CONFIDENCE`);
       `/discovery/collect` runs Stage 3 then 4 in one job. Pusher wiring to the shared
       agent: a later micro step, with its conftest patch.
-- [ ] 8. Review queue backend + UI (field-level validate / change / comment, reject
+- [x] 8. Review queue backend + UI (field-level validate / change / comment, reject
       reasons, missed event) behind admin auth + gateway and frontend tests, typecheck.
+      `agent/pipeline/review.py` + `/discovery/review/*` routes (approve writes one event
+      through `graph.write_event`, the click is the OK; reject with a reason; missed rows;
+      source status and trusted edits), types in `services/shared/ts/protocol.ts`,
+      `frontend/src/api/review.ts`, `pages/AdminReview.tsx` at `/admin/review` (Queue, Runs,
+      Sources tabs), strings in `admin/strings.ts`. The gateway needs no change: the
+      admin-only `/api/admin/search/*` proxy already covers `/discovery/*` (2026-11-10).
 - [ ] 9. Gold set + evaluation command + weekly improvement summary + tests.
 - [ ] 10. Make targets (discovery-1a, discovery-1b, collect, eval); docs only if a command
       or env var changes. `make check`.

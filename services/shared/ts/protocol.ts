@@ -131,6 +131,122 @@ export interface EventDraft {
   ticket_url?: string | null;
 }
 
+// ── The discovery pipeline's review queue (search service, /discovery/*) ──
+// Rows of review_items, discovery_runs and the registry columns of
+// search_sources (migration 37), as the admin review page reads them.
+
+/** One field as the pipeline read it: from the caption, the poster, or code. */
+export interface FieldRead {
+  value: unknown;
+  confidence: number;
+  origin: string;
+}
+
+/** The owner's verdict on one field of a review item. */
+export interface FieldDecision {
+  verdict: "ok" | "changed";
+  value?: unknown;
+  comment?: string;
+}
+
+export interface ReviewDedup {
+  status?: "new" | "exists" | "similar";
+  matched_uid?: string | null;
+  matched_name?: string | null;
+  similarity?: number | null;
+}
+
+export interface ReviewItem {
+  id: string;
+  city_profile: string;
+  run_id: string | null;
+  source_id: string | null;
+  platform: string | null;
+  post_id: string | null;
+  source_url: string | null;
+  image_sha256: string | null;
+  /** Added by the service from the dataset row: the bucket's public URL. */
+  image_url: string | null;
+  raw_text: string | null;
+  /** Per field a FieldRead, plus `doubts` (string[]) and `poster` ({read, is_poster}). */
+  extraction: Record<string, unknown>;
+  draft: Partial<EventDraft>;
+  missing: string[];
+  dedup: ReviewDedup;
+  confidence: number | null;
+  status: "pending" | "approved" | "rejected" | "duplicate" | "missed";
+  decisions: Record<string, FieldDecision>;
+  reject_reason: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  written_uid: string | null;
+  created_at: string;
+}
+
+export interface DiscoveryRun {
+  id: string;
+  city_profile: string;
+  stage: "discover" | "profile" | "collect" | "extract" | "eval";
+  kind: string;
+  provider: string;
+  request: Record<string, unknown>;
+  result: Record<string, unknown>;
+  status: "running" | "done" | "failed" | "budget_stop";
+  units: number;
+  usd: number;
+  month_units_after: number | null;
+  month_usd_after: number | null;
+  results: number;
+  new_sources: number;
+  candidates: number;
+  duplicates: number;
+  error: string | null;
+  started_at: string;
+  finished_at: string | null;
+}
+
+/** This month per provider, from GET /discovery/runs. */
+export interface ProviderMonth {
+  provider: string;
+  runs: number;
+  units: number;
+  usd: number;
+  month_used: number;
+  month_cap: number | null;
+  month_left: number | null;
+  unit: string;
+}
+
+export interface SourceChannel {
+  type: string;
+  url?: string;
+  handle?: string;
+  method?: string;
+  info?: string;
+  chosen?: boolean;
+  last_post_at?: string | null;
+  posts_per_month?: number | null;
+  checked_at?: string | null;
+}
+
+export interface DiscoverySource {
+  domain: string;
+  name: string | null;
+  kind: string | null;
+  town: string | null;
+  city_profile: string | null;
+  channels: SourceChannel[];
+  registry_status: "candidate" | "active" | "silent" | "dropped" | null;
+  added_by: "discovery" | "seed" | "manual" | null;
+  found_by_run: string | null;
+  notes: string;
+  last_reviewed_at: string | null;
+  trusted: boolean;
+  updated_at: string | null;
+  /** The sweep's own ranking status; not the registry's. */
+  status?: string;
+}
+
 /** A value the correction layer changed, and what it was before. */
 export interface Correction {
   field: string;
