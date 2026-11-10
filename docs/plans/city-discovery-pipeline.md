@@ -332,6 +332,32 @@ of search measured. Bergamo (province) is the first city profile.
 - [ ] 1a within budgets: sources found (new vs seeds), registry size, credits, cost, best
       and worst queries by yield.
 - [ ] GATE 5: owner reviews for a week; then the evaluation and the weekly summary.
+- [ ] After GATE 5, the pusher reads a flyer through the shared agent (owner, 2026-11-11; a
+      small step of its own, not micro: it changes the pusher's conversational path and
+      touches a Fly secret).
+      - What: `services/pusher/agent/converters.image_to_text` describes a poster in plain
+        prose with the OpenAI conversation model; the conversation then re-extracts the
+        fields from that prose. Instead, the image goes through `laiive_shared.flyer`
+        (Claude Sonnet 5.5, the structured read, `resolve_date` in code with today's date
+        as the post date) and the fields come back typed: name, acts, date and time,
+        venue, address, town, price, ticket link, with the model's confidences and the
+        printed date beside the resolved one.
+      - How, in order: (1) a module-level `anthropic.Anthropic` client in `converters.py`,
+        built once from `settings.anthropic_api_key` (new pusher setting, alias
+        `ANTHROPIC_API_KEY`, optional: without it the OpenAI path stays); patched in
+        `services/pusher/tests/conftest.py` beside `agent.converters._client` (CLAUDE.md
+        rule). (2) `image_to_text` returns the read rendered as the short labelled text the
+        conversation already consumes, with the `start_at_claim` kept, so `check_draft`'s
+        weekday doubt reaches the promoter as it does for a typed date; nothing else in
+        the conversation changes. (3) `anthropic` added to the pusher's `pyproject.toml`
+        (it is already a shared dependency) and its lock. (4) Tests: one read through
+        `flyer_response()` from the search conftest's shape, the fallback without a key,
+        the claim surviving to the doubt. (5) `DEPLOY.md`: `flyctl secrets set
+        ANTHROPIC_API_KEY=...` on the pusher app, the owner's hand.
+      - Cost: $0.013 a flyer at Phase 1's measure; the pusher sees a few a week. Budget
+        guard: none beyond the key (no run registry in the pusher); say so in the plan.
+      - Decision for the owner at the time: keep the OpenAI description as the fallback
+        when Claude refuses or the key is missing (proposed), or fail loud.
 - [ ] Aura writes only with explicit OK, approved items only, through `neo4j_writer.py`.
 
 ### Phase 5: finish
