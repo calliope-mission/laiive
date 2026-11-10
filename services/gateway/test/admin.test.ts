@@ -1,7 +1,12 @@
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildServer } from "../src/server.js";
-import { startSupabaseStub, startUpstreamStub, testConfig } from "./helpers.js";
+import {
+  MISSING_EXPERIMENT,
+  startSupabaseStub,
+  startUpstreamStub,
+  testConfig,
+} from "./helpers.js";
 
 let supabase: Awaited<ReturnType<typeof startSupabaseStub>>;
 let retriever: Awaited<ReturnType<typeof startUpstreamStub>>;
@@ -59,7 +64,8 @@ describe("admin console", () => {
     for (const url of [
       "/api/admin/console/ai",
       "/api/admin/console/product",
-      "/api/admin/console/models",
+      "/api/admin/console/experiments",
+      "/api/admin/console/experiments/20261109T065908Z",
     ]) {
       expect((await app.inject({ url })).statusCode).toBe(401);
       const res = await app.inject({ url, headers: { authorization: `Bearer ${pro}` } });
@@ -74,11 +80,43 @@ describe("admin console", () => {
     expect(supabase.rpcCalls.at(-1)).toMatchObject({ fn: "admin_ai", args: { p_days: 90 } });
   });
 
-  it("models passes the window to admin_model_bench", async () => {
-    const res = await app.inject({ url: "/api/admin/console/models?days=7", headers: asAdmin() });
+  it("experiments passes the window to admin_experiments", async () => {
+    const res = await app.inject({ url: "/api/admin/console/experiments?days=7", headers: asAdmin() });
     expect(res.statusCode).toBe(200);
-    expect(res.json().fn).toBe("admin_model_bench");
-    expect(supabase.rpcCalls.at(-1)).toMatchObject({ fn: "admin_model_bench", args: { p_days: 7 } });
+    expect(res.json().fn).toBe("admin_experiments");
+    expect(supabase.rpcCalls.at(-1)).toMatchObject({ fn: "admin_experiments", args: { p_days: 7 } });
+  });
+
+  it("one experiment is read by its stamp, and an unknown one is a 404", async () => {
+    const one = await app.inject({
+      url: "/api/admin/console/experiments/20261109T065908Z",
+      headers: asAdmin(),
+    });
+    expect(one.statusCode).toBe(200);
+    expect(supabase.rpcCalls.at(-1)).toMatchObject({
+      fn: "admin_experiment",
+      args: { p_id: "20261109T065908Z" },
+    });
+    const missing = await app.inject({
+      url: `/api/admin/console/experiments/${MISSING_EXPERIMENT}`,
+      headers: asAdmin(),
+    });
+    expect(missing.statusCode).toBe(404);
+  });
+
+  it("an experiment id that is not a stamp is refused before the database", async () => {
+    const calls = supabase.rpcCalls.length;
+    const res = await app.inject({
+      url: "/api/admin/console/experiments/latest",
+      headers: asAdmin(),
+    });
+    expect(res.statusCode).toBe(400);
+    expect(supabase.rpcCalls.length).toBe(calls);
+  });
+
+  it("the models route is gone: the bench is inside experiments", async () => {
+    const res = await app.inject({ url: "/api/admin/console/models", headers: asAdmin() });
+    expect(res.statusCode).toBe(404);
   });
 
   it("product folds the graph into the counts", async () => {
