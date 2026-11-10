@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: GATE 5, the owner reviews for a week (Instagram Tue/Fri, agendas Wed); backlog item 1 (rooms) first, then 3 (music or not)
+next: GATE 5, the owner reviews for a week (Instagram Tue/Fri, agendas Wed); backlog item 3 (music or not), then 5 (the agenda sub-page)
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -255,10 +255,17 @@ of search measured. Bergamo (province) is the first city profile.
       so `needed` and the caps are the levers that matter.
 - [ ] Backlog from the first runs (plan review with the owner, 2026-11-10; order agreed:
       1, 3, 5, 2, 6, 4, 7):
-      1. Rooms: "SALA 1", "Lab Room", "club" read as the venue. Owner: a room is neither
-         the venue nor the source. So code resolves the venue as a real place (the post's
-         location tag, the poster's venue, the graph's venues by the resolver approach) and
-         keeps the room apart from it; the source's name is not the answer by itself.
+      1. [x] Rooms (2026-11-10): "SALA 1", "Lab Room", "club" read as the venue. Owner: a
+         room is neither the venue nor the source; it is shown as "Venue - Room" and a
+         bare "club" is mostly part of the venue's name. `extract.split_room`, in code,
+         for both paths: the venue text that starts with the source's own name and goes
+         on is the source plus a room ("BOLGIA LAB ROOM" -> Bolgia, Lab Room); a text of
+         room words only, under a source that is a place, is a room of that place ("SALA
+         1" -> Sabbie Mobili, Sala 1); a piece of the source's name is the source ("club"
+         under Ink Club). Anything else, a real other place, stays as read. The room goes
+         to `EventDraft.stage`, which the writer already keeps as a Scenario INSIDE the
+         venue; the review page shows "Venue - Room" and a `stage` row. A promoter's bare
+         "SALA 1" names no place and is left alone. Tests: `test_pipeline_rooms.py`.
       2. An Italian weekday-day-month claim ("Sabato 21 Novembre") resolved in code, not
          only doubted; a mismatch becomes a doubt only after the resolution fails.
       3. Not music: the course, the talk, the cinema programme, the gin fest, the market

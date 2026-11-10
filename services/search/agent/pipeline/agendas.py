@@ -129,6 +129,12 @@ def read_agendas(
                     # The page's own town only when it names a comune the city
                     # knows; a promoter's site lists nights all over the province.
                     draft.city = profile.comune_of(draft.city or "") or town
+                    # "club" under Ink Club is Ink Club; "Sala 2" is a room.
+                    place, room = extract.split_room(
+                        draft.venue or "", row["name"], row.get("kind") or "venue"
+                    )
+                    draft.venue = place or draft.venue
+                    draft.stage = draft.stage or room
                     extract.enqueue(
                         profile,
                         draft,

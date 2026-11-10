@@ -33,6 +33,7 @@ const FIELDS = [
   "start_at",
   "start_at_claim",
   "venue",
+  "stage",
   "address",
   "city",
   "price_min",
@@ -89,6 +90,7 @@ function ItemRow({ item, selected, onPick }: { item: ReviewItem; selected: boole
       <Badge tone={DEDUP_TONE[dedup] ?? "quiet"}>{R.verdict[dedup] ?? dedup}</Badge>
       <span className="truncate text-sm text-pro-muted">
         {adminWhen(item.draft.start_at)} · {item.draft.venue || "—"}
+        {item.draft.stage ? ` - ${item.draft.stage}` : ""}
       </span>
       <span className="font-mono text-2xs text-pro-dim">
         {item.confidence !== null ? R.confidence(item.confidence) : ""}

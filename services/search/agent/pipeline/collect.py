@@ -194,6 +194,7 @@ def collect(
                 {
                     "source_id": row["domain"],
                     "source_name": row.get("name") or post.source_handle,
+                    "source_kind": row.get("kind") or "venue",
                     "town": row.get("town") or "",
                     "handle": post.source_handle,
                     "owner": post.owner,

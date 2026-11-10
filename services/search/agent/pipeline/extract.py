@@ -233,6 +233,62 @@ def poster_start(
     return start, first.get("printed"), float(first.get("confidence") or 0.0)
 
 
+# Words that name a room inside a place, never a place: "SALA 1", "Lab Room",
+# "main stage". A bare "club" is a room label on a venue's own page (Ink Club
+# calls its hall "club"); "Ink Club" itself carries a proper word and stays.
+ROOM_WORDS = frozenset(
+    "sala room lab stage palco main hall floor club arena garden giardino cantina "
+    "terrazza tent area piano upstairs downstairs cortile loft studio salone "
+    "auditorium teatro the la il lo le gli di del della dei degli".split()
+)
+_SEPARATORS = re.compile(r"^[\s\-–—:|,/•·]+|[\s\-–—:|,/•·]+$")
+
+
+def split_room(
+    venue: str, source_name: str, source_kind: str = "venue"
+) -> tuple[str, str | None]:
+    """The place and the room inside it, when the text names a room.
+
+    Owner (2026-11-10): a room is neither the venue nor the source; it is shown
+    as "Venue - Room" and written as a stage inside the venue. Three readings,
+    in code: the venue text starts with the source's own name and goes on
+    ("BOLGIA LAB ROOM" -> Bolgia, Lab Room); the text is only room words and
+    the source is a place ("SALA 1" -> the source, Sala 1); the text is a
+    piece of the source's name ("club" under Ink Club -> Ink Club, no room).
+    Anything else is left as read.
+    """
+    text = venue.strip()
+    source = source_name.strip()
+    if not text or not source:
+        return text, None
+    text_norm, source_norm = norm(text), norm(source)
+    if not text_norm or not source_norm:
+        return text, None
+    if text_norm == source_norm:
+        return text, None
+    if text_norm.startswith(source_norm + " "):
+        room = (
+            _SEPARATORS.sub("", text[len(source) :])
+            if norm(text[: len(source)]) == source_norm
+            else None
+        )
+        if room is None:
+            # The source's name spelt differently in the text: cut by words.
+            words = text.split()
+            room = _SEPARATORS.sub("", " ".join(words[len(source.split()) :]))
+        return source, (room.title() if room.isupper() else room) or None
+    tokens = re.findall(r"[^\W_]+", text_norm)
+    if (
+        tokens
+        and source_kind == "venue"
+        and all(t in ROOM_WORDS or t.isdigit() for t in tokens)
+    ):
+        if text_norm in source_norm:
+            return source, None
+        return source, text.title() if text.isupper() else text
+    return text, None
+
+
 _SLUG = re.compile(r"[^a-z0-9]+")
 _DATE_NAME = re.compile(
     r"^(?:(?:luned|marted|mercoled|gioved|venerd|sabat|domenic|lun|mar|mer|gio|ven|sab|dom)\w*\.?\s+)?"
@@ -364,6 +420,18 @@ def merge(
     # post carries when neither text names one.
     if "venue" not in fields and post.get("location_name"):
         put("venue", post["location_name"], 0.9, "code")
+    # A room named as the venue ("BOLGIA LAB ROOM", "SALA 1") becomes the
+    # place plus its room (split_room).
+    if "venue" in fields and post.get("source_name"):
+        place, room = split_room(
+            str(fields["venue"]["value"]),
+            post["source_name"],
+            post.get("source_kind") or "venue",
+        )
+        if place != fields["venue"]["value"]:
+            put("venue", place, max(fields["venue"]["confidence"], 0.9), "code")
+        if room and "stage" not in fields:
+            put("stage", room, fields["venue"]["confidence"], "code")
     # Towns pass through the comuni list: "Osio Sopra - BG" and "SERIATE (BG)"
     # are the comune, spelled the comune's way.
     city_value = str(fields.get("city", {}).get("value") or "")

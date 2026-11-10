@@ -173,9 +173,9 @@ class TestMerge:
         assert draft.start_at == "2026-11-21T23:30:00"
         assert record["start_at"]["origin"] == "caption+poster"
         assert record["start_at"]["confidence"] == 0.95
-        assert (
-            draft.venue == "Bolgia Lab Room" and record["venue"]["origin"] == "caption"
-        )
+        # The room the caption named is kept apart from the place (split_room).
+        assert draft.venue == "Bolgia" and draft.stage == "Lab Room"
+        assert record["venue"]["origin"] == "code"
         assert len(draft.artists) == 5 and record["artists"]["origin"] == "poster"
         assert (
             draft.address == "Via Vaccarezza 8"
