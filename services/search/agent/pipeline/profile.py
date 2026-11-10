@@ -83,6 +83,11 @@ class CityProfile(BaseModel):
     # Words in a place's own name that say the same when Maps gave it no
     # category ("Associazione Anziani e Pensionati" came in uncategorised).
     drop_names: list[str] = []
+    # Words of this city's languages that say an event is not live music (a
+    # course, a screening, a talk) and words that say it is (a DJ set, "in
+    # concerto"); extract.music_verdict adds them to its own English core.
+    not_music_words: list[str] = []
+    music_words: list[str] = []
     taxonomy: list[Taxonomy] = []
     seeds: list[Seed] = []
 

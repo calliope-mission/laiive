@@ -53,13 +53,25 @@ CAPTION_CONFIDENCE = 0.9
 RATE_MIN_REVIEWED = 5
 
 CAPTION_PROMPT = """This is the caption of an Instagram post by {source} ({town}), published on {posted}.
-Extract the upcoming live music events it ANNOUNCES: concerts, DJ sets, club nights,
-jam sessions, festivals. A recap of a night that already happened, a thank-you, a
-photo dump, a menu or an opening-hours post announces nothing: return an empty list.
+Extract the upcoming events it ANNOUNCES, and say of each whether it is live music.
+A recap of a night that already happened, a thank-you, a photo dump, a menu or an
+opening-hours post announces nothing: return an empty list.
+
+Live music means a concert or band night, a DJ set, a club night, a jam session, a
+festival, or a singer, choir or ensemble performing for an audience. It does NOT
+include, even at a music venue: courses, workshops and laboratories, talks,
+readings, book launches and conferences, film screenings and cinema programmes,
+theatre, comedy and stand-up, magic shows, opera, exhibitions, markets and swap
+parties, car or bike meets, tournaments and games, tastings, festive lights, and
+parties with no music act named. An event that mixes the two (a swap party with a
+DJ set, a talk followed by a concert) is live music: name the act.
 
 Return JSON {{"events": [ ... ]}} where each entry carries ONLY the fields the caption
 states:
 {{
+  "kind": "live-music" | "not-music",
+  "kind_words": string,      // the one to three words of the caption that say what
+                             // the event is ("corso", "proiezione", "dj set"), verbatim
   "name": string,            // the night's title as written (do NOT invent one)
   "artists": [string, ...],  // the acts, DJs, bands or collectives performing
   "start_at": "YYYY-MM-DDTHH:MM:SS", // the date the caption names, resolved from the
@@ -289,6 +301,81 @@ def split_room(
     return text, None
 
 
+# The English core of "music or not"; a city profile adds its languages.
+NOT_MUSIC_WORDS = (
+    "course workshop lab laboratory seminar talk lecture conference reading "
+    "book launch screening film cinema documentary theatre theater comedy "
+    "stand-up stand up magic show opera exhibition market swap party meet "
+    "tournament tasting christmas lights dinner quiz".split(" ")
+)
+MUSIC_WORDS = (
+    "live concert concerts dj djset jam session band tribute tour music "
+    "orchestra choir singer sing lineup line-up techno house jazz rock punk "
+    "metal reggae hip-hop rap trap electronic disco".split(" ")
+)
+# A word that is never live music whatever else the text says (owner,
+# 2026-11-10: opera does not count for now; a screening is a screening).
+HARD_NOT_MUSIC = frozenset({"opera", "screening", "proiezione", "cinema"})
+NOT_MUSIC_GENRES = frozenset(
+    "workshop comedy theatre theater opera cinema film magia magic vintage talk course "
+    "corso conferenza".split()
+)
+_WORD = re.compile(r"[^\W_]+")
+
+
+def _phrases(words: list[str]) -> list[str]:
+    return [" ".join(_WORD.findall(norm(w))) for w in words if w.strip()]
+
+
+def _has(hay: str, phrase: str) -> bool:
+    return bool(phrase) and f" {phrase} " in hay
+
+
+def music_verdict(
+    draft: EventDraft, profile: CityProfile, kind: dict[str, Any] | None = None
+) -> str | None:
+    """Why this is not live music, in a few words; None when it is.
+
+    Code decides from the words the texts hold (the name, the description,
+    the genre, the format words, the caption's own kind words): a word that
+    says course, screening, talk or market, and no act and no word that says
+    music, is not live music; the caption model's "not-music" counts as such
+    a word. Opera and screenings are never music here, whatever else is said.
+    An event that mixes the two (a swap party with a DJ set) is kept.
+    """
+    parts = [
+        draft.name or "",
+        draft.description or "",
+        draft.genre or "",
+        draft.format or "",
+        draft.format_words or "",
+        str((kind or {}).get("words") or ""),
+    ]
+    hay = " " + " ".join(_WORD.findall(norm(" ".join(parts)))) + " "
+    hard = [w for w in _phrases(list(HARD_NOT_MUSIC)) if _has(hay, w)]
+    if hard or (draft.genre or "").lower() in {"opera"}:
+        return "not music: " + ", ".join(hard or ["opera"])
+    nots = [
+        w for w in _phrases(NOT_MUSIC_WORDS + profile.not_music_words) if _has(hay, w)
+    ]
+    if (draft.genre or "").lower() in NOT_MUSIC_GENRES:
+        nots.append(f"genre {draft.genre}")
+    if (draft.format or "") in ("workshop", "theatre"):
+        nots.append(f"format {draft.format}")
+    said_not = (kind or {}).get("value") == "not-music"
+    if not nots and not said_not:
+        return None
+    music = bool(draft.artists) or any(
+        _has(hay, w) for w in _phrases(MUSIC_WORDS + profile.music_words)
+    )
+    if music:
+        return None
+    if said_not:
+        words = str((kind or {}).get("words") or "").strip()
+        nots.append(f"caption: {words}" if words else "caption: not music")
+    return "not music: " + ", ".join(dict.fromkeys(nots))
+
+
 _SLUG = re.compile(r"[^a-z0-9]+")
 _DATE_NAME = re.compile(
     r"^(?:(?:luned|marted|mercoled|gioved|venerd|sabat|domenic|lun|mar|mer|gio|ven|sab|dom)\w*\.?\s+)?"
@@ -492,6 +579,13 @@ def merge(
     record = {
         **fields,
         "doubts": doubts,
+        "kind": {
+            "value": caption.get("kind"),
+            "words": caption.get("kind_words"),
+            "origin": "caption",
+        }
+        if caption.get("kind")
+        else None,
         "poster": {
             "read": read is not None,
             "is_poster": bool(poster),
@@ -532,6 +626,9 @@ def approval_rates(source_ids: list[str]) -> dict[str, float]:
         {
             "source_id": f"in.({','.join(source_ids)})",
             "status": "in.(approved,rejected)",
+            # The owner's decisions only: a reject by code (not music) is not
+            # a verdict on the source's reliability.
+            "reviewed_by": "not.is.null",
             "select": "source_id,status",
             "limit": "5000",
         },
@@ -637,6 +734,36 @@ def enqueue(
     if start.replace(tzinfo=None) < now.replace(tzinfo=None):
         counts["skipped_past"] += 1
         return None
+    # Not live music: kept as a rejected row with the reason, by code, so the
+    # owner sees what was turned away and the evaluation counts it.
+    reason = music_verdict(draft, profile, record.get("kind"))
+    if reason:
+        store.insert(
+            TABLE,
+            {
+                "city_profile": profile.id,
+                "run_id": job_id,
+                **meta,
+                "extraction": {
+                    **record,
+                    "not_music": {"reason": reason, "origin": "code"},
+                },
+                "draft": draft.model_dump(exclude_none=True),
+                "missing": missing_required(draft, "admin_search"),
+                "dedup": {
+                    "status": "new",
+                    "matched_uid": None,
+                    "matched_name": None,
+                    "similarity": None,
+                },
+                "confidence": 0.0,
+                "status": "rejected",
+                "reject_reason": "not_music",
+                "reviewed_at": now.isoformat(),
+            },
+        )
+        counts["not_music"] = counts.get("not_music", 0) + 1
+        return "rejected"
     dedup = _dedup(draft, seen, start.replace(tzinfo=None))
     missing = missing_required(draft, "admin_search")
     score = confidence(record, dedup, doubts, rate)
@@ -698,6 +825,7 @@ def extract_posts(
         "written": 0,
         "undated": 0,
         "skipped_past": 0,
+        "not_music": 0,
         "flyers_read": 0,
         "captions_read": 0,
     }

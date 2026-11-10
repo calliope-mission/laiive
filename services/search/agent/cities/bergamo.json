@@ -29,6 +29,21 @@
     "centro medico", "medico", "psico", "ippico", "sportivo", "sport", "bandistico", "banda",
     "filarmonica", "comune"
   ],
+  "not_music_words": [
+    "corso", "laboratorio", "seminario", "conferenza", "convegno", "incontro con",
+    "presentazione del libro", "lettura", "proiezione", "rassegna cinematografica", "cinema",
+    "documentario", "teatro", "spettacolo teatrale", "cabaret", "risate", "comico", "stand up",
+    "magia", "mago", "opera", "mostra", "mercatino", "mercato", "swap party", "raduno", "torneo",
+    "degustazione", "gin fest", "luci di natale", "natale", "yoga", "cena", "quiz",
+    "chirurgia", "medici"
+  ],
+  "music_words": [
+    "concerto", "concerti", "in concerto", "dj set", "djset", "dj", "live", "jam session",
+    "jam", "band", "tributo", "tribute", "suona", "suonano", "musica dal vivo", "musica",
+    "orchestra", "coro", "canta", "cantante", "elettronica", "techno", "house", "jazz",
+    "rock", "punk", "metal", "reggae", "hip hop", "rap", "trap", "disco", "set", "lineup",
+    "line-up", "tour", "karaoke"
+  ],
   "quiet_categories": [
     "bar", "caffè", "cocktail", "lounge", "ristorante", "pizzeria", "enoteca", "gelateria",
     "pasticceria", "trattoria", "osteria", "food"

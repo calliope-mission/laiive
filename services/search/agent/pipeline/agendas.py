@@ -87,6 +87,7 @@ def read_agendas(
         "written": 0,
         "undated": 0,
         "skipped_past": 0,
+        "not_music": 0,
     }
     rates = extract.approval_rates(sorted({row["domain"] for row, _ in pages}))
     seen = extract.pending_keys(profile.id)

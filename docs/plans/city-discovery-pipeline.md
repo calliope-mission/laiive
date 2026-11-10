@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: GATE 5, the owner reviews for a week (Instagram Tue/Fri, agendas Wed); backlog item 3 (music or not), then 5 (the agenda sub-page)
+next: GATE 5, the owner reviews for a week (Instagram Tue/Fri, agendas Wed); backlog item 5 (the agenda sub-page), then 2 (weekday claims)
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -268,9 +268,20 @@ of search measured. Bergamo (province) is the first city profile.
          "SALA 1" names no place and is left alone. Tests: `test_pipeline_rooms.py`.
       2. An Italian weekday-day-month claim ("Sabato 21 Novembre") resolved in code, not
          only doubted; a mismatch becomes a doubt only after the resolution fails.
-      3. Not music: the course, the talk, the cinema programme, the gin fest, the market
-         pass the caption prompt; a "music or not" verdict with a reason, in the prompt
-         and checked in code (the reject reasons will show how often).
+      3. [x] Not music (2026-11-10): the course, the talk, the cinema programmes, the
+         magician, the car meet, the Christmas lights, the gin fest and opera passed the
+         prompts (11 of the owner's 14 rejects were `not_music`). Now the caption prompt
+         carries the page prompt's definition of live music and asks each entry for a
+         `kind` (live-music | not-music) with the words that say so; and code decides in
+         `extract.music_verdict`, for both paths: a word that says course, screening,
+         talk, market, meet, tasting, comedy, theatre (an English core plus the city's
+         `not_music_words` in `bergamo.json`), a non-music genre or format, or the
+         caption's "not-music", with no act named and no word that says music (`music_words`),
+         is not live music; opera and screenings never are (owner). A mixed night with an
+         act stays. The item is kept as a `rejected` row with `reject_reason: not_music`
+         and the reason in `extraction.not_music`, by code (no reviewer), so the owner sees
+         it and the evaluation counts it; the source approval rate reads the owner's
+         decisions only. Tests: `test_pipeline_music.py`.
       4. Stage 2 handle choice: a stricter name-token rule (a photographer, a Taormina
          bar, the town hall were picked); the sources tab mutes them meanwhile.
       5. Stage 2 agenda page: prefer the dated sub-page over the home page (drusobg.com
