@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 
 from agent.pipeline import collect as collect_stage
 from agent.pipeline import discover as discover_stage
+from agent.pipeline import evaluate
 from agent.pipeline import extract as extract_stage
 from agent.pipeline import profile as profiles
 from agent.pipeline import profiling, registry, review, runs
@@ -139,6 +140,16 @@ def get_run(run_id: str):
 @router.get("/cities")
 def cities():
     return {"cities": profiles.available()}
+
+
+@router.get("/eval")
+def evaluation(city: str, days: int = 7, week: bool = False, record: bool = True):
+    """Stage 5: the metrics over the last `days`, from the owner's decisions;
+    `week` adds the improvement summary. Synchronous: a few table reads."""
+    profile = _profile_or_404(city)
+    return evaluate.evaluate(
+        profile.id, days=min(max(days, 1), 365), week=week, record=record
+    )
 
 
 # ── the review queue ─────────────────────────────────────────────────────────

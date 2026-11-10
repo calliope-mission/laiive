@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: Phase 3 commit 9, the evaluation command and the weekly summary
+next: Phase 3 commit 10, make targets, Prefect flows, the compose volume; then GATE 3
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -119,7 +119,11 @@ of search measured. Bergamo (province) is the first city profile.
       `frontend/src/api/review.ts`, `pages/AdminReview.tsx` at `/admin/review` (Queue, Runs,
       Sources tabs), strings in `admin/strings.ts`. The gateway needs no change: the
       admin-only `/api/admin/search/*` proxy already covers `/discovery/*` (2026-11-10).
-- [ ] 9. Gold set + evaluation command + weekly improvement summary + tests.
+- [x] 9. Gold set + evaluation command + weekly improvement summary + tests. The gold set is
+      `review_items` itself (decisions, reject reasons, missed rows). `agent/pipeline/evaluate.py`
+      + `GET /discovery/eval?city=&days=&week=`: precision, recall against the target,
+      duplicate rate, field accuracy (kept vs changed), per source, cost per accepted event,
+      plain-rule suggestions; one `discovery_runs` row (stage eval) per evaluation (2026-11-10).
 - [ ] 10. Make targets (discovery-1a, discovery-1b, collect, eval); docs only if a command
       or env var changes. `make check`.
 - [ ] GATE 3: show what changed before any real run.
