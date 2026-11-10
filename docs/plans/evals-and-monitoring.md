@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: T3, the execute span carries the uids it returned
+next: E4, per-case time, tokens and cost in eval_runs.cases (before E3's baseline)
 ---
 # Evals and monitoring (program phase 3)
 
@@ -141,6 +141,9 @@ Decisions (owner, 2026-11-09):
   near me?" with no time word, which hid 2 of 8 events; the live classifier with a
   location shared named no `when` 10 of 10. Watch it in E3; red there, classifier prompt
   v16 gets one example of an ask with no time.
+  Red again 2026-11-10 (Tuesday 11:58, T3's live check, two cases alone): Haiku named
+  `now`, so 1 event of 8 (the probe counted 7 after tomorrow). Three reds in 10 runs
+  since 2026-11-08 (3 full, 7 alone); the two that left a trace were an invented `when`.
 - Variance, 3 of 3 green alone: `empty-suggests-the-counted-way-out`,
   `venue-split-in-two-words` (green again on Monday).
 - `named-event` passed once (Monday). Its mark stays until E3, like the three above.
@@ -258,12 +261,16 @@ Phoenix. Nothing is uploaded to Phoenix: only the link.
       Tests in `test_eval_runs.py`, retriever unit suite 467 pass. Live: one classifier
       case and one two-turn case with `--eval-runs`: 4 trace ids in the file, all 4 in
       `laiive-evals` with the stamps, the two turns one session.
-- [ ] T3. `execute` carries the uids it returned. The composer half is a micro change
+- [x] T3. `execute` carries the uids it returned. The composer half is a micro change
       (owner, 2026-11-08): the stream asks for usage (`include_usage`), so its tokens and
       cost stop reading 0 in Phoenix and `daily_costs`, production included. Done: #280,
       deployed with retriever v32 (2026-11-08 17:43 UTC), released in v0.21.0. Seen by the
       owner the same day: a production composer span after `make traces` has its tokens;
       spans before that deploy still read 0. The `execute` uids are left.
+      Done 2026-11-10: `laiive.uids` on each `execute` span, beside `row_count` (up to
+      50 uids, `fetch_results_limit`); `test_turn_trace.py` pins it. Live: two turns
+      cases with `--eval-runs`, every `execute` span's uid count equal to its
+      `row_count`. Production carries it from the next retriever deploy.
 
 ## Baselines (live graph, 2026-08-18)
 - 35 venues stamped `venue`, none beyond the 25 km city guard.
