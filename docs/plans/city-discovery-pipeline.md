@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: Phase 3 commit 5, Stage 3 Instagram collector (incremental, seen posts, images saved)
+next: Phase 3 commit 6, Stage 4 extraction (shared flyer agent, caption first, merge in code, review items)
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -93,7 +93,11 @@ of search measured. Bergamo (province) is the first city profile.
       of 6 posts for every handle found, one Tavily extract for every own site; code chooses
       (Instagram at >= 0.5 posts/month within 180 days, a site when `_dated`); `active`,
       `silent` or `candidate` with the reasons on the note (2026-11-10).
-- [ ] 6. Stage 3 collectors: Tavily web, Apify Instagram (incremental, seen posts) + tests.
+- [x] 6. Stage 3 collectors: Tavily web, Apify Instagram (incremental, seen posts) + tests.
+      `agent/pipeline/collect.py` (one actor run for every active handle, `onlyPostsNewerThan`
+      a day before the oldest last-seen post, 14 days on a first look, 60 at most),
+      `dataset.py` (every image once by content hash: local folder, `flyers` bucket,
+      `flyer_images` row). The web agendas stay with the weekly Tavily sweep (2026-11-10).
 - [ ] 7. Stage 4: caption-first extraction, shared flyer agent (Claude Sonnet 5.5), dates
       in code, parser to `EventDraft`, existing dedup, dry-run output to the review queue;
       every image read is saved to the flyer dataset with its metadata + tests.

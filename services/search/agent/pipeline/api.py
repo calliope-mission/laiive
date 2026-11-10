@@ -15,6 +15,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException
 from loguru import logger
 from pydantic import BaseModel, Field
 
+from agent.pipeline import collect as collect_stage
 from agent.pipeline import discover as discover_stage
 from agent.pipeline import profile as profiles
 from agent.pipeline import profiling, runs
@@ -80,6 +81,29 @@ def profile(body: ProfileRequest, background: BackgroundTasks):
             city.id, cap=body.cap, only=body.sources or None, job_id=job
         ),
     )
+    return {"run_id": job, "city": city.id, "status": "running"}
+
+
+def _collect_job(city_id: str, cap: int | None, job: str) -> dict:
+    # The posts themselves are Stage 4's input, not the registry's business:
+    # the job row keeps the counts.
+    summary = collect_stage.collect(city_id, cap=cap, job_id=job)
+    return {k: v for k, v in summary.items() if k != "posts_list"}
+
+
+class CollectRequest(BaseModel):
+    city: str = Field(min_length=1)
+    # New posts at most this run; the Apify run cap applies on top.
+    cap: int | None = Field(None, ge=1, le=500)
+
+
+@router.post("/collect", status_code=202)
+def collect(body: CollectRequest, background: BackgroundTasks):
+    """Stage 3 (and 4, once wired) for one city: the new posts of every
+    active Instagram source, their images into the dataset."""
+    city = _profile_or_404(body.city)
+    job = runs.open_job(city.id, "collect", body.model_dump())
+    background.add_task(_job, job, lambda: _collect_job(city.id, body.cap, job))
     return {"run_id": job, "city": city.id, "status": "running"}
 
 
