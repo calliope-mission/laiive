@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: deploy gateway + frontend, then push migration 39; then X5, one make evals LABEL=smoke
+next: X5, one make evals LABEL=smoke on a clean tree (then E3)
 ---
 # Evals and monitoring (program phase 3)
 
@@ -431,6 +431,14 @@ Steps (after E4, before E3):
         (`BenchSection.tsx`).
       - Migration 39 drops `admin_model_bench`. Deploy the gateway and frontend first,
         then `supabase db push`.
+      Released 2026-11-10 as v0.22.0:
+      - Retriever v36 and gateway v40 from `develop`, before the merge. The retriever
+        went too, since the classifier's v15 "next N days" fix and T3's uids had moved
+        its source.
+      - Release PR #297; the Pages build of `main` succeeded and laiive.com serves the
+        bundle that calls `experiments`.
+      - Then migration 39, pushed by the owner. `admin_model_bench` now answers 404
+        and `admin_experiments` 200.
       Tests: `experiments.test.ts` (8), the Console test (two cases: timeline and
       compare, the bench inside), gateway `admin.test.ts` (14), and
       `experiment_runs.test.sql` now applies 39. Not looked at in a browser: the SVG is
