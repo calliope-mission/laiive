@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: first real Stage 3b run on the local stack, then the owner raises the Apify cap and we review the plan together
+next: plan review with the owner: the volume decision (sources vs flyer reads) and the backlog order; then GATE 5
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -133,9 +133,10 @@ of search measured. Bergamo (province) is the first city profile.
       `bergamo-evaluate-weekly` (Mon 08:00); the compose volume `./services/search/data`,
       `**/data` in the dockerignore; the Task Scheduler command in `services/search/README.md`
       (2026-11-10). `make check` runs at GATE 3.
-- [ ] GATE 3: show what changed before any real run. `make check` green on 2026-11-10 (hooks
+- [x] GATE 3: show what changed before any real run. `make check` green on 2026-11-10 (hooks
       over the tree, gateway and frontend typecheck, lint and build, every unit suite, the
-      graph tier); the report went to the owner the same day.
+      graph tier); the report went to the owner the same day; the owner ran the migration
+      and asked for the stack to be started (2026-11-10).
 
 ### Phase 4: first real run, dry run only
 - [x] Migration 37 applied by the owner; `make search-up` rebuilt the search image with
@@ -206,10 +207,14 @@ of search measured. Bergamo (province) is the first city profile.
       @michelevilletti, LOFT -> @juiceclubit, JClub -> @popular, BAR SPRITZ -> @bambar_taormina,
       Caffè Loto -> @zen.lounge.bar, La Passerella -> the town hall): the sources tab is where
       they get muted; a stricter name-token rule for handle choice is on the list.
-- [!] Consequence to decide: with 152 Instagram sources and `POST_CAP` 150 the next collect
-      asks one post per source, and the Apify cap blocks it until December anyway. Options:
-      raise the Apify month cap (`SEARCH_BUDGETS`), mute the plain bars in the sources tab,
-      or raise `POST_CAP` with the cap. Owner's call before Friday's scheduled collect.
+- [x] Apify month cap raised to $8 by the owner (2026-11-10, `SEARCH_BUDGETS` in `.env`,
+      container recreated, read back from the container). Still open, for the plan review:
+      the 152 chosen Instagram channels post about 2,270 times a month (26 sources at 30 or
+      more a month make 1,260 of them; Daste alone 152); fetched whole that is ~$7 of Apify
+      and, read `always`, ~$30 of Claude a month against a $5 cap, so the flyer run would stop
+      after ~385 posters and the rest would be caption-only. `POST_CAP` 150 with 152 handles
+      asks one post per source per run. The owner's choices: mute the plain bars, `needed`
+      instead of `always`, a higher Claude cap, a per-source post cap in code, or a mix.
 - [x] Gap found 2026-11-10 (owner: "every event is an Instagram flyer, right?"): 33 active
       sources have a website with a dated agenda, chosen `tavily_extract` by Stage 2, and
       nothing read them. The collector's docstring said the weekly Tavily sweep covers the
@@ -235,6 +240,21 @@ of search measured. Bergamo (province) is the first city profile.
       "club" and that became the venue (the room-as-venue rule, same fix as "SALA 1");
       22 pages gave nothing, several because Stage 2 kept the home page, not the agenda
       page (drusobg.com, not /eventi/): Stage 2 should prefer the dated sub-page.
+- [ ] Backlog from the first runs (plan review with the owner, 2026-11-10; order to agree):
+      1. Room as venue: "SALA 1", "Lab Room", "club" read as the venue when the source is
+         the venue; code puts the source's name there and keeps the room in the notes.
+      2. An Italian weekday-day-month claim ("Sabato 21 Novembre") resolved in code, not
+         only doubted; a mismatch becomes a doubt only after the resolution fails.
+      3. Not music: the course, the talk, the cinema programme, the gin fest, the market
+         pass the caption prompt; a "music or not" verdict with a reason, in the prompt
+         and checked in code (the reject reasons will show how often).
+      4. Stage 2 handle choice: a stricter name-token rule (a photographer, a Taormina
+         bar, the town hall were picked); the sources tab mutes them meanwhile.
+      5. Stage 2 agenda page: prefer the dated sub-page over the home page (drusobg.com
+         kept the home page, the agenda is /eventi/); 22 of 33 pages gave nothing.
+      6. The 12 candidates the Apify cap left unchecked: one more Stage 2 batch.
+      7. Micro: the pusher's flyer read through the shared agent (conftest patch);
+         `make start-frontend` from PowerShell (the `VAR=value` prefix fails under cmd.exe).
 - [ ] 1a within budgets: sources found (new vs seeds), registry size, credits, cost, best
       and worst queries by yield.
 - [ ] GATE 5: owner reviews for a week; then the evaluation and the weekly summary.
@@ -528,7 +548,7 @@ target proposal: 80% of the reference weekend in month 1, 90% from month 3.
   (public post media; worked in the spike); the actor may break when Instagram changes; rate
   limits are the actor's problem, not ours; Stories are out of scope.
 
-### Monthly cost for Bergamo (twice a week, ~40 active sources)
+### Monthly cost for Bergamo (twice a week, ~40 active sources; the Phase 2 estimate)
 | Provider | Volume | Cost |
 |---|---|---|
 | Apify | ~1,000 posts (8 runs x ~40 sources x ~3 new posts) | ~$2.5 inside the $5 free |
@@ -538,6 +558,11 @@ target proposal: 80% of the reference weekend in month 1, 90% from month 3.
 | SerpApi | 1a once ~60, 1b ~20 every 2 months | $0 (free 250) |
 | Supabase storage | ~30 MB a month | $0 |
 | **Total** | | **~$5 a month** on top of today |
+
+Measured after Stage 2 (2026-11-10, 152 Instagram channels, 33 web agendas): the channels
+post ~2,270 times a month. Fetched whole: Apify ~$7, captions ~$0.7, flyers `always` ~$30
+(capped at $5 by the guard), web agendas ~4 x ($0.10 + 7 Tavily credits). The registry is
+four times the estimate; the owner decides between fewer sources and fewer flyer reads.
 
 ## Decisions
 - 2026-11-10 (owner, GATE 0): step `supply`. `SERPAPI_API_KEY` and `APIFY_TOKEN` are in the
