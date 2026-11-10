@@ -93,6 +93,16 @@ export interface Percentiles {
 
 export type CaseOutcome = "passed" | "failed" | "xfailed" | "xpassed" | "skipped";
 
+/** One case of a suite row. Time and cost came with E4; older rows lack them. */
+export interface EvalCase {
+  id: string;
+  outcome: CaseOutcome;
+  tags: string[];
+  ms?: number;
+  calls?: number;
+  usd?: number | null;
+}
+
 /** One suite of one `make evals` run (table eval_runs). */
 export interface EvalRun {
   ran_at: string;
@@ -104,7 +114,7 @@ export interface EvalRun {
   failed: number;
   xfailed: number;
   skipped: number;
-  cases: { id: string; outcome: CaseOutcome; tags: string[] }[];
+  cases: EvalCase[];
   duration_ms: number | null;
 }
 
@@ -356,16 +366,80 @@ export interface BenchRun {
   cases: { suite: string; id: string; outcome: string; ms: number | null; usd: number }[];
 }
 
-export interface ModelBench {
-  window_days: number;
-  runs: BenchRun[];
+/** The setup a run measured (services/retriever/tests/manifest.py). */
+export interface Manifest {
+  git_sha: string | null;
+  /** Null on a run rebuilt from its commit: it cannot be known. */
+  dirty: boolean | null;
+  roles: Record<
+    string,
+    {
+      prompt_version: string | null;
+      prompt_sha256: string | null;
+      model: string | null;
+      reasoning: string | null;
+      temperature: number | null;
+    }
+  >;
+  embeddings_model: string | null;
+  datasets: Record<string, { version: string | null; sha256: string }>;
+  retrieval: Record<string, unknown>;
 }
 
-export function useModels(days: number) {
+/** One `make evals` run (table experiment_runs, migration 38); its id is the run stamp. */
+interface ExperimentRow {
+  id: string;
+  started_at: string;
+  kind: "eval" | "bench";
+  label: string | null;
+  setup_hash: string;
+  manifest: Manifest;
+  git_sha: string | null;
+  dirty: boolean | null;
+  partial: boolean;
+  backfilled: boolean;
+}
+
+/** A suite row on the timeline: no cases, and E4's sums added up from them
+ * (null on a run from before E4; an untraced one has `ms` only). */
+export type SuiteSums = Omit<EvalRun, "cases"> & {
+  ms: number | null;
+  calls: number | null;
+  uncosted_calls: number | null;
+  usd: number | null;
+};
+
+export interface Experiment extends ExperimentRow {
+  suites: SuiteSums[];
+}
+
+export interface Experiments {
+  window_days: number;
+  experiments: Experiment[];
+  bench: BenchRun[];
+}
+
+/** One experiment with its cases, for the compare view. */
+export interface ExperimentDetail extends ExperimentRow {
+  suites: EvalRun[];
+  bench: BenchRun[];
+}
+
+export function useExperiments(days: number) {
   return useQuery({
-    queryKey: ["admin", "console", "models", days],
+    queryKey: ["admin", "console", "experiments", days],
     staleTime: 60_000,
-    queryFn: () => read<ModelBench>(`models?days=${days}`),
+    queryFn: () => read<Experiments>(`experiments?days=${days}`),
+  });
+}
+
+/** A run never changes once posted, so it is read once. */
+export function useExperiment(id: string | null) {
+  return useQuery({
+    queryKey: ["admin", "console", "experiment", id],
+    enabled: id !== null,
+    staleTime: Infinity,
+    queryFn: () => read<ExperimentDetail>(`experiments/${id}`),
   });
 }
 

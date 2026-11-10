@@ -18,7 +18,7 @@ export const A = {
     tabs: {
       usage: "Usage",
       ai: "AI",
-      models: "Models",
+      experiments: "Experiments",
       product: "Product",
       problems: "Problems",
       homework: "Homework",
@@ -206,7 +206,33 @@ export const A = {
         },
       ],
     },
-    models: {
+    experiments: {
+      none: "No eval run in this window. Run make evals; it posts the run at the end.",
+      suite: "Suite",
+      timeline: "Pass rate per experiment",
+      timelineNote:
+        "One column per setup: repeats of one setup (same label, same hash) stack, the bar is their mean. Marks: M a model, P a prompt, C the code changed from the column before. The shaded bands are the suite's dataset: a new band, a new set of labels.",
+      spent: (usd: string, time: string) => `latest setup: ${usd} a run, ${time} of tests`,
+      spentNone: "Cost and time are counted from the runs after E4 (2026-11-10).",
+      list: "Experiments",
+      listNote: "Newest first. Pick two to compare them.",
+      compare: "Compare",
+      picked: "picked",
+      rebuilt: "rebuilt",
+      rebuiltNote: "Rebuilt from its commit: reasoning, temperature and the dirty flag are unknown.",
+      dirty: "dirty",
+      partial: "partial",
+      pickTwo: "Pick two experiments in the list to compare them.",
+      setup: "Setup",
+      sameSetup: "Same setup: the same commit, prompts, models, datasets and settings.",
+      flipped: "Cases that flipped",
+      flippedNone: "No case changed between these two.",
+      broke: "broke",
+      fixed: "fixed",
+      bench: "Model bench",
+      benchNote: "Each role's models, from make bench.",
+    },
+    bench: {
       roles: { classifier: "Classifier", query_builder: "Query builder", composer: "Composer" },
       roleNote: {
         classifier: "CLASSIFIER_MODEL, scored on the classifier and clarifier cases.",

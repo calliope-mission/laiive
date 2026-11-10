@@ -154,6 +154,40 @@ the admin console's AI tab reads for accuracy, regressions and version compariso
 `--dry-run` to print the summary without posting. A known gap counts as a miss there:
 the label is the truth, not the xfail mark.
 
+With Phoenix up (`make phoenix`), the run is traced as project `laiive-evals`. Each
+case's root spans carry `laiive.eval.suite`, `laiive.eval.case_id` and
+`laiive.eval.run_id` (the file's stamp); a multi-turn case's turns are one session,
+`eval-<run>-<case>`. Each case row keeps its `trace_ids`, and a red case prints its
+Phoenix links (`/redirects/traces/<id>`) at the end of the run.
+
+Each case row also says what it cost: `ms` (the test body), and, from the token counts
+on its traced model calls, `calls`, `tokens` (prompt, completion, reasoning, cached) and
+`usd` at the prices in `agent/scripts/traces.PRICES`, the same Phoenix costs the trace
+with. The language detector's calls are the harness's, apart in `harness` (calls, usd).
+A model with no price counts its tokens, not its dollars (`uncosted_calls`). An
+untraced run (Phoenix down) has `ms` only. The summary prints the sums per suite and
+for the run; they are not stored, since `eval_runs` has no column for them.
+
+Each run is one experiment, the parent of its suite rows (Supabase `experiment_runs`).
+`tests/manifest.py` writes down the setup before the first test runs:
+- the commit and whether its retriever or shared code had uncommitted edits;
+- per role, the prompt version and the sha256 of the prompt text, the model, and the
+  reasoning effort and temperature as sent;
+- per dataset, its `version` and a hash of its labels (`test_cases`, and the composer's
+  `cards`), so a notes edit leaves it alone;
+- the embeddings model and the settings that move retrieval.
+
+`setup_hash` is the hash of that manifest: same hash, same arm. It lands in
+`evals/runs/<stamp>.experiment.json`, beside the run file, and every suite row carries
+`experiment_id`, the stamp. The poster sends the parent first, skipped when it is already
+there. `make evals LABEL=<slug>` says what the run was for. A run that stopped early or
+missed a suite is marked `partial`.
+
+The runs from before experiments existed (2026-10-30 to 2026-11-09) got theirs once,
+from `agent.scripts.backfill_experiments`. It rebuilds each manifest from the run's git
+sha with `git show`. Reasoning, temperature and the dirty flag cannot be rebuilt, so they
+are null, and the row is marked `backfilled`.
+
 ## What the tiers assert
 
 | | deterministic | integration |

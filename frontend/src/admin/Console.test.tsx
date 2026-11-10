@@ -2,10 +2,10 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AiTab } from "./AiTab";
-import { bench } from "./bench.fixtures";
+import { details, experiments } from "./experiments.fixtures";
+import { ExperimentsTab } from "./ExperimentsTab";
 import { HomeworkTab } from "./HomeworkTab";
 import { ai, product } from "./metrics.fixtures";
-import { ModelsTab } from "./ModelsTab";
 import { ProductTab } from "./ProductTab";
 import { ProblemsTab } from "./ProblemsTab";
 import { A } from "./strings";
@@ -142,6 +142,7 @@ const HOMEWORK: Homework = {
 };
 
 const json = (body: unknown) => ({ json: async () => body });
+const T = A.console.experiments;
 
 function console_(route: string) {
   return renderWith(
@@ -149,7 +150,7 @@ function console_(route: string) {
       <Route path="/admin" element={<AdminConsole />}>
         <Route path="usage" element={<UsageTab />} />
         <Route path="ai" element={<AiTab />} />
-        <Route path="models" element={<ModelsTab />} />
+        <Route path="experiments" element={<ExperimentsTab />} />
         <Route path="product" element={<ProductTab />} />
         <Route path="problems" element={<ProblemsTab />} />
         <Route path="homework" element={<HomeworkTab />} />
@@ -167,7 +168,9 @@ beforeEach(() => {
     if (path.includes("/homework")) return json(HOMEWORK);
     if (path.includes("/console/ai")) return json(ai());
     if (path.includes("/console/product")) return json(product());
-    if (path.includes("/console/models")) return json(bench());
+    const one = path.match(/\/console\/experiments\/(\w+)$/);
+    if (one) return json(details().find((d) => d.id === one[1]));
+    if (path.includes("/console/experiments")) return json(experiments());
     throw new Error(`unexpected ${path}`);
   });
 });
@@ -188,7 +191,7 @@ describe("admin console", () => {
     const names = [
       A.console.tabs.usage,
       A.console.tabs.ai,
-      A.console.tabs.models,
+      A.console.tabs.experiments,
       A.console.tabs.product,
       A.console.tabs.problems,
     ];
@@ -211,13 +214,35 @@ describe("admin console", () => {
     expect(screen.getAllByText("—").length).toBeGreaterThan(5);
   });
 
-  it("models compares each role's models against the baseline", async () => {
-    console_("/admin/models?days=30");
-    expect(api.fetch).toHaveBeenCalledWith("/api/admin/console/models?days=30");
+  it("experiments draws each suite over time and compares two runs", async () => {
+    console_("/admin/experiments?days=30");
+    expect(api.fetch).toHaveBeenCalledWith("/api/admin/console/experiments?days=30");
+    // The end-to-end suite first: three setups, the repeats in one column.
+    expect(
+      await screen.findByRole("img", { name: "turns: 11-07 85%; 11-08 100% MC; 11-10 90% PC" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(T.spent("$0.05", "60 s"))).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "classifier" }));
+    expect(screen.getByRole("img", { name: /^classifier: 11-07 83%; 11-08 86% C;/ })).toBeInTheDocument();
+    expect(screen.getAllByText(T.rebuilt)).toHaveLength(3);
+
+    expect(screen.getAllByText(T.pickTwo).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: `${T.compare} 20261110T123453Z` }));
+    fireEvent.click(screen.getByRole("button", { name: `${T.compare} 20261108T200522Z` }));
+    // Older first, whatever the order they were picked in.
+    expect(await screen.findByText("roles.classifier.prompt_sha256")).toBeInTheDocument();
+    expect(api.fetch).toHaveBeenCalledWith("/api/admin/console/experiments/20261108T200522Z");
+    expect(screen.getByText("bbb2222 → ccc3333")).toBeInTheDocument();
+    expect(screen.getByText(`${T.broke}: a`)).toBeInTheDocument();
+    expect(screen.getByText(`${T.fixed}: b`)).toBeInTheDocument();
+  });
+
+  it("the model bench lives on inside the experiments tab", async () => {
+    console_("/admin/experiments?days=30");
     // The classifier role opens first: one run, no baseline.
-    expect(await screen.findByText(A.console.models.noBaseline)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: A.console.models.roles.composer }));
-    expect(await screen.findByText(A.console.models.partial(1))).toBeInTheDocument();
+    expect(await screen.findByText(A.console.bench.noBaseline)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: A.console.bench.roles.composer }));
+    expect(await screen.findByText(A.console.bench.partial(1))).toBeInTheDocument();
     // Cheap at 83% is 17 points under: the suggestion stays on the baseline.
     expect(screen.getByText("the baseline is already the cheapest")).toBeInTheDocument();
     expect(screen.getByText("−16.7 pts")).toBeInTheDocument();

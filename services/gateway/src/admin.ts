@@ -5,6 +5,8 @@ import { createSupabaseAdmin } from "./supabaseAdmin.js";
 
 const VERDICTS = new Set(["right", "wrong", "skip"]);
 const DATASETS = new Set(["classifier", "answer_quality", "retrieval", "none"]);
+/** An experiment's id: the stamp of its run, 20261109T065908Z. */
+const STAMP = /^\d{8}T\d{6}Z$/;
 
 /** 1-90 days, 30 when absent or unreadable: 90 is the log retention. */
 function windowDays(query: unknown): number {
@@ -62,10 +64,24 @@ export function registerAdmin(app: FastifyInstance, config: GatewayConfig): void
     db.rpc("admin_ai", { p_days: windowDays(request.query) }),
   );
 
-  // Models: the model bench's runs (migration 35, docs/plans/model-bench.md).
+  // Experiments: every eval run in the window with its setup and suite rows,
+  // and the model bench's runs (migration 38, docs/plans/evals-and-monitoring.md).
   // The tab does the arithmetic; nothing to fold in.
-  app.get("/api/admin/console/models", admin, async (request) =>
-    db.rpc("admin_model_bench", { p_days: windowDays(request.query) }),
+  app.get("/api/admin/console/experiments", admin, async (request) =>
+    db.rpc("admin_experiments", { p_days: windowDays(request.query) }),
+  );
+
+  // One experiment with its cases, for the compare view. The id is a run stamp.
+  app.get<{ Params: { id: string } }>(
+    "/api/admin/console/experiments/:id",
+    admin,
+    async (request, reply) => {
+      const { id } = request.params;
+      if (!STAMP.test(id)) return reply.code(400).send({ error: "id must be a run stamp" });
+      const experiment = await db.rpc<unknown>("admin_experiment", { p_id: id });
+      if (experiment === null) return reply.code(404).send({ error: "no such experiment" });
+      return experiment;
+    },
   );
 
   // Product: people and sessions from Postgres, supply from the graph.

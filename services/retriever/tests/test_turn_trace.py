@@ -212,6 +212,7 @@ def test_the_stages_carry_what_the_turn_decided(spans, pipe):
     assert named["classify"].attributes["laiive.language"] == "en"
     assert named["route"].attributes["laiive.plan_kinds"]
     assert named["execute"].attributes["laiive.row_count"] == 1
+    assert named["execute"].attributes["laiive.uids"] == ("e1",)
     assert named["execute"].attributes["laiive.cypher"].startswith("MATCH")
 
 

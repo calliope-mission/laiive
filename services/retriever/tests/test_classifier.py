@@ -351,6 +351,42 @@ class TestResolveWhen:
         for junk in ("someday", "", "2026-13-01", "soon..friday"):
             assert resolve_when(junk, self._at(10)) is None, junk
 
+    def test_the_next_two_weeks_are_as_long_on_a_sunday_as_on_a_monday(self):
+        """this_week..next_week was 8 days on a Sunday (plans/done/next-n-days.md);
+        a rolling window is 14 whatever the day, today being day 1."""
+        assert resolve_when("next_14_days", self._at(5)) == (
+            "2026-10-05T00:00:00",
+            "2026-10-19T06:00:00",
+        )
+        assert resolve_when("next_14_days", self._at(11)) == (
+            "2026-10-11T00:00:00",
+            "2026-10-25T06:00:00",
+        )
+        # Code multiplies the weeks; the model copies the number typed.
+        assert resolve_when("next_2_weeks", self._at(11)) == resolve_when(
+            "next_14_days", self._at(11)
+        )
+        assert resolve_when("Next 2 Weeks", self._at(11)) == resolve_when(
+            "next_2_weeks", self._at(11)
+        )
+
+    def test_one_rolling_day_is_today(self):
+        assert resolve_when("next_1_day", self._at(10)) == resolve_when(
+            "today", self._at(10)
+        )
+
+    def test_a_rolling_window_has_bounds(self):
+        assert resolve_when("next_62_days", self._at(10))[1] == "2026-12-11T06:00:00"
+        assert resolve_when("next_8_weeks", self._at(10)) is not None
+        for junk in ("next_0_days", "next_63_days", "next_9_weeks", "next_100_days"):
+            assert resolve_when(junk, self._at(10)) is None, junk
+
+    def test_a_rolling_window_ends_a_range(self):
+        assert resolve_when("tomorrow..next_3_days", self._at(10)) == (
+            "2026-10-11T00:00:00",
+            "2026-10-13T06:00:00",
+        )
+
     def test_the_classifier_writes_the_dates_from_when(self):
         client = Mock()
         client.chat.completions.create.return_value = Mock(

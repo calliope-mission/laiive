@@ -72,6 +72,11 @@ def pytest_addoption(parser):
         action="store_true",
         help="write evals/runs/<stamp>.json, one row per eval suite (make evals)",
     )
+    parser.addoption(
+        "--eval-label",
+        default="",
+        help="what the run is for, on its experiment row (make evals LABEL=...)",
+    )
     # The model bench (docs/plans/model-bench.md): agent.scripts.model_bench
     # starts each run with this flag and a job file in BENCH_JOB.
     parser.addoption(
@@ -84,10 +89,38 @@ def pytest_addoption(parser):
 def pytest_configure(config):
     if config.getoption("--eval-runs", default=False):
         config.stash[_RUNS] = _eval_runs.Collector()
+        # The setup, before any test can touch settings (X2).
+        from tests import manifest
+
+        config.stash[_RUNS].manifest = manifest.current()
+        config.stash[_RUNS].label = config.getoption("--eval-label") or None
+        # Traced into the laptop's Phoenix (T1). Only `make evals` passes
+        # --eval-runs, so `make check` and the bench stay untraced.
+        from config import settings
+
+        _eval_runs.trace(
+            config.stash[_RUNS],
+            settings.phoenix_collector_endpoint,
+            settings.phoenix_api_key,
+        )
     if config.getoption("--bench", default=False):
         from tests import bench_plugin
 
         config.pluginmanager.register(bench_plugin.from_env(), "bench")
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call(item):
+    # The test body only: spans a fixture starts (the frozen graph's embeddings)
+    # belong to no case.
+    collector = item.config.stash.get(_RUNS, None)
+    if collector is not None:
+        collector.start(item)
+    try:
+        return (yield)
+    finally:
+        if collector is not None:
+            collector.current = None
 
 
 @pytest.hookimpl(wrapper=True)
@@ -99,8 +132,18 @@ def pytest_runtest_makereport(item, call):
     return report
 
 
-def pytest_sessionfinish(session):
+def pytest_sessionfinish(session, exitstatus):
     collector = session.config.stash.get(_RUNS, None)
     if collector is not None and collector.cases:
-        path = _eval_runs.write(collector.rows())
+        from tests import manifest
+
+        rows = collector.rows()
+        path = _eval_runs.write(rows, stamp=collector.run_id)
+        partial = collector.partial(exitstatus == pytest.ExitCode.INTERRUPTED)
+        experiment = manifest.experiment(
+            collector.run_id, collector.manifest, collector.label, partial
+        )
+        _eval_runs.write(experiment, stamp=f"{collector.run_id}.experiment")
         print(f"\neval runs written to {path}")
+        for line in _eval_runs.red_traces(rows, collector.phoenix):
+            print(f"  red {line}")

@@ -9,7 +9,7 @@ const WEBMAIL = "https://correo.piensasolutions.com/";
 const TABS = [
   { to: "usage", label: A.console.tabs.usage },
   { to: "ai", label: A.console.tabs.ai },
-  { to: "models", label: A.console.tabs.models },
+  { to: "experiments", label: A.console.tabs.experiments },
   { to: "product", label: A.console.tabs.product },
   { to: "problems", label: A.console.tabs.problems },
   { to: "homework", label: A.console.tabs.homework },
@@ -18,7 +18,8 @@ const TABS = [
 
 /**
  * The admin console (docs/plans/admin-console.md): seven tabs as nested routes
- * (AI and Product: docs/plans/admin-metrics.md; Models: docs/plans/model-bench.md),
+ * (AI and Product: docs/plans/admin-metrics.md; Experiments, with the model bench
+ * inside: docs/plans/evals-and-monitoring.md),
  * the tab bar pinned on top under the header (owner, 2026-10-29; it was at the
  * bottom, for the thumb). Seven do not fit a phone's width, so the bar scrolls sideways. The old sweep
  * queue lives on at /admin/sweeps.

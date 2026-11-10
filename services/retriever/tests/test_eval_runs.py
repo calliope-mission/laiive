@@ -135,7 +135,7 @@ def test_the_collector_keeps_the_worse_verdict_and_tags_the_case():
     ]
     classifier, query_gen, retrieval = rows
     assert retrieval["cases"] == [
-        {"id": "r1", "outcome": "passed", "tags": ["leg:nearby"]}
+        {"id": "r1", "outcome": "passed", "tags": ["leg:nearby"], "ms": 500}
     ]
     assert (
         classifier["passed"] == 1
@@ -148,10 +148,15 @@ def test_the_collector_keeps_the_worse_verdict_and_tags_the_case():
         "id": "a",
         "outcome": "passed",
         "tags": ["multi_turn", "clarification", "user"],
+        "ms": 500,
     }
     assert classifier["duration_ms"] == 1000
+    assert all(row["experiment_id"] == collector.run_id for row in rows)
+    # Three of the nine suites ran: a point, not a whole run.
+    assert collector.partial(interrupted=False)
+    # Two tests on one case: the worse verdict, both bodies' time.
     assert query_gen["failed"] == 1 and query_gen["cases"] == [
-        {"id": "q", "outcome": "failed", "tags": []}
+        {"id": "q", "outcome": "failed", "tags": [], "ms": 1000}
     ]
     assert query_gen["prompt_version"] is None
 
@@ -240,3 +245,218 @@ def test_a_dry_run_prints_and_posts_nothing(tmp_path, capsys):
     with patch.object(script, "newest", return_value=None):
         with pytest.raises(SystemExit, match="no run file"):
             script.main(["--dry-run"])
+
+
+def test_a_run_is_partial_when_it_stopped_or_missed_a_suite():
+    collector = eval_runs.Collector()
+    for suite in {suite for _, _, suite in eval_runs.SUITES}:
+        collector.cases[suite] = {"a": {"outcome": "passed", "tags": []}}
+    assert not collector.partial(interrupted=False)
+    assert collector.partial(interrupted=True)
+    del collector.cases["turns"]
+    assert collector.partial(interrupted=False)
+
+
+def test_the_parent_is_posted_before_its_suites_and_a_refusal_keeps_both_files(
+    tmp_path, capsys
+):
+    stamp = "20261110T123453Z"
+    rows = [{**row, "experiment_id": stamp} for row in ROWS]
+    path = eval_runs.write(rows, tmp_path, stamp=stamp)
+    parent = eval_runs.write(
+        {"id": stamp, "label": "smoke", "setup_hash": "f" * 64, "dirty": True},
+        tmp_path,
+        stamp=f"{stamp}.experiment",
+    )
+    assert parent.name == f"{stamp}.experiment.json"
+    assert script.newest(tmp_path) == path, "the parent is never taken for a run file"
+
+    with patch.object(script, "post") as post:
+        script.main(["--file", str(path)])
+    (first, second) = post.call_args_list
+    assert first.args[0][0]["id"] == stamp
+    assert first.kwargs == {"table": "experiment_runs", "on_conflict": "id"}
+    assert second.args[0] == rows and not second.kwargs
+    assert f"experiment {stamp} (smoke): setup ffffffffffff, dirty tree" in (
+        capsys.readouterr().out
+    )
+
+    with patch.object(script, "post", side_effect=SystemExit("400")) as post:
+        with pytest.raises(SystemExit):
+            script.main(["--file", str(path)])
+    assert post.call_count == 1, "the suites wait for their parent"
+    assert path.exists() and parent.exists()
+
+
+def test_an_eval_run_is_traced_only_into_a_phoenix_that_answers(capsys):
+    """Down: no tracer, one line, so the run neither changes nor waits on the
+    exporter. Up: the laiive-evals project, through the services' own setup,
+    with the case stamper added."""
+    collector = eval_runs.Collector()
+    with (
+        patch("laiive_shared.setup_tracing", return_value=True) as setup,
+        patch("opentelemetry.trace.get_tracer_provider") as provider,
+    ):
+        assert eval_runs.trace(collector, "http://127.0.0.1:9") is False
+        assert not setup.called
+        assert "untraced" in capsys.readouterr().out
+        with patch("httpx.get"):
+            assert eval_runs.trace(collector, "http://localhost:6006/v1/traces", "k")
+    setup.assert_called_once_with(
+        "evals", enabled=True, endpoint="http://localhost:6006/v1/traces", api_key="k"
+    )
+    (stamper,), kwargs = provider.return_value.add_span_processor.call_args
+    assert isinstance(stamper, eval_runs.CaseSpans)
+    # Phoenix drops its exporter for the new processor unless told not to.
+    assert kwargs == {"replace_default_processor": False}
+    assert collector.phoenix == "http://localhost:6006"
+
+
+def _spans(collector):
+    from opentelemetry.sdk.trace import TracerProvider
+
+    provider = TracerProvider()
+    provider.add_span_processor(eval_runs.CaseSpans(collector))
+    return provider.get_tracer("eval-test")
+
+
+def test_a_case_stamps_its_root_spans_and_keeps_their_trace_ids():
+    """T2: a root span started inside a case carries suite, case and run; the
+    turns of a multi-turn case share one session; the ids land on the row,
+    the detector's included. Children, and spans outside any case (a
+    fixture's), are left alone."""
+    collector = eval_runs.Collector()
+    tracer = _spans(collector)
+    two_turns = _item(
+        "tests/test_turn_cases.py::test_turn_case[and-in-bergamo]",
+        {"turns": ["rock in Torino", "and in Bergamo?"]},
+    )
+    one_ask = _item("tests/test_classifier_cases.py::test_classifier_case[jazz]", {})
+
+    with tracer.start_as_current_span("fixture") as outside:
+        pass
+    collector.start(two_turns)
+    with tracer.start_as_current_span("turn") as first:
+        with tracer.start_as_current_span("classify") as child:
+            pass
+    with tracer.start_as_current_span("turn") as second:
+        pass
+    with tracer.start_as_current_span("ChatCompletion") as detector:
+        pass
+    collector.start(one_ask)
+    with tracer.start_as_current_span("classify") as alone:
+        pass
+    collector.current = None
+    collector.record(two_turns, _report(passed=True))
+    collector.record(one_ask, _report(failed=True))
+
+    run = collector.run_id
+    assert dict(first.attributes) == {
+        "laiive.eval.suite": "turns",
+        "laiive.eval.case_id": "and-in-bergamo",
+        "laiive.eval.run_id": run,
+        "session.id": f"eval-{run}-and-in-bergamo",
+    }
+    assert second.attributes["session.id"] == f"eval-{run}-and-in-bergamo"
+    # The test's own detector call: the case's, but not a turn of its session.
+    assert detector.attributes["laiive.eval.case_id"] == "and-in-bergamo"
+    assert "session.id" not in detector.attributes
+    assert "session.id" not in alone.attributes
+    assert alone.attributes["laiive.eval.case_id"] == "jazz"
+    assert not child.attributes and not outside.attributes
+
+    rows = {row["suite"]: row for row in collector.rows()}
+    [turn] = rows["turns"]["cases"]
+    assert turn["trace_ids"] == [
+        format(span.context.trace_id, "032x") for span in (first, second, detector)
+    ]
+    assert eval_runs.red_traces(list(rows.values()), "http://localhost:6006") == [
+        "classifier jazz: http://localhost:6006/redirects/traces/"
+        + format(alone.context.trace_id, "032x")
+    ]
+
+
+def test_an_untraced_case_row_has_no_trace_ids_and_prints_nothing():
+    collector = eval_runs.Collector()
+    item = _item("tests/test_classifier_cases.py::test_classifier_case[jazz]", {})
+    collector.record(item, _report(failed=True))
+    rows = collector.rows()
+    # Time is always there; calls, tokens and dollars only when spans were seen.
+    assert rows[0]["cases"] == [
+        {"id": "jazz", "outcome": "failed", "tags": [], "ms": 500}
+    ]
+    assert eval_runs.red_traces(rows, "") == []
+    assert script.summary(rows).splitlines()[1] == (
+        "run: no model calls counted (untraced: was Phoenix up?)"
+    )
+
+
+def _call(tracer, model, **tokens):
+    """One model call's span, the way the OpenInference instrumentors leave it."""
+    with tracer.start_as_current_span("llm") as span:
+        span.set_attribute("llm.model_name", model)
+        for name, count in tokens.items():
+            span.set_attribute(eval_runs.TOKENS[name], count)
+
+
+def test_a_case_adds_up_its_calls_tokens_and_dollars():
+    """E4: every model call in a case's traces, child or root, at PRICES; the
+    language detector apart as harness; a model with no price counts its
+    tokens and not its dollars; a fixture's call and a span with no tokens
+    count for nothing."""
+    collector = eval_runs.Collector()
+    tracer = _spans(collector)
+    turn = _item("tests/test_turn_cases.py::test_turn_case[jazz]", {})
+    unknown = _item("tests/test_classifier_cases.py::test_classifier_case[odd]", {})
+
+    _call(tracer, "claude-haiku-5-5", prompt=999, completion=99)  # a fixture's
+    collector.start(turn)
+    with tracer.start_as_current_span("turn"):
+        _call(tracer, "claude-haiku-5-5", prompt=3800, completion=100)
+        with tracer.start_as_current_span("execute"):
+            pass
+        _call(
+            tracer, "gpt-6.1-terra", prompt=700, completion=20, reasoning=5, cached=100
+        )
+        _call(tracer, "mystery-model", prompt=10, completion=2)
+    _call(tracer, eval_runs.DETECTOR, prompt=280, completion=1)
+    collector.start(unknown)
+    _call(tracer, "mystery-model", prompt=50, completion=5)
+    collector.current = None
+    collector.record(turn, _report(passed=True))
+    collector.record(unknown, _report(passed=True))
+
+    rows = {row["suite"]: row for row in collector.rows()}
+    [case] = rows["turns"]["cases"]
+    assert case["calls"] == 3
+    assert case["tokens"] == {
+        "prompt": 4510,
+        "completion": 122,
+        "reasoning": 5,
+        "cached": 100,
+    }
+    # Haiku 3800 x $0.10 + 100 x $0.50, Terra 700 x $1 + 20 x $5, per million.
+    assert case["usd"] == 0.00123
+    assert case["uncosted_calls"] == 1
+    # The detector: 280 x $0.15 + 1 x $0.60 per million.
+    assert case["harness"] == {"calls": 1, "usd": 0.000043}
+    [odd] = rows["classifier"]["cases"]
+    assert odd["calls"] == 1 and odd["usd"] is None and odd["uncosted_calls"] == 1
+    assert "harness" not in odd
+
+    lines = script.summary(list(rows.values())).splitlines()
+    assert lines[1].startswith("turns: 1 passed") and lines[1].endswith(
+        ") | 3 calls, 4,510 in / 122 out, $0.0012, uncosted calls: 1, "
+        "+$0.0000 harness, 0.5 s"
+    )
+    assert lines[2] == (
+        "run: 4 calls, 4,560 in / 127 out, $0.0012, uncosted calls: 2, "
+        "+$0.0000 harness, 1.0 s"
+    )
+
+
+def test_a_run_file_from_before_e4_reads_as_it_did():
+    old = [{**ROWS[0], "cases": [{"id": "a", "outcome": "passed", "tags": []}]}]
+    assert script.summary(old) == (
+        "classifier: 105 passed, 1 failed, 2 known gaps, 0 skipped (v14, mini)"
+    )

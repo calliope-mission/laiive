@@ -224,6 +224,8 @@
     {
       "id": "this-weekend-in-torino",
       "source": "conversation_logs 2026-08-26 and 2026-11-05: this weekend in a city",
+      "check_language": false,
+      "label_note": "the detector reads a one-sentence English reply naming Torino and Venaria Reale as Italian (2026-11-09, a Monday, 3 of 3), a fact about the detector",
       "language": "en", "timezone": "Europe/Rome",
       "turns": ["what's on in Torino this weekend?"],
       "expect": {"shows": ["tor-rock-1", "tor-jazz-1", "tor-indie-1", "tor-c2c-1", "tor-c2c-2", "tor-c2c-3", "tor-late-1"], "when": "this_weekend"}
