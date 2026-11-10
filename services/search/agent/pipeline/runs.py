@@ -140,7 +140,8 @@ class Run:
         tb: TracebackType | None,
     ) -> bool:
         if exc is None:
-            self.status = "done"
+            if self.status == "running":  # a noted stop keeps its status
+                self.status = "done"
         elif isinstance(exc, BudgetStop):
             self.status = "budget_stop"
             self.error = str(exc)
@@ -202,6 +203,27 @@ class Run:
             )
         self.units += units
         self.usd += usd
+
+    def try_charge(self, units: float = 1.0, usd: float = 0.0) -> bool:
+        """charge() for a stage that uses several providers at once: False at
+        the cap, with the stop noted on the run, instead of an exception that
+        would end the other providers' work too."""
+        try:
+            self.charge(units, usd)
+        except BudgetStop as e:
+            self.note_stop(e)
+            return False
+        return True
+
+    def note_stop(self, exc: BudgetStop) -> None:
+        if self.status == "running":
+            self.status = "budget_stop"
+            self.error = str(exc)
+            logger.warning(f"budget stop: {exc}")
+
+    @property
+    def stopped(self) -> bool:
+        return self.status == "budget_stop"
 
     def spend(self, units: float = 0.0, usd: float = 0.0) -> None:
         """Record what a call turned out to cost after the fact (a model's

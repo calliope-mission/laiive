@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 from agent.pipeline import discover as discover_stage
 from agent.pipeline import profile as profiles
-from agent.pipeline import runs
+from agent.pipeline import profiling, runs
 
 router = APIRouter(prefix="/discovery")
 
@@ -57,6 +57,30 @@ def discover(body: DiscoverRequest, background: BackgroundTasks):
         ),
     )
     return {"run_id": job, "city": profile.id, "status": "running"}
+
+
+class ProfileRequest(BaseModel):
+    city: str = Field(min_length=1)
+    # Sources at most; the providers' run caps apply on top.
+    cap: int | None = Field(None, ge=1, le=200)
+    # Registry keys to probe again whatever their state; empty = every
+    # candidate or active source with no checked channel.
+    sources: list[str] = []
+
+
+@router.post("/profile", status_code=202)
+def profile(body: ProfileRequest, background: BackgroundTasks):
+    """Stage 2 for one city: find and choose each source's channels."""
+    city = _profile_or_404(body.city)
+    job = runs.open_job(city.id, "profile", body.model_dump())
+    background.add_task(
+        _job,
+        job,
+        lambda: profiling.profile_sources(
+            city.id, cap=body.cap, only=body.sources or None, job_id=job
+        ),
+    )
+    return {"run_id": job, "city": city.id, "status": "running"}
 
 
 @router.get("/runs")

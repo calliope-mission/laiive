@@ -1,0 +1,416 @@
+"""Stage 2: find and choose a source's channels.
+
+A registry row says what a source is; this says where it speaks. For every
+source with no checked channel: one Tavily search for its Instagram handle
+(and its own site, when a result's domain carries its name), SerpApi's web
+search only when Tavily finds nothing; then one Apify run of a few posts for
+every handle found, to read when it last posted and how often; and one
+Tavily extract for every own website, to see whether it is a dated agenda.
+Code chooses: Instagram when it posts, the site when it is an agenda, both
+when both. A source whose channels have gone quiet is `silent`; one with
+nothing found stays `candidate` with the note saying so.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import UTC, datetime
+
+from loguru import logger
+
+from agent import extraction, tavily
+from agent.pipeline import profile as profiles
+from agent.pipeline import providers, registry
+from agent.pipeline.profile import Channel, CityProfile, own_domain
+from agent.pipeline.runs import Run
+
+KIND = "source_probe"
+# Sources per run: Tavily one credit each plus the extracts, Apify a few posts
+# each; both inside their run caps at this size.
+PROBE_CAP = 40
+CHECK_POSTS = 6
+# Posts a month from which Instagram is worth collecting, and the silence
+# after which a source is `silent` rather than active.
+ACTIVE_POSTS_PER_MONTH = 0.5
+SILENT_AFTER_DAYS = 180
+
+_IG_RESERVED = frozenset(
+    {
+        "p",
+        "reel",
+        "reels",
+        "explore",
+        "stories",
+        "accounts",
+        "tv",
+        "about",
+        "legal",
+        "directory",
+    }
+)
+_FB_RESERVED = frozenset(
+    {"p", "pages", "events", "groups", "profile.php", "share", "watch"}
+)
+_IG_URL = re.compile(r"instagram\.com/([A-Za-z0-9_.]{2,40})")
+_FB_URL = re.compile(r"facebook\.com/([A-Za-z0-9_.-]{3,80})")
+
+
+def handles_in(text: str) -> list[str]:
+    """Instagram handles named by URL in a text, in order, reserved paths skipped."""
+    out: list[str] = []
+    for match in _IG_URL.finditer(text or ""):
+        handle = match.group(1).lower().rstrip(".")
+        if handle not in _IG_RESERVED and handle not in out:
+            out.append(handle)
+    return out
+
+
+def needs_probe(row: dict) -> bool:
+    return not any(c.checked_at for c in registry.channels_of(row))
+
+
+_MUSICY = (
+    "discoteca",
+    "live",
+    "circolo",
+    "centro sociale",
+    "pub",
+    "bar",
+    "club",
+    "music",
+)
+
+
+def priority(row: dict) -> tuple[int, int, str]:
+    """Active rows first, then candidates whose Maps category sounds like
+    music, then the rest; stable by name."""
+    note = (row.get("notes") or "").lower()
+    return (
+        0 if row.get("registry_status") == "active" else 1,
+        0 if any(w in note for w in _MUSICY) else 1,
+        row.get("name") or "",
+    )
+
+
+def _name_tokens(name: str) -> list[str]:
+    return [t for t in re.split(r"[^a-z0-9]+", profiles.slug(name)) if len(t) >= 4]
+
+
+def _ts(value: str) -> datetime | None:
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except (ValueError, AttributeError):
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+
+
+def find_channels(
+    row: dict, profile: CityProfile, tavily_run: Run, serpapi_run: Run | None
+) -> tuple[list[Channel], list[str]]:
+    """The source's channels, with its handle and site found by search when
+    the row has neither. Tavily first (one credit), SerpApi's web search only
+    when Tavily names no handle (owner, GATE 1)."""
+    channels = registry.channels_of(row)
+    notes: list[str] = []
+    have_ig = any(c.type == "instagram" and c.handle for c in channels)
+    have_site = any(c.type == "website" and c.url for c in channels)
+    if have_ig and have_site:
+        return channels, notes
+    taxonomy = profile.taxonomy_for(KIND)
+    template = (
+        taxonomy.templates
+        if taxonomy and taxonomy.templates
+        else ["{name} {town} instagram"]
+    )[0]
+    query = template.format(name=row["name"], town=row.get("town") or profile.name)
+
+    hits: list[tuple[str, str]] = []
+    if tavily_run.try_charge(1):
+        hits = [
+            (hit.url, hit.content)
+            for hit in tavily.search(query, 10, country=profile.tavily_country)
+        ]
+    found_ig = any(handles_in(url) or handles_in(text) for url, text in hits)
+    if (
+        not have_ig
+        and not found_ig
+        and serpapi_run is not None
+        and serpapi_run.try_charge(1)
+    ):
+        try:
+            hits.extend((web.url, web.snippet) for web in providers.web_search(query))
+        except providers.ProviderError as e:
+            logger.warning(f"web search failed for {row['name']!r}: {e}")
+
+    tokens = _name_tokens(row["name"])
+    for url, text in hits:
+        if not have_ig:
+            for handle in handles_in(url) or handles_in(text):
+                channels.append(
+                    Channel(
+                        type="instagram", handle=handle, method="apify_ig", info="both"
+                    )
+                )
+                notes.append(f"instagram @{handle} found by search")
+                have_ig = True
+                break
+        domain = own_domain(url)
+        if (
+            not have_site
+            and domain
+            and any(t in domain.replace("-", "") for t in tokens)
+        ):
+            channels.append(
+                Channel(type="website", url=f"https://{domain}/", info="text")
+            )
+            notes.append(f"site {domain} found by search")
+            have_site = True
+        facebook = _FB_URL.search(url)
+        if (
+            facebook
+            and facebook.group(1).lower() not in _FB_RESERVED
+            and not any(c.type == "facebook" for c in channels)
+        ):
+            channels.append(
+                Channel(
+                    type="facebook", url=url.split("?")[0], method="none", info="both"
+                )
+            )
+    if not have_ig and not have_site:
+        notes.append("no handle or site found by search")
+    return channels, notes
+
+
+def check_instagram(
+    handles: list[str], apify_run: Run, now: datetime | None = None
+) -> dict[str, dict]:
+    """One actor run for every handle: when each last posted, how often."""
+    if not handles:
+        return {}
+    now = now or datetime.now(UTC)
+    estimate = round(
+        len(handles) * CHECK_POSTS * providers.APIFY_USD_PER_POST + 0.01, 4
+    )
+    if not apify_run.try_charge(units=0, usd=estimate):
+        return {}
+    posts, accounting = providers.instagram_posts(handles, limit=CHECK_POSTS)
+    # The run's own price replaces the estimate the guard was charged with.
+    apify_run.spend(units=len(posts), usd=accounting["usd"] - estimate)
+    apify_run.found(results=len(posts))
+    by_handle: dict[str, list[datetime]] = {h: [] for h in handles}
+    for post in posts:
+        stamp = _ts(post.timestamp)
+        if stamp and post.source_handle in by_handle:
+            by_handle[post.source_handle].append(stamp)
+    out: dict[str, dict] = {}
+    for handle, stamps in by_handle.items():
+        stamps.sort()
+        if not stamps:
+            out[handle] = {"last_post_at": None, "posts_per_month": 0.0, "posts": 0}
+            continue
+        if len(stamps) > 1:
+            span_days = max((stamps[-1] - stamps[0]).days, 1)
+            rate = (len(stamps) - 1) / span_days * 30.4
+        else:
+            rate = 30.4 / max((now - stamps[0]).days, 30)
+        out[handle] = {
+            "last_post_at": stamps[-1].isoformat(),
+            "posts_per_month": round(rate, 2),
+            "posts": len(stamps),
+        }
+    return out
+
+
+def _same_page(a: str, b: str) -> bool:
+    strip = lambda u: u.lower().split("#")[0].rstrip("/").replace("://www.", "://")  # noqa: E731
+    return strip(a) == strip(b)
+
+
+def check_websites(urls: list[str], tavily_run: Run) -> dict[str, bool]:
+    """Tavily extract, basic, one call: whether each site is a dated listing
+    (extraction._dated, the same gate every swept page passes)."""
+    if not urls:
+        return {}
+    urls = urls[: tavily.EXTRACT_MAX_URLS]
+    credits = tavily.extract_credits(len(urls))
+    if not tavily_run.try_charge(credits):
+        return {}
+    hits = tavily.extract(urls)
+    # Only successes are billed: give back what the failures did not cost.
+    tavily_run.spend(units=tavily.extract_credits(len(hits)) - credits)
+    out = {}
+    for url in urls:
+        hit = next((h for h in hits if _same_page(h.url, url)), None)
+        out[url] = bool(hit and extraction._dated(hit.raw_content))
+    return out
+
+
+def choose(
+    channels: list[Channel],
+    ig_stats: dict[str, dict],
+    site_dated: dict[str, bool],
+    now: datetime,
+) -> tuple[list[Channel], str, str]:
+    """Mark what was checked and pick the channels to collect from.
+
+    Instagram is chosen when it posts at least ACTIVE_POSTS_PER_MONTH and
+    posted within SILENT_AFTER_DAYS; a site when it is a dated agenda. The
+    registry status follows: active with a chosen channel, silent when the
+    only Instagram has gone quiet, candidate otherwise.
+    """
+    stamp = now.isoformat()
+    chosen_any = False
+    silent = False
+    reasons: list[str] = []
+    for channel in channels:
+        if channel.type == "instagram" and channel.handle in ig_stats:
+            stats = ig_stats[channel.handle]
+            channel.checked_at = stamp
+            channel.method = "apify_ig"
+            channel.info = channel.info or "both"
+            channel.last_post_at = stats["last_post_at"]
+            channel.posts_per_month = stats["posts_per_month"]
+            last = _ts(stats["last_post_at"] or "")
+            days_since = (now - last).days if last else None
+            channel.chosen = bool(
+                last
+                and days_since is not None
+                and days_since <= SILENT_AFTER_DAYS
+                and stats["posts_per_month"] >= ACTIVE_POSTS_PER_MONTH
+            )
+            if last is None:
+                reasons.append(f"@{channel.handle}: no posts read (private or empty)")
+            elif days_since is not None and days_since > SILENT_AFTER_DAYS:
+                silent = True
+                reasons.append(f"@{channel.handle}: last post {days_since} days ago")
+            else:
+                reasons.append(
+                    f"@{channel.handle}: {stats['posts_per_month']:g} posts/month"
+                )
+        elif channel.type == "website" and channel.url in site_dated:
+            dated = site_dated[channel.url]
+            channel.checked_at = stamp
+            channel.method = "tavily_extract" if dated else "none"
+            channel.info = "text"
+            channel.chosen = dated
+            reasons.append(
+                f"{own_domain(channel.url) or channel.url}: "
+                f"{'dated agenda' if dated else 'no dated listing'}"
+            )
+        chosen_any = chosen_any or channel.chosen
+    if chosen_any:
+        status = "active"
+    elif silent:
+        status = "silent"
+    else:
+        status = "candidate"
+    return channels, status, "; ".join(reasons)
+
+
+def _with_note(row: dict, parts: list[str], now: datetime) -> str:
+    """The owner's notes kept, the probe's line appended, bounded."""
+    line = f"probe {now.date().isoformat()}: " + "; ".join(p for p in parts if p)
+    previous = (row.get("notes") or "").strip()
+    return (f"{previous} | {line}" if previous else line)[:600]
+
+
+def profile_sources(
+    city_id: str,
+    *,
+    cap: int | None = None,
+    only: list[str] | None = None,
+    job_id: str | None = None,
+    now: datetime | None = None,
+) -> dict:
+    """Run Stage 2 for one city; the summary the job row keeps."""
+    profile = profiles.load(city_id)
+    now = now or datetime.now(UTC)
+    rows = registry.rows(profile.id)
+    todo = [
+        r
+        for r in rows
+        if r.get("registry_status") in ("candidate", "active")
+        and (needs_probe(r) or (only and r["domain"] in only))
+    ]
+    if only:
+        todo = [r for r in todo if r["domain"] in only]
+    todo.sort(key=priority)
+    todo = todo[: cap or PROBE_CAP]
+    request = {"planned": len(todo), "job_id": job_id, "only": only or []}
+
+    sources: list[dict] = []
+    statuses: dict[str, int] = {}
+    with (
+        Run(profile.id, "profile", KIND, "tavily", request) as tavily_run,
+        Run(
+            profile.id,
+            "profile",
+            KIND,
+            "serpapi",
+            request,
+            counter=providers.serpapi_used_this_month(),
+        ) as serpapi_run,
+        Run(
+            profile.id,
+            "profile",
+            "instagram_check",
+            "apify",
+            request,
+            counter_usd=providers.apify_usd_this_month(),
+        ) as apify_run,
+    ):
+        found: dict[str, tuple[list[Channel], list[str]]] = {}
+        for row in todo:
+            found[row["domain"]] = find_channels(row, profile, tavily_run, serpapi_run)
+        handles: list[str] = []
+        sites: list[str] = []
+        for channels, _ in found.values():
+            for channel in channels:
+                if channel.type == "instagram" and channel.handle:
+                    handles.append(channel.handle)
+                elif (
+                    channel.type == "website"
+                    and channel.url
+                    and own_domain(channel.url)
+                ):
+                    sites.append(channel.url)
+        ig_stats = check_instagram(sorted(set(handles)), apify_run, now)
+        site_dated = check_websites(sorted(set(sites)), tavily_run)
+        for row in todo:
+            channels, notes = found[row["domain"]]
+            channels, status, reason = choose(channels, ig_stats, site_dated, now)
+            registry.update(
+                row["domain"],
+                {
+                    "channels": [c.model_dump() for c in channels],
+                    "registry_status": status,
+                    "notes": _with_note(row, [*notes, reason], now),
+                },
+            )
+            statuses[status] = statuses.get(status, 0) + 1
+            sources.append(
+                {
+                    "domain": row["domain"],
+                    "name": row["name"],
+                    "status": status,
+                    "chosen": [
+                        c.handle or own_domain(c.url) or c.url
+                        for c in channels
+                        if c.chosen
+                    ],
+                    "reason": "; ".join([*notes, reason]),
+                }
+            )
+            tavily_run.found(results=1)
+        tavily_run.result = serpapi_run.result = apify_run.result = {
+            "probed": len(sources),
+            "statuses": statuses,
+        }
+    return {
+        "probed": len(sources),
+        "planned": len(todo),
+        "statuses": statuses,
+        "sources": sources,
+        "budget": [tavily_run.line(), serpapi_run.line(), apify_run.line()],
+        "run_ids": [tavily_run.id, serpapi_run.id, apify_run.id],
+    }

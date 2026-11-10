@@ -2,6 +2,7 @@
   "id": "bergamo",
   "name": "Bergamo",
   "country": "IT",
+  "tavily_country": "italy",
   "languages": ["it", "en"],
   "timezone": "Europe/Rome",
   "province": {

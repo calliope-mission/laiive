@@ -68,6 +68,8 @@ class CityProfile(BaseModel):
     id: str
     name: str
     country: str
+    # Tavily's `country` boost takes a name, not a code ("italy").
+    tavily_country: str = ""
     languages: list[str] = []
     timezone: str = "UTC"
     province: Province

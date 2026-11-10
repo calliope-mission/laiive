@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: Phase 3 commit 4, Stage 2 source profiling (probe, channels, chosen)
+next: Phase 3 commit 5, Stage 3 Instagram collector (incremental, seen posts, images saved)
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -88,7 +88,11 @@ of search measured. Bergamo (province) is the first city profile.
       `agent/pipeline/discover.py`, the `/discovery` router (`agent/pipeline/api.py`: a stage
       is a 202 job row the caller polls), a Maps "website" that is an Instagram page becomes
       that channel (Zero Club) (2026-11-10).
-- [ ] 5. Stage 2 source profiling -> chosen channels + tests.
+- [x] 5. Stage 2 source profiling -> chosen channels + tests. `agent/pipeline/profiling.py`:
+      one Tavily search per source (SerpApi web only when it names no handle), one Apify run
+      of 6 posts for every handle found, one Tavily extract for every own site; code chooses
+      (Instagram at >= 0.5 posts/month within 180 days, a site when `_dated`); `active`,
+      `silent` or `candidate` with the reasons on the note (2026-11-10).
 - [ ] 6. Stage 3 collectors: Tavily web, Apify Instagram (incremental, seen posts) + tests.
 - [ ] 7. Stage 4: caption-first extraction, shared flyer agent (Claude Sonnet 5.5), dates
       in code, parser to `EventDraft`, existing dedup, dry-run output to the review queue;
