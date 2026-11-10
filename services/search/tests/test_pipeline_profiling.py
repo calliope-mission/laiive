@@ -73,7 +73,8 @@ class TestHandles:
     def test_from_urls_with_query_strings_and_reserved_paths(self):
         text = (
             "https://www.instagram.com/bobadillafeelingclub?hl=en "
-            "https://www.instagram.com/p/DfZuXEsIVlQ/ https://instagram.com/explore/"
+            "https://www.instagram.com/p/DfZuXEsIVlQ/ https://instagram.com/explore/ "
+            "https://www.instagram.com/instagram/"
         )
         assert profiling.handles_in(text) == ["bobadillafeelingclub"]
 

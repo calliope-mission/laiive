@@ -79,15 +79,25 @@ class CityProfile(BaseModel):
     # them) and those that are rarely one (plain bars), probed last.
     drop_categories: list[str] = []
     quiet_categories: list[str] = []
+    # Words in a place's own name that say the same when Maps gave it no
+    # category ("Associazione Anziani e Pensionati" came in uncategorised).
+    drop_names: list[str] = []
     taxonomy: list[Taxonomy] = []
     seeds: list[Seed] = []
 
     def taxonomy_for(self, kind: str) -> Taxonomy | None:
         return next((t for t in self.taxonomy if t.kind == kind), None)
 
-    def category_tier(self, category: str) -> int | None:
+    def dropped_name(self, name: str) -> bool:
+        folded = f" {norm(name or '')} "
+        return any(f" {norm(word)}" in folded for word in self.drop_names)
+
+    def category_tier(self, category: str, name: str = "") -> int | None:
         """0 for a category that sounds like music, 1 for a quiet one, None
-        for one the city says to drop. An empty category is tier 1."""
+        for one the city says to drop, by category or by the place's name.
+        An empty category is tier 1."""
+        if name and self.dropped_name(name):
+            return None
         folded = norm(category or "")
         if not folded:
             return 1

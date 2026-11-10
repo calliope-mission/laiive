@@ -130,6 +130,25 @@ class TestCategoryTier:
     def test_the_first_run_noise_is_dropped(self, bergamo, category):
         assert bergamo.category_tier(category) is None
 
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "Associazione Anziani e Pensionati - Alzano Lombardo",
+            "Ambito Territoriale di Dalmine",
+            "Comune di Osio Sopra",
+            "Sogno Cooperativa Sociale ONLUS",
+            "Nucleo Sommozzatori Volontari Treviglio",
+        ],
+    )
+    def test_an_uncategorised_place_is_judged_by_its_name(self, bergamo, name):
+        assert bergamo.category_tier("", name) is None
+
+    def test_a_music_name_is_not_dropped_by_a_stray_word(self, bergamo):
+        assert bergamo.category_tier("", "Circolo al Bafo") == 1
+        # "studio medico" drops, "Studio 54" with a music category does not.
+        assert bergamo.category_tier("Discoteca", "Studio 54") == 0
+        assert bergamo.category_tier("Musica dal vivo", "Druso") == 0
+
 
 class TestSourceKey:
     def test_own_website_is_the_key(self):

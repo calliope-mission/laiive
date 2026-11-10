@@ -166,7 +166,7 @@ def add_candidates(profile: CityProfile, found: list[dict], run_id: str | None) 
         name = (place.get("name") or "").strip()
         if not name:
             continue
-        if profile.category_tier(place.get("category") or "") is None:
+        if profile.category_tier(place.get("category") or "", name) is None:
             dropped += 1
             continue
         town = place.get("town") or profile.comune_of(place.get("address") or "") or ""
@@ -229,18 +229,20 @@ def update(domain: str, values: dict) -> None:
 def prune(profile: CityProfile) -> dict:
     """Discovered candidates whose Maps category the city drops, set `dropped`.
 
-    For rows written before the category fence existed, and for a city that
-    tightens its list later. Only untouched candidates: a row the owner
-    activated, or one with a checked channel, is theirs.
+    For rows written before the fence existed, and for a city that tightens
+    its lists later. Only discovered rows the owner has not reviewed: a seed,
+    a manual row or a reviewed one is theirs. A probe may have set such a row
+    active (the pensioners' association had an Instagram); its name still
+    says what it is.
     """
     pruned: list[str] = []
-    for row in rows(profile.id, "candidate"):
-        if row.get("added_by") != "discovery":
+    for row in rows(profile.id):
+        if row.get("added_by") != "discovery" or row.get("last_reviewed_at"):
             continue
-        if any(c.get("checked_at") for c in row.get("channels") or []):
+        if row.get("registry_status") not in ("candidate", "active", "silent"):
             continue
         category = (row.get("notes") or "").split(" | ")[0].split(" · ")[0].strip()
-        if profile.category_tier(category) is None:
+        if profile.category_tier(category, row.get("name") or "") is None:
             pruned.append(row["domain"])
             update(
                 row["domain"],

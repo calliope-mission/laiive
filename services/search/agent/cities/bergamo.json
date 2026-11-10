@@ -20,6 +20,13 @@
     "parrocchia", "oratorio", "banca", "assicura", "farmacia", "supermercato", "hotel",
     "agenzia", "studio", "fondazione", "biblioteca", "centro diurno", "centro per"
   ],
+  "drop_names": [
+    "associazione", "anziani", "pensionati", "cooperativa", "comune di", "ambito territoriale",
+    "consultorio", "ospedale", "asst", "onlus", "fondazione", "oratorio", "parrocchia",
+    "centro diurno", "servizi", "cisl", "cgil", "caf ", "ufficio", "polisportiva",
+    "palestra", "tennis", "stadio", "campo sportivo", "scuola", "liceo", "istituto",
+    "centro commerciale", "farmacia", "studio medico", "sommozzatori", "antidroga"
+  ],
   "quiet_categories": [
     "bar", "caffè", "cocktail", "lounge", "ristorante", "pizzeria", "enoteca", "gelateria",
     "pasticceria", "trattoria", "osteria", "food"

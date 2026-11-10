@@ -152,6 +152,18 @@ of search measured. Bergamo (province) is the first city profile.
       PDF Motociclette came in from Maps as a second row next to the seed; the seed is now
       named "Punto di Fuga (PDF) Motociclette" so the two match from here on; the extra row
       is the owner's to drop in Sources.
+- [x] Prune 2026-11-10: 112 noise rows `dropped`; 245 candidates left (136 music tier, 90
+      bars) next to 16 active seeds.
+- [x] Stage 2, first run of 40 (2026-11-10): 35 active, 1 silent (Giardino La Crotta, last
+      post 498 days ago), 4 candidates with nothing found. Tavily 40 credits, SerpApi 5,
+      Apify 209 posts $0.57. Every seed's handle checked and chosen; Bobadilla's and Dieci10's
+      handles found by search; Daste, Ink Club and Dieci10 keep their dated agendas too. Found
+      wrong: `@instagram` taken as a handle (Instagram's own account, now reserved), a
+      pensioners' association and a town-hall office set active because they have an
+      Instagram (now dropped by name: `drop_names` in the profile; the prune also covers
+      probed rows the owner has not reviewed), a 6-posts-in-a-day rate read as 152 a month
+      (capped at 60). The poller died on one SSL cut to Supabase while the job finished in the
+      service: it retries transient errors now.
 - [ ] 1a within budgets: sources found (new vs seeds), registry size, credits, cost, best
       and worst queries by yield. GATE 4: owner reviews the registry.
 - [ ] Stage 2 profiling, then one Stage 3+4 cycle: review queue + credit report.

@@ -147,20 +147,33 @@ class TestPrune:
                 {
                     "domain": "comune-di-dalmine-dalmine",
                     "added_by": "discovery",
+                    "registry_status": "candidate",
                     "notes": "Municipio · Via X",
                     "channels": [],
                 },
                 {
                     "domain": "monangi-seriate",
                     "added_by": "discovery",
+                    "registry_status": "candidate",
                     "notes": "Pub · Via Y",
                     "channels": [],
                 },
                 {
-                    "domain": "checked-x",
+                    "domain": "pensionati-alzano",
+                    "name": "Associazione Anziani e Pensionati",
                     "added_by": "discovery",
-                    "notes": "Palestra",
+                    "registry_status": "active",
+                    "notes": "Via Z",
                     "channels": [{"type": "instagram", "checked_at": "2026-11-10"}],
+                },
+                {
+                    "domain": "reviewed-x",
+                    "name": "Comune di X",
+                    "added_by": "discovery",
+                    "registry_status": "active",
+                    "last_reviewed_at": "2026-11-10",
+                    "notes": "Municipio",
+                    "channels": [],
                 },
                 {
                     "domain": "instagram.com/bolgia.official",
@@ -171,11 +184,19 @@ class TestPrune:
             ],
         )
         result = registry.prune(bergamo)
-        assert result == {"pruned": 1, "domains": ["comune-di-dalmine-dalmine"]}
-        patch = mock_store_http.patch.call_args
-        assert patch.kwargs["params"]["domain"] == "eq.comune-di-dalmine-dalmine"
-        assert patch.kwargs["json"]["registry_status"] == "dropped"
+        # The town hall by category, the pensioners by name even though a probe
+        # activated it; the reviewed row and the seed are the owner's.
+        assert result["pruned"] == 2
+        assert set(result["domains"]) == {
+            "comune-di-dalmine-dalmine",
+            "pensionati-alzano",
+        }
+        patches = {
+            c.kwargs["params"]["domain"]: c.kwargs["json"]
+            for c in mock_store_http.patch.call_args_list
+        }
+        assert patches["eq.comune-di-dalmine-dalmine"]["registry_status"] == "dropped"
         assert (
-            patch.kwargs["json"]["notes"]
+            patches["eq.comune-di-dalmine-dalmine"]["notes"]
             == "Municipio · Via X | pruned: category 'Municipio'"
         )

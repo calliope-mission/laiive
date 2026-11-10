@@ -46,8 +46,16 @@ _IG_RESERVED = frozenset(
         "about",
         "legal",
         "directory",
+        # instagram.com/instagram is Instagram's own account; a result that
+        # links it is about the platform, not the venue (first Stage 2 run).
+        "instagram",
+        "developer",
+        "web",
     }
 )
+# Six posts in one busy day read as 150 a month; the rate says a source posts,
+# it is not a measurement worth more than this.
+MAX_POSTS_PER_MONTH = 60.0
 _FB_RESERVED = frozenset(
     {"p", "pages", "events", "groups", "profile.php", "share", "watch"}
 )
@@ -79,7 +87,7 @@ def priority(row: dict, profile: CityProfile) -> tuple[int, int, str]:
     """Active rows first, then the city's category tiers (music before plain
     bars, dropped categories last); stable by name."""
     tier = (
-        profile.category_tier(category_of(row))
+        profile.category_tier(category_of(row), row.get("name") or "")
         if row.get("added_by") == "discovery"
         else 0
     )
@@ -213,7 +221,7 @@ def check_instagram(
             rate = 30.4 / max((now - stamps[0]).days, 30)
         out[handle] = {
             "last_post_at": stamps[-1].isoformat(),
-            "posts_per_month": round(rate, 2),
+            "posts_per_month": round(min(rate, MAX_POSTS_PER_MONTH), 2),
             "posts": len(stamps),
         }
     return out
