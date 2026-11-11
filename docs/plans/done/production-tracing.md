@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: evals
-next: owner runs `make traces` (Phoenix up), then check one prod turn and one publish with a cost (step 4)
+next: none
 ---
 # Production tracing
 
@@ -47,8 +47,15 @@ $0, Phoenix stays on the laptop, not live.
 - [x] 2. `make traces` script (`agent/scripts/traces.py`) with a check on the replay.
 - [x] 3. Owner: `supabase db push`, Fly secrets on retriever and pusher
       (`PHOENIX_ENABLED`, endpoint, key), deploy gateway. I hand the commands.
-- [ ] 4. One chat turn and one publish in production show up in the local Phoenix with a
+- [x] 4. One chat turn and one publish in production show up in the local Phoenix with a
       cost after `make traces`.
+      Checked 2026-11-11, read only:
+      - Phoenix `prod-laiive-retriever` holds production turns from 2026-11-05 to
+        2026-11-08, with token counts on the model spans.
+      - `prod-laiive-pusher` holds 9 model calls from 2026-11-03.
+      - Supabase `daily_costs` has prod costs per day from 2026-10-29 to 2026-11-08
+        (pusher $0.0108 on 2026-11-03).
+      The last pull was 2026-11-08: the 30-day cron drops what is not pulled.
 - [x] 5. Update the CLAUDE.md decision and `DEPLOY.md` (secrets section).
 
 ## Decisions
@@ -62,3 +69,5 @@ $0, Phoenix stays on the laptop, not live.
 - 2026-10-29: migration 33 pushed (owner) and the gateway with the inbox deployed, released as v0.18.0. Step 3 is down to the Fly secrets.
 - 2026-11-07: step 3 done (secrets listed as deployed on both apps, same digests). The
   30-day cron starts dropping the first batches around 2026-11-28 if nobody pulls.
+- 2026-11-11 (owner): plan closed with step 4. `make traces` stays the owner's to run,
+  at least monthly.

@@ -33,7 +33,7 @@ next: owner starts serve.py with make search-up running, then reviews each Wedne
       compose gateway. Checked 2026-10-14: an admin JWT through the local gateway gets 200.
 - [ ] On first run, delete the stale `backfill-nightly` deployment in Prefect Cloud by hand.
 - [ ] Per-city schedules and priorities, report retention, an alert when sweep quality drops
-      below the baselines in `evals-and-monitoring.md`.
+      below the baselines in `done/evals-and-monitoring.md`.
 - [ ] Optional: containerize `serve.py`.
 
 ## Decisions

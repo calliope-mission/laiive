@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: evals
-next: owner opens /admin on the phone (step 7); everything else is live in v0.18.0
+next: none
 ---
 # Admin console
 
@@ -114,12 +114,17 @@ only; older turns fall back to the shared-location city.
 - [x] 4. Usage tab.
 - [x] 5. Problems tab, its urgent and important rules in `admin/triage.ts`.
 - [x] 6. Homework tab (label form, save, skip).
-- [ ] 7. Owner: `supabase db push`, then deploy gateway, retriever, frontend; open `/admin`
+- [x] 7. Owner: `supabase db push`, then deploy gateway, retriever, frontend; open `/admin`
       on the phone. The retriever must go after the migration: before it, the `asked`
       column is missing and every eval record insert fails.
-- [ ] Later: labels into datasets (a script the owner runs), a label count that starts the
-      self-improvement loop, the dedup CSV and inkclub verdicts into Homework, email summary,
-      chat complaints, log shipping.
+      Done: deployed in v0.18.0, and a Homework label was saved on 2026-10-29 at 09:17
+      (Supabase `eval_labels`, read 2026-11-11).
+- Later, not built, moved when the plan closed (2026-11-11):
+  - labels into datasets and a label count that starts the loop:
+    `self-improvement-loop.md`;
+  - the dedup CSV and the inkclub verdicts: they stay with `dedup.md` and
+    `inkclub-music-rule.md`;
+  - email summary, chat complaints, log shipping: no plan until the owner orders one.
 
 ## Decisions
 - 2026-10-28: step `evals`; Usage gets the four extra sections; time spent covers
@@ -132,3 +137,4 @@ only; older turns fall back to the shared-location city.
   per request is the verdict. Failure modes come from `failure_modes.json` at build time
   (`@evals` alias), so a new mode there needs a frontend deploy.
 - 2026-10-29: migration 33 pushed (owner); gateway and retriever deployed from `develop`, then released as v0.18.0. Step 7 is down to the phone check.
+- 2026-11-11 (owner): plan closed.

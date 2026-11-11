@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: evals
-next: v16 and the JSON tool ship with the next retriever deploy; then the plan is done
+next: none
 ---
 # Evals and monitoring (program phase 3)
 
@@ -177,8 +177,8 @@ Steps:
         - "perfetto!!" classified 15 times on each prompt: smalltalk 30 of 30, no invalid
           reply (before: wrong 6 of 30, and 22 prose replies, retries included).
         - "any live music near me?" on E3's clock: no `when` 10 of 10.
-        - The whole classifier and clarifier sets, live twice: 116 of 116 both times.
-          The known gaps `what-can-you-do` (red in every run since the bench) and
+        - The whole classifier and clarifier sets (119 cases), live twice: 116 passed
+          and nothing red, both times. The known gaps `what-can-you-do` (red in every run since the bench) and
           `my-usual-places-are-those-places-it` passed both times;
           `new-topic-drops-the-old-city` still fails. Their marks stay until a
           `make evals` run confirms.
@@ -285,7 +285,11 @@ Critical failures (owner, 2026-11-08): a run with one is invalid, whatever its p
 - The pusher's chat gets its session id in a separate plan, later.
 - This file is the plan for the session id, the eval-trace link and the baseline. Order:
   session id; evals linked to traces; baseline (E4, then E3). The DSPy proof of concept
-  is roadmap step 11 (`self-improvement`), in `prompt-optimization.md`.
+  is roadmap step 11 (`self-improvement`), in `self-improvement-loop.md` (it was
+  `prompt-optimization.md` until 2026-11-11).
+- 2026-11-11 (owner): plan closed after E6. v16 and the JSON tool ship with the release
+  that follows the close. The `python -m evals.run --models a,b` CLI stays deferred to
+  `model-routing.md`. The known gaps listed above wait for the owner to order their fixes.
 
 ## Session id
 Why: `request_id` joins one turn (conversation_logs, eval_records, turn_feedback, the
