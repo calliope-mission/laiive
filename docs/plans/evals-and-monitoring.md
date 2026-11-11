@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: deploy gateway + frontend, then push migration 39; then X5, one make evals LABEL=smoke
+next: classifier prompt v16, one example of an ask with no time (near-me-with-a-location red 3 of 6 in E3); the composer on Luna goes live with the next retriever deploy
 ---
 # Evals and monitoring (program phase 3)
 
@@ -94,25 +94,74 @@ Steps:
       Live (Tuesday 13:34, clarifier suite only): 8 of 8, 8 Haiku calls, 4,939 tokens in
       and 363 out, $0.0007 in all, $0.00007-$0.00009 a case, each equal to Phoenix's
       own cost for that case's trace; 8.8 s of test bodies.
-- [ ] E3. Baseline on the 2026-11-08 models (classifier and clarifier Haiku 5.5, query
+- [x] E3. Baseline on the 2026-11-08 models (classifier and clarifier Haiku 5.5, query
       builder Luna, composer Terra), 3 runs; then `COMPOSER_MODEL=gpt-6-luna`, 3 runs;
       interleaved on one day, because the turns suite reads the real clock. About $0.12 a
       run (bench files, 2026-11-07); ceiling $1.50, stop if one run passes $0.25.
+      Done Wednesday 2026-11-11, 09:03-09:46 Madrid, in the `laiive-x1` worktree at
+      `a74097e` (v0.22.0), clean. A scratch driver ran `make evals LABEL=baseline` and
+      `LABEL=composer-luna` in turn, with the two cost stops and no start after 17:05.
+      - **The runs** (numbered in the order they ran):
+        - baseline 1, 3, 5: `20261111T080359Z`, `081800Z`, `083137Z`, setup
+          `4c7914234210`, the same as X5's smoke run;
+        - composer-luna 2, 4, 6: `081120Z`, `082452Z`, `083907Z`, setup `bdff3cc8bc2a`.
+        All six have 9 suites, none dirty or partial. $0.5846 in all.
+      - **Per arm.** The pass rate is counted as the console counts it: a known gap counts
+        against, out of 245 judged cases a run.
+        - baseline: 236, 236, 237 passed (96.5% mean), $0.120 a run, 337 s of test
+          bodies, 217 calls;
+        - composer-luna: 236, 239, 236 (96.7%), $0.074 a run, 320 s, 218 calls.
+        The arms differ by less than one case; one arm's runs differ by one to three. On
+        what the suites check (the right events, the language, the rules, answer
+        quality's 17 of 17 in every run), Luna composes as well as Terra for 38% less a
+        run. The $0.046 saved is all composer: turns $0.055 to $0.021, answer quality
+        $0.013 to $0.001. How well a reply reads is not checked.
+      - **Reds:**
+        - `near-me-with-a-location`: runs 2, 3 and 6, so both arms. In each red trace
+          Haiku names `when: "now"` for "any live music near me?"; in a green one it
+          names no `when`. So it is not the clock X5 guessed (these ran at 09:10, 09:17,
+          09:38). Per the 2026-11-09 decision, classifier v16 gets one example of an
+          ask with no time.
+        - classifier `my-usual-places-are-those-places-it`: runs 1 and 2,
+          `sub_queries: 4 != 3`. Called variance on 2026-11-08 (3 of 3 green alone);
+          red in two runs is now the known-gap rule's line.
+        - `follow-up-genre-keeps-the-city`: run 5, `bgm-rock-1` missing. Variance.
+        - `everything-in-bergamo`, X5's other red, is green in all six: the detector's
+          one-off.
+      - **Known gaps that pass,** counting X5's smoke run (7 runs):
+        - 7 of 7: classifier `near-me-has-no-radius-of-its-own` and
+          `venue-with-an-elided-article-it`; turns `electronic-asked-in-italian` and
+          `follow-up-city-keeps-the-genre` (also 6 of 6 on 2026-11-08).
+        - `a-garbled-word` 6 of 7 (6 of 6 on 2026-11-08); `named-event` 3 of 7.
+        - classifier `new-topic-drops-the-old-city` 3 of 6, in the three luna runs only.
+          The classifier never sees the composer, so that is chance: three passes in six
+          line up with one arm 1 time in 10.
+      - **Decisions (owner, 2026-11-11):**
+        - The composer moves to Luna, at reasoning "none" and 0.7 as in E3. It is the
+          `config.py` default, so it goes live with the next retriever deploy; until then
+          production composes on Terra.
+        - The four 7-of-7 cases leave the known gaps. The other three marks stay.
+        - `my-usual-places-are-those-places-it` becomes a known gap, label kept: in both
+          red traces Haiku put a leg with no city in front of the three towns.
 
 Known gaps found by the first runs (each one a user reported; not fixed here, each fix
 is its own plan once the owner orders them):
 - "dieci 10" read as ten o'clock, so the bar Dieci10 is lost.
 - An event asked by its own name (the Candlelight Morricone night) is not found.
 - "Not Bergamo itself" is not kept when widening to the towns around.
-- A follow-up city change sometimes narrows to "right now" (3 of 7).
 - Leaving a genre out ("not rock") finds nothing.
-- The genre stays in the user's words: "elettronica" and "dj" match nothing.
+- The genre stays in the user's words: "dj" matches nothing.
 - "Clubbing" brings a rock gig at a venue typed club.
 - A one-word typo is answered in German.
 - Closed 2026-11-08: "the next two weeks" was named as the calendar weeks, so on a
   Friday to Sunday it was 8 to 10 days and `jazz-after-an-hour` missed the show 10 days
   out. Classifier prompt v15 names `next_2_weeks` (`done/next-n-days.md`); the case is
   green 3 of 3 on a Sunday and left the known gaps.
+- Closed 2026-11-11, green in all 7 runs of X5 and E3, so the cases left the known gaps:
+  - a follow-up city change narrowing to "right now" (`follow-up-city-keeps-the-genre`,
+    also 6 of 6 on 2026-11-08);
+  - "elettronica" matching nothing (`electronic-asked-in-italian`), likely closed by the
+    genre tree (#270).
 
 Decisions (2026-11-07):
 - A red that is the model's fair reading is a label error, fixed by rewording the ask
@@ -403,7 +452,7 @@ Steps (after E4, before E3):
       - 2026-11-08 22:24: C, P classifier v14>v15, D classifier;
       - 2026-11-09: C.
       No prompt changed without a bump.
-- [ ] X4. Gateway: `/api/admin/console/experiments` and `/experiments/:id`, tests;
+- [x] X4. Gateway: `/api/admin/console/experiments` and `/experiments/:id`, tests;
       `/models` and `admin_model_bench` go in the same PR (nothing else reads them).
       Frontend: `ExperimentsTab.tsx` (the timeline, the list, a compare of two
       experiments: setup diff and the cases that flipped, the bench section), the
@@ -431,12 +480,48 @@ Steps (after E4, before E3):
         (`BenchSection.tsx`).
       - Migration 39 drops `admin_model_bench`. Deploy the gateway and frontend first,
         then `supabase db push`.
+      Released 2026-11-10 as v0.22.0:
+      - Retriever v36 and gateway v40 from `develop`, before the merge. The retriever
+        went too, since the classifier's v15 "next N days" fix and T3's uids had moved
+        its source.
+      - Release PR #297; the Pages build of `main` succeeded and laiive.com serves the
+        bundle that calls `experiments`.
+      - Then migration 39, pushed by the owner. `admin_model_bench` now answers 404
+        and `admin_experiments` 200.
       Tests: `experiments.test.ts` (8), the Console test (two cases: timeline and
       compare, the bench inside), gateway `admin.test.ts` (14), and
       `experiment_runs.test.sql` now applies 39. Not looked at in a browser: the SVG is
       asserted through its label in the tests, so the first look is after deploy.
-- [ ] X5. One `make evals LABEL=smoke` on a clean tree: the row, the manifest, the point on
+- [x] X5. One `make evals LABEL=smoke` on a clean tree: the row, the manifest, the point on
       the timeline. Then E3.
+      Done Tuesday 2026-11-10, 22:33 Madrid. The owner ran it in the `laiive-x1` worktree
+      on `develop` at `a74097e` (v0.22.0), with the root `.env` copied in.
+      - **The run:** experiment `20261110T213341Z` (smoke), setup `4c7914234210`. Not
+        dirty, not partial, not backfilled; the parent was posted before its 9 suite rows.
+        220 model calls, 641,231 tokens in and 17,164 out, $0.1197 plus $0.0019 of harness,
+        350 s of test bodies. 169 cases carry trace ids.
+      - **By suite:** turns $0.056 in 142 s, classifier $0.049 in 121 s, answer quality
+        $0.013, clarifier $0.0007. Query generation shows no calls: its fixture's, as E4
+        says.
+      - **The manifest** names what each role was sent: Luna `low` with no temperature,
+        Terra `none` at 0.7, Haiku at 0.
+      - **The timeline mark:** against the 2026-11-09 run, only the commit and the turns
+        dataset's hash moved (its cases changed with no version bump: the hash caught
+        it). So the turns timeline shows C and a new band. No prompt hash moved, so the
+        backfill rebuilt the old prompts exactly.
+      - **Two reds, turns, not yet read three times:**
+        - `everything-in-bergamo`: the reply "Eight live music events waiting for you in
+          Bergamo." is English, and the detector (gpt-4o-mini) called it Italian. A
+          harness misread.
+        - `near-me-with-a-location`: one event "within 50 km" and "seven more after
+          tomorrow". The run was at 22:40, so it is probably the clock (the suite reads
+          the real time). E3 showed it is not: Haiku names `now` (see E3).
+      - **Six known gaps passed:**
+        - classifier `near-me-has-no-radius-of-its-own`, `venue-with-an-elided-article-it`;
+        - turns `a-garbled-word`, `electronic-asked-in-italian`,
+          `follow-up-city-keeps-the-genre`, `named-event`.
+        Per the rule they leave the pinned lists only after green re-runs, which E3's runs
+        give.
 
 Ceilings:
 - An old run's reasoning effort and temperature are unknown, and its dirty flag cannot be
