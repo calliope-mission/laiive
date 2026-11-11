@@ -22,7 +22,7 @@ from config import settings
 
 from .utils.llm_utils import get_openai_client, sampling
 
-CLASSIFIER_PROMPT_VERSION = "v15"
+CLASSIFIER_PROMPT_VERSION = "v16"
 
 CLASSIFIER_SYSTEM_PROMPT = """You are the query classifier of a live music events assistant backed by a graph database.
 
@@ -89,7 +89,9 @@ Rules:
   "between friday and monday" → "friday..monday". Translate each time word
   in `time_words` to its name, word for word; write "YYYY-MM-DD" only when the
   user typed a calendar date ("on the 24th", "24 ottobre"). Code does all the
-  calendar maths. No time word → no `when`. Never invent one.
+  calendar maths. No time word → no `when`. Never invent one, not even "now":
+  "any concerts around here?" and "¿hay jazz en Girona?" name no time, so
+  they have no `when`.
 - `start_after` and `start_before` are clock times on a 24 h clock, never
   dates: "after 10pm" → start_after "22:00", "dopo le 23" → "23:00", "after
   midnight" / "dopo mezzanotte" → "00:00". Before, avant, prima, antes and

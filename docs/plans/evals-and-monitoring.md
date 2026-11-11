@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: classifier prompt v16, one example of an ask with no time (near-me-with-a-location red 3 of 6 in E3)
+next: the owner decides on "perfetto!!" (Haiku answers prose, not JSON, about 1 call in 3); v16 ships with the next retriever deploy
 ---
 # Evals and monitoring (program phase 3)
 
@@ -144,6 +144,24 @@ Steps:
         - The four 7-of-7 cases leave the known gaps. The other three marks stay.
         - `my-usual-places-are-those-places-it` becomes a known gap, label kept: in both
           red traces Haiku put a leg with no city in front of the three towns.
+- [x] E5. Classifier prompt v16, per the 2026-11-09 decision: the `when` rule gets one
+      example of an ask with no time ("any concerts around here?", "¿hay jazz en
+      Girona?"), not even "now". The examples are not the eval's own ask.
+      Done Wednesday 2026-11-11, on `develop` after v0.23.0.
+      - **The target:** E3's red classifier input (run 3, "any live music near me?",
+        09:24, location shared) replayed as recorded, 20 times on each prompt,
+        alternating. v15 named `now` 9 of 20. v16 named no `when` 20 of 20.
+      - **The whole classifier set,** live once on v16: 107 of 108 pass, plus the three
+        known gaps as xfails. The one red is `thanks-after-a-find-is-smalltalk`
+        ("perfetto!!" after a find). It was red again 1 of 3 alone.
+      - **Not v16's doing:** the case called 15 times on each prompt, as the test calls
+        it: v15 wrong 5 of 15, v16 1 of 15. Both prompts got prose instead of JSON on
+        11 of 30 calls ("Non riesco a sapere con ... restituisco i risultati"). The
+        retry then gives JSON, or the fallback makes it a search. So a thanks
+        sometimes runs a search in production too. That is the owner's call; not fixed
+        here.
+      - Not run: the turns suite. The next `make evals` reads `near-me-with-a-location`
+        end to end.
 
 Known gaps found by the first runs (each one a user reported; not fixed here, each fix
 is its own plan once the owner orders them):
