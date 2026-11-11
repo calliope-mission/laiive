@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: the owner decides on "perfetto!!" (Haiku answers prose, not JSON, about 1 call in 3); v16 ships with the next retriever deploy
+next: v16 and the JSON tool ship with the next retriever deploy; then the plan is done
 ---
 # Evals and monitoring (program phase 3)
 
@@ -155,13 +155,35 @@ Steps:
         known gaps as xfails. The one red is `thanks-after-a-find-is-smalltalk`
         ("perfetto!!" after a find). It was red again 1 of 3 alone.
       - **Not v16's doing:** the case called 15 times on each prompt, as the test calls
-        it: v15 wrong 5 of 15, v16 1 of 15. Both prompts got prose instead of JSON on
-        11 of 30 calls ("Non riesco a sapere con ... restituisco i risultati"). The
+        it: v15 wrong 5 of 15, v16 1 of 15. Each prompt got prose instead of JSON 11
+        times in its 15 classifications, retries included ("Non riesco a sapere con ... restituisco i risultati"). The
         retry then gives JSON, or the fallback makes it a search. So a thanks
         sometimes runs a search in production too. That is the owner's call; not fixed
         here.
       - Not run: the turns suite. The next `make evals` reads `near-me-with-a-location`
         end to end.
+- [x] E6. Claude always answers JSON (owner, 2026-11-11: a code fix for "perfetto!!").
+      `AnthropicChat` turns `response_format` into a forced call of one tool,
+      `answer`, whose single field `json` is the object the prompt asks for. A tool
+      call is always a JSON object, so the prose path is gone for the classifier and
+      the clarifier, the two roles on Haiku. The OpenAI path (the Luna rollback) is
+      unchanged.
+      - **Why not the other ways:** an answer prefill is a 400 on Haiku 5.5.
+        Structured outputs refuse an open object ("additionalProperties must be
+        explicitly set to false") and call the full `Classification` schema "too
+        complex". A tool with no field at all made Haiku wrap the answer in a made-up
+        key (`{"$PARAMETER_NAME": {...}}`), which broke 2 of the 8 clarifier cases.
+      - **Measured:**
+        - "perfetto!!" classified 15 times on each prompt: smalltalk 30 of 30, no invalid
+          reply (before: wrong 6 of 30, and 22 prose replies, retries included).
+        - "any live music near me?" on E3's clock: no `when` 10 of 10.
+        - The whole classifier and clarifier sets, live twice: 116 of 116 both times.
+          The known gaps `what-can-you-do` (red in every run since the bench) and
+          `my-usual-places-are-those-places-it` passed both times;
+          `new-topic-drops-the-old-city` still fails. Their marks stay until a
+          `make evals` run confirms.
+      - **Cost:** about 500 more input tokens a call for the tool, on Haiku's $0.10
+        per million: under $0.0001 a turn, about $0.006 a full eval run.
 
 Known gaps found by the first runs (each one a user reported; not fixed here, each fix
 is its own plan once the owner orders them):
