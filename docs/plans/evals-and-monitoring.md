@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: classifier prompt v16, one example of an ask with no time (near-me-with-a-location red 3 of 6 in E3); the composer on Luna goes live with the next retriever deploy
+next: classifier prompt v16, one example of an ask with no time (near-me-with-a-location red 3 of 6 in E3)
 ---
 # Evals and monitoring (program phase 3)
 
@@ -138,8 +138,9 @@ Steps:
           line up with one arm 1 time in 10.
       - **Decisions (owner, 2026-11-11):**
         - The composer moves to Luna, at reasoning "none" and 0.7 as in E3. It is the
-          `config.py` default, so it goes live with the next retriever deploy; until then
-          production composes on Terra.
+          `config.py` default. Live Wednesday 2026-11-11 in v0.23.0: retriever v37 (rollback
+          v36), `livez` passing. Only the retriever's image changed, so only it was
+          deployed.
         - The four 7-of-7 cases leave the known gaps. The other three marks stay.
         - `my-usual-places-are-those-places-it` becomes a known gap, label kept: in both
           red traces Haiku put a leg with no city in front of the three towns.
