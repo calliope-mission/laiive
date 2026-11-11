@@ -205,12 +205,12 @@ export function aiOpportunities(ai: Ai, today = new Date()): Opportunity[] {
           `${s.name}: ${s.broke.length > 1 ? `${s.broke.length} cases` : "1 case"} passed in the run before and ` +
           `${s.broke.length > 1 ? "fail" : "fails"} now ` +
           `(${s.broke.slice(0, 3).join(", ")}${s.broke.length > 3 ? ", …" : ""}); ${version(s.previous)} → ${version(s.latest)}.`,
-        where: SUITE_PLAN[s.name] ?? "docs/plans/evals-and-monitoring.md",
+        where: SUITE_PLAN[s.name] ?? "docs/plans/done/evals-and-monitoring.md",
       });
     } else if (s.rate !== null && s.rate < SUITE_FLOOR) {
       out.push({
         text: `${s.name} passes ${pct(s.rate)} of its labeled cases.`,
-        where: SUITE_PLAN[s.name] ?? "docs/plans/evals-and-monitoring.md",
+        where: SUITE_PLAN[s.name] ?? "docs/plans/done/evals-and-monitoring.md",
       });
     }
   }
@@ -275,7 +275,7 @@ export function aiOpportunities(ai: Ai, today = new Date()): Opportunity[] {
   if (!ai.costs.updated_at) {
     out.push({
       text: "No model cost is recorded, so cost per successful task is unknown.",
-      where: "docs/plans/production-tracing.md (Fly secrets, then make traces)",
+      where: "docs/plans/done/production-tracing.md (make traces, Phoenix up)",
     });
   }
   return out;

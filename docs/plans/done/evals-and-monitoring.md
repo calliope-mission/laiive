@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: evals
-next: classifier prompt v16, one example of an ask with no time (near-me-with-a-location red 3 of 6 in E3); the composer on Luna goes live with the next retriever deploy
+next: none
 ---
 # Evals and monitoring (program phase 3)
 
@@ -138,11 +138,52 @@ Steps:
           line up with one arm 1 time in 10.
       - **Decisions (owner, 2026-11-11):**
         - The composer moves to Luna, at reasoning "none" and 0.7 as in E3. It is the
-          `config.py` default, so it goes live with the next retriever deploy; until then
-          production composes on Terra.
+          `config.py` default. Live Wednesday 2026-11-11 in v0.23.0: retriever v37 (rollback
+          v36), `livez` passing. Only the retriever's image changed, so only it was
+          deployed.
         - The four 7-of-7 cases leave the known gaps. The other three marks stay.
         - `my-usual-places-are-those-places-it` becomes a known gap, label kept: in both
           red traces Haiku put a leg with no city in front of the three towns.
+- [x] E5. Classifier prompt v16, per the 2026-11-09 decision: the `when` rule gets one
+      example of an ask with no time ("any concerts around here?", "¿hay jazz en
+      Girona?"), not even "now". The examples are not the eval's own ask.
+      Done Wednesday 2026-11-11, on `develop` after v0.23.0.
+      - **The target:** E3's red classifier input (run 3, "any live music near me?",
+        09:24, location shared) replayed as recorded, 20 times on each prompt,
+        alternating. v15 named `now` 9 of 20. v16 named no `when` 20 of 20.
+      - **The whole classifier set,** live once on v16: 107 of 108 pass, plus the three
+        known gaps as xfails. The one red is `thanks-after-a-find-is-smalltalk`
+        ("perfetto!!" after a find). It was red again 1 of 3 alone.
+      - **Not v16's doing:** the case called 15 times on each prompt, as the test calls
+        it: v15 wrong 5 of 15, v16 1 of 15. Each prompt got prose instead of JSON 11
+        times in its 15 classifications, retries included ("Non riesco a sapere con ... restituisco i risultati"). The
+        retry then gives JSON, or the fallback makes it a search. So a thanks
+        sometimes runs a search in production too. That is the owner's call; not fixed
+        here.
+      - Not run: the turns suite. The next `make evals` reads `near-me-with-a-location`
+        end to end.
+- [x] E6. Claude always answers JSON (owner, 2026-11-11: a code fix for "perfetto!!").
+      `AnthropicChat` turns `response_format` into a forced call of one tool,
+      `answer`, whose single field `json` is the object the prompt asks for. A tool
+      call is always a JSON object, so the prose path is gone for the classifier and
+      the clarifier, the two roles on Haiku. The OpenAI path (the Luna rollback) is
+      unchanged.
+      - **Why not the other ways:** an answer prefill is a 400 on Haiku 5.5.
+        Structured outputs refuse an open object ("additionalProperties must be
+        explicitly set to false") and call the full `Classification` schema "too
+        complex". A tool with no field at all made Haiku wrap the answer in a made-up
+        key (`{"$PARAMETER_NAME": {...}}`), which broke 2 of the 8 clarifier cases.
+      - **Measured:**
+        - "perfetto!!" classified 15 times on each prompt: smalltalk 30 of 30, no invalid
+          reply (before: wrong 6 of 30, and 22 prose replies, retries included).
+        - "any live music near me?" on E3's clock: no `when` 10 of 10.
+        - The whole classifier and clarifier sets (119 cases), live twice: 116 passed
+          and nothing red, both times. The known gaps `what-can-you-do` (red in every run since the bench) and
+          `my-usual-places-are-those-places-it` passed both times;
+          `new-topic-drops-the-old-city` still fails. Their marks stay until a
+          `make evals` run confirms.
+      - **Cost:** about 500 more input tokens a call for the tool, on Haiku's $0.10
+        per million: under $0.0001 a turn, about $0.006 a full eval run.
 
 Known gaps found by the first runs (each one a user reported; not fixed here, each fix
 is its own plan once the owner orders them):
@@ -244,7 +285,11 @@ Critical failures (owner, 2026-11-08): a run with one is invalid, whatever its p
 - The pusher's chat gets its session id in a separate plan, later.
 - This file is the plan for the session id, the eval-trace link and the baseline. Order:
   session id; evals linked to traces; baseline (E4, then E3). The DSPy proof of concept
-  is roadmap step 11 (`self-improvement`), in `prompt-optimization.md`.
+  is roadmap step 11 (`self-improvement`), in `self-improvement-loop.md` (it was
+  `prompt-optimization.md` until 2026-11-11).
+- 2026-11-11 (owner): plan closed after E6. v16 and the JSON tool ship with the release
+  that follows the close. The `python -m evals.run --models a,b` CLI stays deferred to
+  `model-routing.md`. The known gaps listed above wait for the owner to order their fixes.
 
 ## Session id
 Why: `request_id` joins one turn (conversation_logs, eval_records, turn_feedback, the

@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: evals
-next: owner merges the PR, runs supabase db push, deploys gateway and retriever, runs make evals once, opens /admin/ai and /admin/product on the phone (step 4)
+next: none
 ---
 # Admin: AI engineering metrics and product analytics
 
@@ -138,12 +138,16 @@ Phase 1: everything "T" and "R", no new browser code.
 - [x] 3. Gateway `GET /api/admin/console/ai|product` with tests. Frontend: `AiTab`,
       `ProductTab`, the six-tab bar, `Pairs`, `Findings` and `Unavailable` in `admin/ui.tsx`,
       the helpers and the "what to improve" rules in `admin/metrics.ts` with tests.
-- [ ] 4. Owner: `supabase db push`, deploy gateway and retriever, run `make evals` once,
+- [x] 4. Owner: `supabase db push`, deploy gateway and retriever, run `make evals` once,
       open the tabs on the phone. Order: the migration before the gateway (else the two
       tabs answer 500); the retriever only adds the genre families (the tab says so
       until then).
+      Done: migration 34 pushed and deployed (v0.18.0, v0.19.0); `eval_runs` has rows
+      from every `make evals` since 2026-10-30.
 
-Phase 2: instrumentation, one migration, small code in each service.
+Phase 2: instrumentation, one migration, small code in each service. Closed 2026-11-11
+with steps 5-9 not built. The owner approved only the session id (2026-11-08), which
+`evals-and-monitoring.md` built. Per-case time, calls and cost came with that plan's E4.
 - [ ] 5. Migration: `conversation_logs.session_id`, `eval_records.turn jsonb` (plan kinds,
       stage ms, tokens, clarified, carried, retries), `ui_events`, `push_turn_records`,
       `eval_labels.seconds_spent`; retention for the new rows.
@@ -155,13 +159,16 @@ Phase 2: instrumentation, one migration, small code in each service.
       `include_usage`, clarified, carried fields, classifier retries). Pusher:
       `push_turn_records` per chat turn; the publish body carries the turn's request id.
 - [ ] 8. Classifier test records per-field outcomes, so extraction P/R/F1 is per field.
+      Moved to `self-improvement-loop.md`: the shared scorer there can carry it.
 - [ ] 9. Owner: push, deploy, check the new numbers fill in.
 
-Phase 3: data only the owner can make.
+Phase 3: data only the owner can make. Moved when the plan closed (2026-11-11).
 - [ ] 10. Dedup verdicts (`dedup.md`), then a dataset and its suite row in `eval_runs`.
+      Moved: `dedup.md` (its acceptance suite gets a row like any eval file).
 - [ ] 11. A labeled extraction set (about 20 flyers, voice notes and documents with the
-      true fields), then a pusher suite and its row.
-- [ ] 12. Tracing secrets on Fly (`production-tracing.md`), so cost per task fills in.
+      true fields), then a pusher suite and its row. Moved: `self-improvement-loop.md`.
+- [x] 12. Tracing secrets on Fly (`production-tracing.md`), so cost per task fills in.
+      Done 2026-11-07 (`production-tracing.md` step 3).
 
 ## Decisions
 - 2026-10-29 (owner): step `evals`; phase 1 now, then stop; the anonymous session id and
@@ -183,3 +190,5 @@ Phase 3: data only the owner can make.
 - No model call in the opportunities: fixed rules with the evidence on the line.
 - No new dependency: no chart library, percentiles in SQL, the pytest hook is stdlib.
 - 2026-11-08 (owner): the session id of steps 5-6 is built in `evals-and-monitoring.md` ("Session id"): one conversation in sessionStorage, not the localStorage id of the Design above.
+- 2026-11-11 (owner): plan closed. Phase 1 is live; what phase 2 and 3 left is marked on
+  its step.

@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: evals
-next: owner drops OPENAI_MODEL from the root .env, merges feat/pusher-luna, deploys the pusher
+next: none
 ---
 # Model bench: the eval suites over many models, per role
 
@@ -255,3 +255,7 @@ cost and time for bench runs (not for `make evals`).
 - 2026-11-11 (owner): the composer moves from Terra to Luna at reasoning "none" (the
   `config.py` default). E3 of `evals-and-monitoring.md` found the two level on every suite
   and Luna 38% cheaper a run.
+- 2026-11-11 (owner): plan closed. `feat/pusher-luna` merged as #277 on 2026-11-08, and the
+  pusher was deployed the same day (Fly release v22). The pusher has no `OPENAI_MODEL` Fly
+  secret, so production runs the Luna default. Owner, local runs only: if the root `.env`
+  still sets `OPENAI_MODEL`, drop it (not checked here; `.env` is not readable).

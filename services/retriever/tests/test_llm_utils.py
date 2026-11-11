@@ -36,8 +36,28 @@ def test_system_prompt_moves_out_and_a_later_system_message_stays():
     assert "temperature" not in kwargs
 
 
-def test_json_is_cut_out_of_a_fence():
-    reply = AnthropicChat(_claude('```json\n{"a": 1}\n```')).create(
+def test_json_is_a_forced_tool_call():
+    client = Mock()
+    client.messages.create.return_value = SimpleNamespace(
+        content=[SimpleNamespace(type="tool_use", input={"json": {"a": "città"}})]
+    )
+    reply = AnthropicChat(client).create(
+        model="claude-haiku-5-5",
+        messages=[{"role": "user", "content": "x"}],
+        response_format={"type": "json_object"},
+    )
+    kwargs = client.messages.create.call_args.kwargs
+    assert kwargs["tools"] == [llm_utils.JSON_TOOL]
+    assert kwargs["tool_choice"] == {"type": "tool", "name": "answer"}
+    assert reply.choices[0].message.content == '{"a": "città"}'
+
+
+def test_json_sent_as_a_string_is_kept_as_it_came():
+    client = Mock()
+    client.messages.create.return_value = SimpleNamespace(
+        content=[SimpleNamespace(type="tool_use", input={"json": '{"a": 1}'})]
+    )
+    reply = AnthropicChat(client).create(
         model="claude-haiku-5-5",
         messages=[{"role": "user", "content": "x"}],
         response_format={"type": "json_object"},
@@ -45,11 +65,22 @@ def test_json_is_cut_out_of_a_fence():
     assert reply.choices[0].message.content == '{"a": 1}'
 
 
+def test_json_with_no_tool_call_is_empty_so_the_caller_retries():
+    reply = AnthropicChat(_claude("Non riesco a sapere.")).create(
+        model="claude-haiku-5-5",
+        messages=[{"role": "user", "content": "x"}],
+        response_format={"type": "json_object"},
+    )
+    assert reply.choices[0].message.content == ""
+
+
 def test_plain_text_is_left_alone():
-    reply = AnthropicChat(_claude("see {this}.")).create(
+    client = _claude("see {this}.")
+    reply = AnthropicChat(client).create(
         model="claude-haiku-5-5", messages=[{"role": "user", "content": "x"}]
     )
     assert reply.choices[0].message.content == "see {this}."
+    assert "tools" not in client.messages.create.call_args.kwargs
 
 
 def test_no_streaming():

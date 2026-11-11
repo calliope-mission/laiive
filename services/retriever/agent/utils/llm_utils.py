@@ -1,5 +1,6 @@
 """The one client factory: OpenAI, or Claude behind the same call shape."""
 
+import json
 from types import SimpleNamespace
 
 import anthropic
@@ -15,6 +16,30 @@ from config import settings
 # one nested inside the first. The wrappers were also the seam the tests
 # patched; they inject a Mock client instead now.
 MAX_RETRIES = 3
+
+# json_object's Claude twin. A forced call of this tool is always a JSON object,
+# never prose: on "perfetto!!" Haiku 5.5 answered an Italian sentence 22 times in
+# 30 classifications, and the retry then ran a search
+# (docs/plans/evals-and-monitoring.md E6).
+# Not structured outputs: they want every field of every object listed, and the
+# classifier's schema is "too complex" for them (2026-11-11). One named field:
+# with none, Haiku sometimes wrapped the answer in a made-up key
+# ({"$PARAMETER_NAME": {...}}). About 500 more input tokens a call.
+JSON_TOOL = {
+    "name": "answer",
+    "description": "Return the JSON object the system prompt asks for, as `json`.",
+    "input_schema": {
+        "type": "object",
+        "properties": {"json": {"type": "object"}},
+        "required": ["json"],
+    },
+}
+
+
+def _json_text(block) -> str:
+    """The answer tool's `json`, as text; a string is already JSON text."""
+    answer = (block.input or {}).get("json", "")
+    return answer if isinstance(answer, str) else json.dumps(answer, ensure_ascii=False)
 
 
 class AnthropicChat:
@@ -38,6 +63,9 @@ class AnthropicChat:
         kwargs = {}
         if messages and messages[0]["role"] == "system":
             kwargs["system"], messages = messages[0]["content"], messages[1:]
+        if response_format:
+            kwargs["tools"] = [JSON_TOOL]
+            kwargs["tool_choice"] = {"type": "tool", "name": JSON_TOOL["name"]}
         reply = self.client.messages.create(
             model=model,
             max_tokens=4096,
@@ -45,11 +73,13 @@ class AnthropicChat:
             messages=messages,
             **kwargs,
         )
-        text = "".join(b.text for b in reply.content if b.type == "text")
-        # json_object has no Claude twin: the prompts ask for JSON, and this
-        # cuts any fence or sentence around the object.
-        if response_format and (start := text.find("{")) >= 0:
-            text = text[start : text.rfind("}") + 1]
+        if response_format:
+            # No tool call (a cut-off reply) reads as invalid JSON: the caller retries.
+            text = next(
+                (_json_text(b) for b in reply.content if b.type == "tool_use"), ""
+            )
+        else:
+            text = "".join(b.text for b in reply.content if b.type == "text")
         return SimpleNamespace(
             choices=[SimpleNamespace(message=SimpleNamespace(content=text))]
         )
