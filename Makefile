@@ -200,9 +200,10 @@ fly-deploy-%:
 fly-deploy-redis:
 	flyctl deploy . --config deploy/fly/redis.toml
 
-# Production models off Terra with no image build (docs/plans/model-bench.md
+# Production models changed with no image build (docs/plans/model-bench.md
 # step 10). TO=luna: every role on GPT-6 Luna, OpenAI only, so an Anthropic
-# outage too. TO=haiku: the classifier and clarifier stay on Claude Haiku 5.5.
+# outage too. TO=haiku: the classifier and clarifier stay on Claude Haiku 5.5;
+# since the composer moved to Luna (2026-11-11) that is the config.py defaults.
 # The query builder, the composer and the pusher are Luna either way: the
 # composer streams, which the Claude adapter does not, and the pusher has no
 # Claude client. Setting a secret restarts the machines. `make models-restore`
