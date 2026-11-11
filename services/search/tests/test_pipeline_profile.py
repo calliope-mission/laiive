@@ -180,6 +180,20 @@ class TestCategoryTier:
         assert bergamo.category_tier("Discoteca", "Studio 54") == 0
         assert bergamo.category_tier("Musica dal vivo", "Druso") == 0
 
+    @pytest.mark.parametrize(
+        "name",
+        ["Strozza", "Almenno San Bartolomeo", "ANTEGNATE", "Biblioteca di Vilminore"],
+    )
+    def test_a_town_or_a_library_read_as_the_venue_is_dropped(self, bergamo, name):
+        assert bergamo.category_tier("live music (event page)", name) is None
+
+    def test_a_venue_named_after_its_town_is_kept(self, bergamo):
+        assert bergamo.category_tier("Discoteca", "Divina Bergamo") == 0
+        assert (
+            bergamo.category_tier("live music (event page)", "Teatro Nuovo Treviglio")
+            == 0
+        )
+
 
 class TestSourceKey:
     def test_own_website_is_the_key(self):

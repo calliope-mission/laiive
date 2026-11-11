@@ -27,7 +27,7 @@
     "palestra", "tennis", "stadio", "campo sportivo", "scuola", "liceo", "istituto",
     "centro commerciale", "farmacia", "studio medico", "sommozzatori", "antidroga",
     "centro medico", "medico", "psico", "ippico", "sportivo", "sport", "bandistico", "banda",
-    "filarmonica", "comune"
+    "filarmonica", "comune", "biblioteca", "scuole", "elementari"
   ],
   "not_music_words": [
     "corso", "laboratorio", "seminario", "conferenza", "convegno", "incontro con",

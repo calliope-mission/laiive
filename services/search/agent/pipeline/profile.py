@@ -99,8 +99,14 @@ class CityProfile(BaseModel):
 
     def dropped_name(self, name: str) -> bool:
         """Whole words only: "caf" must not take "Café La Òla" with it, which
-        the first prune did to seven cafés."""
+        the first prune did to seven cafés. A name that is only a comune is no
+        source: an event page's "Strozza" or "Antegnate" was the town read as
+        the venue (2026-11-11)."""
         folded = f" {_NON_WORD.sub(' ', norm(name or '')).strip()} "
+        if any(
+            folded == f" {_NON_WORD.sub(' ', norm(c)).strip()} " for c in self.comuni
+        ):
+            return True
         return any(
             f" {_NON_WORD.sub(' ', norm(word)).strip()} " in folded
             for word in self.drop_names
