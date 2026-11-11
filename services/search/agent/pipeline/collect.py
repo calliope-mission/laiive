@@ -82,13 +82,17 @@ def newer_than(newest: dict[str, str], handles: list[str], now: datetime) -> str
     return floor.date().isoformat()
 
 
-def expected_posts(rows: list[dict], since: str, now: datetime) -> float:
+def expected_posts(
+    rows: list[dict], since: str, now: datetime, ceiling: int = POSTS_PER_SOURCE
+) -> float:
     """What the actor will likely return: each source's measured posting rate
-    over the days asked for. The budget guard is charged this before the call
-    (the worst case, every source at its ceiling, is 152 x 10 posts and would
-    stop every run); the actor's own bill replaces it after."""
+    over the days asked for, never more than the ceiling it is given. The
+    budget guard is charged this before the call (the worst case, every source
+    at its ceiling, is 152 x 10 posts and would stop every run); the actor's
+    own bill replaces it after. Without the ceiling, Daste's 150 posts a month
+    counted as 75 for two weeks where the actor brings 10."""
     days = max((now.date() - date.fromisoformat(since)).days, 1)
-    return sum(registry.posts_per_month(row) for row in rows) * days / 30
+    return sum(min(registry.posts_per_month(row) * days / 30, ceiling) for row in rows)
 
 
 def collect(
@@ -143,7 +147,9 @@ def collect(
         if not handles:
             logger.info(f"collect {profile.id}: no active Instagram source")
             return {**result, "run_id": run.id, "status": run.status, "posts_list": []}
-        expected = expected_posts([by_handle[h] for h in handles], since, now)
+        expected = expected_posts(
+            [by_handle[h] for h in handles], since, now, per_source
+        )
         estimate = round(max(expected, 1.0) * providers.APIFY_USD_PER_POST + 0.01, 4)
         if not run.try_charge(units=0, usd=estimate):
             return {**result, "run_id": run.id, "status": run.status, "posts_list": []}

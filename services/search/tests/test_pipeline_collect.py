@@ -2,7 +2,7 @@
 post, seen posts skipped, every image saved once to the dataset."""
 
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -164,6 +164,22 @@ class TestExpectedPosts:
     def test_a_source_never_probed_counts_nothing(self):
         rows = [{"channels": [{"type": "instagram", "handle": "a", "chosen": True}]}]
         assert collect.expected_posts(rows, "2026-11-09", NOW) == 0.0
+
+    def test_a_heavy_poster_counts_no_more_than_its_ceiling(self):
+        # Daste: 150 a month is 75 over 15 days, and the actor brings 10.
+        daste = {
+            "channels": [
+                {
+                    "type": "instagram",
+                    "handle": "d",
+                    "chosen": True,
+                    "posts_per_month": 150,
+                }
+            ]
+        }
+        start = (NOW - timedelta(days=15)).date().isoformat()
+        assert collect.expected_posts([daste], start, NOW) == 10
+        assert collect.expected_posts([daste], start, NOW, ceiling=3) == 3
 
 
 class TestCollect:
