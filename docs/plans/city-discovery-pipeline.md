@@ -353,9 +353,24 @@ of search measured. Bergamo (province) is the first city profile.
         2026-10-28 were 1,010 posts ($2.22, over the $2 run cap, so the run would have
         refused itself); now 675 ($1.49). Tests: `test_pipeline_discover.py`,
         `test_pipeline_profile.py`, `test_pipeline_collect.py`.
-      - [ ] Runs: `make discover CITY=bergamo MODE=extend` (68 Maps searches in two runs, the
-        run cap is 60; 30 Tavily searches), Stage 2 on the new candidates, one collect over
-        every active source (flyers `needed`), the agendas, then the readout by town.
+      - [x] Stage 1 extend (2026-11-11/12): 68 Maps searches in two runs (SerpApi 161 of
+        200 this month), 184 new candidates: the 7 comuni 12 to 24 each (many bars), the
+        areas 1 to 14 each (mostly places already known). Event search: 30 Tavily
+        searches, 67 dated pages read ($0.20), 57 nights in the province, 44 queue items
+        (31 pending, 13 duplicates of the graph or the queue), 23 new sources. Seen in the
+        event items: comune concerts, choirs, a brass quintet in Sarnico and a series in
+        Costa Volpino that no other path had; noise too: a talk, a history evening, news
+        headlines read as names, and the town read as the venue when a page names none.
+      - [x] Two fixes after the readout (2026-11-12). A name that is only a comune ("Strozza",
+        "Berbenno (BG)") is no source. A bare "club" no longer counts as music: football,
+        rugby, chess, cycling and ski clubs had reached the music tier. The drop lists gain
+        the valleys' shops, parks, museums, churches, spas, bus stops, rehearsal rooms,
+        choirs and bands. Prune: 9, then 42 rows dropped (5 of them active or silent: a
+        kids' club, a town park, a referees' section, a supermarket, a record shop).
+        Left to probe: 56 music-tier candidates and 109 plain bars.
+      - [ ] Stage 2 on the 56 (the bars stay candidates: plain bars are muted, owner
+        2026-11-10), one collect over every active source (flyers `needed`), the agendas,
+        then the readout by town.
 - [ ] 1a within budgets: sources found (new vs seeds), registry size, credits, cost, best
       and worst queries by yield.
 - [ ] GATE 5: owner reviews for a week; then the evaluation and the weekly summary.
