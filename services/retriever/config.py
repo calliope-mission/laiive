@@ -24,7 +24,9 @@ class Settings(BaseSettings):
 
     # Models per role, picked off the model bench (owner, 2026-11-07,
     # docs/plans/model-bench.md step 9): fast classifier, correctness-critical
-    # Cypher long tail, tone-critical composer. The containers carry no root .env
+    # Cypher long tail, tone-critical composer. The composer moved from Terra to
+    # Luna (owner, 2026-11-11): E3 of docs/plans/evals-and-monitoring.md found
+    # them level, 38% cheaper a run. The containers carry no root .env
     # and no *_MODEL Fly secret (DEPLOY.md 2), so these literals ARE production.
     # Neither OpenAI model has a dated snapshot yet; pin one when it does, since
     # every caller here swallows a bad reply and drift degrades output silently.
@@ -32,7 +34,7 @@ class Settings(BaseSettings):
     # `make models-rollback TO=luna|haiku` (the Makefile has the secrets).
     classifier_model: str = Field("claude-haiku-5-5", alias="CLASSIFIER_MODEL")
     query_builder_model: str = Field("gpt-6-luna", alias="QUERY_BUILDER_MODEL")
-    composer_model: str = Field("gpt-6.1-terra", alias="COMPOSER_MODEL")
+    composer_model: str = Field("gpt-6-luna", alias="COMPOSER_MODEL")
     # reasoning_effort as the bench ran them; empty sends none (gpt-4o, and
     # Claude ignores it). "none" lets a reasoning model take the temperature.
     classifier_reasoning: str = Field("", alias="CLASSIFIER_REASONING")

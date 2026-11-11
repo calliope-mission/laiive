@@ -252,3 +252,6 @@ cost and time for bench runs (not for `make evals`).
   machines restart, no image build) and `make models-restore` (unset, back to config.py).
   The composer and the pusher cannot go on Haiku: `AnthropicChat` does not stream and the
   pusher has no Claude client, so both are Luna in either rollback.
+- 2026-11-11 (owner): the composer moves from Terra to Luna at reasoning "none" (the
+  `config.py` default). E3 of `evals-and-monitoring.md` found the two level on every suite
+  and Luna 38% cheaper a run.
