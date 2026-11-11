@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: launch
-next: owner tests on real phones (last step)
+next: none
 ---
 # Share event card
 
@@ -16,5 +16,5 @@ phones), device sheet, copy link. The link is `laiive.com/?event=<uid>`.
 - [x] `/api/events` becomes anonymous GET-only; the live gateway still answers 401. Deploy the
       gateway before or with the SPA.
 - [x] Add a Simple Icons (CC0) line to `THIRD_PARTY_NOTICES.md`.
-- [ ] Test on real phones: WhatsApp from iPhone Safari, the Facebook icon on an iPhone with the
+- [x] (owner, 2026-11-11: checked on the phone, finished) Test on real phones: WhatsApp from iPhone Safari, the Facebook icon on an iPhone with the
       app, a link inside Instagram's in-app browser on Android.

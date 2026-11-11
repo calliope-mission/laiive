@@ -1,6 +1,6 @@
 ---
 status: active
-step: urgent-product-fix
+step: supply
 next: release the date-only fix; then corrections in batches with the owner's OK, and the root causes, Ink Club first
 ---
 # Fix the wrong event dates

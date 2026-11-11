@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: launch
-next: owner merges the fourth look's PR, then step 5 on real phones
+next: none
 ---
 # Map mode
 
@@ -137,10 +137,10 @@ the map. Tune on the phone, not the monitor.
       place in five languages; the OpenStreetMap iframe goes. Test: the wiring (one
       night, still, the name), the map itself mocked. Undone the same day by the
       third look: the cards have no map (see Decisions).
-- [ ] 5. Owner on real phones: colours apart on a 5.5" screen, the glow's size and
+- [x] 5. (owner, 2026-11-11: checked on the phone, finished) Owner on real phones: colours apart on a 5.5" screen, the glow's size and
       strength, the streets' weight, the reader's pulse, tap targets, the sheet height,
       tile load on mobile data, WhatsApp and Instagram in-app browsers (WebGL).
-- [ ] 6. Follow-ups found in 5, then `status: done` and move to `done/`.
+- [x] 6. (none were reported) Follow-ups found in 5, then `status: done` and move to `done/`.
 
 ## Decisions
 - Tiles: keyless and commercial-safe wins over lighter. CARTO now wants a key in the

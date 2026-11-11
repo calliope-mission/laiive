@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: foundation
-next: owner merges feat/welcome-chips-map-chat, then checks steps 7 and 8 on the phone
+next: none
 ---
 # Frontend tweaks before continuing the roadmap
 
@@ -52,6 +52,8 @@ A batch of small frontend changes the owner asked for on 2026-10-07, ahead of st
       this week". (b) Marseille's chip asks "concerts this weekend", not electronic music: it
       found too little. (c) Dark by default: already so for a new visitor (`lib/theme.ts`,
       the boot script in `index.html`); nothing changed. The map's chat is in `map-mode.md`.
+
+- [x] 9. Steps 7 and 8 on the phone (owner, 2026-11-11: checked on the phone, finished; #263 merged 2026-11-06).
 
 ## Decisions
 - Live accents: the mark stencil is the supplied `mask-mark.png` (owner's call, 2026-10-07), copied
