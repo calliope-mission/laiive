@@ -18,7 +18,10 @@
     "pulizia", "centro commerciale", "consulente", "medico", "assistenza", "disabili",
     "scuola", "club per bambini", "matrimoni", "statale", "cooperativa", "consultorio",
     "parrocchia", "oratorio", "banca", "assicura", "farmacia", "supermercato", "hotel",
-    "agenzia", "studio", "fondazione", "biblioteca", "centro diurno", "centro per"
+    "agenzia", "studio", "fondazione", "biblioteca", "centro diurno", "centro per",
+    "scacchi", "calcio", "rugby", "ciclisti", "sciatori", "pesca", "tiro con l'arco",
+    "passeggiate", "riserva naturale", "parco", "museo", "luogo di culto", "chiesa",
+    "terme", "negozio", "alimentari", "parrucchiere", "fermata", "sala prove"
   ],
   "drop_names": [
     "associazione", "anziani", "pensionati", "cooperativa", "comune di", "ambito territoriale",
@@ -27,7 +30,10 @@
     "palestra", "tennis", "stadio", "campo sportivo", "scuola", "liceo", "istituto",
     "centro commerciale", "farmacia", "studio medico", "sommozzatori", "antidroga",
     "centro medico", "medico", "psico", "ippico", "sportivo", "sport", "bandistico", "banda",
-    "filarmonica", "comune", "biblioteca", "scuole", "elementari"
+    "filarmonica", "comune", "biblioteca", "scuole", "elementari", "chiesa", "pinacoteca",
+    "porto turistico", "università", "centro storico", "spaccio", "outlet", "corpo musicale",
+    "coro", "orchestra", "musica per matrimoni", "qc terme", "strip club", "lap dance", "cai",
+    "strumenti musicali"
   ],
   "not_music_words": [
     "corso", "laboratorio", "seminario", "conferenza", "convegno", "incontro con",

@@ -187,6 +187,24 @@ class TestCategoryTier:
     def test_a_town_or_a_library_read_as_the_venue_is_dropped(self, bergamo, name):
         assert bergamo.category_tier("live music (event page)", name) is None
 
+    @pytest.mark.parametrize(
+        "category, name",
+        [
+            ("Club di calcio", "ASD Zognese"),
+            ("Club sportivo", "Rugby Zogno Valbrembana"),
+            ("Circolo di scacchi", "ASD Scacchistica Bassa Bergamasca"),
+            ("Fermata dell'autobus", "Clusone - Via Manzoni (Discoteca)"),
+            ("Negozio di formaggi", "Latteria di Branzi"),
+            ("live music (event page)", "Berbenno (BG)"),
+        ],
+    )
+    def test_the_valleys_noise_is_dropped(self, bergamo, category, name):
+        assert bergamo.category_tier(category, name) is None
+
+    def test_a_night_club_and_an_event_space_stay_music(self, bergamo):
+        assert bergamo.category_tier("Night club", "Cocò") == 0
+        assert bergamo.category_tier("Spazio per eventi", "Spazio Polaresco") == 0
+
     def test_a_venue_named_after_its_town_is_kept(self, bergamo):
         assert bergamo.category_tier("Discoteca", "Divina Bergamo") == 0
         assert (

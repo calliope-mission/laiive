@@ -103,9 +103,9 @@ class CityProfile(BaseModel):
         source: an event page's "Strozza" or "Antegnate" was the town read as
         the venue (2026-11-11)."""
         folded = f" {_NON_WORD.sub(' ', norm(name or '')).strip()} "
-        if any(
-            folded == f" {_NON_WORD.sub(' ', norm(c)).strip()} " for c in self.comuni
-        ):
+        # "Berbenno (BG)" is the town too.
+        bare = folded.replace(f" {norm(self.province.code)} ", " ")
+        if any(bare == f" {_NON_WORD.sub(' ', norm(c)).strip()} " for c in self.comuni):
             return True
         return any(
             f" {_NON_WORD.sub(' ', norm(word)).strip()} " in folded
@@ -122,10 +122,12 @@ class CityProfile(BaseModel):
         folded = norm(category or "")
         if not folded:
             return 1
-        # "Bar con musica dal vivo" is music, whatever "bar" says.
+        # "Bar con musica dal vivo" is music, whatever "bar" says. A bare "club"
+        # is not: the valleys' Maps answers were "Club di calcio", "Club
+        # sportivo", "Club dei ciclisti" (2026-11-11); a night club still reads
+        # as music below, since no drop word names it.
         if any(
-            word in folded
-            for word in ("musica", "music", "concert", "disco", "jazz", "club")
+            word in folded for word in ("musica", "music", "concert", "disco", "jazz")
         ):
             return 0
         if any(norm(word) in folded for word in self.drop_categories):
