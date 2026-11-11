@@ -196,6 +196,7 @@ class TestCategoryTier:
             ("Fermata dell'autobus", "Clusone - Via Manzoni (Discoteca)"),
             ("Negozio di formaggi", "Latteria di Branzi"),
             ("live music (event page)", "Berbenno (BG)"),
+            ("Centro culturale", "C.A.I. Bergamo - Sottosezione Alta Valle Seriana"),
         ],
     )
     def test_the_valleys_noise_is_dropped(self, bergamo, category, name):
