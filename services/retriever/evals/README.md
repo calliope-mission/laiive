@@ -111,7 +111,7 @@ harness to invoke: the twelve cases are loaded by pytest, from
   runs. Nine known gaps on the first runs (2026-11-07), each the same failure a user
   reported. This is the suite to compare setups with: models are settings
   (`COMPOSER_MODEL=gpt-4o-mini make evals`), the run row names every model and prompt,
-  and one run is noise, so run three. Plan: `docs/plans/evals-and-monitoring.md`.
+  and one run is noise, so run three. Plan: `docs/plans/done/evals-and-monitoring.md`.
 
 There is no `routing` suite and there should not be: `route()` is a pure function over a
 `Classification`, and `tests/test_router.py` already covers every branch of it — twelve
@@ -147,7 +147,7 @@ scheduled workflow, no key in GitHub):
 make evals   # starts the frozen graph, runs every eval file, records the run, stops it
 ```
 
-Each run is recorded (docs/plans/admin-metrics.md): `pytest --eval-runs` writes one row
+Each run is recorded (docs/plans/done/admin-metrics.md): `pytest --eval-runs` writes one row
 per suite to `evals/runs/<stamp>.json` (case ids, outcomes, the prompt version, model and
 commit), and `python -m agent.scripts.eval_runs` posts it to Supabase `eval_runs`, which
 the admin console's AI tab reads for accuracy, regressions and version comparisons. Add

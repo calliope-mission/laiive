@@ -94,7 +94,7 @@ flyctl secrets unset -a laiive-gateway CHAT_DISABLED         # chat back on, a s
 Production is traced. The retriever and pusher send OTLP to the gateway's
 trace inbox, which keeps each batch in Supabase `trace_batches`; `make traces`
 on the laptop replays them into the local Phoenix as `prod-laiive-*` and sends
-the daily costs back to the admin console (`docs/plans/production-tracing.md`).
+the daily costs back to the admin console (`docs/plans/done/production-tracing.md`).
 The key is the internal key, sent as a bearer. Set it once the gateway carries
 the inbox and migration 33 is pushed (the secrets restart both apps):
 
