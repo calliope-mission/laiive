@@ -84,7 +84,6 @@
     },
     {
       "id": "follow-up-city-keeps-the-genre",
-      "known_gap": "the follow-up sometimes narrows to right now: 'no rock gigs in Bergamo right now', and the rock night two days out is missed (3 of 7, 2026-11-07)",
       "source": "conversation_logs 2026-09-19, thumbs down: 'and in Bergamo?' after rock in Torino",
       "check_language": false,
       "label_note": "the detector reads a two-clause English reply naming Bergamo and Grassobbio as Italian (2026-11-07), a fact about the detector",
@@ -137,7 +136,6 @@
     },
     {
       "id": "electronic-asked-in-italian",
-      "known_gap": "the genre stays in Italian ('elettronica') and matches no genre in the graph, so the club night is missed (2 of 2, 2026-11-07)",
       "source": "conversation_logs 2026-10-26, thumbs down: electronic music in Marseille, asked in Italian, found nothing",
       "label_note": "first written with the Italian name, Marsiglia: the fixture's geocoder knows each city by one name only, which says nothing about production's",
       "language": "it", "timezone": "Europe/Rome",

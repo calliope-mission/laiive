@@ -1,7 +1,7 @@
 ---
 status: active
 step: evals
-next: classifier prompt v16, one example of an ask with no time (near-me-with-a-location red 3 of 6 in E3); the owner decides the known-gap marks and the composer
+next: classifier prompt v16, one example of an ask with no time (near-me-with-a-location red 3 of 6 in E3); the composer on Luna goes live with the next retriever deploy
 ---
 # Evals and monitoring (program phase 3)
 
@@ -136,22 +136,32 @@ Steps:
         - classifier `new-topic-drops-the-old-city` 3 of 6, in the three luna runs only.
           The classifier never sees the composer, so that is chance: three passes in six
           line up with one arm 1 time in 10.
-        Their marks stay until the owner decides.
+      - **Decisions (owner, 2026-11-11):**
+        - The composer moves to Luna, at reasoning "none" and 0.7 as in E3. It is the
+          `config.py` default, so it goes live with the next retriever deploy; until then
+          production composes on Terra.
+        - The four 7-of-7 cases leave the known gaps. The other three marks stay.
+        - `my-usual-places-are-those-places-it` becomes a known gap, label kept: in both
+          red traces Haiku put a leg with no city in front of the three towns.
 
 Known gaps found by the first runs (each one a user reported; not fixed here, each fix
 is its own plan once the owner orders them):
 - "dieci 10" read as ten o'clock, so the bar Dieci10 is lost.
 - An event asked by its own name (the Candlelight Morricone night) is not found.
 - "Not Bergamo itself" is not kept when widening to the towns around.
-- A follow-up city change sometimes narrows to "right now" (3 of 7).
 - Leaving a genre out ("not rock") finds nothing.
-- The genre stays in the user's words: "elettronica" and "dj" match nothing.
+- The genre stays in the user's words: "dj" matches nothing.
 - "Clubbing" brings a rock gig at a venue typed club.
 - A one-word typo is answered in German.
 - Closed 2026-11-08: "the next two weeks" was named as the calendar weeks, so on a
   Friday to Sunday it was 8 to 10 days and `jazz-after-an-hour` missed the show 10 days
   out. Classifier prompt v15 names `next_2_weeks` (`done/next-n-days.md`); the case is
   green 3 of 3 on a Sunday and left the known gaps.
+- Closed 2026-11-11, green in all 7 runs of X5 and E3, so the cases left the known gaps:
+  - a follow-up city change narrowing to "right now" (`follow-up-city-keeps-the-genre`,
+    also 6 of 6 on 2026-11-08);
+  - "elettronica" matching nothing (`electronic-asked-in-italian`), likely closed by the
+    genre tree (#270).
 
 Decisions (2026-11-07):
 - A red that is the model's fair reading is a label error, fixed by rewording the ask
