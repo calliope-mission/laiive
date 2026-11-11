@@ -225,7 +225,9 @@ def main(argv: list[str] | None = None) -> int:
         "stage", choices=("discover", "profile", "collect", "agendas", "eval", "prune")
     )
     parser.add_argument("--city", default="bergamo")
-    parser.add_argument("--mode", choices=("intense", "review"), default="review")
+    parser.add_argument(
+        "--mode", choices=("intense", "review", "extend"), default="review"
+    )
     parser.add_argument("--cap", type=int, default=None)
     parser.add_argument("--days", type=int, default=7)
     parser.add_argument("--week", action="store_true")

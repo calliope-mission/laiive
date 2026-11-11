@@ -329,6 +329,33 @@ of search measured. Bergamo (province) is the first city profile.
       events (11), 57 items: 23 new pending, 34 duplicates of what was already queued
       (the queue seed works), 3 turned away as not music by code, 11 past. Tavily 9
       credits, gpt-4o-mini $0.12.
+- [ ] Province search (owner, 2026-11-11): two thirds of the sources are outside the city
+      but Stage 1 searched 10 comuni, none in the valleys or on the lake. "Extend stage 1 to
+      more than towns: search discoteche in the province, and live music in the province;
+      the presearch should look for venues or events, then find the sources." Then "start
+      with the new rules for Instagram, flyer just if needed; a complete search now", for
+      the owner's review over the next days.
+      - [x] Code (2026-11-11). The profile holds ISTAT's 243 comuni of the province (40
+        before), so a venue in Gandino or Castione della Presolana keeps its town and the
+        fence knows it; a postcode decides alone ("Via Caravaggio 3, 20144 Milano" named a
+        comune and was inside). Maps: 7 more comuni (Clusone, Lovere, Sarnico, Trescore
+        Balneario, Zogno, San Pellegrino Terme, Caravaggio) and 10 `areas` (provincia di
+        Bergamo, Valle Seriana, Val Brembana, Valle Imagna, Val Cavallina, Val di Scalve,
+        Lago d'Iseo, Isola Bergamasca, Bassa Bergamasca, Val Calepio) with the
+        everywhere-terms; `MODE=extend` searches only the pairs no run has searched. Events
+        first: the `event_search` taxonomy (3 templates x the 10 areas, Tavily, 5 pages a
+        query), each dated page read once by the sweep's page extractor; every night's
+        venue inside the province becomes a candidate ("live music (event page)", so
+        Stage 2 probes it first; squares and streets are not sources), and the night goes
+        to the queue (platform web, the page's domain as source). 1b's ranking reads its
+        history by kind (the latest 50 rows no longer held the 1a run). The collect's
+        estimate before the call counts each source's ceiling of 10: 132 handles since
+        2026-10-28 were 1,010 posts ($2.22, over the $2 run cap, so the run would have
+        refused itself); now 675 ($1.49). Tests: `test_pipeline_discover.py`,
+        `test_pipeline_profile.py`, `test_pipeline_collect.py`.
+      - [ ] Runs: `make discover CITY=bergamo MODE=extend` (68 Maps searches in two runs, the
+        run cap is 60; 30 Tavily searches), Stage 2 on the new candidates, one collect over
+        every active source (flyers `needed`), the agendas, then the readout by town.
 - [ ] 1a within budgets: sources found (new vs seeds), registry size, credits, cost, best
       and worst queries by yield.
 - [ ] GATE 5: owner reviews for a week; then the evaluation and the weekly summary.

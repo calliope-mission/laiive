@@ -2,13 +2,16 @@
 rows it leaves behind, and the budget stopping it mid-way."""
 
 import json
+from datetime import datetime
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from laiive_shared import EventDraft
 
 from agent.api import app
 from agent.pipeline import discover, profile, runs
+from agent.tavily import SearchHit
 from conftest import http_response
 
 FIXTURES = Path(__file__).parent / "fixtures" / "spike"
@@ -66,13 +69,35 @@ class TestPlan:
             t.q for t in taxonomy.terms
         ]
         everywhere = [t for t in taxonomy.terms if not t.capital_only]
-        assert len(pairs) == len(taxonomy.terms) + (len(taxonomy.comuni) - 1) * len(
-            everywhere
-        )
-        assert len(pairs) <= runs.BUDGETS["serpapi"]["run"], "the plan must fit one run"
+        places = [p for p in [*taxonomy.comuni, *taxonomy.areas] if p != "Bergamo"]
+        assert len(pairs) == len(taxonomy.terms) + len(places) * len(everywhere)
+        # The valleys and the lake (owner, 2026-11-11), after the comuni.
+        assert {c for _, c in pairs} >= {"Clusone", "Valle Seriana", "Lago d'Iseo"}
+        assert pairs[-1][1] == taxonomy.areas[-1]
 
     def test_a_cap_cuts_the_tail(self, bergamo):
         assert len(discover.plan(bergamo, "intense", cap=7)) == 7
+
+    def test_extend_searches_only_what_no_run_searched(self, bergamo, mock_store_http):
+        mock_store_http.get.return_value = http_response(
+            200,
+            [
+                {
+                    "result": {
+                        "pairs": [
+                            {"q": "discoteca", "comune": "Bergamo"},
+                            {"q": "discoteca", "comune": "Seriate"},
+                        ]
+                    }
+                }
+            ],
+        )
+        pairs = discover.plan(bergamo, "extend")
+        keys = {(t.q, c) for t, c in pairs}
+        assert ("discoteca", "Seriate") not in keys
+        assert ("discoteca", "Bergamo") not in keys
+        assert ("discoteca", "Valle Seriana") in keys
+        assert len(pairs) == len(discover.plan(bergamo, "intense")) - 2
 
     def test_review_without_history_is_the_head(self, bergamo):
         pairs = discover.plan(bergamo, "review")
@@ -110,6 +135,11 @@ class TestPlan:
 
 
 class TestDiscover:
+    @pytest.fixture(autouse=True)
+    def no_event_search(self, monkeypatch):
+        """The Maps half alone; TestEvents covers the other."""
+        monkeypatch.setattr(discover, "discover_events", lambda *a, **k: {})
+
     def test_places_inside_the_fence_become_candidates(
         self, remembering_store, mock_providers_http, keys
     ):
@@ -132,7 +162,8 @@ class TestDiscover:
         assert not any(k.startswith("zero-club") for k in kept)
         # Bolgia's own domain joins its seed row by name and town, not as a new key.
         assert "bolgia.it" not in kept
-        assert "Seeded" not in summary["budget"] and "serpapi" in summary["budget"]
+        budget = " ".join(summary["budget"])
+        assert "Seeded" not in budget and "serpapi" in budget
 
     def test_the_fence_drops_what_maps_biased_in(
         self, remembering_store, mock_providers_http, keys
@@ -162,6 +193,119 @@ class TestDiscover:
         closed = remembering_store.patch.call_args.kwargs["json"]
         assert closed["status"] == "budget_stop"
         assert len(closed["result"]["pairs"]) == 3
+
+    def test_the_event_search_joins_the_summary(
+        self, remembering_store, mock_providers_http, keys, monkeypatch
+    ):
+        mock_providers_http.get.return_value = http_response(
+            200, fixture("serpapi_google_maps_discoteche-bergamo.json")
+        )
+        monkeypatch.setattr(
+            discover,
+            "discover_events",
+            lambda profile, mode, **kw: {
+                "event_searches": 2,
+                "event_new_sources": 3,
+                "event_names": ["Kraken"],
+                "budget": ["tavily line", "openai line"],
+            },
+        )
+        summary = discover.discover("bergamo", "extend", cap=1)
+        assert summary["event_searches"] == 2 and "Kraken" in summary["new_names"]
+        assert summary["budget"][1:] == ["tavily line", "openai line"]
+        assert "event_names" not in summary
+
+
+NOW = datetime(2026, 11, 11, 23, 0)
+PAGE = "https://www.bergamonews.it/agenda-weekend"
+
+
+def night(**fields) -> EventDraft:
+    return EventDraft(name="Verdena", start_at="2026-11-28T21:30:00", **fields)
+
+
+class TestEvents:
+    def test_each_template_covers_every_area_first(self, bergamo):
+        taxonomy = bergamo.taxonomy_for("event_search")
+        pairs = discover.event_plan(bergamo, "intense", NOW)
+        assert len(pairs) == len(taxonomy.templates) * len(taxonomy.areas)
+        assert [a for _, a in pairs[: len(taxonomy.areas)]] == taxonomy.areas
+        assert pairs[0][0] == "concerti provincia di Bergamo novembre 2026"
+        assert discover.event_plan(bergamo, "review", NOW) == []
+
+    @pytest.mark.parametrize(
+        "draft, town",
+        [
+            (night(venue="Druso", city="Ranica"), "Ranica"),
+            # A valley's comune, from the address when the city is missing.
+            (
+                night(venue="Bar Centrale", address="Via Roma 1, 24024 Gandino BG"),
+                "Gandino",
+            ),
+            (night(venue="Piazza Garibaldi", city="Clusone"), None),
+            (night(venue="Alcatraz", city="Milano"), None),
+            # "Via Bergamo" names the capital; the postcode says Segrate.
+            (night(venue="Magnolia", address="Via Bergamo 2, 20054 Segrate MI"), None),
+            (night(city="Clusone"), None),
+        ],
+    )
+    def test_a_nights_venue(self, bergamo, draft, town):
+        assert (discover.venue_of(draft, bergamo) or {}).get("town") == town
+
+    def test_pages_of_nights_give_sources_and_queue_items(
+        self, remembering_store, monkeypatch, bergamo
+    ):
+        asked: list[str] = []
+
+        def search(q, n, **kw):
+            asked.append(q)
+            return [SearchHit(url=PAGE, raw_content="Sabato 28 novembre 2026, ore 21")]
+
+        monkeypatch.setattr(discover.tavily, "search", search)
+        monkeypatch.setattr(
+            discover.extraction,
+            "extract_events_from_page",
+            lambda text, **kw: [
+                night(venue="Kraken", city="Alzano Lombardo", artists=["Verdena"]),
+                night(venue="Piazza Garibaldi", city="Clusone"),
+            ],
+        )
+        summary = discover.discover_events(bergamo, "intense", job_id="job-1", now=NOW)
+        assert len(asked) == summary["event_searches"] == 30
+        # Every query found the same page: it is read once.
+        assert summary["event_pages"] == 1 and summary["event_nights"] == 1
+        assert summary["event_new_sources"] == 1
+        (row,) = [r for r in remembering_store.kept.values() if r["name"] == "Kraken"]
+        assert (
+            row["town"] == "Alzano Lombardo" and row["registry_status"] == "candidate"
+        )
+        items = [
+            c.kwargs["json"]
+            for c in remembering_store.post.call_args_list
+            if c.args and "/rest/v1/review_items" in c.args[0]
+        ]
+        assert len(items) == 1 and summary["event_pending"] == 1
+        assert (
+            items[0]["platform"] == "web" and items[0]["source_id"] == "bergamonews.it"
+        )
+        assert items[0]["draft"]["city"] == "Alzano Lombardo"
+
+    def test_an_undated_page_costs_no_reading(
+        self, remembering_store, monkeypatch, bergamo
+    ):
+        monkeypatch.setattr(
+            discover.tavily,
+            "search",
+            lambda q, n, **kw: [SearchHit(url=PAGE, raw_content="Chi siamo")],
+        )
+        read = []
+        monkeypatch.setattr(
+            discover.extraction,
+            "extract_events_from_page",
+            lambda text, **kw: read.append(text) or [],
+        )
+        summary = discover.discover_events(bergamo, "intense", now=NOW)
+        assert read == [] and summary["event_pages"] == 0
 
 
 class TestApi:

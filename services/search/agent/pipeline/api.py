@@ -43,7 +43,8 @@ def _job(job_id: str, work: Callable[[], dict]) -> None:
 
 class DiscoverRequest(BaseModel):
     city: str = Field(min_length=1)
-    mode: Literal["intense", "review"] = "intense"
+    # extend: only the pairs no run has searched yet (new comuni, areas, terms).
+    mode: Literal["intense", "review", "extend"] = "intense"
     # Searches at most; the run's own budget cap applies on top.
     cap: int | None = Field(None, ge=1, le=200)
 

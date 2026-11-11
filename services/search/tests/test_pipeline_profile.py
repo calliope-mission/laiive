@@ -74,10 +74,21 @@ class TestFence:
             "Piazza Garibaldi, Lecco",
             "Circolo Arci, 25121 Brescia BS",
             "",
+            # A street named after a comune of the province: the postcode decides.
+            "Via Caravaggio 3, 20144 Milano MI",
         ],
     )
     def test_outside(self, bergamo, address):
         assert not bergamo.in_province(address)
+
+    def test_the_valleys_have_their_comuni(self, bergamo):
+        # ISTAT's 243 comuni of the province, so a venue in Gandino or
+        # Castione della Presolana keeps its town (owner, 2026-11-11).
+        assert len(bergamo.comuni) >= 243
+        assert bergamo.comune_of("Via Roma 1, 24024 Gandino BG") == "Gandino"
+        assert (
+            bergamo.comune_of("Castione della Presolana") == "Castione della Presolana"
+        )
 
     def test_comune_of_prefers_the_longest_name(self, bergamo):
         assert bergamo.comune_of("Via X, 24040 Osio Sopra BG") == "Osio Sopra"

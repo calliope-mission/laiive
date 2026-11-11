@@ -34,6 +34,9 @@ class Taxonomy(BaseModel):
     terms: list[Term] = []
     templates: list[str] = []
     comuni: list[str] = []
+    # Places wider than a town ("Valle Seriana", "provincia di Bergamo"): the
+    # valleys and the lake had no searched comune (owner, 2026-11-11).
+    areas: list[str] = []
 
 
 class Channel(BaseModel):
@@ -131,11 +134,14 @@ class CityProfile(BaseModel):
         A Maps `ll` is a bias, not a fence (Phase 1: "circolo arci" answered 18
         of 20 in Milan and Lecco), so every place is checked here: the
         province's postcode prefix, its two-letter code after the town, or a
-        comune's name. Code decides the radius, never the provider.
+        comune's name. Code decides the radius, never the provider. A postcode,
+        when there is one, decides alone: "Via Caravaggio 3, 20144 Milano"
+        names a comune of the province and is not in it.
         """
         text = address or ""
-        if re.search(rf"\b{self.province.postcode_prefix}\d{{3}}\b", text):
-            return True
+        postcode = re.search(r"\b\d{5}\b", text)
+        if postcode:
+            return postcode.group().startswith(self.province.postcode_prefix)
         if re.search(rf"\b{re.escape(self.province.code)}\b", text):
             return True
         return self.comune_of(text) is not None
