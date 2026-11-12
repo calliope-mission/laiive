@@ -1,7 +1,7 @@
 ---
-status: todo
+status: active
 step: retrieval
-next: the owner picks the default ring (proposed 20 km) and the order (proposed nearest first); then build
+next: the owner runs `make evals` on feat/wider-city-radius and merges the PR
 ---
 # A city ask looks around the city by default
 
@@ -36,14 +36,27 @@ by distance, genre or dates."
    for city asks (`make evals`, about $0.08). The same rule covers every city (London,
    Marseille, San Francisco), so the number must suit them too.
 
-## Decisions for the owner
-- The default ring: 20 km (proposed), 30 km like "near X", or the province's own size.
-- The order: nearest first (proposed) or by date.
-- Whether the narrowing offer also becomes chips (one per filter), like the "further" chip
-  today. Not proposed now: the sentence first, chips once the evals show it is used.
-
 ## Steps
-- [ ] 1. Owner answers the three decisions above.
-- [ ] 2. Executor: the default ring for a city ask, setting in `config.py`, tests.
-- [ ] 3. `many_results_note`: dates in the narrowing sentence, test.
-- [ ] 4. `make check`, `make evals`, PR.
+- [x] 1. Owner answers the decisions (2026-11-12): "retreiver ring to 20km". Order and
+      chips were not answered; built with the proposals (nearest first, no chips).
+- [x] 2. Executor: a city whose own nights matched the template is answered from a circle
+      around the graph's City centre, the rings starting at `city_default_radius_km` (20):
+      20 km when it holds five nights, else 30 or 50. One read out to the cap, as the
+      rings already did; the city's own nights come first because they are nearest. The
+      note says "searched within 20 km of X, nearest first ... say which town".
+      Tests in `test_executor.py` (`TestAroundAPlace`, the happy path still never geocodes).
+- [x] 3. `many_results_note`: past 20 cards the reply also suggests "dates (a day or a
+      weekend)", unless the ask is already one day (`classifier.widen_day`), test.
+- [ ] 4. `make check`, the owner's `make evals` (it posts its rows to Supabase), PR.
+
+## Decisions
+- The default ring is 20 km (owner, 2026-11-12). Nearest first, no chips (the proposals;
+  the owner did not object).
+- The ring applies only when the city's own nights matched. A place the template found
+  nothing in keeps the old path: the box of a neighbourhood ("Kreuzberg") answers alone
+  when it holds five, and a thin answer grows from 1 km. A neighbourhood must not turn
+  into its whole city.
+- A city answer costs one Aura read more (the City centre, then the circle); Nominatim is
+  still never called while the graph holds the city's centre.
+- Left as it was: a thin city answer counts its alternatives inside the city, not inside
+  the ring ("near X" already did the same). Worth a look if the counts read wrong.

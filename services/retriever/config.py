@@ -98,6 +98,10 @@ class Settings(BaseSettings):
         30.0,
         50.0,
     ]
+    # A city the graph holds, asked for with no distance ("in Bergamo"), is
+    # searched with the towns around it: its rings start here (owner,
+    # 2026-11-12). "near X" and a typed distance keep their own ring.
+    city_default_radius_km: float = 20.0
     # Under this ring the reply offers to look further, and the chat offers the
     # next ring as a chip.
     location_offer_wider_below_km: float = 10.0

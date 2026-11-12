@@ -441,11 +441,15 @@ class TestNamedPlaceFallback:
         assert (params["west"], params["east"]) == (13.3823, 13.4657)
 
     def test_a_city_that_has_events_never_geocodes(self):
-        """The happy path must stay free — this is the whole design constraint."""
+        """The happy path must stay free of Nominatim — this is the whole
+        design constraint. The 20 km ring (2026-11-12) reads the graph's own
+        City centre instead."""
         geocoder = Mock()
-        ex, _ = self.executor([FIVE_ROWS], geocoder)
+        centre = [{"lat": 52.52, "lng": 13.405}]
+        circle = [{**row, "distance_m": 500.0} for row in FIVE_ROWS]
+        ex, _ = self.executor([FIVE_ROWS, centre, circle], geocoder)
         outcome = self.run(ex, city="Berlin")
-        assert len(outcome.cards) == 5
+        assert len(outcome.cards) == 5 and outcome.within_km == 20.0
         geocoder.geocode.assert_not_called()
 
     def test_other_constraints_survive_the_retry(self):
@@ -748,26 +752,36 @@ class TestAroundAPlace:
         assert "city_norm" not in params  # the circle replaces the city
         assert "30 km of 'Bergamo'" in outcome.note
 
-    def test_a_thin_city_widens_in_one_read_and_names_the_ring(self):
-        """The city holds one event; one read out to the cap, and the smallest
-        ring with five is cut: 10 km here, so nothing further is offered."""
-        metres = [800.0, 4000.0, 6000.0, 7000.0, 9000.0, 30000.0]
-        circle = [
+    @staticmethod
+    def circle(*metres):
+        return [
             {**STANDARD_ROW, "uid": f"e{i}", "distance_m": d}
             for i, d in enumerate(metres)
         ]
-        ex, neo4j = self.executor([[STANDARD_ROW], [], circle])
+
+    def test_a_city_is_answered_with_the_towns_twenty_km_around(self):
+        """Owner, 2026-11-12: "in Bergamo" takes Seriate and Osio Sopra too,
+        even when the city has five nights of its own. One read out to the
+        cap; the rings start at 20 km, nearest first."""
+        circle = self.circle(800.0, 900.0, 1000.0, 4000.0, 9000.0, 18000.0, 30000.0)
+        ex, neo4j = self.executor([FIVE_ROWS, [], circle])
         outcome = self.run(ex)
-        assert len(outcome.cards) == 5 and outcome.within_km == 10.0
+        assert len(outcome.cards) == 6 and outcome.within_km == 20.0
         assert neo4j.execute_read.call_args[0][1]["radius_m"] == 50000
-        assert "within 10 km of 'Bergamo'" in outcome.note
+        assert "within 20 km of 'Bergamo'" in outcome.note
         assert "look further" not in outcome.note
 
-    def test_a_close_ring_around_a_place_offers_the_next(self):
-        circle = [
-            {**STANDARD_ROW, "uid": f"e{i}", "distance_m": 900.0} for i in range(5)
-        ]
+    def test_a_thin_city_ring_grows_past_twenty_km(self):
+        circle = self.circle(800.0, 4000.0, 19000.0, 40000.0, 45000.0)
         ex, _ = self.executor([[STANDARD_ROW], [], circle])
+        outcome = self.run(ex)
+        assert len(outcome.cards) == 5 and outcome.within_km == 50.0
+
+    def test_a_place_whose_own_nights_did_not_match_starts_close(self):
+        """No row in the city itself: the rings start at 1 km as before, and
+        a close ring offers the next. Reads: template, box, City, circle."""
+        circle = self.circle(*[900.0] * 5)
+        ex, _ = self.executor([[], [], [], circle])
         outcome = self.run(ex)
         assert outcome.within_km == 1.0
         assert "up to 2 km" in outcome.note
