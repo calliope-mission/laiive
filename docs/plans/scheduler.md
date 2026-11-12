@@ -1,7 +1,7 @@
 ---
-status: todo
+status: blocked
 step: supply
-next: owner starts serve.py with make search-up running, then reviews each Wednesday's reports
+next: owner runs `prefect cloud login` (the saved key gets 401), then Start-ScheduledTask -TaskName "laiive flows"
 ---
 # Scheduler
 
@@ -31,12 +31,25 @@ next: owner starts serve.py with make search-up running, then reviews each Wedne
 - [ ] Run `serve.py` with `make search-up` running: search is local only (2026-10-13), so
       the Fly gateway cannot reach it, and the root `.env` now points the flows at the
       compose gateway. Checked 2026-10-14: an admin JWT through the local gateway gets 200.
-- [ ] On first run, delete the stale `backfill-nightly` deployment in Prefect Cloud by hand.
+      Owner, 2026-11-12: "start it". The "laiive flows" Task Scheduler task is registered
+      (services/search/README.md: at logon, restarted if it dies, log in
+      `services/search/data/serve.log`). Its first start stopped on Prefect Cloud's 401:
+      the saved API key is no longer valid. Blocked on the owner's `prefect cloud login`,
+      then `Start-ScheduledTask -TaskName "laiive flows"`.
+- [ ] On first run, delete the stale `backfill-nightly` deployment in Prefect Cloud by hand,
+      and `torino-province-weekly`, `marseille-weekly`, `san-francisco-weekly` (nothing
+      serves them since 2026-11-12, so they only show Late).
 - [ ] Per-city schedules and priorities, report retention, an alert when sweep quality drops
       below the baselines in `done/evals-and-monitoring.md`.
 - [ ] Optional: containerize `serve.py`.
 
 ## Decisions
+- Bergamo only (owner, 2026-11-12: "dont use credits for marseille, neither girona sweep,
+  neither torino sweep in prefect (we will focus on bergamo by now)"). `serve.py` keeps the
+  Bergamo province sweep, the weekly backfill and the Bergamo discovery flows; the Torino,
+  Marseille and San Francisco sweeps are out of it (San Francisco by the same reason, it was
+  not named). Girona was never scheduled: it is swept by hand. A city comes back as one
+  `to_deployment` block in `serve.py`.
 - Marseille auto-writes like the Italian provinces (owner, 2026-10-14): the weekly report is
   the review surface, a wrong row is removed after the fact rather than approved before.
 - The Fly gateway stays the public gateway (owner, 2026-10-14). The compose gateway that

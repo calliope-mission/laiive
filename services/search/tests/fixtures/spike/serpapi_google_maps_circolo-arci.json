@@ -1,0 +1,720 @@
+{
+  "search_metadata": {
+    "status": "Success",
+    "created_at": "2026-11-10 12:19:21 UTC",
+    "total_time_taken": 1.05
+  },
+  "search_parameters": {
+    "engine": "google_maps",
+    "type": "search",
+    "q": "circolo arci",
+    "ll": "@45.6983,9.6773,11z",
+    "google_domain": "google.com",
+    "hl": "it",
+    "gl": "it"
+  },
+  "search_information": {
+    "local_results_state": "Results for exact spelling",
+    "query_displayed": "circolo arci"
+  },
+  "local_results": [
+    {
+      "position": 1,
+      "title": "Circolo Arci Bellezza",
+      "gps_coordinates": {
+        "latitude": 45.448712799999996,
+        "longitude": 9.195179999999999
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJ_drSERrEhkcRKlEonFPnT1I",
+      "provider_id": "/g/1tmkjvr9",
+      "rating": 4.2,
+      "reviews": 2065,
+      "type": "Centro culturale",
+      "types": [
+        "Centro culturale"
+      ],
+      "address": "Via Giovanni Bellezza, 16/A, 20136 Milano MI",
+      "country": "Italia",
+      "open_state": "Aperto · Chiude alle ore 01",
+      "hours": "Aperto · Chiude alle ore 01",
+      "operating_hours": {
+        "martedì": "12–01",
+        "mercoledì": "12–01",
+        "giovedì": "12–01",
+        "venerdì": "12–01",
+        "sabato": "12–01",
+        "domenica": "12–01",
+        "lunedì": "Chiuso"
+      },
+      "phone": "02 5831 9492",
+      "website": "http://www.arcibellezza.it/",
+      "description": "Centro multidisciplinare, arte ed eventi. Organizzazione culturale con eventi teatrali dal vivo, mostre in stile galleria d'arte, bar e ristorante.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 2,
+      "title": "Circolo A.r.c.i. Aps Corvetto",
+      "gps_coordinates": {
+        "latitude": 45.440119599999996,
+        "longitude": 9.2185904
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJkfdHaDTEhkcRp-0W7TRe0bA",
+      "provider_id": "/g/1tgllsgz",
+      "rating": 4.1,
+      "reviews": 532,
+      "type": "Centro culturale",
+      "types": [
+        "Centro culturale"
+      ],
+      "address": "Via Oglio, 21, 20139 Milano MI",
+      "country": "Italia",
+      "phone": "02 569 4840",
+      "website": "https://arcicorvetto.wordpress.com/",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 3,
+      "title": "Circolo Martiri Di Turro",
+      "gps_coordinates": {
+        "latitude": 45.4994022,
+        "longitude": 9.2251066
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJA3OPxBvHhkcR9Yw0LEmtAlA",
+      "provider_id": "/g/11b86r_6mf",
+      "rating": 4.4,
+      "reviews": 253,
+      "type": "Centro culturale",
+      "types": [
+        "Centro culturale"
+      ],
+      "address": "Via Gerolamo Rovetta, 14, 20127 Milano MI",
+      "country": "Italia",
+      "open_state": "Aperto · Chiude alle ore 15 · Riapre alle ore 19",
+      "hours": "Aperto · Chiude alle ore 15 · Riapre alle ore 19",
+      "operating_hours": {
+        "martedì": "09–15, 19–01",
+        "mercoledì": "09–15, 19–01",
+        "giovedì": "09–15, 19–01",
+        "venerdì": "09–15, 19–02",
+        "sabato": "09–15, 19–02",
+        "domenica": "09–15, 19–01",
+        "lunedì": "09–15, 19–01"
+      },
+      "phone": "02 4547 8420",
+      "website": "https://instagram.com/arciturro?igshid=NTc4MTIwNjQ2YQ==",
+      "unsupported_extensions": [
+        {
+          "accessibility": [
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 4,
+      "title": "Arci Milano",
+      "gps_coordinates": {
+        "latitude": 45.448712799999996,
+        "longitude": 9.1951801
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJ30lZIiPEhkcRTw_xWBu2soc",
+      "provider_id": "/g/1tfxfkgb",
+      "rating": 4.6,
+      "reviews": 34,
+      "type": "Associazione",
+      "types": [
+        "Associazione",
+        "Centro culturale"
+      ],
+      "address": "Via Giovanni Bellezza, 16, 20136 Milano MI",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre alle ore 14",
+      "hours": "Chiuso · Apre alle ore 14",
+      "operating_hours": {
+        "martedì": "09:30–13, 14–17:30",
+        "mercoledì": "09:30–13, 14–17:30",
+        "giovedì": "09:30–13, 14–17:30",
+        "venerdì": "09–13, 14–17:30",
+        "sabato": "Chiuso",
+        "domenica": "Chiuso",
+        "lunedì": "Chiuso"
+      },
+      "phone": "375 678 0996",
+      "website": "http://arcimilano.it/",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle",
+            "Tavoli accessibili in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 5,
+      "title": "Circolo Arci Fiocchi",
+      "gps_coordinates": {
+        "latitude": 45.4874022,
+        "longitude": 9.2233307
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJq6of9-TGhkcRbXUHHhVZY5A",
+      "provider_id": "/g/11h54zg3wy",
+      "rating": 4.7,
+      "reviews": 41,
+      "unclaimed_listing": true,
+      "type": "Centro culturale",
+      "types": [
+        "Centro culturale"
+      ],
+      "address": "Viale Lombardia, 65, 20131 Milano MI",
+      "country": "Italia",
+      "open_state": "Aperto · Chiude alle ore 20",
+      "hours": "Aperto · Chiude alle ore 20",
+      "operating_hours": {
+        "martedì": "12–20",
+        "mercoledì": "12–20",
+        "giovedì": "12–20",
+        "venerdì": "12–20",
+        "sabato": "14–19:30",
+        "domenica": "14–19:30",
+        "lunedì": "12–20"
+      },
+      "phone": "02 6601 4819"
+    },
+    {
+      "position": 6,
+      "title": "Arci Blob",
+      "gps_coordinates": {
+        "latitude": 45.625985,
+        "longitude": 9.324994
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJZ0dtO3e6hkcR3ixScBsFWC4",
+      "provider_id": "/g/1v93zysw",
+      "rating": 4.5,
+      "reviews": 349,
+      "type": "Centro culturale",
+      "types": [
+        "Centro culturale",
+        "Bar"
+      ],
+      "address": "Via A. Casati, 31, 20862 Arcore MB",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre mer alle ore 19:30",
+      "hours": "Chiuso · Apre mer alle ore 19:30",
+      "operating_hours": {
+        "martedì": "Chiuso",
+        "mercoledì": "19:30–01",
+        "giovedì": "19:30–01",
+        "venerdì": "15:30–02",
+        "sabato": "15:30–02",
+        "domenica": "15:30–02",
+        "lunedì": "19:30–01"
+      },
+      "website": "https://www.arci.it/",
+      "extensions": [
+        {
+          "accessibility": [
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 7,
+      "title": "Circolo Arci",
+      "gps_coordinates": {
+        "latitude": 45.6363159,
+        "longitude": 9.8748613
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJb5mFtTddgUcRAQrOc8zHq_c",
+      "provider_id": "/g/1tdwtjv4",
+      "rating": 4.5,
+      "reviews": 37,
+      "unclaimed_listing": true,
+      "type": "Bar",
+      "types": [
+        "Bar"
+      ],
+      "address": "Via Roma, 51, 24064 Grumello del Monte BG",
+      "country": "Italia",
+      "open_state": "Aperto · Chiude alle ore 00",
+      "hours": "Aperto · Chiude alle ore 00",
+      "operating_hours": {
+        "martedì": "08–00",
+        "mercoledì": "08–00",
+        "giovedì": "08–00",
+        "venerdì": "08–00",
+        "sabato": "08–00",
+        "domenica": "08–00",
+        "lunedì": "08–00"
+      },
+      "phone": "035 831414",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 8,
+      "title": "Circolo Arci Il Sole",
+      "gps_coordinates": {
+        "latitude": 45.469676299999996,
+        "longitude": 9.5137033
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJhcZkuqo1gUcRG_F606h0yNI",
+      "provider_id": "/g/1hc8lw4w8",
+      "rating": 4.1,
+      "reviews": 111,
+      "type": "Centro culturale",
+      "types": [
+        "Centro culturale"
+      ],
+      "address": "Via Giuseppe Garibaldi, 26027 Rivolta d'Adda CR",
+      "country": "Italia",
+      "open_state": "Aperto · Chiude alle ore 23",
+      "hours": "Aperto · Chiude alle ore 23",
+      "operating_hours": {
+        "martedì": "08:30–23",
+        "mercoledì": "08:30–20",
+        "giovedì": "08:30–19",
+        "venerdì": "08:30–01",
+        "sabato": "08:30–23:30",
+        "domenica": "08:30–22:30",
+        "lunedì": "08:30–20"
+      },
+      "phone": "0363 78152",
+      "website": "https://www.facebook.com/profile.php?id=100083654780100",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 9,
+      "title": "Circolo ARCI Promessi Sposi",
+      "gps_coordinates": {
+        "latitude": 45.853542,
+        "longitude": 9.4163249
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJa7-6mNAChEcRY7gS554JDYY",
+      "provider_id": "/g/11h6nm1_sv",
+      "rating": 4.2,
+      "reviews": 50,
+      "unclaimed_listing": true,
+      "type": "Circolo sociale",
+      "types": [
+        "Circolo sociale"
+      ],
+      "address": "Viale Lombardia, 7, 23900 Lecco LC",
+      "country": "Italia",
+      "website": "https://www.facebook.com/circoloarci.promessisposi/"
+    },
+    {
+      "position": 10,
+      "title": "CIRCOLO ARCI UISP di CESATE",
+      "gps_coordinates": {
+        "latitude": 45.597114399999995,
+        "longitude": 9.0799493
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJkz35ekmUhkcRHQRLoViwIGI",
+      "provider_id": "/g/1tg59zns",
+      "rating": 4,
+      "reviews": 67,
+      "type": "Associazione / Organizzazione",
+      "types": [
+        "Associazione / Organizzazione"
+      ],
+      "address": "Via dei Martiri, 10/12, 20031 Cesate MI",
+      "country": "Italia",
+      "open_state": "Chiude tra poco · 13:30 · Riapre alle ore 17:30",
+      "hours": "Chiude tra poco · 13:30 · Riapre alle ore 17:30",
+      "operating_hours": {
+        "martedì": "10–13:30, 17:30–22",
+        "mercoledì": "17–23",
+        "giovedì": "09–12, 17:30–22:30",
+        "venerdì": "Chiuso",
+        "sabato": "15–23:30",
+        "domenica": "Chiuso",
+        "lunedì": "09–12, 16:30–22:30"
+      },
+      "phone": "02 8724 8808",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Tavoli accessibili in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 11,
+      "title": "Circolo Arci",
+      "gps_coordinates": {
+        "latitude": 45.6306991,
+        "longitude": 9.4727765
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJfSppofiyhkcRMUVtst-hfZI",
+      "provider_id": "/g/1thvrkpc",
+      "rating": 4,
+      "reviews": 15,
+      "type": "Centro culturale",
+      "types": [
+        "Centro culturale"
+      ],
+      "address": "Via Madonna, 5, 20872 Cornate d'Adda MB",
+      "country": "Italia",
+      "phone": "039 609 5925",
+      "website": "https://arcicolnago.it/",
+      "extensions": [
+        {
+          "accessibility": [
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 12,
+      "title": "Circolo ARCI Libertà",
+      "gps_coordinates": {
+        "latitude": 45.8167954,
+        "longitude": 9.3752927
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJQzX5gPGnhkcRnSG5emHDLi4",
+      "provider_id": "/g/11cjkq0b8z",
+      "rating": 4,
+      "reviews": 31,
+      "unclaimed_listing": true,
+      "type": "Bar",
+      "types": [
+        "Bar"
+      ],
+      "address": "Largo Indipendenza, 16, 23851 Galbiate LC",
+      "country": "Italia",
+      "open_state": "Aperto · Chiude alle ore 23",
+      "hours": "Aperto · Chiude alle ore 23",
+      "operating_hours": {
+        "martedì": "08–23",
+        "mercoledì": "08–23",
+        "giovedì": "08–23",
+        "venerdì": "08–23",
+        "sabato": "08–23",
+        "domenica": "08–23",
+        "lunedì": "08–23"
+      },
+      "phone": "0341 540789",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 13,
+      "title": "A.r.c.i. Bergamo",
+      "gps_coordinates": {
+        "latitude": 45.673099,
+        "longitude": 9.658857
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJa56Y4Q5RgUcRgpQP4UA2w58",
+      "provider_id": "/g/1hc749lrl",
+      "rating": 4.2,
+      "reviews": 19,
+      "type": "Centro culturale",
+      "types": [
+        "Centro culturale"
+      ],
+      "address": "Via Giovanni Battista Rampinelli, 10, 24126 Bergamo BG",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre alle ore 14",
+      "hours": "Chiuso · Apre alle ore 14",
+      "operating_hours": {
+        "martedì": "09–13, 14–17:30",
+        "mercoledì": "09–13, 14–17:30",
+        "giovedì": "09–13, 14–17:30",
+        "venerdì": "09–17",
+        "sabato": "Chiuso",
+        "domenica": "Chiuso",
+        "lunedì": "Chiuso"
+      },
+      "phone": "035 239565",
+      "website": "http://www.arcibergamo.it/",
+      "extensions": [
+        {
+          "accessibility": [
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 14,
+      "title": "Circolo ARCI Mirabello",
+      "gps_coordinates": {
+        "latitude": 45.72042,
+        "longitude": 9.1511658
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJW7FWoGeYhkcR57Vqoe_quUU",
+      "provider_id": "/g/11g02x6ms8",
+      "rating": 4.4,
+      "reviews": 44,
+      "type": "Circolo sociale",
+      "types": [
+        "Circolo sociale"
+      ],
+      "address": "Via Tiziano, 5, 22063 Cantù CO",
+      "country": "Italia",
+      "website": "http://www.arcimirabello.it/",
+      "extensions": [
+        {
+          "accessibility": [
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 15,
+      "title": "Circolo Ricreativo Arci",
+      "gps_coordinates": {
+        "latitude": 45.8066738,
+        "longitude": 9.4031405
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJH_o1OhKohkcRdGhkL_vvcsc",
+      "provider_id": "/g/1tfm5jm9",
+      "rating": 3.8,
+      "reviews": 68,
+      "unclaimed_listing": true,
+      "type": "Centro culturale",
+      "types": [
+        "Centro culturale"
+      ],
+      "address": "Via Dopolavoro, 1, 23852 Garlate LC",
+      "country": "Italia",
+      "phone": "0341 681369",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 16,
+      "title": "Circolo Arci Area",
+      "gps_coordinates": {
+        "latitude": 45.5518608,
+        "longitude": 9.3404846
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJPwfSaKW3hkcRRWHgq_gooFA",
+      "provider_id": "/g/1w3w1y98",
+      "rating": 4.4,
+      "reviews": 180,
+      "unclaimed_listing": true,
+      "type": "Centro culturale",
+      "types": [
+        "Centro culturale"
+      ],
+      "address": "Via Giuseppe Garibaldi, 26, 20061 Carugate MI",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre mer alle ore 21",
+      "hours": "Chiuso · Apre mer alle ore 21",
+      "operating_hours": {
+        "martedì": "Chiuso",
+        "mercoledì": "21–00:30",
+        "giovedì": "21:30–00:30",
+        "venerdì": "21–01",
+        "sabato": "21–02:30",
+        "domenica": "Chiuso",
+        "lunedì": "Chiuso"
+      },
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 17,
+      "title": "Circolo Culturale Arci Aldo Motta",
+      "gps_coordinates": {
+        "latitude": 45.6264262,
+        "longitude": 9.369093399999999
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJOQxeCfuwhkcR4YqIvJCCa1A",
+      "provider_id": "/g/1tf0ph5b",
+      "rating": 4.3,
+      "reviews": 20,
+      "unclaimed_listing": true,
+      "type": "Centro culturale",
+      "types": [
+        "Centro culturale"
+      ],
+      "address": "Via Aldo Motta, 131, 20871 Vimercate MB",
+      "country": "Italia",
+      "phone": "039 668780",
+      "extensions": [
+        {
+          "accessibility": [
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 18,
+      "title": "Circolo Arci Uisp",
+      "gps_coordinates": {
+        "latitude": 45.6399736,
+        "longitude": 9.266216499999999
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJ4_IPS6C7hkcR1N9lHLTro_I",
+      "provider_id": "/g/1tdshnkm",
+      "rating": 3.8,
+      "reviews": 24,
+      "type": "Centro culturale",
+      "types": [
+        "Centro culturale"
+      ],
+      "address": "Via Vittorio Veneto, 46, 20846 Macherio MB",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre alle ore 15",
+      "hours": "Chiuso · Apre alle ore 15",
+      "operating_hours": {
+        "martedì": "09–13, 15–20",
+        "mercoledì": "09–13, 15–20",
+        "giovedì": "15–20",
+        "venerdì": "09–13, 15–20",
+        "sabato": "09–13, 15–20",
+        "domenica": "09–13, 15–20",
+        "lunedì": "09–13, 15–20"
+      },
+      "phone": "039 201 1511",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle",
+            "Tavoli accessibili in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 19,
+      "title": "Circolo Arci Agorà",
+      "gps_coordinates": {
+        "latitude": 45.5573542,
+        "longitude": 9.1790596
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJe_9mCxK_hkcRzvX9tQPaDeo",
+      "provider_id": "/g/1v2jbsw2",
+      "rating": 4.4,
+      "reviews": 376,
+      "type": "Circolo sociale",
+      "types": [
+        "Circolo sociale",
+        "Centro culturale",
+        "Bar con musica dal vivo",
+        "Musica dal vivo"
+      ],
+      "address": "Via Monte Grappa, 27, 20095 Cusano Milanino MI",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre mer alle ore 18",
+      "hours": "Chiuso · Apre mer alle ore 18",
+      "operating_hours": {
+        "martedì": "Chiuso",
+        "mercoledì": "18–02",
+        "giovedì": "18–02",
+        "venerdì": "18–03",
+        "sabato": "18–03",
+        "domenica": "17–00",
+        "lunedì": "Chiuso"
+      },
+      "phone": "351 470 1554",
+      "website": "http://www.agoracircolo.it/",
+      "extensions": [
+        {
+          "accessibility": [
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 20,
+      "title": "Centro Sociale Arci Anziani",
+      "gps_coordinates": {
+        "latitude": 45.5683365,
+        "longitude": 9.1818235
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJJc2aqxy_hkcR1HSSBBiQLYI",
+      "provider_id": "/g/1tmqf28c",
+      "rating": 4.2,
+      "reviews": 113,
+      "type": "Centro culturale",
+      "types": [
+        "Centro culturale"
+      ],
+      "address": "Cardinale Luigi, Via Agostino Gaetano Riboldi, 119, 20037 Paderno Dugnano MI",
+      "country": "Italia",
+      "phone": "02 910 5981",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    }
+  ]
+}

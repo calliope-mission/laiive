@@ -1,0 +1,130 @@
+{
+  "search_metadata": {
+    "status": "Success",
+    "created_at": "2026-11-10 12:16:39 UTC",
+    "total_time_taken": 1.72
+  },
+  "search_parameters": {
+    "q": "concerti Bergamo",
+    "engine": "google_events",
+    "location_requested": "Bergamo, Lombardy, Italy",
+    "location_used": "Bergamo,Lombardy,Italy"
+  },
+  "search_information": {
+    "events_results_state": "Results for exact spelling"
+  },
+  "events_results": [
+    {
+      "title": "Papa Roach with Sleep Theory",
+      "date": {
+        "start_date": "Nov 14",
+        "when": "Nov 14, 7:00 PM"
+      },
+      "venue": {
+        "name": "ChorusLife Arena"
+      },
+      "address": [
+        "ChorusLife Arena",
+        "Bergamo, Italy"
+      ]
+    },
+    {
+      "title": "Qui Maestro Gavazzeni",
+      "date": {
+        "start_date": "Nov 14",
+        "when": "Nov 14, 3:00 PM"
+      },
+      "venue": {
+        "name": "Gaetano Donizetti Theater"
+      },
+      "address": [
+        "Gaetano Donizetti Theater",
+        "Bergamo, Italy"
+      ]
+    },
+    {
+      "title": "Ghost - Il Musical",
+      "date": {
+        "start_date": "Dec 7",
+        "when": "Dec 7, 8:30 PM"
+      },
+      "venue": {
+        "name": "Gaetano Donizetti Theater"
+      },
+      "address": [
+        "Gaetano Donizetti Theater",
+        "Bergamo, Italy"
+      ]
+    },
+    {
+      "title": "Candlelight: Tributo a Hans Zimmer",
+      "date": {
+        "start_date": "Feb 7",
+        "when": "Feb 7, 7:30 PM"
+      },
+      "venue": {
+        "name": "Centro Congressi Giovanni XXIII"
+      },
+      "address": [
+        "Centro Congressi Giovanni XXIII",
+        "Bergamo, Italy"
+      ]
+    },
+    {
+      "title": "2026-Nov-14, Teatro Sociale: Alahor in Granata",
+      "date": {
+        "start_date": "Nov 14",
+        "when": "Nov 14, 8:00 PM"
+      },
+      "venue": {
+        "name": "Teatro Sociale"
+      },
+      "address": [
+        "Teatro Sociale",
+        "Bergamo, Italy"
+      ]
+    },
+    {
+      "title": "Candlelight: The Classics of Christmas",
+      "date": {
+        "start_date": "Dec 19",
+        "when": "Dec 19, 7:30 PM"
+      },
+      "venue": {
+        "name": "Centro Congressi Giovanni XXIII"
+      },
+      "address": [
+        "Centro Congressi Giovanni XXIII",
+        "Bergamo, Italy"
+      ]
+    },
+    {
+      "title": "Candlelight: Hans Zimmer e altre colonne sonore",
+      "date": {
+        "start_date": "Nov 20",
+        "when": "Nov 20, 9:00 PM"
+      },
+      "venue": {
+        "name": "Daste Bergamo"
+      },
+      "address": [
+        "Daste Bergamo",
+        "Bergamo, Italy"
+      ]
+    },
+    {
+      "title": "ALESSANDRO CATTELAN - Benvenuto nell’AI!",
+      "date": {
+        "start_date": "Dec 1",
+        "when": "Dec 1, 9:00 PM"
+      },
+      "venue": {
+        "name": "ChorusLife Arena"
+      },
+      "address": [
+        "ChorusLife Arena",
+        "Bergamo, Italy"
+      ]
+    }
+  ]
+}

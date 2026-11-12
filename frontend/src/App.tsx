@@ -18,6 +18,7 @@ import Account from "@/pages/Account";
 import AdminConsole, { MailTab } from "@/pages/AdminConsole";
 import AdminQueue from "@/pages/AdminQueue";
 import AdminReport from "@/pages/AdminReport";
+import AdminReview from "@/pages/AdminReview";
 import Auth from "@/pages/Auth";
 import AuthCallback from "@/pages/AuthCallback";
 import Chat from "@/pages/Chat";
@@ -126,6 +127,16 @@ export default function App() {
                 element={
                   <RequireRole minimum="admin">
                     <AdminReport />
+                  </RequireRole>
+                }
+              />
+              {/* The discovery pipeline's review queue, runs and sources:
+                  the same local-only search service as the sweeps. */}
+              <Route
+                path="/admin/review"
+                element={
+                  <RequireRole minimum="admin">
+                    <AdminReview />
                   </RequireRole>
                 }
               />

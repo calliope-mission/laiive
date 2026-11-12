@@ -8,6 +8,9 @@ module-level client gets added to this list or tests hit the real API):
   agent.reports._http      — Supabase PostgREST
   agent.stats._prefect     — Prefect Cloud (scheduler panel)
   agent.learning._http     — Supabase PostgREST (source + query ranking)
+  agent.pipeline.store._http — Supabase PostgREST + Storage (the pipeline's tables)
+  agent.pipeline.providers._http — SerpApi, Apify and the image CDN
+  agent.pipeline.extract._anthropic — Claude, the shared flyer agent's client
   agent.browser.render     — headless Chromium (never launched in tests)
 
 The Tavily fake dispatches on the endpoint: /search and /extract have different
@@ -201,6 +204,84 @@ def mock_learning_http():
     http.get.return_value = http_response(200, [])
     http.post.return_value = http_response(201, [])
     with patch("agent.learning._http", http):
+        yield http
+
+
+@pytest.fixture(autouse=True)
+def mock_store_http():
+    """The pipeline's tables, empty: GET answers [], writes are accepted.
+
+    An insert answers one row with the id a test can predict; a patch answers
+    the row it would have updated. A test that wants stored rows sets
+    http.get.return_value (or side_effect by table) itself.
+    """
+    http = MagicMock()
+    http.get.return_value = http_response(200, [])
+    http.post.return_value = http_response(
+        201, [{"id": "00000000-0000-0000-0000-00000000aaaa", "status": "running"}]
+    )
+    http.patch.return_value = http_response(
+        200, [{"id": "00000000-0000-0000-0000-00000000aaaa"}]
+    )
+    with patch("agent.pipeline.store._http", http):
+        yield http
+
+
+NOT_A_POSTER = {
+    "is_event_poster": False,
+    "event_name": {"value": None, "confidence": 0},
+    "artists": [],
+    "venue": {"value": None, "confidence": 0},
+    "address": {"value": None, "confidence": 0},
+    "city": {"value": None, "confidence": 0},
+    "dates": [],
+    "times": [],
+    "price": {
+        "printed": None,
+        "min": None,
+        "max": None,
+        "currency": None,
+        "confidence": 0,
+    },
+    "ticket_url": {"value": None, "confidence": 0},
+    "organizer": {"value": None, "confidence": 0},
+    "lineup_by_day": [],
+    "genre_words": [],
+    "other_text": "",
+}
+
+
+def flyer_response(payload=None, *, stop_reason="end_turn", tokens=(4000, 400)):
+    """What the Anthropic client answers: one text block of schema JSON."""
+    block = MagicMock()
+    block.type = "text"
+    block.text = json.dumps(payload if payload is not None else NOT_A_POSTER)
+    response = MagicMock()
+    response.content = [block]
+    response.stop_reason = stop_reason
+    response.stop_details = ""
+    response.usage.input_tokens, response.usage.output_tokens = tokens
+    return response
+
+
+@pytest.fixture(autouse=True)
+def mock_anthropic():
+    """No Claude from tests: every image reads as "not a poster" unless a test
+    sets messages.create.return_value = flyer_response(payload)."""
+    client = MagicMock()
+    client.messages.create.return_value = flyer_response()
+    with patch("agent.pipeline.extract._anthropic", client):
+        yield client
+
+
+@pytest.fixture(autouse=True)
+def mock_providers_http():
+    """No SerpApi, Apify or CDN from tests. Answers nothing: a test that wants
+    places or posts sets http.get / http.post itself."""
+    http = MagicMock()
+    http.get.return_value = http_response(200, {})
+    http.post.return_value = http_response(201, {"data": {}})
+    with patch("agent.pipeline.providers._http", http):
         yield http
 
 

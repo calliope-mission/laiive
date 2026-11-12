@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: supply
-next: owner starts flows/serve.py in a terminal of their own, so the weekly sweeps fire
+next: none; the weekly sweeps outside Bergamo wait in scheduler.md for the owner's word
 ---
 # Sweeps of 2026-11-05: Bergamo, Torino, Marseille, San Francisco
 
@@ -17,7 +17,10 @@ Francisco, the first city outside Europe, with a "this weekend" chip.
 - [x] Search container back without the dry-run override (auto-write on again).
 - [x] PR to `develop`: #259, `make check` passed.
 - [x] Merged (#259) and released as v0.19.0 (#260): the chip is on laiive.com.
-- [ ] `flows/serve.py` started, so the weekly sweeps (San Francisco among them) fire.
+- [x] `flows/serve.py` started, so the weekly sweeps (San Francisco among them) fire.
+      Replaced (owner, 2026-11-12, "we will focus on bergamo by now"): `serve.py` schedules
+      the Bergamo sweeps only; San Francisco, Torino and Marseille spend no Tavily credits
+      until the owner brings them back (`scheduler.md`).
 
 ## Sweeps
 - Aura's host stopped resolving in the container during the first four sweeps: 458 of 510
@@ -39,6 +42,7 @@ Francisco, the first city outside Europe, with a "this weekend" chip.
 ## Decisions
 - San Francisco is swept weekly (owner, 2026-11-05): `san-francisco-weekly`, Wednesday 13:00
   Madrid time, three hours after Marseille. The schedule fires only while `flows/serve.py` runs.
+  Stopped before it ever fired (owner, 2026-11-12): Bergamo only for now.
 - Druso is read in the browser (2026-11-05): Tavily's copy of /event-list was September's
   programme. The browser read all 17 upcoming nights (the flea market rightly dropped).
   The tests that used Druso as their Tavily-extracted agenda now use Daste.

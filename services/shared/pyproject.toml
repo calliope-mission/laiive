@@ -29,6 +29,10 @@ dependencies = [
     # instrumentor: OpenAI, and Anthropic for the retriever's classifier.
     "openinference-instrumentation-openai>=0.1.60",
     "openinference-instrumentation-anthropic>=3.3.1",
+    # The shared flyer agent (laiive_shared.flyer): Claude Sonnet 5.5 reads a
+    # poster into a per-field read with confidences, for the search pipeline
+    # and, later, the pusher (owner, 2026-11-10 GATE 2).
+    "anthropic>=2.6.0",
 ]
 
 [dependency-groups]
