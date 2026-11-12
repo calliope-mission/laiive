@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: GATE 5, the owner reviews the queue (247 pending, 192 from the province search of 2026-11-12) and answers the four open points under "Province search"; then `make pipeline-eval` and Phase 5
+next: the owner logs in to Prefect Cloud so serve.py runs Friday's collect; GATE 5, the owner reviews the queue (247 pending) and the new bar sources; then `make pipeline-eval` and Phase 5
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -401,6 +401,34 @@ of search measured. Bergamo (province) is the first city profile.
         credits, most of the month's Tavily left) or keep them muted; (3) the flyer run cap
         of 60 for the twice-weekly collects, since `needed` read 249 of 577 here; (4)
         start `serve.py` so Tuesday's and Friday's collects run.
+      - [x] Owner's answers (2026-11-12): "2.profile them. 3dont reject htem. 4 go with
+        all the runs, but flyier read just if needed. 5start it". (1, the retriever's 20 km
+        ring, is `wider-city-radius.md`, PR #311.)
+        - Fence (3): no code rejects a night by its town; out-of-province nights stay in
+          the queue for the owner.
+        - Caps (4): `runs.BUDGETS` run caps raised for every collect, flyers 60 → 250 and
+          captions 300 → 1,000; the month caps stay the limit; flyers still only `needed`.
+        - Plain bars (2), Stage 2 in two runs (cap 50, then 55): 105 of the 128 rows left
+          (19 music, 109 bars) probed; Tavily 128 (4 of them on a run a network blip
+          failed), SerpApi 4, Apify $1.19. The first run
+          showed generic bar names taking other towns' accounts (Bar sole →
+          @bar.sole.livorno, BCCafé → @bccafe.fabriano, Bar Amadeus → @amadeus_maratea), so
+          two fixes came before the second: a plain bar's Instagram is chosen only when one
+          of the six posts read is geotagged in the province or a caption names its town or
+          the city (`profiling.posts_are_here`); and a source the search found nothing for
+          waits 60 days before it is searched again (it was searched by every run, 16 of
+          the first 50). The 14 bars the first run made active were re-probed: 6 went back
+          to candidate. The second run made 23 of 55 active. 22 bars remain for December's
+          Tavily credits: Tavily stands at 578 of 600, and the 22 left are the two
+          Wednesday agendas of November (~9 each).
+        - Worth the owner's look in the registry: "Ai portici" (San Pellegrino) took a
+          clothes shop's account in the same town (the guard cannot tell); Macloud chose
+          `macloud.hotele1.top` and Piccolo Bar di Laura a `locallya.com` directory page as
+          dated agendas; Caffè San Pellegrino chose the town's tourism agenda.
+        - `serve.py` (5): the "laiive flows" Task Scheduler task is registered (README) and
+          started, and stops at once: Prefect Cloud answers 401, the saved API key is no
+          longer valid. The owner logs in again (`prefect cloud login`), then
+          `Start-ScheduledTask -TaskName "laiive flows"`.
 - [ ] 1a within budgets: sources found (new vs seeds), registry size, credits, cost, best
       and worst queries by yield.
 - [ ] GATE 5: owner reviews for a week; then the evaluation and the weekly summary.
