@@ -14,9 +14,11 @@ nothing found stays `candidate` with the note saying so.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from datetime import UTC, datetime
 from urllib.parse import urljoin, urlparse
 
+from laiive_shared.normalize import norm
 from loguru import logger
 
 from agent import extraction, learning, tavily
@@ -372,10 +374,15 @@ def check_instagram(
     apify_run.spend(units=len(posts), usd=accounting["usd"] - estimate)
     apify_run.found(results=len(posts))
     by_handle: dict[str, list[datetime]] = {h: [] for h in handles}
+    # What the posts say about where they are, for `posts_are_here`.
+    places: dict[str, list[str]] = {h: [] for h in handles}
+    captions: dict[str, list[str]] = {h: [] for h in handles}
     for post in posts:
         stamp = _ts(post.timestamp)
         if stamp and post.source_handle in by_handle:
             by_handle[post.source_handle].append(stamp)
+            places[post.source_handle].append(post.location_name)
+            captions[post.source_handle].append(post.caption[:500])
     out: dict[str, dict] = {}
     for handle, stamps in by_handle.items():
         stamps.sort()
@@ -391,8 +398,24 @@ def check_instagram(
             "last_post_at": stamps[-1].isoformat(),
             "posts_per_month": round(min(rate, MAX_POSTS_PER_MONTH), 2),
             "posts": len(stamps),
+            "places": [p for p in places[handle] if p],
+            "captions": captions[handle],
         }
     return out
+
+
+def posts_are_here(stats: dict, town: str, profile: CityProfile) -> bool:
+    """Whether an account's posts come from the source's own area: a geotag
+    inside the province, or a caption naming its town or the city.
+
+    A plain bar's name is everyone's name: "Bar sole" in the province took
+    @bar.sole.livorno and "BCCafé" @bccafe.fabriano (2026-11-12), because the
+    handle carries the whole name. The posts say where the bar is.
+    """
+    if any(profile.in_province(p) for p in stats.get("places", [])):
+        return True
+    text = norm(" ".join(stats.get("captions", [])))
+    return any(norm(w) in text for w in (town, profile.name) if w)
 
 
 def _same_page(a: str, b: str) -> bool:
@@ -433,13 +456,15 @@ def choose(
     ig_stats: dict[str, dict],
     site_dated: dict[str, str | None],
     now: datetime,
+    here: Callable[[dict], bool] | None = None,
 ) -> tuple[list[Channel], str, str]:
     """Mark what was checked and pick the channels to collect from.
 
     Instagram is chosen when it posts at least ACTIVE_POSTS_PER_MONTH and
-    posted within SILENT_AFTER_DAYS; a site when it is a dated agenda. The
-    registry status follows: active with a chosen channel, silent when the
-    only Instagram has gone quiet, candidate otherwise.
+    posted within SILENT_AFTER_DAYS, and `here` (when given) finds its posts
+    in the source's area; a site when it is a dated agenda. The registry
+    status follows: active with a chosen channel, silent when the only
+    Instagram has gone quiet, candidate otherwise.
     """
     stamp = now.isoformat()
     chosen_any = False
@@ -469,6 +494,11 @@ def choose(
             else:
                 reasons.append(
                     f"@{channel.handle}: {stats['posts_per_month']:g} posts/month"
+                )
+            if channel.chosen and here and not here(stats):
+                channel.chosen = False
+                reasons.append(
+                    f"@{channel.handle}: no post is from its town or the province"
                 )
         elif channel.type == "website" and channel.url in site_dated:
             dated_page = site_dated[channel.url]
@@ -589,7 +619,15 @@ def profile_sources(
         site_dated = check_websites(sorted(set(sites)), tavily_run)
         for row in todo:
             channels, notes = found[row["domain"]]
-            channels, status, reason = choose(channels, ig_stats, site_dated, now)
+            # A plain bar's handle needs its posts to be from here; a music
+            # name is distinctive enough on its own.
+            town = row.get("town") or ""
+            here = (
+                (lambda s, t=town: posts_are_here(s, t, profile))
+                if priority(row, profile)[1] == 1
+                else None
+            )
+            channels, status, reason = choose(channels, ig_stats, site_dated, now, here)
             registry.update(
                 row["domain"],
                 {

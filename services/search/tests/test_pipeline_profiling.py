@@ -285,6 +285,50 @@ class TestChoose:
         )
         assert status == "candidate"
 
+    def test_a_bar_whose_posts_are_elsewhere_is_not_chosen(self, bergamo):
+        """ "Bar sole" in Zogno took @bar.sole.livorno (2026-11-12)."""
+        stats = {
+            "bar.sole.livorno": {
+                "last_post_at": "2026-11-09T18:00:00+00:00",
+                "posts_per_month": 3.0,
+                "posts": 6,
+                "places": ["Livorno, Italy"],
+                "captions": ["Aperitivo sul lungomare stasera"],
+            }
+        }
+
+        def here(s):
+            return profiling.posts_are_here(s, "Zogno", bergamo)
+
+        chosen, status, reason = profiling.choose(
+            [Channel(type="instagram", handle="bar.sole.livorno")],
+            stats,
+            {},
+            NOW,
+            here,
+        )
+        assert not chosen[0].chosen and status == "candidate"
+        assert "no post is from its town" in reason
+
+    @pytest.mark.parametrize(
+        "places, captions",
+        [
+            (["Zogno"], [""]),
+            (["Piazza Italia, 24019 Zogno BG"], [""]),
+            ([], ["Venerdì live music al bar! #zogno"]),
+            ([], ["Stasera a Bergamo alta"]),
+        ],
+    )
+    def test_a_geotag_in_the_province_or_the_town_named_keeps_it(
+        self, bergamo, places, captions
+    ):
+        stats = {"places": places, "captions": captions}
+        assert profiling.posts_are_here(stats, "Zogno", bergamo)
+
+    def test_a_bar_with_nothing_local_in_its_posts_is_not_here(self, bergamo):
+        stats = {"places": ["Fabriano"], "captions": ["Buongiorno!"]}
+        assert not profiling.posts_are_here(stats, "Lovere", bergamo)
+
 
 class TestStage:
     def test_end_to_end_updates_the_registry(
