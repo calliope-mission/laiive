@@ -35,8 +35,11 @@ BUDGETS: dict[str, dict[str, Any]] = {
     # Instagram sources (~2,270 posts a month); the Apify month cap is set in the
     # owner's .env (SEARCH_BUDGETS), the run cap here is a collect of ~4 days.
     "apify": {"run": 2.0, "month": 4.5},
-    "anthropic": {"run": 60, "month": 15.0, "unit": "images", "money": "usd"},
-    "openai": {"run": 300, "month": 2.0, "unit": "calls", "money": "usd"},
+    # Owner, 2026-11-12: every collect reads every caption and every flyer it
+    # needs (flyers still only when `needed`); the month caps are the limit.
+    # The first full collect needed 250 flyers and ~600 captions.
+    "anthropic": {"run": 250, "month": 15.0, "unit": "images", "money": "usd"},
+    "openai": {"run": 1000, "month": 2.0, "unit": "calls", "money": "usd"},
 }
 
 
