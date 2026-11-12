@@ -102,11 +102,12 @@
     {
       "id": "everything-in-torino",
       "leg": "template",
-      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
+      "source": "owner, 2026-10-18 (plans/venue-artist-evals.md); the ring, owner 2026-11-12 (plans/wider-city-radius.md)",
       "constraints": {"city": "Torino"},
-      "expect": ["tor-rock-1", "tor-jazz-1", "tor-indie-1", "tor-c2c-1", "tor-c2c-2", "tor-c2c-3", "tor-late-1"],
-      "forbidden": ["ven-rock-1", "bgm-rock-1"],
-      "why": "city is an exact match: Venaria Reale, 8 km out, is its own City node; seven events is above the thin line, so no widening runs"
+      "expect": ["tor-rock-1", "tor-jazz-1", "tor-indie-1", "tor-c2c-1", "tor-c2c-2", "tor-c2c-3", "tor-late-1", "ven-rock-1"],
+      "forbidden": ["bgm-rock-1"],
+      "within_km": 20,
+      "why": "a city is answered with the towns 20 km around it: Venaria Reale, 8 km out and its own City node, comes in; Bergamo, 125 km away, does not"
     },
     {
       "id": "venue-one-word-reaches-the-article",
