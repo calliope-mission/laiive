@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { AiTab } from "./AiTab";
 import { details, experiments } from "./experiments.fixtures";
 import { ExperimentsTab } from "./ExperimentsTab";
@@ -202,6 +202,12 @@ describe("admin console", () => {
   });
 
   it("ai shows accuracy from the eval runs and lists what is not measured", async () => {
+    // The fixture's evals ran on 2026-10-28; past 14 days the tab calls them stale.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-29T12:00:00Z"));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     console_("/admin/ai?days=30");
     expect(await screen.findByText(A.console.ai.improveNone)).toBeInTheDocument();
     expect(api.fetch).toHaveBeenCalledWith("/api/admin/console/ai?days=30");
