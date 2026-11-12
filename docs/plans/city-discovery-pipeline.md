@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: the owner logs in to Prefect Cloud so serve.py runs Friday's collect; GATE 5, the owner reviews the queue (247 pending) and the new bar sources; then `make pipeline-eval` and Phase 5
+next: the owner merges the PR and logs in to Prefect Cloud so serve.py runs Friday's collect; GATE 5, the owner reviews the queue (247 pending) and the new bar sources; then `make pipeline-eval` and Phase 5
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -418,13 +418,19 @@ of search measured. Bergamo (province) is the first city profile.
           the city (`profiling.posts_are_here`); and a source the search found nothing for
           waits 60 days before it is searched again (it was searched by every run, 16 of
           the first 50). The 14 bars the first run made active were re-probed: 6 went back
-          to candidate. The second run made 23 of 55 active. 22 bars remain for December's
-          Tavily credits: Tavily stands at 578 of 600, and the 22 left are the two
-          Wednesday agendas of November (~9 each).
-        - Worth the owner's look in the registry: "Ai portici" (San Pellegrino) took a
-          clothes shop's account in the same town (the guard cannot tell); Macloud chose
-          `macloud.hotele1.top` and Piccolo Bar di Laura a `locallya.com` directory page as
-          dated agendas; Caffè San Pellegrino chose the town's tourism agenda.
+          to candidate. The second run made 23 of 55 active.
+        - The last 22 bars (owner, 2026-11-12: the Tavily account had spent 737 of its
+          2,200 credits, "go with the 22 bars"): the pipeline's Tavily month cap rose from
+          600 to 1,000 (`runs.BUDGETS`). One run: 13 active, 2 silent, 7 candidate (four
+          of them because no post is from the town or the province); Tavily 24 (602 of
+          1,000 this month), Apify $0.26. Every row of the province is probed now.
+        - Not targets (owner, 2026-11-12), dropped through the review route with a note:
+          "Ai portici" (San Pellegrino, it took a clothes shop's account in the same town;
+          the guard cannot tell), Macloud (`macloud.hotele1.top`), Piccolo Bar di Laura
+          (a `locallya.com` directory page), Caffè San Pellegrino (the town's tourism
+          agenda, and InCaffè's account, which its own row already collects).
+        - Sweeps (owner, 2026-11-12): Bergamo only, `serve.py` dropped the Torino,
+          Marseille and San Francisco sweeps (`scheduler.md`).
         - `serve.py` (5): the "laiive flows" Task Scheduler task is registered (README) and
           started, and stops at once: Prefect Cloud answers 401, the saved API key is no
           longer valid. The owner logs in again (`prefect cloud login`), then
