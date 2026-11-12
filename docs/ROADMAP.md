@@ -18,9 +18,9 @@
 ### 1. foundation
 | file | status | next |
 |---|---|---|
-| frontend-tweaks.md | active | owner merges feat/welcome-chips-map-chat, then checks steps 7 and 8 on the phone |
 | repo-cleanup.md | active | owner unsets the retriever's LANGFUSE_* Fly secrets (phase 3); then the one-by-one list after phase 6 |
 | done/foundation-refactor.md | done | none |
+| done/frontend-tweaks.md | done | none |
 | done/ui-style-coherence.md | done | none; PR feat/ui-style-coherence to develop, the owner reads the screenshots and the deviations below |
 | done/visual-direction.md | done | none |
 
@@ -47,6 +47,7 @@
 |---|---|---|
 | answers-and-direct-sweeps.md | active | owner reads sweep logs; a sweep that surfaces visitbergamo.net/en/ confirms the swap |
 | bergamo-sweep.md | active | owner blocks portale.arci.it and re-pins La Piazzetta (#251); Eppen dateless pages |
+| fix-event-dates.md | active | release the date-only fix; then corrections in batches with the owner's OK, and the root causes, Ink Club first |
 | san-francisco-sweep.md | active | owner starts flows/serve.py in a terminal of their own, so the weekly sweeps fire |
 | dedup.md | blocked | owner reviews services/pusher/evals/dedup_review.csv |
 | inkclub-music-rule.md | blocked | owner settles the 3 unsure verdicts |
@@ -76,15 +77,15 @@
 ### 7. launch
 | file | status | next |
 |---|---|---|
-| light-mode.md | active | K3 undone; owner checks the round 2 light on the phone (map roads, promoter palette) |
-| map-mode.md | active | owner merges the fourth look's PR, then step 5 on real phones |
-| share-event-card.md | active | owner tests on real phones (last step) |
 | launch-city.md | blocked | owner answers the product questions below |
 | staging-backend.md | todo | decide whether preview publishes may write to the production graph |
 | done/french-language.md | done | none |
+| done/light-mode.md | done | none |
+| done/map-mode.md | done | none |
 | done/org-page-tabs.md | done | none, released in v0.18.0 |
 | done/placeless-events.md | done | nothing; the four nights no page could place stay as they are |
 | done/pusher-autostop.md | done | none; try `suspend` only if a cold write ever feels too slow |
+| done/share-event-card.md | done | none |
 | done/ui-refresh.md | done | nothing; merged in PR #222 (2026-10-24) |
 
 ### 8. model-routing
@@ -121,15 +122,12 @@
 ### Not in the step list
 | file | status | next |
 |---|---|---|
-| fix-event-dates.md | active | release the date-only fix; then corrections in batches with the owner's OK, and the root causes, Ink Club first |
 | done/chat-maintenance-switch.md | done | none; the switch stays in the gateway for the next time |
 | done/next-n-days.md | done | none; ships with the next retriever deploy |
 
 Flags:
-- Step `urgent-product-fix` is not in the list: fix-event-dates.md, done/chat-maintenance-switch.md, done/next-n-days.md.
+- Step `urgent-product-fix` is not in the list: done/chat-maintenance-switch.md, done/next-n-days.md.
 - `active` but unchanged for 34 days (last commit 2026-10-08): answers-and-direct-sweeps.md.
-- `active` but unchanged for 29 days (last commit 2026-10-13): share-event-card.md.
 - `active` but unchanged for 26 days (last commit 2026-10-16): promote.md.
-- `active` but unchanged for 19 days (last commit 2026-10-23): fix-event-dates.md.
 - `active` but unchanged for 19 days (last commit 2026-10-23): repo-cleanup.md.
 - `active` but unchanged for 16 days (last commit 2026-10-26): name-aliases.md.
