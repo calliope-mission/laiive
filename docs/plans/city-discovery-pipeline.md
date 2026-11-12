@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: GATE 5, the owner reviews for a week (Instagram Tue/Fri, agendas Wed); then `make pipeline-eval`, the weekly summary, and Phase 5
+next: GATE 5, the owner reviews the queue (247 pending, 192 from the province search of 2026-11-12) and answers the four open points under "Province search"; then `make pipeline-eval` and Phase 5
 ---
 # City discovery pipeline (Bergamo first)
 
@@ -368,9 +368,39 @@ of search measured. Bergamo (province) is the first city profile.
         choirs and bands. Prune: 9, then 42 rows dropped (5 of them active or silent: a
         kids' club, a town park, a referees' section, a supermarket, a record shop).
         Left to probe: 56 music-tier candidates and 109 plain bars.
-      - [ ] Stage 2 on the 56 (the bars stay candidates: plain bars are muted, owner
-        2026-11-10), one collect over every active source (flyers `needed`), the agendas,
-        then the readout by town.
+      - [x] Stage 2 on the 56 music-tier candidates (2026-11-12, two runs): Apify $0.43,
+        Tavily 60, SerpApi 6; most went active (clubs, festivals and pubs of the valleys and
+        the lake: Cocò, Delú, Grizzly, HYPE, Night Club Astoria, Estafestarock, Bum Bum
+        Festival, Ambria Music Festival, Accademia Tadini's concert season...). Wrong and
+        muted through the review API: the CAI's valley section (`dropped`; "C.A.I." now a
+        drop word) and Officina Panarari on a pastry shop's handle (`silent`). The 109
+        plain bars stay candidates (plain bars are muted, owner 2026-11-10).
+      - [x] One collect over every active source (2026-11-12, flyers `needed`). The per-run
+        caps for captions (300) and flyers (60) are sized for a twice-weekly collect: on a
+        first look at 151 sources they would have left most of the posts paid for and never
+        read. For this one run they were raised in a scratch compose override (captions
+        1,000, flyers 250), the month caps unchanged, and the container recreated on the
+        `.env` after. 627 posts from 149 sources since 2026-10-28, 577 new, 976 images
+        (Apify $1.52); 564 captions ($0.09), 249 flyers ($3.18, stopped at 250); 142 items:
+        139 pending, 3 duplicates; 341 posts undated (recaps, photos, and the posts left
+        caption-only after the flyer cap), 81 past, 13 not music.
+      - [x] Agendas (2026-11-12): 42 pages, 18 with events, 59 items: 22 pending, 37
+        duplicates, 7 not music, 11 past (Tavily 9, gpt-4o-mini $0.13).
+      - [x] Readout (2026-11-12). Registry: 161 active (118 outside the city, 46 towns, 15
+        with no town), 163 candidates (109 plain bars), 62 silent, 194 dropped. Queue: 247
+        pending, 192 of them from this search: 82 in Bergamo, 110 in about 28 other towns
+        (Alzano 13, Treviglio 14, Sorisole 8, Brembate 7, Ranica 5, Vilminore 4...). 6
+        pending nights are outside the province (Turin, Cannes, Orleans, Treviso: touring
+        acts' own posts). Month left: SerpApi 33 of 200, Tavily 150 of 600, Apify $12.5 of
+        $19 (owner's cap), Claude $11 of $15, OpenAI $1.36 of $2. No scheduled collect has
+        fired since 2026-11-10: `serve.py` is not running.
+      - Open, for the owner: (1) a fence for queue items: a night whose town is outside the
+        province could be kept as `rejected` with `not_in_province` by code, but ISTAT's
+        list has no frazioni (Grignano is Brembate's), so it needs the geocoder or a
+        frazioni list; (2) the 109 plain bars: probe them (~$1.3 Apify, ~110 Tavily
+        credits, most of the month's Tavily left) or keep them muted; (3) the flyer run cap
+        of 60 for the twice-weekly collects, since `needed` read 249 of 577 here; (4)
+        start `serve.py` so Tuesday's and Friday's collects run.
 - [ ] 1a within budgets: sources found (new vs seeds), registry size, credits, cost, best
       and worst queries by yield.
 - [ ] GATE 5: owner reviews for a week; then the evaluation and the weekly summary.
