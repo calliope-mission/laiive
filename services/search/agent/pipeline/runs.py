@@ -30,7 +30,9 @@ TABLE = "discovery_runs"
 # recorded as usd as well). SEARCH_BUDGETS in the env overrides any key.
 BUDGETS: dict[str, dict[str, Any]] = {
     "serpapi": {"run": 60, "month": 200},
-    "tavily": {"run": 60, "month": 600},
+    # Owner, 2026-11-12: the account had spent 737 of its 2,200 credits; the
+    # pipeline's share rose from 600 so the last 22 bars could be profiled.
+    "tavily": {"run": 60, "month": 1000},
     # Owner, 2026-11-10 (plan review): the month caps follow the registry at 152
     # Instagram sources (~2,270 posts a month); the Apify month cap is set in the
     # owner's .env (SEARCH_BUDGETS), the run cap here is a collect of ~4 days.
