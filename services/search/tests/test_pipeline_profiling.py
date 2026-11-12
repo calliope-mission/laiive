@@ -133,6 +133,15 @@ class TestHandles:
             }
         )
 
+    def test_a_search_that_found_nothing_waits_before_the_next(self):
+        row = {
+            "channels": [],
+            "notes": "Bar | probe 2026-11-10: no handle or site found by search; ",
+        }
+        assert not profiling.needs_probe(row, NOW)
+        assert profiling.needs_probe(row, datetime(2027, 1, 9, tzinfo=UTC))
+        assert profiling.needs_probe({"channels": [], "notes": "Bar"}, NOW)
+
 
 class TestFindChannels:
     def test_tavily_names_the_handle_and_the_site(

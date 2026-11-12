@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from urllib.parse import urljoin, urlparse
 
 from laiive_shared.normalize import norm
@@ -36,6 +36,9 @@ CHECK_POSTS = 6
 # after which a source is `silent` rather than active.
 ACTIVE_POSTS_PER_MONTH = 0.5
 SILENT_AFTER_DAYS = 180
+# A source the search found nothing for is searched again after this.
+RETRY_AFTER_DAYS = 60
+_PROBED = re.compile(r"\bprobe (\d{4}-\d{2}-\d{2}):")
 
 _IG_RESERVED = frozenset(
     {
@@ -185,8 +188,16 @@ def handles_in(text: str) -> list[str]:
     return out
 
 
-def needs_probe(row: dict) -> bool:
-    return not any(c.checked_at for c in registry.channels_of(row))
+def needs_probe(row: dict, now: datetime | None = None) -> bool:
+    """No channel checked yet, and no probe in the last RETRY_AFTER_DAYS: a
+    search that found nothing was repeated by every run (2026-11-12)."""
+    if any(c.checked_at for c in registry.channels_of(row)):
+        return False
+    probed = _PROBED.findall(row.get("notes") or "")
+    now = now or datetime.now(UTC)
+    return not probed or (now.date() - date.fromisoformat(max(probed))).days >= (
+        RETRY_AFTER_DAYS
+    )
 
 
 def category_of(row: dict) -> str:
@@ -562,7 +573,7 @@ def profile_sources(
             r
             for r in rows
             if r.get("registry_status") in ("candidate", "active")
-            and (needs_probe(r) or (only and r["domain"] in only))
+            and (needs_probe(r, now) or (only and r["domain"] in only))
         ]
     if only:
         todo = [r for r in todo if r["domain"] in only]
