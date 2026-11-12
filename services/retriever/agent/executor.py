@@ -773,12 +773,27 @@ class Executor:
                 best = Outcome(rows_to_cards(rows), cypher)
                 if not rows:
                     best = self._execute_named_place(plan.constraints) or best
-                # "near X" (radius_km set) always looks around X; "in X" only
-                # when X alone came back thin (owner, 2026-10-09).
+                # "near X" (radius_km set) always looks around X; a city whose
+                # own nights matched looks 20 km out (owner, 2026-11-12: the
+                # towns around it belong in the answer); any other place only
+                # when it came back thin (owner, 2026-10-09).
                 c = plan.constraints
-                if c.radius_km or len(best.cards) < settings.location_min_events:
-                    around = self._execute_around_place(c)
-                    if around and (c.radius_km or len(around.cards) > len(best.cards)):
+                from_km = (
+                    settings.city_default_radius_km
+                    if rows and c.city and not c.radius_km
+                    else None
+                )
+                if (
+                    c.radius_km
+                    or from_km
+                    or len(best.cards) < settings.location_min_events
+                ):
+                    around = self._execute_around_place(c, from_km)
+                    if around and (
+                        c.radius_km
+                        or len(around.cards) > len(best.cards)
+                        or (from_km and len(around.cards) == len(best.cards))
+                    ):
                         return around
                 return best
 
@@ -849,7 +864,9 @@ class Executor:
             ),
         )
 
-    def _execute_around_place(self, c: Constraints) -> Outcome | None:
+    def _execute_around_place(
+        self, c: Constraints, from_km: float | None = None
+    ) -> Outcome | None:
         """Widen around a named place: "near Bergamo" finds the gig in Ponteranica.
 
         The point is the graph's own City centre when the place is a city we
@@ -859,6 +876,7 @@ class Executor:
         are enough events, and the place's own filter is dropped since the circle
         replaces it. A region-sized place, or one with no extent to judge its size
         by, is refused: 50 km around the middle of Lombardy is not "in Lombardy".
+        `from_km` skips the rings under it.
         """
         if not c.city:
             return None
@@ -866,7 +884,7 @@ class Executor:
         if point is None:
             return None
         circle = c.model_copy(update={"city": None, "country_code": None})
-        found = self._rings(circle, *point)
+        found = self._rings(circle, *point, from_km)
         if not found.cards:
             return None
         found.note = (
@@ -935,7 +953,9 @@ class Executor:
         )
         return found
 
-    def _rings(self, c: Constraints, lat: float, lng: float) -> Outcome:
+    def _rings(
+        self, c: Constraints, lat: float, lng: float, from_km: float | None = None
+    ) -> Outcome:
         """Nearest first, inside the smallest ring that holds enough events.
 
         An explicit radius is one ring and never grows. Otherwise one read goes
@@ -951,7 +971,7 @@ class Executor:
             cypher, params = build_nearby_query(c, lat, lng, cap)
             rows, ring = ring_cut(
                 self.neo4j.execute_read(cypher, params),
-                settings.location_radius_steps,
+                [s for s in settings.location_radius_steps if s >= (from_km or 0)],
                 settings.location_min_events,
                 cap,
             )

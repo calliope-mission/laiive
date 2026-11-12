@@ -29,11 +29,8 @@ from laiive_shared.language import detect_language
 
 from agent.pipeline import Pipeline, TurnResult
 from config import settings
+from tests.eval_runs import DETECTOR  # the harness's own model, counted apart
 from tests.graph_fixture import DATASET as RETRIEVAL, GRAPH, _FrozenGeocoder
-
-# The harness checks the reply language with its own model: not a model under
-# test, so it stays put when CLASSIFIER_MODEL moves to a model OpenAI lacks.
-DETECTOR = "gpt-4o-mini-2024-07-18"
 
 CASES = json.loads(
     (RETRIEVAL.parent / "turns" / "test_cases.json").read_text(encoding="utf-8")
@@ -77,9 +74,7 @@ KNOWN_GAPS = [
     "venue-branch-in-town",
     "named-event",
     "towns-around-not-the-city",
-    "follow-up-city-keeps-the-genre",
     "follow-up-leaves-a-genre-out",
-    "electronic-asked-in-italian",
     "djs-mean-electronic",
     "clubbing-means-a-club-night",
     "a-garbled-word",

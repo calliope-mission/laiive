@@ -3,6 +3,9 @@ import type { AddressInfo } from "node:net";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import type { GatewayConfig } from "../src/config.js";
 
+/** The experiment id the stub's admin_experiment knows nothing about. */
+export const MISSING_EXPERIMENT = "19990101T000000Z";
+
 function listen(server: Server): Promise<number> {
   return new Promise((resolve, reject) => {
     server.listen(0, "127.0.0.1", () => resolve((server.address() as AddressInfo).port));
@@ -198,7 +201,9 @@ export async function startSupabaseStub() {
         // The console's counting functions: the route's job is to pass the
         // window and fold in the graph and health, not to count.
         if (fn.startsWith("admin_")) {
-          json(res, 200, { fn });
+          // PostgREST's answer when admin_experiment finds no such id.
+          const missing = fn === "admin_experiment" && JSON.parse(raw).p_id === MISSING_EXPERIMENT;
+          json(res, 200, missing ? null : { fn });
           return;
         }
         const orgId = `org-${rpcCalls.length}`;

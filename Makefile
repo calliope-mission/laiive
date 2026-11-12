@@ -143,9 +143,11 @@ check-graph: test-graph-up
 # three times: one run is noise. `--eval-runs` writes one row per suite to evals/runs/, and
 # the second line posts it to Supabase `eval_runs` for the admin console's AI
 # tab (docs/plans/admin-metrics.md). The `-` keeps going on a red run so the
-# container still comes down; read the summary at the end.
+# container still comes down; read the summary at the end. Each run is one
+# experiment (`experiment_runs`, its setup written down by tests/manifest.py);
+# `make evals LABEL=<slug>` says what it was for. A missing label blocks nothing.
 evals: test-graph-up
-	-cd services/retriever && uv run --no-sync python -m pytest -v --timeout=180 --eval-runs tests/test_eval_cases.py tests/test_classifier_cases.py tests/test_clarifier_cases.py tests/test_composer_cases.py tests/test_retrieval_cases.py tests/test_retrieval_vector_cases.py tests/test_resolver_cases.py tests/test_turn_cases.py
+	-cd services/retriever && uv run --no-sync python -m pytest -v --timeout=180 --eval-runs --eval-label="$(LABEL)" tests/test_eval_cases.py tests/test_classifier_cases.py tests/test_clarifier_cases.py tests/test_composer_cases.py tests/test_retrieval_cases.py tests/test_retrieval_vector_cases.py tests/test_resolver_cases.py tests/test_turn_cases.py
 	-cd services/retriever && uv run --no-sync python -m agent.scripts.eval_runs
 	$(MAKE) test-graph-down
 
@@ -232,9 +234,10 @@ fly-deploy-%:
 fly-deploy-redis:
 	flyctl deploy . --config deploy/fly/redis.toml
 
-# Production models off Terra with no image build (docs/plans/model-bench.md
+# Production models changed with no image build (docs/plans/model-bench.md
 # step 10). TO=luna: every role on GPT-6 Luna, OpenAI only, so an Anthropic
-# outage too. TO=haiku: the classifier and clarifier stay on Claude Haiku 5.5.
+# outage too. TO=haiku: the classifier and clarifier stay on Claude Haiku 5.5;
+# since the composer moved to Luna (2026-11-11) that is the config.py defaults.
 # The query builder, the composer and the pusher are Luna either way: the
 # composer streams, which the Claude adapter does not, and the pusher has no
 # Claude client. Setting a secret restarts the machines. `make models-restore`

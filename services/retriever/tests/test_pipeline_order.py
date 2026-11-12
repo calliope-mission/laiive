@@ -48,9 +48,16 @@ def test_a_long_list_is_counted_and_a_very_long_one_suggests_narrowing():
     assert many_results_note(14, capped=False).startswith("14 events matched")
     assert "narrowing" not in many_results_note(14, capped=False)
     note = many_results_note(50, capped=True)
-    assert note.startswith("50+ events matched") and "genre or a start time" in note
+    assert note.startswith("50+ events matched")
+    assert "narrowing by genre, a start time or dates (a day or a weekend)" in note
     assert "shorter distance" not in note  # no centre to measure from
-    assert "shorter distance" in many_results_note(50, capped=True, ring=True)
+    assert many_results_note(50, capped=True, ring=True).endswith(
+        "a start time, dates (a day or a weekend) or a shorter distance"
+    )
+    # Owner, 2026-11-12: dates too, unless the ask is already one day.
+    assert many_results_note(50, capped=True, one_day=True).endswith(
+        "narrowing by genre or a start time"
+    )
 
 
 def test_the_composer_always_knows_place_day_and_hour():

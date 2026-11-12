@@ -40,7 +40,7 @@ next: owner runs `prefect cloud login` (the saved key gets 401), then Start-Sche
       and `torino-province-weekly`, `marseille-weekly`, `san-francisco-weekly` (nothing
       serves them since 2026-11-12, so they only show Late).
 - [ ] Per-city schedules and priorities, report retention, an alert when sweep quality drops
-      below the baselines in `evals-and-monitoring.md`.
+      below the baselines in `done/evals-and-monitoring.md`.
 - [ ] Optional: containerize `serve.py`.
 
 ## Decisions

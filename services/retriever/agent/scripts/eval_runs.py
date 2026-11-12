@@ -1,9 +1,11 @@
 """Post the newest eval run into Supabase `eval_runs` (make evals).
 
 `pytest --eval-runs` (tests/eval_runs.py) leaves evals/runs/<stamp>.json, one
-row per suite. This posts that file and prints the summary the admin console's
-AI tab will show (docs/plans/admin-metrics.md). A file Supabase refused stays
-on disk for a second try. Run from services/retriever:
+row per suite, and <stamp>.experiment.json, their parent row in
+`experiment_runs` (tests/manifest.py). This posts the parent first, then the
+suites, and prints the summary the admin console's AI tab will show
+(docs/plans/admin-metrics.md). Both files stay on disk, so a refused post can be
+tried again; the parent's second post is skipped. Run from services/retriever:
 
     uv run --no-sync python -m agent.scripts.eval_runs [--file path] [--dry-run]
 """
@@ -17,13 +19,51 @@ import httpx
 from config import settings
 
 RUNS_DIR = Path(__file__).resolve().parents[2] / "evals" / "runs"
+EXPERIMENT = ".experiment.json"
 
 _http = httpx.Client(timeout=30.0)
 
 
 def newest(directory: Path = RUNS_DIR) -> Path | None:
     files = sorted(directory.glob("*.json")) if directory.is_dir() else []
+    files = [path for path in files if not path.name.endswith(EXPERIMENT)]
     return files[-1] if files else None
+
+
+def describe(experiment: dict) -> str:
+    label = f" ({experiment['label']})" if experiment.get("label") else ""
+    return (
+        f"experiment {experiment['id']}{label}: setup {experiment['setup_hash'][:12]}"
+        + (", dirty tree" if experiment.get("dirty") else "")
+        + (", partial" if experiment.get("partial") else "")
+    )
+
+
+def spend(cases: list[dict]) -> str:
+    """E4's sums over some cases: model calls, tokens, dollars, the language
+    detector's dollars apart, the test bodies' time. Not stored: `eval_runs`
+    has no column for them, and `cases` holds what they add up from."""
+
+    def total(read) -> float:
+        return sum(read(case) or 0 for case in cases)
+
+    calls = int(total(lambda c: c.get("calls")))
+    harness = total(lambda c: c.get("harness", {}).get("usd"))
+    uncosted = int(total(lambda c: c.get("uncosted_calls")))
+    ms = total(lambda c: c.get("ms"))
+    parts = []
+    if calls:
+        prompt = int(total(lambda c: c.get("tokens", {}).get("prompt")))
+        out = int(total(lambda c: c.get("tokens", {}).get("completion")))
+        usd = total(lambda c: c.get("usd"))
+        parts.append(f"{calls} calls, {prompt:,} in / {out:,} out, ${usd:.4f}")
+    if uncosted:
+        parts.append(f"uncosted calls: {uncosted}")
+    if harness:
+        parts.append(f"+${harness:.4f} harness")
+    if ms:
+        parts.append(f"{ms / 1000:.1f} s")
+    return ", ".join(parts)
 
 
 def summary(rows: list[dict]) -> str:
@@ -31,11 +71,18 @@ def summary(rows: list[dict]) -> str:
     for row in rows:
         version = row.get("prompt_version") or "-"
         model = row.get("model") or "-"
+        spent = spend(row["cases"]) if row.get("cases") else ""
         lines.append(
             f"{row['suite']}: {row['passed']} passed, {row['failed']} failed, "
             f"{row['xfailed']} known gaps, {row['skipped']} skipped "
-            f"({version}, {model})"
+            f"({version}, {model})" + (f" | {spent}" if spent else "")
         )
+    cases = [case for row in rows for case in row.get("cases", [])]
+    if any("ms" in case for case in cases):  # a run file from E4 on
+        if not any(case.get("calls") for case in cases):
+            lines.append("run: no model calls counted (untraced: was Phoenix up?)")
+        else:
+            lines.append(f"run: {spend(cases)}")
     return "\n".join(lines)
 
 
@@ -73,9 +120,19 @@ def main(argv: list[str] | None = None) -> None:
     if path is None:
         raise SystemExit("no run file in evals/runs: run pytest --eval-runs first")
     rows = json.loads(path.read_text(encoding="utf-8"))
+    # A run file from before X2 has no parent and its rows no experiment_id.
+    parent = path.with_name(path.stem + EXPERIMENT)
+    experiment = (
+        json.loads(parent.read_text(encoding="utf-8")) if parent.exists() else None
+    )
     print(f"{path.name}\n{summary(rows)}")
+    if experiment:
+        print(describe(experiment))
     if args.dry_run:
         return
+    if experiment:
+        post([experiment], table="experiment_runs", on_conflict="id")
+        print(f"posted experiment {experiment['id']}")
     post(rows)
     print(f"posted {len(rows)} rows to eval_runs")
 

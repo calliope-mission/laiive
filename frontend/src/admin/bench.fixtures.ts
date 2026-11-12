@@ -1,4 +1,4 @@
-import type { BenchRun, ModelBench } from "@/api/console";
+import type { BenchRun } from "@/api/console";
 
 /** A bench run with three composer cases; override what a test is about. */
 export function benchRun(over: Partial<BenchRun> = {}): BenchRun {
@@ -55,7 +55,7 @@ const outcomes = (...o: string[]) =>
 
 /** Baseline GPT-4o 3/3 twice; a cheap model at 3/3 then 2/3 (case c is flaky);
  * a dearer one at 2/3 twice; one partial run that must not count. */
-export function bench(): ModelBench {
+export function bench(): { window_days: number; runs: BenchRun[] } {
   const cheap = { model: "vendor/cheap", label: "Cheap", baseline: false, reasoning: "none" };
   const dear = { model: "vendor/dear", label: "Dear", baseline: false, reasoning: "low" };
   return {

@@ -81,8 +81,9 @@ def test_every_case_asserts_something():
 
 
 def test_the_known_gaps_are_counted_and_explained():
-    """One open: the genre on the terse "jazz near me" comes back empty in some
-    runs (model variance, 2026-10-14; prompt v10 adds the example). Prompt v3
+    """The genre on the terse "jazz near me" came back empty in some runs
+    (model variance, 2026-10-14; prompt v10 added the example, closed
+    2026-11-11). Prompt v3
     closed the first six, and v6 (the previous search, carried by the chat)
     closed the two from the 2026-10-10 feedback. Pinned so that xfailing a case
     is a decision somebody makes here rather than a quiet way to go green."""
@@ -104,11 +105,13 @@ def test_the_known_gaps_are_counted_and_explained():
     # prompt v14, three green runs each (plans/event-groups-and-scenarios.md).
     # 2026-11-08 (owner): two readings of Claude Haiku 5.5, steady since the
     # bench, labels kept (plans/evals-and-monitoring.md).
+    # 2026-11-11 (owner, E3 of that plan): the terse "jazz near me" and the
+    # elided article closed, green in all 7 runs on Haiku 5.5 and prompt v15;
+    # "le mie città" opened, a fourth leg in 2 of 6.
     assert gaps == [
         "new-topic-drops-the-old-city",
         "what-can-you-do",
-        "near-me-has-no-radius-of-its-own",
-        "venue-with-an-elided-article-it",
+        "my-usual-places-are-those-places-it",
     ], gaps
     for case in CASES:
         if "known_gap" in case:

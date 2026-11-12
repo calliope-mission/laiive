@@ -1,6 +1,6 @@
 {
   "notes": "Golden set for agent/classifier.py. Labels are what a reader of the message would expect, not a transcript of what the model currently answers - a case the model fails is a finding, not a broken test. Every case runs with timezone Europe/Madrid, so 'today' and 'tomorrow' are that clock's. Values: a string asserts equality (case-insensitive), null asserts the field is empty, 'any' asserts it is filled, 'today'/'tomorrow' assert that date. A case with 'now' runs on that fixed Madrid clock, so its dates are exact.",
-  "prompt_version": "v15",
+  "prompt_version": "v16",
   "test_cases": [
     {
       "id": "tonight-in-madrid",
@@ -530,7 +530,6 @@
       "message": "jazz near me",
       "source": "live check, 2026-10-14 (plans/conversation-improvements.md step 1)",
       "label_note": "The model gave this the 30 km default meant for a named place; code drops a radius the user did not type, so the rings can grow from 1 km.",
-      "known_gap": "The genre comes back empty on this terse ask in some runs: 2 of 3 full eval runs on 2026-10-14, while 10 of 10 runs of this case alone kept it. Model variance, not code: the raw JSON carried genre jazz every time it was watched. Prompt v10 adds the example; xfailed so a red weekly run means a regression, and an XPASS is the prompt holding.",
       "has_location": true,
       "expect": {
         "query_type": "event_search",
@@ -676,7 +675,6 @@
       "id": "venue-with-an-elided-article-it",
       "message": "cosa c'è all'Hiroshima questa settimana?",
       "source": "owner, 2026-10-18 (plans/venue-artist-evals.md)",
-      "known_gap": "The venue after an elided Italian article (all'Hiroshima) is filed as city, 2 of 2 runs on 2026-10-18 and still on prompt v12. Since 2026-10-19 the resolver reads a bare venue name filed as the city as that venue (plans/name-clarifier.md, rule 1), so the pipeline answers right; this set never runs the resolver, so the case stays red here.",
       "now": "2026-11-02T10:00:00",
       "expect": {
         "query_type": "event_search",
@@ -1339,6 +1337,7 @@
       "message": "cosa c'è nelle mie città questo weekend?",
       "source": "owner, 2026-10-18 (plans/user-places.md)",
       "label_note": "First labelled two legs; corrected to three after the first live run (2026-10-19): 'le mie città' are all the user's towns, the home place included. 'My usual places' is the case that means the usual ones only.",
+      "known_gap": "Claude Haiku 5.5 sometimes adds a fourth leg with no city in front of the three towns: 2 of 6 runs of E3 (2026-11-11), after 3 of 3 green alone on 2026-11-08. The label stays (owner, 2026-11-11).",
       "has_location": true,
       "profile": {"home_place": "Bergamo", "usual_places": ["Torino", "Girona"]},
       "now": "2026-11-02T10:00:00",

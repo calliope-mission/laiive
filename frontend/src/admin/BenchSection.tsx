@@ -17,36 +17,24 @@ import {
 } from "@/admin/bench";
 import { ms, pct } from "@/admin/metrics";
 import { A } from "@/admin/strings";
-import {
-  AdminButton,
-  Badge,
-  Empty,
-  Line,
-  Panel,
-  Rows,
-  Section,
-  Tile,
-  useDays,
-  WindowSwitch,
-} from "@/admin/ui";
-import { useModels, type BenchRun } from "@/api/console";
+import { AdminButton, Badge, Empty, Line, Panel, Rows, Section, Tile } from "@/admin/ui";
+import type { BenchRun } from "@/api/console";
 
-const T = A.console.models;
+const T = A.console.bench;
 
 const FIELD =
   "w-full rounded-[14px] border border-pro-border bg-pro-elevated px-3 py-2 text-md text-pro-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pro-accent";
 
 /**
- * The model bench (docs/plans/model-bench.md): for each LLM role, every model
- * the bench tried, against the role's production model. The runs come from
- * `make bench`; the arithmetic is in admin/bench.ts. No chart library: the
- * scatter is a hand-drawn SVG, the bars are the console's `Rows`.
+ * The model bench (docs/plans/model-bench.md), the Experiments tab's last
+ * section: for each LLM role, every model the bench tried, against the role's
+ * production model. The runs come from `make bench`; the arithmetic is in
+ * admin/bench.ts. No chart library: the scatter is a hand-drawn SVG, the bars
+ * are the console's `Rows`.
  */
-export function ModelsTab() {
-  const [days, setDays] = useDays();
+export function BenchSection({ runs }: { runs: BenchRun[] }) {
   const [role, setRole] = useState<Role>("classifier");
   const [filters, setFilters] = useState<Filters>({ sha: "", version: "" });
-  const { data, isLoading, isError, refetch } = useModels(days);
 
   const pick = (next: Role) => {
     setRole(next);
@@ -55,7 +43,6 @@ export function ModelsTab() {
 
   return (
     <>
-      <WindowSwitch days={days} onChange={setDays} />
       <div className="flex flex-wrap gap-2" role="group" aria-label="Role">
         {ROLES.map((r) => (
           <AdminButton
@@ -68,18 +55,7 @@ export function ModelsTab() {
           </AdminButton>
         ))}
       </div>
-      {isLoading && <Empty>{A.console.loading}</Empty>}
-      {isError && (
-        <Panel>
-          <Empty>
-            <p className="mb-3">{A.console.failed}</p>
-            <AdminButton onClick={() => refetch()}>{A.console.retry}</AdminButton>
-          </Empty>
-        </Panel>
-      )}
-      {data && (
-        <RoleReport runs={data.runs} role={role} filters={filters} onFilters={setFilters} />
-      )}
+      <RoleReport runs={runs} role={role} filters={filters} onFilters={setFilters} />
     </>
   );
 }
