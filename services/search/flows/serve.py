@@ -16,13 +16,7 @@ Same dual-import guard as city_sweep.py / backfill.py: Prefect (and a bare
 
 try:
     from flows.backfill import backfill
-    from flows.city_sweep import (
-        BERGAMO_PROVINCE,
-        MARSEILLE,
-        SAN_FRANCISCO,
-        TORINO_PROVINCE,
-        city_sweep,
-    )
+    from flows.city_sweep import BERGAMO_PROVINCE, city_sweep
     from flows.discovery import (
         agendas_city,
         collect_city,
@@ -31,13 +25,7 @@ try:
     )
 except ImportError:
     from backfill import backfill  # type: ignore[no-redef]
-    from city_sweep import (  # type: ignore[no-redef]
-        BERGAMO_PROVINCE,
-        MARSEILLE,
-        SAN_FRANCISCO,
-        TORINO_PROVINCE,
-        city_sweep,
-    )
+    from city_sweep import BERGAMO_PROVINCE, city_sweep  # type: ignore[no-redef]
     from discovery import (  # type: ignore[no-redef]
         agendas_city,
         collect_city,
@@ -50,37 +38,14 @@ from prefect.schedules import Cron
 
 if __name__ == "__main__":
     serve(
-        # One deployment per province rather than one sweep of both: the flow
-        # runs its cities sequentially at minutes each, so twenty towns in one
-        # run is over an hour in which any failure is reported against a single
-        # run. Split, each province gets its own history and its own retry.
-        #
-        # All four fire Wednesday — Bergamo 04:00, Torino 07:00, Marseille
-        # 10:00, San Francisco 13:00 — three hours apart, so they only collide on Tavily/OpenAI if
-        # a run overruns. The weekly backfill (Mon 04:30) is the other Tavily
-        # spender, one search per venue it cannot geocode; it has Monday to itself.
+        # Bergamo only (owner, 2026-11-12: "we will focus on bergamo by now"):
+        # the Torino, Marseille and San Francisco sweeps spend no Tavily credits
+        # until they come back here. The weekly backfill (Mon 04:30) is the other
+        # Tavily spender, one search per venue it cannot geocode.
         city_sweep.to_deployment(
             name="bergamo-province-weekly",
             parameters={"cities": BERGAMO_PROVINCE},
             schedule=Cron("0 4 * * 3", timezone="Europe/Madrid"),
-        ),
-        city_sweep.to_deployment(
-            name="torino-province-weekly",
-            parameters={"cities": TORINO_PROVINCE},
-            schedule=Cron("0 7 * * 3", timezone="Europe/Madrid"),
-        ),
-        # One city in French (owner, 2026-10-14): a single sweep of minutes,
-        # eight phrasings, after the hand-run sweeps of 2026-10-13.
-        city_sweep.to_deployment(
-            name="marseille-weekly",
-            parameters={"cities": MARSEILLE},
-            schedule=Cron("0 10 * * 3", timezone="Europe/Madrid"),
-        ),
-        # English phrasings (owner, 2026-11-05), three hours after Marseille.
-        city_sweep.to_deployment(
-            name="san-francisco-weekly",
-            parameters={"cities": SAN_FRANCISCO},
-            schedule=Cron("0 13 * * 3", timezone="Europe/Madrid"),
         ),
         backfill.to_deployment(
             name="backfill-weekly",
