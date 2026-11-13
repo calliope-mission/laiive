@@ -1,7 +1,8 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import AdminReview from "./AdminReview";
+import { EventsReview, RunsPage, SourcesReview } from "./AdminReview";
+import { A } from "@/admin/strings";
 import { renderWith } from "@/test/renderWith";
 
 const api = vi.hoisted(() => ({ fetch: vi.fn() }));
@@ -110,33 +111,39 @@ beforeEach(() => {
   api.fetch.mockImplementation(async (path: string) => ({ json: async () => answer(path) }));
 });
 
-function renderPage() {
-  return renderWith(<AdminReview />, { route: "/admin/review" });
+const events = () => renderWith(<EventsReview />, { route: "/admin/reviews/events" });
+
+function sourceCalls() {
+  return api.fetch.mock.calls
+    .filter(([path]) => String(path).includes("/review/sources/instagram.com/bolgia.official"))
+    .map(([, init]) => JSON.parse(init.body));
 }
 
-describe("the review queue", () => {
-  it("lists the waiting items and opens the first with its flyer and caption", async () => {
-    renderPage();
-    expect(await screen.findByRole("button", { name: /UBOA/ })).toBeTruthy();
+describe("the events review", () => {
+  it("shows one event: its flyer and caption left, each field with its origin right", async () => {
+    events();
     const image = await screen.findByRole("img", { name: "the flyer" });
     expect(image.getAttribute("src")).toBe(ITEM.image_url);
     expect(screen.getByText(/Sabato 21 Novembre/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open the post" }).getAttribute("href")).toBe(ITEM.source_url);
+    expect(screen.getByText(A.reviews.position(1, 1))).toBeTruthy();
     // Every field read shows where it came from and how sure the read was.
-    expect(screen.getByText("caption+poster")).toBeTruthy();
-    // On the row and on the panel.
-    expect(screen.getAllByText("90% sure").length).toBeGreaterThan(0);
+    expect(screen.getByText("caption+poster · 95%")).toBeTruthy();
+    expect(screen.getByText("90% sure")).toBeTruthy();
+    expect(screen.getByRole("link", { name: A.reviews.runs }).getAttribute("href")).toBe("/admin/reviews/runs?city=bergamo");
   });
 
-  it("approve sends the per-field decisions, with a change typed in", async () => {
+  it("approve sends the per-field decisions, with a change and a comment typed in", async () => {
     const user = userEvent.setup();
-    renderPage();
+    events();
     await screen.findByRole("img", { name: "the flyer" });
     await user.click(screen.getByRole("button", { name: "venue change" }));
     const input = screen.getByRole("textbox", { name: "venue value" });
     await user.clear(input);
     await user.type(input, "Bolgia, Lab Room");
     await user.click(screen.getByRole("button", { name: "name ok" }));
+    await user.click(screen.getByRole("button", { name: "city comment" }));
+    await user.type(screen.getByRole("textbox", { name: "city comment" }), "it is Osio Sotto");
     await user.click(screen.getByRole("button", { name: /approve and write/i }));
     await waitFor(() => {
       const call = api.fetch.mock.calls.find(([path]) => String(path).endsWith("/review/i1"));
@@ -145,12 +152,13 @@ describe("the review queue", () => {
       expect(body.status).toBe("approved");
       expect(body.decisions.venue).toEqual({ verdict: "changed", value: "Bolgia, Lab Room" });
       expect(body.decisions.name).toEqual({ verdict: "ok" });
+      expect(body.decisions.city).toEqual({ verdict: "ok", comment: "it is Osio Sotto" });
     });
   });
 
   it("reject needs a reason first", async () => {
     const user = userEvent.setup();
-    renderPage();
+    events();
     await screen.findByRole("img", { name: "the flyer" });
     const reject = screen.getByRole("button", { name: "Reject" });
     expect(reject.hasAttribute("disabled")).toBe(true);
@@ -165,8 +173,9 @@ describe("the review queue", () => {
 
   it("records a missed event", async () => {
     const user = userEvent.setup();
-    renderPage();
+    events();
     await screen.findByRole("img", { name: "the flyer" });
+    await user.click(screen.getByRole("button", { name: A.review.missed.heading }));
     await user.type(screen.getByLabelText("Name"), "Secret gig");
     await user.type(screen.getByLabelText("Date (YYYY-MM-DD)"), "2026-11-14");
     await user.type(screen.getByLabelText("Venue"), "Druso");
@@ -180,32 +189,31 @@ describe("the review queue", () => {
 
 describe("runs and sources", () => {
   it("shows the month per provider and the run rows", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await user.click(await screen.findByRole("button", { name: "Runs" }));
+    renderWith(<RunsPage />, { route: "/admin/reviews/runs?city=bergamo" });
     expect(await screen.findByText("0.21 of 4.5 usd")).toBeTruthy();
     expect(screen.getByText("11 of 200 units")).toBeTruthy();
     expect(screen.getByText("instagram_posts")).toBeTruthy();
     expect(screen.getByText("12 results · 3 candidates · 1 duplicates")).toBeTruthy();
   });
 
-  it("a source's trust flag and status post to the registry", async () => {
+  it("an active source nobody reviewed opens first, its channel a link", async () => {
     const user = userEvent.setup();
-    renderPage();
-    await user.click(await screen.findByRole("button", { name: "Sources" }));
-    await user.click(await screen.findByRole("checkbox", { name: "Bolgia Trusted" }));
-    await waitFor(() => {
-      const call = api.fetch.mock.calls.find(([path]) =>
-        String(path).includes("/review/sources/instagram.com/bolgia.official"),
-      );
-      expect(JSON.parse(call![1].body)).toEqual({ trusted: true });
-    });
-    await user.selectOptions(screen.getByRole("combobox", { name: "Bolgia Status" }), "silent");
-    await waitFor(() => {
-      const calls = api.fetch.mock.calls.filter(([path]) =>
-        String(path).includes("/review/sources/instagram.com/bolgia.official"),
-      );
-      expect(JSON.parse(calls[calls.length - 1]![1].body)).toEqual({ registry_status: "silent" });
-    });
+    renderWith(<SourcesReview />, { route: "/admin/reviews/sources" });
+    expect(await screen.findByRole("heading", { name: "Bolgia" })).toBeTruthy();
+    expect(screen.getByText(A.review.sources.neverReviewed)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "@bolgia.official" }).getAttribute("href")).toBe(
+      "https://www.instagram.com/bolgia.official/",
+    );
+    await user.click(screen.getByRole("button", { name: A.review.sources.keep }));
+    await waitFor(() => expect(sourceCalls().at(-1)).toEqual({ reviewed: true }));
+  });
+
+  it("a source's status and trust flag post to the registry, each a review", async () => {
+    const user = userEvent.setup();
+    renderWith(<SourcesReview />, { route: "/admin/reviews/sources" });
+    await user.click(await screen.findByRole("button", { name: "silent" }));
+    await waitFor(() => expect(sourceCalls().at(-1)).toEqual({ registry_status: "silent", reviewed: true }));
+    await user.click(screen.getByRole("checkbox", { name: A.review.sources.colTrusted }));
+    await waitFor(() => expect(sourceCalls().at(-1)).toEqual({ trusted: true, reviewed: true }));
   });
 });

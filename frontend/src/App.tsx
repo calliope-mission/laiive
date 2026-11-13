@@ -19,7 +19,7 @@ import Account from "@/pages/Account";
 import AdminConsole, { MailTab, Narrow } from "@/pages/AdminConsole";
 import AdminQueue from "@/pages/AdminQueue";
 import AdminReport from "@/pages/AdminReport";
-import AdminReview from "@/pages/AdminReview";
+import { EventsReview, RunsPage, SourcesReview } from "@/pages/AdminReview";
 import Auth from "@/pages/Auth";
 import AuthCallback from "@/pages/AuthCallback";
 import Chat from "@/pages/Chat";
@@ -122,8 +122,9 @@ export default function App() {
                     sweep reports read the search service, which runs only on
                     the owner's machine, so they work against the local gateway. */}
                 <Route path="reviews/answers/:kind" element={<AnswersReview />} />
-                <Route path="reviews/events" element={<AdminReview />} />
-                <Route path="reviews/sources" element={<AdminReview />} />
+                <Route path="reviews/events" element={<EventsReview />} />
+                <Route path="reviews/sources" element={<SourcesReview />} />
+                <Route path="reviews/runs" element={<RunsPage />} />
                 <Route path="reviews/sweeps" element={<AdminQueue />} />
                 <Route path="reviews/sweeps/:id" element={<AdminReport />} />
                 {/* The addresses before Reviews (2026-11-13). */}

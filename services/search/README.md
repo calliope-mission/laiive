@@ -78,8 +78,8 @@ A stage answers 202 with a job row (`discovery_runs`) the caller polls.
   dataset folder; `./services/search/data` is the compose volume).
 - From the laptop, with `make search-up` running: `make discover MODE=intense`,
   `make discover`, `make profile-sources`, `make collect`, `make agendas`,
-  `make pipeline-eval` (`CITY=bergamo` by default). The review page is `/admin/review` on the local
-  frontend against the local gateway.
+  `make pipeline-eval` (`CITY=bergamo` by default). The reviews are `/admin/reviews` (events, sources, runs) on the
+  local frontend against the local gateway.
 - Schedules: `flows/serve.py` registers `bergamo-collect` (Tuesday and Friday
   09:00), `bergamo-agendas-weekly` (Wednesday 09:00), `bergamo-discovery-review`
   (the 1st every second month) and `bergamo-evaluate-weekly` (Monday 08:00),

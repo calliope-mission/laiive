@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: step 5, events and sources one at a time, and the source review stamp
+next: `make check`, PR; then the owner looks at it on the local stack (`make search-up`, Vite)
 ---
 # Admin: a clearer shell and one Reviews tab
 
@@ -82,7 +82,14 @@ text, and clear design, maybe 2 columns)."
       columns of the screen's height, `?i=` in the URL); `AnswersReview` at
       `/admin/reviews/answers/:kind` (down, error, empty), the old Homework card split into
       the conversation and the verdict. Frontend tests 378 passed.
-- [ ] 5. Events and sources in it.
+- [x] 5. Events and sources in it. `EventsReview` (`/admin/reviews/events`): the flyer and
+      caption left; right each field a full-width block (ok / change / comment, the comment
+      typed inline instead of a browser prompt), the doubts, reject and approve at the foot;
+      the status and the city filters and the missed-event form on the top bar.
+      `SourcesReview` (`/admin/reviews/sources`, "active, not reviewed" first): facts and
+      notes left; right the channels as links, the status as four buttons, trusted, and
+      "Keep as is". Every save stamps `last_reviewed_at` (search `review.update_source`,
+      `reviewed`). `RunsPage` (`/admin/reviews/runs`). Frontend 379 passed, search 482.
 - [ ] 6. `make check`, the owner's look on the local stack, PR.
 
 ## Decisions

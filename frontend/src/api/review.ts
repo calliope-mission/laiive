@@ -134,6 +134,8 @@ export interface SourceEdit {
   registry_status?: DiscoverySource["registry_status"];
   trusted?: boolean;
   notes?: string;
+  /** Stamps the row's `last_reviewed_at`; sent alone it is "keep as is". */
+  reviewed?: boolean;
 }
 
 export function useUpdateSource(city: string) {
