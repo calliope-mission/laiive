@@ -50,6 +50,8 @@ next: owner runs `prefect cloud login` (the saved key gets 401), then Start-Sche
   Marseille and San Francisco sweeps are out of it (San Francisco by the same reason, it was
   not named). Girona was never scheduled: it is swept by hand. A city comes back as one
   `to_deployment` block in `serve.py`.
+  Confirmed (owner, 2026-11-13): San Francisco stays out; the weekly backfill keeps running
+  as it is.
 - Marseille auto-writes like the Italian provinces (owner, 2026-10-14): the weekly report is
   the review surface, a wrong row is removed after the fact rather than approved before.
 - The Fly gateway stays the public gateway (owner, 2026-10-14). The compose gateway that
