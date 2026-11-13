@@ -5,6 +5,7 @@ code, the review row that comes out, and the trusted gate."""
 import json
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -720,29 +721,58 @@ class TestReread:
             ),
         )
         # The model reads the caption as it did the first time: an invented "free".
-        monkeypatch.setattr(
-            extract, "read_caption", lambda post, run: [dict(self.OLD, price_min=0)]
-        )
-        return patched, asked
+        reads = [dict(self.OLD, price_min=0)]
+        monkeypatch.setattr(extract, "read_caption", lambda post, run: reads)
+        return SimpleNamespace(patched=patched, asked=asked, item=item, reads=reads)
+
+    def written(self, world) -> dict:
+        [(_, match, values)] = [p for p in world.patched if p[0] == "review_items"]
+        assert match == {"id": "eq.i1"}
+        return values
 
     def test_a_dry_run_writes_nothing_and_says_what_would_change(self, world):
-        patched, asked = world
         out = extract.reread_queue("bergamo", now=NOW)
-        assert asked == [["bolgia.official"]]
-        assert out["changed"] == 1
-        assert {"price_min", "ticket_url"} <= set(out["fields"])
-        assert out["watched"] == []
-        assert not [p for p in patched if p[0] == "review_items"]
+        assert world.asked == [["bolgia.official"]]
+        assert out["changed"] == 1 and out["fields"] == {
+            "price_min": 1,
+            "ticket_url": 1,
+        }
+        assert {c["field"] for c in out["changes"]} == {"price_min", "ticket_url"}
+        assert not [p for p in world.patched if p[0] == "review_items"]
 
-    def test_a_write_keeps_the_draft_it_replaces(self, world):
-        patched, _ = world
+    def test_a_write_applies_the_rules_and_keeps_the_draft_it_replaces(self, world):
         extract.reread_queue("bergamo", write=True, now=NOW)
-        [(_, match, values)] = [p for p in patched if p[0] == "review_items"]
-        assert match == {"id": "eq.i1"}
-        assert values["draft"]["ticket_url"] == "https://linktr.ee/bolgia"
-        assert "price_min" not in values["draft"]
+        values = self.written(world)
+        old = {k: v for k, v in self.OLD.items() if k != "price_min"}
+        assert values["draft"] == {**old, "ticket_url": "https://linktr.ee/bolgia"}
         assert values["extraction"]["ticket_url"]["origin"] == "bio"
         assert values["extraction"]["previous"] == {
             "draft": self.OLD,
             "prompt": {"caption": "caption-v1"},
         }
+        # The required fields did not move: confidence and missing stay as they were.
+        assert set(values) == {"draft", "extraction"}
+
+    def test_the_same_text_read_again_keeps_the_first_read(self, world):
+        """The dry run: "karaoke night" came back "serata speciale". A "…" is
+        the same text too, though NFKC folds it."""
+        world.item["raw_text"] += " Vi aspettiamo…"
+        world.reads[0] = dict(
+            self.OLD, name="serata speciale", description="Una notte di jazz."
+        )
+        extract.reread_queue("bergamo", write=True, now=NOW)
+        draft = self.written(world)["draft"]
+        assert draft["name"] == "UBOA" and draft["description"] == "Una notte di jazz."
+
+    def test_bold_letters_the_first_read_copied_come_back_plain(self, world):
+        """Nothing else moves: the model's new name for the night is not taken."""
+        world.item["raw_text"] = (
+            "Sabato 21 Novembre 𝗨𝗕𝗢𝗔 @ Bolgia. Prevendite link in bio"
+        )
+        world.item["draft"] = dict(
+            self.OLD, name="𝗨𝗕𝗢𝗔", artists=["𝗞𝗢𝗠𝗔𝗧𝗦𝗨 𝗦𝗔𝗡", "Pills"]
+        )
+        world.reads[0] = dict(self.OLD, name="UBOA live")
+        extract.reread_queue("bergamo", write=True, now=NOW)
+        draft = self.written(world)["draft"]
+        assert draft["name"] == "UBOA" and draft["artists"] == ["KOMATSU SAN", "Pills"]

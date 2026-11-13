@@ -998,8 +998,57 @@ def extract_posts(
 # ── reading the queue again ──────────────────────────────────────────────────
 
 SEEN_TABLE = "seen_posts"  # collect.TABLE; collect imports this module
-# The fields whose change on a re-read is listed one by one for the owner.
-WATCHED = ("name", "start_at", "venue", "city")
+
+
+PRICE_FIELDS = ("price_min", "price_max", "price_currency")
+# Instagram's bold and italic "fonts": the Mathematical Alphanumeric Symbols
+# block. NFKC also folds "…" into "...", which changes nothing a model reads.
+_FANCY = re.compile("[\U0001d400-\U0001d7ff]")
+
+
+def _rules_only(
+    old: dict, old_record: dict, new: dict, new_record: dict, caption: str
+) -> tuple[dict, dict]:
+    """The first read with only the rules of 2026-11-13 applied: no "free" the
+    caption never said, no caption link to a site it never wrote, and the new
+    read's description, price and ticket link where the first had none."""
+    draft, record = dict(old), dict(old_record)
+    # Bold letters the first read copied ("SABATO SUPER 𝗔𝗙𝗥𝗢 𝗡𝗜𝗚𝗛𝗧") in plain ones.
+    for name, value in old.items():
+        if isinstance(value, str) and _FANCY.search(value):
+            draft[name] = unicodedata.normalize("NFKC", value)
+        elif isinstance(value, list):
+            draft[name] = [
+                unicodedata.normalize("NFKC", v)
+                if isinstance(v, str) and _FANCY.search(v)
+                else v
+                for v in value
+            ]
+
+    def drop(*names: str) -> None:
+        for name in names:
+            draft.pop(name, None)
+            record.pop(name, None)
+
+    def take(*names: str) -> None:
+        for name in names:
+            if name in new:
+                draft[name] = new[name]
+            if name in new_record:
+                record[name] = new_record[name]
+
+    if draft.get("price_min") == 0 and not _FREE.search(caption):
+        drop(*PRICE_FIELDS)
+    link = draft.get("ticket_url")
+    origin = (record.get("ticket_url") or {}).get("origin")
+    if link and origin == "caption" and not written_in(link, caption):
+        drop("ticket_url")
+    if draft.get("price_min") is None and new.get("price_min") is not None:
+        take(*PRICE_FIELDS)
+    for name in ("description", "ticket_url"):
+        if not draft.get(name) and new.get(name):
+            take(name)
+    return draft, record
 
 
 def _any_of(ids: list[str]) -> str:
@@ -1013,11 +1062,13 @@ def reread_queue(
     2026-11-13): the caption by the model, the poster from the read stored on
     its image row (no new Claude call), the bio link for "link in bio".
 
-    Status and dedup stay: an item's own key is in the queue, so a fresh dedup
-    would match itself, and approving probes the graph again anyway. With
+    Only the rules change the first read (`_rules_only`): read again, the same
+    caption drifts. Status, dedup and confidence stay: an item's own key is in
+    the queue, so a fresh dedup would match itself, approving probes the graph
+    again anyway, and the required fields do not move. With
     `write`, each changed item is patched and keeps the draft it replaces under
-    extraction.previous; without, nothing is written and the summary says what
-    would change, every watched field one by one.
+    extraction.previous; without, nothing is written. Either way the summary
+    lists every change, field by field.
     """
     profile = load_profile(city_id)
     now = now or datetime.now()
@@ -1093,7 +1144,7 @@ def reread_queue(
         "bio_links": 0,
     }
     fields: dict[str, int] = {}
-    watched: list[dict] = []
+    changes: list[dict] = []
     request = {"items": len(items), "write": write}
     with (
         Run(profile.id, "extract", "caption_reread", "openai", request) as caption_run,
@@ -1120,9 +1171,6 @@ def reread_queue(
             except providers.ProviderError as e:
                 logger.warning(f"reread {profile.id}: bio links not read: {e}")
         counts["bio_links"] = len(links)
-        rates = approval_rates(
-            sorted({p["source_id"] for _, p in posts if p.get("source_id")})
-        )
         for item, post in posts:
             post["bio_link"] = links.get(post["handle"])
             entries = read_caption(post, caption_run)
@@ -1139,9 +1187,18 @@ def reread_queue(
             if merged is None:
                 counts["undated"] += 1
                 continue
-            draft, record, doubts = merged
+            draft, record, _ = merged
             old = item.get("draft") or {}
-            new = draft.model_dump(exclude_none=True)
+            # A caption read again drifts (names reworded, a time moved, an
+            # act lost, in the dry runs of 2026-11-13), even one the first read
+            # saw in bold letters: only the rules apply to the first read.
+            new, kept = _rules_only(
+                old,
+                item.get("extraction") or {},
+                draft.model_dump(exclude_none=True),
+                record,
+                post["caption"],
+            )
             diff = [f for f in sorted(set(old) | set(new)) if old.get(f) != new.get(f)]
             if not diff:
                 counts["same"] += 1
@@ -1149,15 +1206,9 @@ def reread_queue(
             counts["changed"] += 1
             for f in diff:
                 fields[f] = fields.get(f, 0) + 1
-                if f in WATCHED:
-                    watched.append(
-                        {
-                            "id": item["id"],
-                            "field": f,
-                            "old": old.get(f),
-                            "new": new.get(f),
-                        }
-                    )
+                changes.append(
+                    {"id": item["id"], "field": f, "old": old.get(f), "new": new.get(f)}
+                )
             if write:
                 store.patch(
                     TABLE,
@@ -1165,19 +1216,12 @@ def reread_queue(
                     {
                         "draft": new,
                         "extraction": {
-                            **record,
+                            **kept,
                             "previous": {
                                 "draft": old,
                                 "prompt": (item.get("extraction") or {}).get("prompt"),
                             },
                         },
-                        "missing": missing_required(draft, "admin_search"),
-                        "confidence": confidence(
-                            record,
-                            item.get("dedup") or {},
-                            doubts,
-                            rates.get(post["source_id"] or ""),
-                        ),
                     },
                 )
         caption_run.found(results=len(posts), candidates=counts["changed"])
@@ -1185,6 +1229,6 @@ def reread_queue(
     return {
         **counts,
         "fields": fields,
-        "watched": watched,
+        "changes": changes,
         "budget": [caption_run.line(), bio_run.line()],
     }
