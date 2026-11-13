@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from datetime import UTC, date, datetime
 from typing import Any
 
@@ -30,8 +31,9 @@ from laiive_shared.normalize import norm
 from loguru import logger
 
 from agent import extraction, graph
-from agent.pipeline import dataset, store
+from agent.pipeline import dataset, providers, registry, store
 from agent.pipeline.profile import CityProfile, handle_of
+from agent.pipeline.profile import load as load_profile
 from agent.pipeline.runs import Run
 from config import settings
 
@@ -40,7 +42,11 @@ from config import settings
 _anthropic = Anthropic(api_key=settings.anthropic_api_key or None)
 
 TABLE = "review_items"
-CAPTION_PROMPT_VERSION = "caption-v1"
+# v2 (2026-11-13): the same words, the caption read in plain letters (NFKC).
+# A rewrite asking for a fuller description and for ticket sites lost
+# descriptions and links on the queue's 179 captions (A/B, the plan's
+# Decisions), so the words stayed.
+CAPTION_PROMPT_VERSION = "caption-v2"
 # gpt-4o-mini list price per token, for the run registry.
 MINI_IN, MINI_OUT = 0.15 / 1e6, 0.60 / 1e6
 # What the guard is charged before a call; the call's own usage replaces it.
@@ -106,6 +112,41 @@ Caption:
 # ── the two reads ─────────────────────────────────────────────────────────────
 
 
+# What makes a caption's price 0. The model wrote 0 on 16 of 73 priced
+# captions that say nothing of the kind (A/B of 2026-11-13).
+_FREE = re.compile(r"\bgratis\b|\bgratuit[oa]\b|\bfree\b|\bliber[oa]\b", re.I)
+_BARE_LINK = re.compile(r"^(www\.)?[\w-]+(\.[\w-]+)+(/\S*)?$")
+
+
+def ticket_link(value: Any) -> str | None:
+    """A ticket link a card can open. A caption writes a ticket site as a bare
+    address ("mailticket.it", "dice.fm/event/x"): it gets https://. Words, an
+    @handle or a phone number are no link."""
+    text = str(value or "").strip()
+    if text.startswith(("http://", "https://")):
+        return text
+    return f"https://{text}" if _BARE_LINK.match(text) else None
+
+
+_IN_BIO = re.compile(r"\bin (the )?bio\b|\bnella bio\b", re.I)
+# The profile's link is the weakest ticket link: often a page of links for
+# every night, not this one's.
+BIO_CONFIDENCE = 0.6
+
+
+def link_in_bio(text: str) -> bool:
+    """The caption sends to the profile's link ("Tickets Link in bio", "link
+    nella bio"): 11 of the queue's 123 music nights (2026-11-13)."""
+    return bool(_IN_BIO.search(unicodedata.normalize("NFKC", text or "")))
+
+
+def written_in(link: str, text: str) -> bool:
+    """The link's site is written in the text. "Biglietti su Dice" came back as
+    https://dice.fm, a home page the caption never wrote (2 of 15 links)."""
+    host = re.sub(r"^https?://(www\.)?", "", link).split("/")[0].lower()
+    return bool(host) and host in text.lower()
+
+
 def _usage_usd(response: Any, price_in: float, price_out: float) -> float:
     usage = getattr(response, "usage", None)
     try:
@@ -120,7 +161,9 @@ def _usage_usd(response: Any, price_in: float, price_out: float) -> float:
 
 def read_caption(post: dict, run: Run) -> list[dict]:
     """The events a caption announces, as the model's raw entries."""
-    text = (post.get("caption") or "").strip()
+    # Plain letters: Instagram's bold and italic "fonts" are other code points
+    # (𝗺𝗮𝗶𝗹𝘁𝗶𝗰𝗸𝗲𝘁.𝗶𝘁, 𝟐𝟏 𝐍𝐨𝐯𝐞𝐦𝐛𝐫𝐞), which NFKC folds back to mailticket.it, 21 Novembre.
+    text = unicodedata.normalize("NFKC", post.get("caption") or "").strip()
     if not text or not run.try_charge(1, CAPTION_USD_ESTIMATE):
         return []
     posted = _posted_date(post)
@@ -457,6 +500,7 @@ def merge(
         }
 
     caption = entries[0] if entries else {}
+    plain = unicodedata.normalize("NFKC", post.get("caption") or "")
     for name in (
         "name",
         "artists",
@@ -470,10 +514,19 @@ def merge(
         "genre",
         "ticket_url",
     ):
-        if caption.get(name) not in (None, "", []):
+        value = (
+            ticket_link(caption.get(name))
+            if name == "ticket_url"
+            else caption.get(name)
+        )
+        if name == "price_min" and value == 0 and not _FREE.search(plain):
+            value = None
+        if name == "ticket_url" and value and not written_in(value, plain):
+            value = None
+        if value not in (None, "", []):
             # Words in a caption are read reliably; the poster's own
             # confidences say how clearly its words are printed.
-            put(name, caption[name], CAPTION_CONFIDENCE, "caption")
+            put(name, value, CAPTION_CONFIDENCE, "caption")
 
     # The caption model files a date line as the name now and then ("Sabato 21
     # Novembre" came out as the night's name on the first collect): a date is
@@ -518,8 +571,11 @@ def merge(
                 "caption+poster" if caption_artists else "poster",
             )
         for name in ("venue", "address", "city", "ticket_url"):
-            if name not in fields and poster.value(name):
-                put(name, poster.value(name), poster.confidence(name), "poster")
+            value = poster.value(name)
+            if name == "ticket_url":
+                value = ticket_link(value)
+            if name not in fields and value:
+                put(name, value, poster.confidence(name), "poster")
         price = poster.data.get("price") or {}
         if (
             "price_min" not in fields
@@ -546,6 +602,11 @@ def merge(
         if "genre" not in fields and poster.data.get("genre_words"):
             word = str(poster.data["genre_words"][0]).lower().strip()
             put("genre", _SLUG.sub("-", word).strip("-"), 0.6, "poster")
+
+    # "Link in bio": the profile's link, fetched by the collect (owner,
+    # 2026-11-13), when neither the caption nor the poster wrote one.
+    if "ticket_url" not in fields and post.get("bio_link") and link_in_bio(plain):
+        put("ticket_url", post["bio_link"], BIO_CONFIDENCE, "bio")
 
     # The tagged location is structured data, the strongest venue signal a
     # post carries when neither text names one.
@@ -932,3 +993,242 @@ def extract_posts(
         )
         flyer_run.found(results=counts["flyers_read"])
     return {**counts, "budget": [caption_run.line(), flyer_run.line()]}
+
+
+# ── reading the queue again ──────────────────────────────────────────────────
+
+SEEN_TABLE = "seen_posts"  # collect.TABLE; collect imports this module
+
+
+PRICE_FIELDS = ("price_min", "price_max", "price_currency")
+# Instagram's bold and italic "fonts": the Mathematical Alphanumeric Symbols
+# block. NFKC also folds "…" into "...", which changes nothing a model reads.
+_FANCY = re.compile("[\U0001d400-\U0001d7ff]")
+
+
+def _rules_only(
+    old: dict, old_record: dict, new: dict, new_record: dict, caption: str
+) -> tuple[dict, dict]:
+    """The first read with only the rules of 2026-11-13 applied: no "free" the
+    caption never said, no caption link to a site it never wrote, and the new
+    read's description, price and ticket link where the first had none."""
+    draft, record = dict(old), dict(old_record)
+    # Bold letters the first read copied ("SABATO SUPER 𝗔𝗙𝗥𝗢 𝗡𝗜𝗚𝗛𝗧") in plain ones.
+    for name, value in old.items():
+        if isinstance(value, str) and _FANCY.search(value):
+            draft[name] = unicodedata.normalize("NFKC", value)
+        elif isinstance(value, list):
+            draft[name] = [
+                unicodedata.normalize("NFKC", v)
+                if isinstance(v, str) and _FANCY.search(v)
+                else v
+                for v in value
+            ]
+
+    def drop(*names: str) -> None:
+        for name in names:
+            draft.pop(name, None)
+            record.pop(name, None)
+
+    def take(*names: str) -> None:
+        for name in names:
+            if name in new:
+                draft[name] = new[name]
+            if name in new_record:
+                record[name] = new_record[name]
+
+    if draft.get("price_min") == 0 and not _FREE.search(caption):
+        drop(*PRICE_FIELDS)
+    link = draft.get("ticket_url")
+    origin = (record.get("ticket_url") or {}).get("origin")
+    if link and origin == "caption" and not written_in(link, caption):
+        drop("ticket_url")
+    if draft.get("price_min") is None and new.get("price_min") is not None:
+        take(*PRICE_FIELDS)
+    for name in ("description", "ticket_url"):
+        if not draft.get(name) and new.get(name):
+            take(name)
+    return draft, record
+
+
+def _any_of(ids: list[str]) -> str:
+    return "in.(" + ",".join(f'"{i}"' for i in ids) + ")"
+
+
+def reread_queue(
+    city_id: str, *, write: bool = False, now: datetime | None = None
+) -> dict:
+    """The open Instagram items read again with today's rules (owner,
+    2026-11-13): the caption by the model, the poster from the read stored on
+    its image row (no new Claude call), the bio link for "link in bio".
+
+    Only the rules change the first read (`_rules_only`): read again, the same
+    caption drifts. Status, dedup and confidence stay: an item's own key is in
+    the queue, so a fresh dedup would match itself, approving probes the graph
+    again anyway, and the required fields do not move. With
+    `write`, each changed item is patched and keeps the draft it replaces under
+    extraction.previous; without, nothing is written. Either way the summary
+    lists every change, field by field.
+    """
+    profile = load_profile(city_id)
+    now = now or datetime.now()
+    items = store.get(
+        TABLE,
+        {
+            "city_profile": f"eq.{profile.id}",
+            "platform": "eq.instagram",
+            "status": "in.(pending,duplicate)",
+            "select": "id,source_id,post_id,source_url,raw_text,draft,extraction,dedup,created_at",
+            "limit": "1000",
+        },
+    )
+    post_ids = sorted({i["post_id"] for i in items if i.get("post_id")})
+    images: dict[str, list[dict]] = {}
+    posted: dict[str, str] = {}
+    for k in range(0, len(post_ids), 100):
+        chunk = _any_of(post_ids[k : k + 100])
+        for row in store.get(
+            dataset.TABLE,
+            {
+                "post_id": chunk,
+                "select": "post_id,sha256,path,media_type,posted_at,location_name,extraction",
+                "order": "path.asc",
+            },
+        ):
+            images.setdefault(row["post_id"], []).append(row)
+        for row in store.get(
+            SEEN_TABLE, {"post_id": chunk, "select": "post_id,posted_at"}
+        ):
+            posted[row["post_id"]] = row.get("posted_at") or ""
+
+    sources = {r["domain"]: r for r in registry.rows(profile.id)}
+    posts: list[tuple[dict, dict]] = []
+    for item in items:
+        source = sources.get(item.get("source_id") or "") or {}
+        rows = images.get(item.get("post_id") or "", [])
+        first = rows[0] if rows else {}
+        posts.append(
+            (
+                item,
+                {
+                    "source_id": item.get("source_id"),
+                    "source_name": source.get("name") or "",
+                    "source_kind": source.get("kind") or "venue",
+                    "town": source.get("town") or "",
+                    "handle": registry.instagram_handle(source) if source else "",
+                    "shortcode": item.get("post_id"),
+                    "url": item.get("source_url"),
+                    "caption": item.get("raw_text") or "",
+                    "timestamp": first.get("posted_at")
+                    or posted.get(item.get("post_id") or "")
+                    or item.get("created_at")
+                    or "",
+                    "location_name": first.get("location_name") or "",
+                    "images": [
+                        {
+                            "sha256": r["sha256"],
+                            "path": r["path"],
+                            "media_type": r["media_type"],
+                        }
+                        for r in rows
+                    ],
+                },
+            )
+        )
+
+    counts = {
+        "items": len(items),
+        "changed": 0,
+        "same": 0,
+        "undated": 0,
+        "bio_links": 0,
+    }
+    fields: dict[str, int] = {}
+    changes: list[dict] = []
+    request = {"items": len(items), "write": write}
+    with (
+        Run(profile.id, "extract", "caption_reread", "openai", request) as caption_run,
+        Run(
+            profile.id,
+            "extract",
+            "bio_links",
+            "apify",
+            request,
+            counter_usd=providers.apify_usd_this_month(),
+        ) as bio_run,
+    ):
+        handles = sorted(
+            {p["handle"] for _, p in posts if p["handle"] and link_in_bio(p["caption"])}
+        )
+        links: dict[str, str] = {}
+        estimate = round(len(handles) * providers.APIFY_USD_PER_PROFILE, 4)
+        if handles and bio_run.try_charge(units=0, usd=estimate):
+            try:
+                links, accounting = providers.instagram_bio_links(handles)
+                bio_run.spend(
+                    units=accounting["profiles"], usd=accounting["usd"] - estimate
+                )
+            except providers.ProviderError as e:
+                logger.warning(f"reread {profile.id}: bio links not read: {e}")
+        counts["bio_links"] = len(links)
+        for item, post in posts:
+            post["bio_link"] = links.get(post["handle"])
+            entries = read_caption(post, caption_run)
+            stored = next(
+                (
+                    r["extraction"]
+                    for r in images.get(post["shortcode"] or "", [])
+                    if r.get("extraction")
+                ),
+                None,
+            )
+            read = flyer_agent.FlyerRead(data=stored) if stored else None
+            merged = merge(entries, read, post, profile, now)
+            if merged is None:
+                counts["undated"] += 1
+                continue
+            draft, record, _ = merged
+            old = item.get("draft") or {}
+            # A caption read again drifts (names reworded, a time moved, an
+            # act lost, in the dry runs of 2026-11-13), even one the first read
+            # saw in bold letters: only the rules apply to the first read.
+            new, kept = _rules_only(
+                old,
+                item.get("extraction") or {},
+                draft.model_dump(exclude_none=True),
+                record,
+                post["caption"],
+            )
+            diff = [f for f in sorted(set(old) | set(new)) if old.get(f) != new.get(f)]
+            if not diff:
+                counts["same"] += 1
+                continue
+            counts["changed"] += 1
+            for f in diff:
+                fields[f] = fields.get(f, 0) + 1
+                changes.append(
+                    {"id": item["id"], "field": f, "old": old.get(f), "new": new.get(f)}
+                )
+            if write:
+                store.patch(
+                    TABLE,
+                    {"id": f"eq.{item['id']}"},
+                    {
+                        "draft": new,
+                        "extraction": {
+                            **kept,
+                            "previous": {
+                                "draft": old,
+                                "prompt": (item.get("extraction") or {}).get("prompt"),
+                            },
+                        },
+                    },
+                )
+        caption_run.found(results=len(posts), candidates=counts["changed"])
+        bio_run.found(results=counts["bio_links"])
+    return {
+        **counts,
+        "fields": fields,
+        "changes": changes,
+        "budget": [caption_run.line(), bio_run.line()],
+    }

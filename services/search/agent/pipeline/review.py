@@ -228,6 +228,10 @@ def update_source(domain: str, values: dict[str, Any]) -> dict:
     allowed = {
         k: v for k, v in values.items() if k in SOURCE_EDITABLE and v is not None
     }
+    # The owner looked at it (admin Reviews, 2026-11-13): "keep as is" sends this
+    # alone. A reviewed row is the owner's, so `prune` leaves it.
+    if values.get("reviewed"):
+        allowed["last_reviewed_at"] = datetime.now(UTC).isoformat()
     if not allowed:
         raise ValueError("nothing to change")
     registry.update(domain, allowed)

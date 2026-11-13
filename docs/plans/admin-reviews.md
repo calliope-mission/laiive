@@ -1,0 +1,110 @@
+---
+status: active
+step: supply
+next: `make check`, PR; then the owner looks at it on the local stack (`make search-up`, Vite)
+---
+# Admin: a clearer shell and one Reviews tab
+
+Owner, 2026-11-12: "do a more clear design for the admin panel. Instead of homework tab
+rename it as reviews, and it will host any kind of reviews tagged with service (search,
+retriever, publisher), name of the review (topic it covers or kind of review, eg tool use,
+thumbs down...) and date. The reviews should be easy to read and review, dont worry about
+the brand design. Now I have 2 sets to review: A thumbs down answers at the retriever
+service, and B the search service to review events and sources. This second one is not
+clear and has very narrow columns for text content. If it is a conversation try to make it
+fit in a screen size (admin is always opened in a laptop) to read one at a time (smaller
+text, and clear design, maybe 2 columns)."
+
+## Today
+- `/admin` (`pages/AdminConsole.tsx`): seven tabs in a top bar, the content in an 896 px
+  column under two header rows (~110 px), the app's text sizes (body 18 px, small 15 px),
+  Bebas titles. It was built for the phone (owner, 2026-10-28).
+- Homework (`admin/HomeworkTab.tsx`): the retriever's answers to label, thumbs down,
+  pipeline errors and no events mixed in one queue (`admin_homework`, 20 items), one
+  card with the verdict form under the conversation.
+- The search reviews are separate pages with their own headers and back links:
+  `/admin/review` (`pages/AdminReview.tsx`: queue, runs, sources) and `/admin/sweeps` with
+  `/admin/reports/:id`. The console only links to sweeps ("sweeps waiting").
+- Events review: the field table (field, value, from, sure, three buttons) shares a
+  1,152 px page with the item list and the flyer, so the value column is a few words wide.
+  Sources: a six-column table, the notes capped at 320 px.
+
+## Proposal
+1. One admin shell for every admin page (the console tabs, the reviews, the sweeps and
+   their reports): a left sidebar on the laptop (Usage, AI, Experiments, Product,
+   Problems, Reviews with its waiting count, Mail), content up to ~1,400 px wide, smaller
+   text (body 15 px, small 13 px: the shell overrides the two size variables the app's
+   `text-md`/`text-xs` read, so every admin screen shrinks at once), plain headings
+   instead of Bebas. Below a laptop's width the sidebar folds into today's scrolling bar.
+2. Homework becomes Reviews (`/admin/reviews`; `/admin/homework` redirects). It opens on
+   an inbox: one row per review set, tagged service, name and date (its newest item), with
+   how many wait:
+   - retriever: thumbs down, pipeline errors, no events (the homework queue split by kind);
+   - search: events (the discovery queue), sources (the registry), sweep reports;
+   - publisher: none yet. A new set is one entry in a list (service, name, route, count).
+   The search sets need the local stack (`make search-up`); on production their rows say
+   so instead of failing.
+3. One review screen shape for every set: a top bar (the tags, "3 of 12", previous and
+   next, the set's status filter), then two columns that fit the laptop screen, each
+   scrolling on its own: left the thing under review, right the decision. The position is
+   in the URL (`?i=3`), so a reload keeps the place.
+   - Thumbs down: left the conversation (the last six turns), the answer, the events found,
+     the user's reason; right the verdict form as today and what the classifier understood.
+   - Events: left the flyer (its height capped to the screen) and the caption; right the
+     fields as a list, each a full-width block: the field's name with ok / change / comment
+     on one line, the value under it across the whole column, origin and confidence small
+     under that; then the doubts; the reject reason and approve pinned at the column's
+     foot. The missed-event form opens from a button.
+   - Sources: left name, town, kind, domain and the notes in full; right the channels
+     (link, chosen, posts a month, last post), the status as four buttons, trusted.
+   - Sweep reports: the report page inside the shell, its layout unchanged here.
+4. Runs and the month budget are not a review: they stay a page of the search set,
+   linked from the events screen's top bar.
+5. One small backend change, in the search service: saving a source's review stamps
+   `last_reviewed_at` (the column exists, nothing sets it, and `prune` already leaves a
+   reviewed row alone), and "keep as is" saves the stamp alone. The sources set then counts
+   the active sources nobody has looked at. Everything else comes from what the screens
+   already load; the gateway asks `admin_homework` for 100 items instead of 20, so the
+   per-kind counts hold up to 100.
+
+## Steps
+- [x] 1. Owner answers (2026-11-13): step `supply`, a left sidebar, two columns.
+- [x] 2. The shell: sidebar, width, smaller text; `/admin/review`, `/admin/sweeps` and
+      `/admin/reports/:id` inside it. The smaller text: `text-sm` and `text-2xs` now read
+      two variables too (`--size-secondary`, `--size-tiny`, unset in the app so nothing
+      else moves), and the shell sets all four. Frontend tests 376 passed.
+- [x] 3. Reviews: the inbox, the route and its redirect, the sets list. Tests.
+      `/admin/reviews` lists the sets (`admin/reviews.ts`); the sidebar shows the sum of
+      what waits. The old addresses redirect: `/admin/homework`, `/admin/sweeps`,
+      `/admin/reports/:id`, `/admin/review`. The sweep reports live at
+      `/admin/reviews/sweeps`.
+- [x] 4. The review screen shape, and thumbs down in it. `ReviewFrame` (top bar, two
+      columns of the screen's height, `?i=` in the URL); `AnswersReview` at
+      `/admin/reviews/answers/:kind` (down, error, empty), the old Homework card split into
+      the conversation and the verdict. Frontend tests 378 passed.
+- [x] 5. Events and sources in it. `EventsReview` (`/admin/reviews/events`): the flyer and
+      caption left; right each field a full-width block (ok / change / comment, the comment
+      typed inline instead of a browser prompt), the doubts, reject and approve at the foot;
+      the status and the city filters and the missed-event form on the top bar.
+      `SourcesReview` (`/admin/reviews/sources`, "active, not reviewed" first): facts and
+      notes left; right the channels as links, the status as four buttons, trusted, and
+      "Keep as is". Every save stamps `last_reviewed_at` (search `review.update_source`,
+      `reviewed`). `RunsPage` (`/admin/reviews/runs`). Frontend 379 passed, search 482.
+- [ ] 6. `make check`, the owner's look on the local stack, PR.
+
+## Decisions
+- Roadmap step `supply` (owner, 2026-11-13): it unblocks GATE 5, the review of the
+  Bergamo queue and the new bar sources.
+- A left sidebar, not top tabs (owner, 2026-11-13): a review gets the screen's full height.
+- Two columns, one item at a time, previous and next on top; no list rail (owner,
+  2026-11-13): each column keeps its width. Changed the same day (owner: "when inside a
+  review batch, it should show all (depending on the category: all, waiting, approved...)
+  the reviews entries at the left, in a column"): a list of the set's entries down the
+  left, its category on top (events gain "all"), the entry on screen marked and kept in
+  view, a click opens one. Three columns from a laptop's width (lg); below it they stack.
+  The answers have one category: the queue holds only the turns still to label.
+- Description, price and ticket link have a row on every event, "not in the post" when the
+  post gave none, and the ticket link opens (owner, 2026-11-13: "review should include event
+  description if it is in the post. and price and link to ticket"). The extraction side is
+  in `city-discovery-pipeline.md`.
+- Skipped for now: keyboard shortcuts (next, approve, reject); add when the owner asks.

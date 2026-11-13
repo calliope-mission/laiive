@@ -192,6 +192,15 @@ class TestMissedAndSources:
         with pytest.raises(ValueError):
             review.update_source("x", {"domain": "y"})
 
+    def test_a_review_alone_stamps_the_row(self, mock_store_http):
+        out = review.update_source("instagram.com/bolgia.official", {"reviewed": True})
+        assert set(out) == {"domain", "last_reviewed_at"}
+        patched = mock_store_http.patch.call_args.kwargs["json"]
+        assert patched["last_reviewed_at"] == out["last_reviewed_at"]
+        assert "reviewed" not in patched
+        with pytest.raises(ValueError):
+            review.update_source("x", {"reviewed": False})
+
 
 class TestApi:
     def test_queue_and_item(self, stored):

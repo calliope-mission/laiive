@@ -110,7 +110,7 @@ function ProblemsReport({ p }: { p: Problems }) {
               {d.labeled ? (
                 <Badge tone="good">labeled</Badge>
               ) : (
-                <Link to="/admin/homework" className="text-pro-accent underline-offset-2 hover:underline">
+                <Link to="/admin/reviews/answers/down" className="text-pro-accent underline-offset-2 hover:underline">
                   {P.label}
                 </Link>
               )}

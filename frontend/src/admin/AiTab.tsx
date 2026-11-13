@@ -451,8 +451,8 @@ function AiReport({ ai }: { ai: Ai }) {
         {r.labels.by_mode.length > 0 && (
           <Rows items={r.labels.by_mode.map((m) => ({ key: m.mode, label: m.mode, value: m.n }))} />
         )}
-        <Link to="/admin/homework" className={LINK}>
-          Label more turns in Homework
+        <Link to="/admin/reviews" className={LINK}>
+          Label more turns in Reviews
         </Link>
       </Section>
 

@@ -218,6 +218,7 @@ class SourceUpdate(BaseModel):
     kind: str | None = None
     town: str | None = None
     name: str | None = None
+    reviewed: bool | None = None
 
 
 @router.post("/review/sources/{domain:path}")

@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
+import { useReviewSets } from "@/admin/reviews";
 import { A } from "@/admin/strings";
 import { Panel } from "@/admin/ui";
 import { Icon } from "@/components/Icon";
@@ -12,61 +13,76 @@ const TABS = [
   { to: "experiments", label: A.console.tabs.experiments },
   { to: "product", label: A.console.tabs.product },
   { to: "problems", label: A.console.tabs.problems },
-  { to: "homework", label: A.console.tabs.homework },
+  { to: "reviews", label: A.console.tabs.reviews },
   { to: "mail", label: A.console.tabs.mail },
 ] as const;
 
+// Smaller type for a screen read on a laptop (owner, 2026-11-13): the app's
+// size variables, overridden for the admin only (tailwind.config.ts).
+const SIZES = {
+  "--size-body": "15px",
+  "--size-small": "13px",
+  "--size-secondary": "14px",
+  "--size-tiny": "12px",
+} as React.CSSProperties;
+
 /**
- * The admin console (docs/plans/admin-console.md): seven tabs as nested routes
- * (AI and Product: docs/plans/admin-metrics.md; Experiments, with the model bench
- * inside: docs/plans/evals-and-monitoring.md),
- * the tab bar pinned on top under the header (owner, 2026-10-29; it was at the
- * bottom, for the thumb). Seven do not fit a phone's width, so the bar scrolls sideways. The old sweep
- * queue lives on at /admin/sweeps.
+ * The admin shell (docs/plans/admin-reviews.md): the tabs in a sidebar on the
+ * laptop, folded into a scrolling bar on a narrow screen, and every admin page
+ * inside it, the sweep reports and the discovery review too. The console tabs
+ * read in a column (`Narrow`); the reviews take the whole width.
  */
 export default function AdminConsole() {
+  const waiting = useReviewSets().reduce((sum, set) => sum + (set.waiting ?? 0), 0);
   return (
-    <div className="min-h-[100dvh] bg-pro-bg">
-      <div className="sticky top-0 z-20 border-b border-pro-border bg-pro-chrome">
-        <header className="flex items-center justify-between gap-3 border-b border-pro-border px-4 py-3">
-          <h1 className="font-bebas text-3xl leading-none tracking-[0.03em] text-pro-fg">
-            {A.title}
-          </h1>
-          <Link
-            to="/"
-            className="flex items-center gap-1.5 text-md text-pro-muted transition-colors hover:text-pro-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pro-accent"
+    <div className="min-h-[100dvh] bg-pro-bg text-pro-fg md:flex" style={SIZES}>
+      <nav
+        aria-label={A.title}
+        className={cn(
+          "sticky top-0 z-20 flex items-center gap-1 overflow-x-auto border-b border-pro-border bg-pro-chrome px-3 py-2",
+          "md:h-[100dvh] md:w-44 md:flex-none md:flex-col md:items-stretch md:gap-0.5 md:overflow-y-auto md:border-b-0 md:border-r md:py-5",
+        )}
+      >
+        <span className="mr-2 whitespace-nowrap px-3 text-md font-semibold md:mb-3 md:mr-0">{A.title}</span>
+        {TABS.map((tab) => (
+          <NavLink
+            key={tab.to}
+            to={tab.to}
+            className={({ isActive }) =>
+              cn(
+                "flex items-center justify-between gap-2 whitespace-nowrap rounded-[10px] px-3 py-2 text-md transition-colors",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pro-accent",
+                isActive ? "bg-pro-elevated font-medium text-pro-fg" : "text-pro-muted hover:bg-pro-elevated/60 hover:text-pro-fg",
+              )
+            }
           >
-            <Icon name="back" className="h-4 w-4" />
-            {A.nav.back}
-          </Link>
-        </header>
+            {tab.label}
+            {tab.to === "reviews" && waiting > 0 && (
+              <span className="rounded-full bg-pro-accent px-1.5 font-mono text-2xs tabular-nums text-pro-bg">{waiting}</span>
+            )}
+          </NavLink>
+        ))}
+        <Link
+          to="/"
+          className="flex items-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 py-2 text-sm text-pro-muted transition-colors hover:text-pro-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pro-accent md:mt-auto"
+        >
+          <Icon name="back" className="h-4 w-4" />
+          {A.nav.back}
+        </Link>
+      </nav>
 
-        <nav>
-          <div className="mx-auto flex max-w-4xl overflow-x-auto">
-            {TABS.map((tab) => (
-              <NavLink
-                key={tab.to}
-                to={tab.to}
-                className={({ isActive }) =>
-                  cn(
-                    "flex h-14 min-w-[4.5rem] flex-1 items-center justify-center whitespace-nowrap px-3 text-md font-medium transition-colors",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pro-accent",
-                    isActive
-                      ? "text-pro-accent shadow-[inset_0_-2px_0_currentColor]"
-                      : "text-pro-muted hover:text-pro-fg",
-                  )
-                }
-              >
-                {tab.label}
-              </NavLink>
-            ))}
-          </div>
-        </nav>
-      </div>
-
-      <main className="mx-auto flex max-w-4xl flex-col gap-4 p-4">
+      <main className="flex min-w-0 flex-1 flex-col gap-4 px-4 py-5 md:px-8">
         <Outlet />
       </main>
+    </div>
+  );
+}
+
+/** The console tabs: one readable column. */
+export function Narrow() {
+  return (
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      <Outlet />
     </div>
   );
 }

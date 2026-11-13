@@ -2,12 +2,13 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { AiTab } from "./AiTab";
+import { AnswersReview } from "./AnswersReview";
 import { details, experiments } from "./experiments.fixtures";
 import { ExperimentsTab } from "./ExperimentsTab";
-import { HomeworkTab } from "./HomeworkTab";
 import { ai, product } from "./metrics.fixtures";
 import { ProductTab } from "./ProductTab";
 import { ProblemsTab } from "./ProblemsTab";
+import { ReviewsTab } from "./ReviewsTab";
 import { A } from "./strings";
 import { UsageTab } from "./UsageTab";
 import type { Homework, Problems, Usage } from "@/api/console";
@@ -110,7 +111,7 @@ const PROBLEMS: Problems = {
 };
 
 const HOMEWORK: Homework = {
-  counts: { to_label: 2, labeled: 0, labeled_7d: 0, sweeps_waiting: 0 },
+  counts: { to_label: 3, labeled: 4, labeled_7d: 1, sweeps_waiting: 0 },
   queue: [
     {
       request_id: "r1",
@@ -124,6 +125,19 @@ const HOMEWORK: Homework = {
       query_type: "event_search",
       errors: null,
       asked: { language: "en", queries: [{ city: "Bergamo", genre: "jazz" }] },
+    },
+    {
+      request_id: "r3",
+      created_at: "2026-10-25T21:00:00Z",
+      kind: "down",
+      reason: "wrong day",
+      role: "user",
+      messages: [{ role: "user", content: "blues tomorrow" }],
+      answer: "Blues at Druso tonight",
+      row_count: 1,
+      query_type: "event_search",
+      errors: null,
+      asked: null,
     },
     {
       request_id: "r2",
@@ -153,7 +167,8 @@ function console_(route: string) {
         <Route path="experiments" element={<ExperimentsTab />} />
         <Route path="product" element={<ProductTab />} />
         <Route path="problems" element={<ProblemsTab />} />
-        <Route path="homework" element={<HomeworkTab />} />
+        <Route path="reviews" element={<ReviewsTab />} />
+        <Route path="reviews/answers/:kind" element={<AnswersReview />} />
       </Route>
     </Routes>,
     { route },
@@ -279,8 +294,44 @@ describe("admin console", () => {
     expect(screen.getByText("60% of searches found nothing (6 of 10).")).toBeInTheDocument();
   });
 
-  it("homework saves a verdict with its failure mode", async () => {
-    console_("/admin/homework");
+  it("reviews lists each set with its service, how many wait and the newest", async () => {
+    console_("/admin/reviews");
+    expect(await screen.findByText(A.reviews.labeled(1, 4))).toBeInTheDocument();
+    const downs = screen.getByRole("link", { name: A.reviews.sets.down });
+    expect(downs.getAttribute("href")).toBe("/admin/reviews/answers/down");
+    const row = downs.closest("tr")!;
+    expect(row.textContent).toContain(A.reviews.services.retriever);
+    expect(row.textContent).toContain("2");
+    expect(row.textContent).toContain("27 Oct");
+    // The search service is not reachable here: its sets say so, they do not fail.
+    const events = screen.getByRole("link", { name: A.reviews.sets.events("—") });
+    await waitFor(() => expect(events.closest("tr")!.textContent).toContain(A.reviews.localOnly));
+    // The sidebar counts what waits: two thumbs down and one empty answer.
+    expect(screen.getByRole("link", { name: `${A.console.tabs.reviews} 3` })).toBeInTheDocument();
+  });
+
+  it("a thumbs-down review moves to the next item and back", async () => {
+    console_("/admin/reviews/answers/down");
+    expect(await screen.findByText("“there is jazz there”")).toBeInTheDocument();
+    expect(screen.getByText(A.reviews.position(1, 2))).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: A.reviews.next }));
+    expect(await screen.findByText("“wrong day”")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: A.reviews.next })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: A.reviews.previous }));
+    expect(await screen.findByText("“there is jazz there”")).toBeInTheDocument();
+  });
+
+  it("a thumbs-down review lists every entry on the left, a click opens one", async () => {
+    console_("/admin/reviews/answers/down");
+    const first = await screen.findByRole("button", { name: /jazz in Bergamo/ });
+    expect(first.getAttribute("aria-current")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: /blues tomorrow/ }));
+    expect(await screen.findByText("“wrong day”")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /blues tomorrow/ }).getAttribute("aria-current")).toBe("true");
+  });
+
+  it("a thumbs-down review saves a verdict with its failure mode", async () => {
+    console_("/admin/reviews/answers/down");
     expect(await screen.findByText("“there is jazz there”")).toBeInTheDocument();
     // A thumbs-down starts as wrong, so the failure fields are already open.
     fireEvent.change(screen.getByLabelText(A.console.homework.failureMode), {

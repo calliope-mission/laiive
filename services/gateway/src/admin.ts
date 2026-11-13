@@ -97,7 +97,7 @@ export function registerAdmin(app: FastifyInstance, config: GatewayConfig): void
   });
 
   app.get("/api/admin/console/homework", admin, async () =>
-    db.rpc("admin_homework", { p_limit: 20 }),
+    db.rpc("admin_homework", { p_limit: 100 }),
   );
 
   app.post("/api/admin/console/labels", admin, async (request, reply) => {

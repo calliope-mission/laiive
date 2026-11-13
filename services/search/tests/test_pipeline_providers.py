@@ -118,6 +118,28 @@ class TestApify:
         assert accounting["posts"] == len(items)
         assert accounting["usd"] == pytest.approx(0.005 + 0.0018 * len(items))
 
+    def test_bio_links_from_the_profile_details(self, mock_providers_http, keys):
+        items = [
+            {"username": "Druso_Bergamo", "externalUrl": "https://linktr.ee/druso"},
+            {
+                "username": "zeroclub.bg",
+                "externalUrls": [{"url": "https://zeroclub.it/lista"}],
+            },
+            {"username": "nolink", "externalUrl": None},
+        ]
+        self._actor(mock_providers_http, items)
+        links, accounting = providers.instagram_bio_links(
+            ["druso_bergamo", "zeroclub.bg", "nolink"]
+        )
+        assert links == {
+            "druso_bergamo": "https://linktr.ee/druso",
+            "zeroclub.bg": "https://zeroclub.it/lista",
+        }
+        body = mock_providers_http.post.call_args.kwargs["json"]
+        assert body["resultsType"] == "details"
+        assert accounting["profiles"] == 3
+        assert providers.instagram_bio_links([]) == ({}, {"usd": 0.0, "profiles": 0})
+
     def test_newer_than_is_passed(self, mock_providers_http, keys):
         self._actor(mock_providers_http, [])
         providers.instagram_posts(["bolgia.official"], newer_than="2026-11-01")

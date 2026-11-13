@@ -98,6 +98,16 @@ export function AdminButton({
   );
 }
 
+/** The top of a screen inside the admin shell: what it is, its controls on the right. */
+export function PageHead({ title, children }: { title: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h2 className="flex min-w-0 items-center gap-2 text-xl font-semibold text-pro-fg">{title}</h2>
+      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+    </div>
+  );
+}
+
 /** Says what is absent and why, never just "no data". */
 export function Empty({ children }: { children: React.ReactNode }) {
   return (

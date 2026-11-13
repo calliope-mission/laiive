@@ -47,7 +47,7 @@ export function useReviewItems(city: string, status: string) {
     queryKey: reviewKeys.items(city, status),
     enabled: Boolean(city),
     queryFn: async () => {
-      const query = `?city=${encodeURIComponent(city)}&status=${encodeURIComponent(status)}&limit=200`;
+      const query = `?city=${encodeURIComponent(city)}&status=${encodeURIComponent(status)}&limit=500`;
       return (await getJson<{ items: ReviewItem[] }>(`${BASE}/review${query}`)).items;
     },
   });
@@ -134,6 +134,8 @@ export interface SourceEdit {
   registry_status?: DiscoverySource["registry_status"];
   trusted?: boolean;
   notes?: string;
+  /** Stamps the row's `last_reviewed_at`; sent alone it is "keep as is". */
+  reviewed?: boolean;
 }
 
 export function useUpdateSource(city: string) {

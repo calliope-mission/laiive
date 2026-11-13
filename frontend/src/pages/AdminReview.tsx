@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import type {
   DiscoveryRun,
@@ -8,6 +8,7 @@ import type {
   FieldRead,
   ProviderMonth,
   ReviewItem,
+  SourceChannel,
 } from "@shared/protocol";
 import {
   useAddMissed,
@@ -18,12 +19,20 @@ import {
   useRuns,
   useSources,
   useUpdateSource,
+  type SourceEdit,
 } from "@/api/review";
+import { unreviewed } from "@/admin/reviews";
+import { ColumnBody, ColumnFoot, ReviewFrame, usePosition, type RailEntry } from "@/admin/ReviewFrame";
 import { A } from "@/admin/strings";
-import { AdminButton, adminWhen, Badge, Empty, Panel, type Tone } from "@/admin/ui";
+import { AdminButton, adminWhen, Badge, Empty, PageHead, Panel, type Tone } from "@/admin/ui";
 import { Icon } from "@/components/Icon";
 import { Label } from "@/components/ui/Label";
 
+/**
+ * The discovery pipeline's review (docs/plans/city-discovery-pipeline.md), in
+ * the Reviews tab's shape (docs/plans/admin-reviews.md): the events and the
+ * sources one at a time, the runs and the month's budget on a page of their own.
+ */
 const R = A.review;
 
 /** The fields a reviewer decides on, in the order they read best. */
@@ -37,13 +46,20 @@ const FIELDS = [
   "address",
   "city",
   "price_min",
+  "price_max",
   "price_currency",
   "genre",
   "description",
   "ticket_url",
 ] as const;
 
-const STATUSES = ["pending", "duplicate", "approved", "rejected", "missed"] as const;
+// Shown even when the post gave none (owner, 2026-11-13), so a missing one is
+// seen and can be typed in with "change".
+const ALWAYS = new Set<string>(["description", "price_min", "ticket_url"]);
+
+// "" is every status (owner, 2026-11-13: "all, waiting, approved...").
+const STATUSES = ["", "pending", "duplicate", "approved", "rejected", "missed"] as const;
+const REGISTRY = ["active", "candidate", "silent", "dropped"] as const;
 const DEDUP_TONE: Record<string, Tone> = { new: "waiting", exists: "quiet", similar: "warn" };
 const STATUS_TONE: Record<string, Tone> = {
   pending: "waiting",
@@ -74,32 +90,83 @@ function readOf(item: ReviewItem, field: string): FieldRead | null {
 
 const inputClass =
   "w-full rounded-[10px] border border-pro-border bg-pro-bg px-2 py-1 text-sm text-pro-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pro-accent";
+const small = "!px-2 !py-0.5 !text-xs";
 
-// ── the queue ──────────────────────────────────────────────────────────────
+/** The city in `?city=`, else the first the search service knows. */
+function useCity(): [string, string[], (city: string) => void] {
+  const { data: cities = [] } = useCities();
+  const [params, setParams] = useSearchParams();
+  const city = params.get("city") ?? cities[0] ?? "";
+  const pick = (next: string) => setParams({ city: next }, { replace: true });
+  return [city, cities, pick];
+}
 
-function ItemRow({ item, selected, onPick }: { item: ReviewItem; selected: boolean; onPick: () => void }) {
-  const dedup = item.dedup?.status ?? "new";
+/** A filter of the set: changing it starts again at the first item. */
+function useFilter(name: string, fallback: string): [string, (value: string) => void] {
+  const [params, setParams] = useSearchParams();
+  const set = (value: string) => {
+    const copy = new URLSearchParams(params);
+    copy.set(name, value);
+    copy.delete("i");
+    setParams(copy, { replace: true });
+  };
+  return [params.get(name) ?? fallback, set];
+}
+
+function CityPick({ city, cities, onPick }: { city: string; cities: string[]; onPick: (city: string) => void }) {
+  if (cities.length < 2) return null;
   return (
-    <button
-      type="button"
-      onClick={onPick}
-      aria-pressed={selected}
-      className={`grid w-full grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 border-b border-pro-border px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-pro-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pro-accent ${selected ? "bg-pro-elevated" : ""}`}
-    >
-      <span className="truncate text-md text-pro-fg">{item.draft.name || item.draft.artists?.join(", ") || "—"}</span>
-      <Badge tone={DEDUP_TONE[dedup] ?? "quiet"}>{R.verdict[dedup] ?? dedup}</Badge>
-      <span className="truncate text-sm text-pro-muted">
-        {adminWhen(item.draft.start_at)} · {item.draft.venue || "—"}
-        {item.draft.stage ? ` - ${item.draft.stage}` : ""}
-      </span>
-      <span className="font-mono text-2xs text-pro-dim">
-        {item.confidence !== null ? R.confidence(item.confidence) : ""}
-      </span>
-    </button>
+    <select aria-label={R.city} className={`${inputClass} !w-auto`} value={city} onChange={(event) => onPick(event.target.value)}>
+      {cities.map((option) => <option key={option} value={option}>{option}</option>)}
+    </select>
   );
 }
 
-function ItemPanel({ item }: { item: ReviewItem }) {
+// ── events ─────────────────────────────────────────────────────────────────
+
+function Post({ item }: { item: ReviewItem }) {
+  const dedup = item.dedup?.status ?? "new";
+  return (
+    <ColumnBody>
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge tone={STATUS_TONE[item.status] ?? "quiet"}>{R.statuses[item.status] ?? item.status}</Badge>
+        <Badge tone={DEDUP_TONE[dedup] ?? "quiet"}>{R.verdict[dedup] ?? dedup}</Badge>
+        {item.dedup?.matched_name && <span className="text-sm text-pro-muted">{R.matched(item.dedup.matched_name)}</span>}
+        {item.confidence !== null && <span className="font-mono text-2xs text-pro-dim">{R.confidence(item.confidence)}</span>}
+        {item.source_url && (
+          <a
+            href={item.source_url}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="ml-auto text-sm text-pro-accent underline underline-offset-2 hover:opacity-80"
+          >
+            {R.post}
+          </a>
+        )}
+      </div>
+      {item.image_url ? (
+        <img
+          src={item.image_url}
+          alt={R.image}
+          className="max-h-[55vh] w-full rounded-[12px] border border-pro-border object-contain"
+        />
+      ) : (
+        <Empty>{R.noImage}</Empty>
+      )}
+      {item.raw_text && (
+        <div>
+          <Label>{R.caption}</Label>
+          <p className="mt-1 whitespace-pre-wrap text-sm leading-[1.5] text-pro-muted [overflow-wrap:anywhere]">
+            {item.raw_text}
+          </p>
+        </div>
+      )}
+    </ColumnBody>
+  );
+}
+
+/** Each field a full-width block: its name and buttons, the value, where it came from. */
+function Fields({ item }: { item: ReviewItem }) {
   const decide = useDecide();
   const { data: reasons = [] } = useReasons();
   const [decisions, setDecisions] = useState<Record<string, FieldDecision>>({});
@@ -110,12 +177,7 @@ function ItemPanel({ item }: { item: ReviewItem }) {
   const set = (field: string, decision: FieldDecision) =>
     setDecisions((previous) => ({ ...previous, [field]: decision }));
 
-  const onComment = (field: string) => {
-    const comment = window.prompt(R.commentPrompt);
-    if (comment === null) return;
-    set(field, { ...(decisions[field] ?? { verdict: "ok" }), comment });
-  };
-
+  // A decided item leaves the list, so the same position shows the next one.
   const submit = async (status: "approved" | "rejected") => {
     try {
       const outcome = await decide.mutateAsync({
@@ -127,177 +189,132 @@ function ItemPanel({ item }: { item: ReviewItem }) {
       toast.success(
         outcome.status === "approved" ? R.written(outcome.name ?? item.draft.name ?? "") : R.decided(outcome.status),
       );
-      setDecisions({});
     } catch (error) {
       toast.error(error instanceof Error ? error.message : R.actionFailed);
     }
   };
 
   return (
-    <Panel className="flex flex-col gap-4 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Badge tone={STATUS_TONE[item.status] ?? "quiet"}>{R.statuses[item.status] ?? item.status}</Badge>
-          <Badge tone={DEDUP_TONE[item.dedup?.status ?? "new"] ?? "quiet"}>
-            {R.verdict[item.dedup?.status ?? "new"] ?? item.dedup?.status}
-          </Badge>
-          {item.dedup?.matched_name && (
-            <span className="text-sm text-pro-muted">{R.matched(item.dedup.matched_name)}</span>
-          )}
-          {item.confidence !== null && (
-            <span className="font-mono text-2xs text-pro-dim">{R.confidence(item.confidence)}</span>
-          )}
+    <>
+      <ColumnBody>
+        <Label>{R.fields}</Label>
+        <div className="flex flex-col gap-3">
+          {FIELDS.map((field) => {
+            const value = text(item.draft[field]);
+            const read = readOf(item, field);
+            const decision = decisions[field];
+            if (!value && !read && !decision && !ALWAYS.has(field)) return null;
+            return (
+              <div key={field} className="flex flex-col gap-1 border-b border-pro-border pb-3 last:border-b-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-2xs uppercase tracking-[0.08em] text-pro-dim">{field}</span>
+                  {open && (
+                    <span className="flex gap-1">
+                      <AdminButton
+                        variant={decision?.verdict === "changed" ? "quiet" : "primary"}
+                        className={small}
+                        aria-label={`${field} ${R.ok}`}
+                        onClick={() => set(field, { ...(decision ?? {}), verdict: "ok" })}
+                      >
+                        {R.ok}
+                      </AdminButton>
+                      <AdminButton
+                        className={small}
+                        aria-label={`${field} ${R.change}`}
+                        onClick={() => set(field, { ...(decision ?? {}), verdict: "changed", value })}
+                      >
+                        {R.change}
+                      </AdminButton>
+                      <AdminButton
+                        className={small}
+                        aria-label={`${field} ${R.comment}`}
+                        onClick={() => set(field, { ...(decision ?? { verdict: "ok" }), comment: decision?.comment ?? "" })}
+                      >
+                        {R.comment}
+                      </AdminButton>
+                    </span>
+                  )}
+                </div>
+                {decision?.verdict === "changed" ? (
+                  <input
+                    aria-label={`${field} value`}
+                    className={inputClass}
+                    value={text(decision.value)}
+                    onChange={(event) => set(field, { ...decision, value: event.target.value })}
+                  />
+                ) : (
+                  <p className="text-md leading-[1.45] text-pro-fg [overflow-wrap:anywhere]">
+                    {!value ? (
+                      <span className="text-pro-dim">{R.notInPost}</span>
+                    ) : field === "ticket_url" ? (
+                      <a href={value} target="_blank" rel="noreferrer noopener" className="text-pro-accent underline underline-offset-2">
+                        {value}
+                      </a>
+                    ) : (
+                      value
+                    )}
+                  </p>
+                )}
+                {read && (
+                  <span className="font-mono text-2xs text-pro-dim">
+                    {read.origin} · {Math.round(read.confidence * 100)}%
+                  </span>
+                )}
+                {decision?.comment !== undefined && (
+                  <input
+                    aria-label={`${field} ${R.comment}`}
+                    placeholder={R.commentPrompt}
+                    className={inputClass}
+                    value={decision.comment}
+                    onChange={(event) => set(field, { ...decision, comment: event.target.value })}
+                  />
+                )}
+              </div>
+            );
+          })}
         </div>
-        {item.source_url && (
-          <a
-            href={item.source_url}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="text-md text-pro-accent underline underline-offset-2 hover:opacity-80"
-          >
-            {R.post}
-          </a>
+        {doubts.length > 0 && (
+          <div>
+            <Label>{R.doubts}</Label>
+            <ul className="mt-1 list-disc pl-5 text-sm text-status-attention">
+              {doubts.map((doubt) => <li key={doubt}>{doubt}</li>)}
+            </ul>
+          </div>
         )}
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <div className="flex flex-col gap-3">
-          {item.image_url ? (
-            <img
-              src={item.image_url}
-              alt={R.image}
-              className="w-full rounded-[14px] border border-pro-border object-contain"
-            />
-          ) : (
-            <Empty>{R.noImage}</Empty>
-          )}
-          {item.raw_text && (
-            <div>
-              <Label>{R.caption}</Label>
-              <p className="mt-1 whitespace-pre-wrap text-sm leading-[1.45] text-pro-muted [overflow-wrap:anywhere]">
-                {item.raw_text}
-              </p>
-            </div>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-3">
-          <Label>{R.fields}</Label>
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-pro-border text-left">
-                <th className="py-1 pr-2"><Label>{R.colField}</Label></th>
-                <th className="py-1 pr-2"><Label>{R.colValue}</Label></th>
-                <th className="py-1 pr-2"><Label>{R.colOrigin}</Label></th>
-                <th className="py-1 pr-2"><Label>{R.colSure}</Label></th>
-                <th className="py-1" />
-              </tr>
-            </thead>
-            <tbody>
-              {FIELDS.map((field) => {
-                const value = text(item.draft[field]);
-                const read = readOf(item, field);
-                const decision = decisions[field];
-                if (!value && !read && !decision) return null;
-                return (
-                  <tr key={field} className="border-b border-pro-border align-top last:border-b-0">
-                    <td className="py-2 pr-2 font-mono text-2xs uppercase tracking-[0.08em] text-pro-dim">{field}</td>
-                    <td className="py-2 pr-2 text-pro-fg [overflow-wrap:anywhere]">
-                      {decision?.verdict === "changed" ? (
-                        <input
-                          aria-label={`${field} value`}
-                          className={inputClass}
-                          value={text(decision.value)}
-                          onChange={(event) => set(field, { ...decision, value: event.target.value })}
-                        />
-                      ) : (
-                        value || <span className="text-pro-dim">—</span>
-                      )}
-                      {decision?.comment && (
-                        <div className="pt-1 text-xs text-pro-accent">{decision.comment}</div>
-                      )}
-                    </td>
-                    <td className="py-2 pr-2 text-pro-dim">{read?.origin ?? ""}</td>
-                    <td className="py-2 pr-2 font-mono text-2xs tabular-nums text-pro-dim">
-                      {read ? Math.round(read.confidence * 100) : ""}
-                    </td>
-                    <td className="py-2">
-                      {open && (
-                        <span className="flex gap-1">
-                          <AdminButton
-                            variant={decision?.verdict === "changed" ? "quiet" : "primary"}
-                            className="!px-2 !py-1 !text-xs"
-                            aria-label={`${field} ${R.ok}`}
-                            onClick={() => set(field, { ...(decision ?? {}), verdict: "ok" })}
-                          >
-                            {R.ok}
-                          </AdminButton>
-                          <AdminButton
-                            className="!px-2 !py-1 !text-xs"
-                            aria-label={`${field} ${R.change}`}
-                            onClick={() => set(field, { ...(decision ?? {}), verdict: "changed", value })}
-                          >
-                            {R.change}
-                          </AdminButton>
-                          <AdminButton
-                            className="!px-2 !py-1 !text-xs"
-                            aria-label={`${field} ${R.comment}`}
-                            onClick={() => onComment(field)}
-                          >
-                            {R.comment}
-                          </AdminButton>
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {doubts.length > 0 && (
-            <div>
-              <Label>{R.doubts}</Label>
-              <ul className="mt-1 list-disc pl-5 text-sm text-status-attention">
-                {doubts.map((doubt) => (
-                  <li key={doubt}>{doubt}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {open ? (
-        <div className="flex flex-wrap items-center gap-2 border-t border-pro-border pt-4">
-          <select
-            aria-label={R.reason}
-            className={`${inputClass} !w-auto`}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-          >
-            <option value="">{R.pickReason}</option>
-            {reasons.map((code) => (
-              <option key={code} value={code}>
-                {R.reasons[code] ?? code}
-              </option>
-            ))}
-          </select>
-          <AdminButton variant="danger" disabled={!reason || decide.isPending} onClick={() => submit("rejected")}>
-            {decide.isPending ? R.rejecting : R.reject}
-          </AdminButton>
-          <span className="ml-auto">
-            <AdminButton variant="primary" disabled={decide.isPending} onClick={() => submit("approved")}>
-              {decide.isPending ? R.approving : R.approve}
+      </ColumnBody>
+      <ColumnFoot>
+        {open ? (
+          <>
+            <select
+              aria-label={R.reason}
+              className={`${inputClass} !w-auto`}
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+            >
+              <option value="">{R.pickReason}</option>
+              {reasons.map((code) => (
+                <option key={code} value={code}>
+                  {R.reasons[code] ?? code}
+                </option>
+              ))}
+            </select>
+            <AdminButton variant="danger" disabled={!reason || decide.isPending} onClick={() => submit("rejected")}>
+              {decide.isPending ? R.rejecting : R.reject}
             </AdminButton>
-          </span>
-        </div>
-      ) : (
-        <p className="border-t border-pro-border pt-3 text-sm text-pro-dim">
-          {R.settled(R.statuses[item.status] ?? item.status, adminWhen(item.reviewed_at ?? item.created_at))}
-          {item.reject_reason ? ` · ${R.reasons[item.reject_reason] ?? item.reject_reason}` : ""}
-        </p>
-      )}
-    </Panel>
+            <span className="ml-auto">
+              <AdminButton variant="primary" disabled={decide.isPending} onClick={() => submit("approved")}>
+                {decide.isPending ? R.approving : R.approve}
+              </AdminButton>
+            </span>
+          </>
+        ) : (
+          <p className="text-sm text-pro-dim">
+            {R.settled(R.statuses[item.status] ?? item.status, adminWhen(item.reviewed_at ?? item.created_at))}
+            {item.reject_reason ? ` · ${R.reasons[item.reject_reason] ?? item.reject_reason}` : ""}
+          </p>
+        )}
+      </ColumnFoot>
+    </>
   );
 }
 
@@ -325,7 +342,6 @@ function MissedForm({ city }: { city: string }) {
   };
   return (
     <Panel className="flex flex-col gap-3 p-5">
-      <Label>{R.missed.heading}</Label>
       <p className="text-sm text-pro-muted">{R.missed.hint}</p>
       <div className="grid gap-2 sm:grid-cols-3">
         {field("name", R.missed.name)}
@@ -344,53 +360,229 @@ function MissedForm({ city }: { city: string }) {
   );
 }
 
-function QueueTab({ city }: { city: string }) {
-  const [status, setStatus] = useState<string>("pending");
-  const [picked, setPicked] = useState<string | null>(null);
+export function EventsReview() {
+  const [city, cities, pickCity] = useCity();
+  const [status, setStatus] = useFilter("status", "pending");
+  const [missing, setMissing] = useState(false);
   const { data, isLoading, isError } = useReviewItems(city, status);
   const items = data ?? [];
-  const selected = items.find((item) => item.id === picked) ?? items[0] ?? null;
+  const [index, go] = usePosition(items.length);
+  const item = items[index];
+
+  if (isLoading) return <Empty>{R.loading}</Empty>;
+  if (isError) return <Panel><Empty>{R.failed}</Empty></Panel>;
+  return (
+    <div className="flex flex-col gap-3">
+      <ReviewFrame
+        service="search"
+        name={A.reviews.sets.events(city)}
+        when={item?.draft.start_at}
+        index={index}
+        total={items.length}
+        onMove={go}
+        controls={
+          <>
+            <CityPick city={city} cities={cities} onPick={pickCity} />
+            <AdminButton className="!px-3 !py-1" aria-pressed={missing} onClick={() => setMissing(!missing)}>
+              {R.missed.heading}
+            </AdminButton>
+            <Link to={`/admin/reviews/runs?city=${encodeURIComponent(city)}`} className="text-sm text-pro-accent underline-offset-2 hover:underline">
+              {A.reviews.runs}
+            </Link>
+          </>
+        }
+        filter={
+          <select aria-label={R.status} className={inputClass} value={status} onChange={(event) => setStatus(event.target.value)}>
+            {STATUSES.map((option) => <option key={option} value={option}>{option ? R.statuses[option] : R.all}</option>)}
+          </select>
+        }
+        entries={items.map((entry): RailEntry => {
+          const dedup = entry.dedup?.status ?? "new";
+          return {
+            key: entry.id,
+            title: entry.draft.name || entry.draft.artists?.join(", ") || "—",
+            meta: `${adminWhen(entry.draft.start_at, false)} · ${entry.draft.venue || "—"}`,
+            badge: status
+              ? { label: R.verdict[dedup] ?? dedup, tone: DEDUP_TONE[dedup] ?? "quiet" }
+              : { label: R.statuses[entry.status] ?? entry.status, tone: STATUS_TONE[entry.status] ?? "quiet" },
+          };
+        })}
+        left={item && <Post item={item} />}
+        right={item && <Fields key={item.id} item={item} />}
+      />
+      {missing && <MissedForm city={city} />}
+    </div>
+  );
+}
+
+// ── sources ────────────────────────────────────────────────────────────────
+
+const SOURCE_FILTERS = ["unreviewed", ...REGISTRY, "all"] as const;
+
+function channelLink(channel: SourceChannel): string | null {
+  if (channel.type === "instagram" && channel.handle) return `https://www.instagram.com/${channel.handle}/`;
+  return channel.url || null;
+}
+
+function SourceFacts({ source }: { source: DiscoverySource }) {
+  return (
+    <ColumnBody>
+      <div className="flex flex-col gap-1">
+        <h3 className="text-lg font-semibold text-pro-fg">{source.name ?? source.domain}</h3>
+        <span className="text-sm text-pro-muted">
+          {[source.town, source.kind, source.added_by && R.sources.addedBy(source.added_by)].filter(Boolean).join(" · ")}
+        </span>
+        <span className="font-mono text-2xs text-pro-dim [overflow-wrap:anywhere]">{source.domain}</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge tone={STATUS_TONE[source.registry_status ?? "candidate"] ?? "quiet"}>{source.registry_status ?? "candidate"}</Badge>
+        {source.trusted && <Badge tone="good">{R.sources.colTrusted}</Badge>}
+        <span className="text-sm text-pro-dim">
+          {source.last_reviewed_at ? R.sources.reviewedOn(adminWhen(source.last_reviewed_at, false)) : R.sources.neverReviewed}
+        </span>
+      </div>
+      <div>
+        <Label>{R.sources.colNotes}</Label>
+        <p className="mt-1 whitespace-pre-wrap text-sm leading-[1.5] text-pro-muted [overflow-wrap:anywhere]">
+          {source.notes || "—"}
+        </p>
+      </div>
+    </ColumnBody>
+  );
+}
+
+function SourceDecision({ source, city }: { source: DiscoverySource; city: string }) {
+  const update = useUpdateSource(city);
+  // Every save here is a review: the row is stamped, and leaves "not reviewed".
+  const save = async (edit: Omit<SourceEdit, "domain" | "reviewed">) => {
+    try {
+      await update.mutateAsync({ domain: source.domain, ...edit, reviewed: true });
+      toast.success(R.sources.saved);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : R.actionFailed);
+    }
+  };
+  const status = source.registry_status ?? "candidate";
   return (
     <>
-      <div className="flex flex-wrap gap-2">
-        {STATUSES.map((option) => (
-          <AdminButton
-            key={option}
-            variant={status === option ? "primary" : "quiet"}
-            aria-pressed={status === option}
-            onClick={() => {
-              setStatus(option);
-              setPicked(null);
-            }}
-          >
-            {R.statuses[option]}
-          </AdminButton>
-        ))}
-      </div>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <Panel className="overflow-hidden self-start">
-          {isLoading && <Empty>{R.loading}</Empty>}
-          {isError && <Empty>{R.failed}</Empty>}
-          {data && items.length === 0 && <Empty>{R.empty}</Empty>}
-          {items.map((item) => (
-            <ItemRow key={item.id} item={item} selected={selected?.id === item.id} onPick={() => setPicked(item.id)} />
-          ))}
-        </Panel>
-        {selected ? <ItemPanel key={selected.id} item={selected} /> : <Panel><Empty>{R.pick}</Empty></Panel>}
-      </div>
-      <MissedForm city={city} />
+      <ColumnBody>
+        <Label>{R.sources.colChannels}</Label>
+        {source.channels.length === 0 && <p className="text-sm text-pro-dim">{R.sources.noChannel}</p>}
+        <div className="flex flex-col gap-3">
+          {source.channels.map((channel, index) => {
+            const href = channelLink(channel);
+            return (
+              <div key={index} className="flex flex-col gap-1 border-b border-pro-border pb-3 last:border-b-0">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-2xs uppercase tracking-[0.08em] text-pro-dim">{channel.type}</span>
+                  {channel.chosen && <Badge tone="good">{R.sources.chosen}</Badge>}
+                </div>
+                {href ? (
+                  <a href={href} target="_blank" rel="noreferrer noopener" className="text-md text-pro-accent underline-offset-2 hover:underline [overflow-wrap:anywhere]">
+                    {channel.handle ? `@${channel.handle}` : channel.url}
+                  </a>
+                ) : (
+                  <span className="text-md text-pro-fg">{channel.handle ?? "—"}</span>
+                )}
+                <span className="font-mono text-2xs text-pro-dim">
+                  {[
+                    channel.posts_per_month != null && R.sources.perMonth(channel.posts_per_month),
+                    channel.last_post_at && R.sources.lastPost(adminWhen(channel.last_post_at, false)),
+                    channel.info,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="flex flex-col gap-2 border-t border-pro-border pt-4">
+          <Label>{R.sources.colStatus}</Label>
+          <div className="flex flex-wrap gap-2">
+            {REGISTRY.map((option) => (
+              <AdminButton
+                key={option}
+                variant={status === option ? "primary" : "quiet"}
+                aria-pressed={status === option}
+                disabled={update.isPending}
+                onClick={() => save({ registry_status: option })}
+              >
+                {option}
+              </AdminButton>
+            ))}
+          </div>
+          <label className="flex items-center gap-2 text-sm text-pro-fg">
+            <input
+              type="checkbox"
+              checked={source.trusted}
+              disabled={update.isPending}
+              onChange={(event) => save({ trusted: event.target.checked })}
+              className="h-4 w-4 accent-[hsl(var(--pro-accent))]"
+            />
+            {R.sources.colTrusted}
+          </label>
+          <span className="text-sm text-pro-dim">{R.sources.trustedHint}</span>
+        </div>
+      </ColumnBody>
+      <ColumnFoot>
+        <AdminButton variant="primary" disabled={update.isPending} onClick={() => save({})}>
+          {R.sources.keep}
+        </AdminButton>
+      </ColumnFoot>
     </>
   );
 }
 
-// ── runs and sources ───────────────────────────────────────────────────────
+export function SourcesReview() {
+  const [city, cities, pickCity] = useCity();
+  const [filter, setFilter] = useFilter("status", "unreviewed");
+  const { data, isLoading, isError } = useSources(city);
+  const sources = (data ?? []).filter((source) =>
+    filter === "unreviewed" ? unreviewed(source) : filter === "all" || (source.registry_status ?? "candidate") === filter,
+  );
+  const [index, go] = usePosition(sources.length);
+  const source = sources[index];
+
+  if (isLoading) return <Empty>{R.loading}</Empty>;
+  if (isError) return <Panel><Empty>{R.failed}</Empty></Panel>;
+  return (
+    <ReviewFrame
+      service="search"
+      name={A.reviews.sets.sources(city)}
+      when={source?.updated_at}
+      index={index}
+      total={sources.length}
+      onMove={go}
+      controls={
+        <>
+          <CityPick city={city} cities={cities} onPick={pickCity} />
+        </>
+      }
+      filter={
+        <select aria-label={R.status} className={inputClass} value={filter} onChange={(event) => setFilter(event.target.value)}>
+          {SOURCE_FILTERS.map((option) => <option key={option} value={option}>{R.sources.filters[option]}</option>)}
+        </select>
+      }
+      entries={sources.map((entry): RailEntry => ({
+        key: entry.domain,
+        title: entry.name ?? entry.domain,
+        meta: [entry.town, entry.registry_status ?? "candidate"].filter(Boolean).join(" · "),
+      }))}
+      left={source && <SourceFacts source={source} />}
+      right={source && <SourceDecision key={source.domain} source={source} city={city} />}
+    />
+  );
+}
+
+// ── runs and the month ─────────────────────────────────────────────────────
 
 function MonthTile({ month }: { month: ProviderMonth }) {
   const over = month.month_left !== null && month.month_left <= 0;
   return (
     <div className="flex min-w-0 flex-col gap-1 rounded-[14px] border border-pro-border bg-pro-card px-4 py-3">
       <Label>{month.provider}</Label>
-      <span className={`truncate font-bebas text-2xl leading-none ${over ? "text-status-attention" : "text-pro-fg"}`}>
+      <span className={`truncate text-xl font-semibold leading-none ${over ? "text-status-attention" : "text-pro-fg"}`}>
         {R.runs.used(Math.round(month.month_used * 100) / 100, month.month_cap, month.unit)}
       </span>
       <span className="font-mono text-2xs text-pro-dim">
@@ -400,10 +592,21 @@ function MonthTile({ month }: { month: ProviderMonth }) {
   );
 }
 
-function RunsTab({ city }: { city: string }) {
+export function RunsPage() {
+  const [city, cities, pickCity] = useCity();
   const { data, isLoading, isError } = useRuns(city);
   return (
-    <>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      <PageHead title={`${A.reviews.runs}, ${city}`}>
+        <CityPick city={city} cities={cities} onPick={pickCity} />
+        <Link
+          to={`/admin/reviews/events?city=${encodeURIComponent(city)}`}
+          className="flex items-center gap-1 text-sm text-pro-muted hover:text-pro-fg"
+        >
+          <Icon name="back" className="h-4 w-4" />
+          {A.reviews.sets.events(city)}
+        </Link>
+      </PageHead>
       <Label>{R.runs.month}</Label>
       <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {(data?.month ?? []).map((month) => <MonthTile key={month.provider} month={month} />)}
@@ -440,127 +643,6 @@ function RunsTab({ city }: { city: string }) {
           </div>
         )}
       </Panel>
-    </>
-  );
-}
-
-function SourceRow({ source, city }: { source: DiscoverySource; city: string }) {
-  const update = useUpdateSource(city);
-  const save = async (edit: Omit<Parameters<typeof update.mutateAsync>[0], "domain">) => {
-    try {
-      await update.mutateAsync({ domain: source.domain, ...edit });
-      toast.success(R.sources.saved);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : R.actionFailed);
-    }
-  };
-  const chosen = source.channels.filter((channel) => channel.chosen);
-  return (
-    <tr className="border-b border-pro-border align-top last:border-b-0">
-      <td className="px-3 py-2">
-        <div className="text-md text-pro-fg">{source.name ?? source.domain}</div>
-        <div className="text-xs text-pro-dim">{source.town ?? ""} · {source.domain}</div>
-      </td>
-      <td className="px-3 py-2 text-pro-muted">{source.kind ?? "—"}</td>
-      <td className="px-3 py-2">
-        <select
-          aria-label={`${source.name ?? source.domain} ${R.sources.colStatus}`}
-          className={`${inputClass} !w-auto`}
-          value={source.registry_status ?? "candidate"}
-          onChange={(event) => save({ registry_status: event.target.value as DiscoverySource["registry_status"] })}
-        >
-          {["candidate", "active", "silent", "dropped"].map((option) => (
-            <option key={option} value={option}>{option}</option>
-          ))}
-        </select>
-      </td>
-      <td className="px-3 py-2">
-        <input
-          type="checkbox"
-          aria-label={`${source.name ?? source.domain} ${R.sources.colTrusted}`}
-          checked={source.trusted}
-          onChange={(event) => save({ trusted: event.target.checked })}
-          className="mt-1 h-4 w-4 accent-[hsl(var(--pro-accent))]"
-        />
-      </td>
-      <td className="px-3 py-2 text-pro-muted">
-        {chosen.length
-          ? chosen.map((channel) => channel.handle ? `@${channel.handle}` : channel.url).join(", ")
-          : R.sources.noChannel}
-      </td>
-      <td className="max-w-xs px-3 py-2 text-xs text-pro-dim [overflow-wrap:anywhere]">{source.notes}</td>
-    </tr>
-  );
-}
-
-function SourcesTab({ city }: { city: string }) {
-  const { data, isLoading, isError } = useSources(city);
-  return (
-    <Panel className="overflow-hidden">
-      <p className="px-5 pt-4 text-sm text-pro-muted">{R.sources.trustedHint}</p>
-      {isLoading && <Empty>{R.loading}</Empty>}
-      {isError && <Empty>{R.failed}</Empty>}
-      {data && data.length === 0 && <Empty>{R.sources.empty}</Empty>}
-      {data && data.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-pro-border text-left">
-                {[R.sources.colName, R.sources.colKind, R.sources.colStatus, R.sources.colTrusted, R.sources.colChannels, R.sources.colNotes].map((heading) => (
-                  <th key={heading} className="px-3 py-2"><Label>{heading}</Label></th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {data.map((source) => <SourceRow key={source.domain} source={source} city={city} />)}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </Panel>
-  );
-}
-
-// ── the page ───────────────────────────────────────────────────────────────
-
-export default function AdminReview() {
-  const { data: cities = [] } = useCities();
-  const [cityPick, setCityPick] = useState<string | null>(null);
-  const city = cityPick ?? cities[0] ?? "";
-  const [tab, setTab] = useState<"queue" | "runs" | "sources">("queue");
-  return (
-    <div className="min-h-[100dvh] bg-pro-bg">
-      <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-pro-border bg-pro-chrome px-5 py-4">
-        <div className="flex items-baseline gap-3">
-          <h1 className="font-bebas text-3xl leading-none tracking-[0.03em] text-pro-fg">{R.title}</h1>
-          {cities.length > 1 ? (
-            <select aria-label={R.city} className={`${inputClass} !w-auto`} value={city} onChange={(event) => setCityPick(event.target.value)}>
-              {cities.map((option) => <option key={option} value={option}>{option}</option>)}
-            </select>
-          ) : (
-            <Label>{city}</Label>
-          )}
-        </div>
-        <Link
-          to="/admin/sweeps"
-          className="flex items-center gap-1.5 text-md text-pro-muted transition-colors hover:text-pro-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pro-accent"
-        >
-          <Icon name="back" className="h-4 w-4" />
-          {R.back}
-        </Link>
-      </header>
-      <main className="mx-auto flex max-w-6xl flex-col gap-4 p-5">
-        <div className="flex gap-2">
-          {(["queue", "runs", "sources"] as const).map((option) => (
-            <AdminButton key={option} variant={tab === option ? "primary" : "quiet"} aria-pressed={tab === option} onClick={() => setTab(option)}>
-              {R.tabs[option]}
-            </AdminButton>
-          ))}
-        </div>
-        {city && tab === "queue" && <QueueTab city={city} />}
-        {city && tab === "runs" && <RunsTab city={city} />}
-        {city && tab === "sources" && <SourcesTab city={city} />}
-      </main>
     </div>
   );
 }
