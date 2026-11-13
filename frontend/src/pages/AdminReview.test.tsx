@@ -130,6 +130,9 @@ describe("the events review", () => {
     // Every field read shows where it came from and how sure the read was.
     expect(screen.getByText("caption+poster · 95%")).toBeTruthy();
     expect(screen.getByText("90% sure")).toBeTruthy();
+    // Description and ticket link always have a row: this post gave neither.
+    expect(screen.getAllByText(A.review.notInPost)).toHaveLength(2);
+    expect(screen.getByText("20")).toBeTruthy();
     expect(screen.getByRole("link", { name: A.reviews.runs }).getAttribute("href")).toBe("/admin/reviews/runs?city=bergamo");
   });
 

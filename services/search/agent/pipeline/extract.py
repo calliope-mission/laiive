@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from datetime import UTC, date, datetime
 from typing import Any
 
@@ -40,7 +41,11 @@ from config import settings
 _anthropic = Anthropic(api_key=settings.anthropic_api_key or None)
 
 TABLE = "review_items"
-CAPTION_PROMPT_VERSION = "caption-v1"
+# v2 (2026-11-13): the same words, the caption read in plain letters (NFKC).
+# A rewrite asking for a fuller description and for ticket sites lost
+# descriptions and links on the queue's 179 captions (A/B, the plan's
+# Decisions), so the words stayed.
+CAPTION_PROMPT_VERSION = "caption-v2"
 # gpt-4o-mini list price per token, for the run registry.
 MINI_IN, MINI_OUT = 0.15 / 1e6, 0.60 / 1e6
 # What the guard is charged before a call; the call's own usage replaces it.
@@ -106,6 +111,29 @@ Caption:
 # ── the two reads ─────────────────────────────────────────────────────────────
 
 
+# What makes a caption's price 0. The model wrote 0 on 16 of 73 priced
+# captions that say nothing of the kind (A/B of 2026-11-13).
+_FREE = re.compile(r"\bgratis\b|\bgratuit[oa]\b|\bfree\b|\bliber[oa]\b", re.I)
+_BARE_LINK = re.compile(r"^(www\.)?[\w-]+(\.[\w-]+)+(/\S*)?$")
+
+
+def ticket_link(value: Any) -> str | None:
+    """A ticket link a card can open. A caption writes a ticket site as a bare
+    address ("mailticket.it", "dice.fm/event/x"): it gets https://. Words, an
+    @handle or a phone number are no link."""
+    text = str(value or "").strip()
+    if text.startswith(("http://", "https://")):
+        return text
+    return f"https://{text}" if _BARE_LINK.match(text) else None
+
+
+def written_in(link: str, text: str) -> bool:
+    """The link's site is written in the text. "Biglietti su Dice" came back as
+    https://dice.fm, a home page the caption never wrote (2 of 15 links)."""
+    host = re.sub(r"^https?://(www\.)?", "", link).split("/")[0].lower()
+    return bool(host) and host in text.lower()
+
+
 def _usage_usd(response: Any, price_in: float, price_out: float) -> float:
     usage = getattr(response, "usage", None)
     try:
@@ -120,7 +148,9 @@ def _usage_usd(response: Any, price_in: float, price_out: float) -> float:
 
 def read_caption(post: dict, run: Run) -> list[dict]:
     """The events a caption announces, as the model's raw entries."""
-    text = (post.get("caption") or "").strip()
+    # Plain letters: Instagram's bold and italic "fonts" are other code points
+    # (𝗺𝗮𝗶𝗹𝘁𝗶𝗰𝗸𝗲𝘁.𝗶𝘁, 𝟐𝟏 𝐍𝐨𝐯𝐞𝐦𝐛𝐫𝐞), which NFKC folds back to mailticket.it, 21 Novembre.
+    text = unicodedata.normalize("NFKC", post.get("caption") or "").strip()
     if not text or not run.try_charge(1, CAPTION_USD_ESTIMATE):
         return []
     posted = _posted_date(post)
@@ -457,6 +487,7 @@ def merge(
         }
 
     caption = entries[0] if entries else {}
+    plain = unicodedata.normalize("NFKC", post.get("caption") or "")
     for name in (
         "name",
         "artists",
@@ -470,10 +501,19 @@ def merge(
         "genre",
         "ticket_url",
     ):
-        if caption.get(name) not in (None, "", []):
+        value = (
+            ticket_link(caption.get(name))
+            if name == "ticket_url"
+            else caption.get(name)
+        )
+        if name == "price_min" and value == 0 and not _FREE.search(plain):
+            value = None
+        if name == "ticket_url" and value and not written_in(value, plain):
+            value = None
+        if value not in (None, "", []):
             # Words in a caption are read reliably; the poster's own
             # confidences say how clearly its words are printed.
-            put(name, caption[name], CAPTION_CONFIDENCE, "caption")
+            put(name, value, CAPTION_CONFIDENCE, "caption")
 
     # The caption model files a date line as the name now and then ("Sabato 21
     # Novembre" came out as the night's name on the first collect): a date is
@@ -518,8 +558,11 @@ def merge(
                 "caption+poster" if caption_artists else "poster",
             )
         for name in ("venue", "address", "city", "ticket_url"):
-            if name not in fields and poster.value(name):
-                put(name, poster.value(name), poster.confidence(name), "poster")
+            value = poster.value(name)
+            if name == "ticket_url":
+                value = ticket_link(value)
+            if name not in fields and value:
+                put(name, value, poster.confidence(name), "poster")
         price = poster.data.get("price") or {}
         if (
             "price_min" not in fields

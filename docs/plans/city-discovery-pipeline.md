@@ -435,6 +435,25 @@ of search measured. Bergamo (province) is the first city profile.
           started, and stops at once: Prefect Cloud answers 401, the saved API key is no
           longer valid. The owner logs in again (`prefect cloud login`), then
           `Start-ScheduledTask -TaskName "laiive flows"`.
+- [x] Owner, 2026-11-13: "extracted data and review should include event description if it
+      is in the post. and price and link to ticket." Measured on the queue's 179 Instagram
+      captions, re-read read-only (~$0.10 on gpt-4o-mini, nothing written):
+      - Description: 125 of 179; 4 of the 123 music nights lack one, and their captions say
+        nothing more. Unchanged.
+      - Price: 73, of which 16 a 0 ("free") on captions that never say free. Code now keeps
+        a caption's 0 only when it says gratis, gratuito, free or libero.
+      - Ticket link: 10 stored; 15 once the caption is read in plain letters (NFKC: Druso
+        writes mailticket.it in Instagram's bold "font") and a bare ticket site gets
+        `https://`. 2 of the 15 were `https://dice.fm` built from "su Dice": code drops a
+        caption's link whose site the caption never wrote. 11 music nights say "link in
+        bio": the ticket is on the profile, which the collect does not read.
+      - A rewrite of the two prompt lines (a fuller description, ticket sites) lost
+        descriptions (125 → 118) and links (15 → 11) and moved 9 music verdicts and 8
+        dates on the same captions, so the words stayed: `caption-v2` is v1's words read in
+        plain letters.
+      - The review shows description, price and ticket link always, "not in the post" when
+        empty, so a missing one can be typed in (`admin-reviews.md`).
+      - The items already in the queue keep their drafts; the next collect reads with v2.
 - [ ] 1a within budgets: sources found (new vs seeds), registry size, credits, cost, best
       and worst queries by yield.
 - [ ] GATE 5: owner reviews for a week; then the evaluation and the weekly summary.

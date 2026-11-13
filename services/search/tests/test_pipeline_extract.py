@@ -206,6 +206,55 @@ class TestMerge:
         assert draft.name == "UBOA" and record["name"]["origin"] == "poster"
         assert draft.venue == "Bolgia" and record["venue"]["origin"] == "code"
 
+    def test_a_ticket_site_the_caption_writes_bare_is_the_ticket_link(self, bergamo):
+        """Druso's captions: "Prevendita 👉 mailticket.it (link in bio)", in bold."""
+        post = post_of(
+            "DfhaTh7uzD1", caption="🎫 Prevendita 👉 𝗺𝗮𝗶𝗹𝘁𝗶𝗰𝗸𝗲𝘁.𝗶𝘁 (link in bio)"
+        )
+        entries = [
+            {
+                "name": "Radio Barabbina",
+                "start_at": "2026-11-10T18:00:00",
+                "venue": "Bafo",
+                "ticket_url": "mailticket.it",
+                "description": "Una serata di cumbia con il collettivo di Torino.",
+            }
+        ]
+        draft, record, _ = extract.merge(entries, None, post, bergamo, NOW)
+        assert draft.ticket_url == "https://mailticket.it"
+        assert record["ticket_url"]["origin"] == "caption"
+        assert draft.description == "Una serata di cumbia con il collettivo di Torino."
+        entries[0]["ticket_url"] = "link in bio"
+        draft, record, _ = extract.merge(entries, None, post, bergamo, NOW)
+        assert draft.ticket_url is None and "ticket_url" not in record
+        # A site the caption only names ("su Dice") is no link it wrote.
+        entries[0]["ticket_url"] = "https://dice.fm"
+        post = post_of("DfhaTh7uzD1", caption="Biglietti già in vendita su Dice")
+        draft, record, _ = extract.merge(entries, None, post, bergamo, NOW)
+        assert draft.ticket_url is None
+
+    @pytest.mark.parametrize(
+        "caption, price",
+        [
+            ("Sabato 14 Novembre dalle 23:30 @noidfamilia at @zeroclub.bg", None),
+            ("Venerdì live! Ingresso libero", 0.0),
+            ("Concerto 𝗴𝗿𝗮𝘁𝗶𝘀 in piazza", 0.0),
+        ],
+    )
+    def test_a_free_price_needs_the_caption_to_say_free(self, bergamo, caption, price):
+        """The model wrote 0 on captions that never said free (16 of 73)."""
+        post = post_of("DfhaTh7uzD1", caption=caption)
+        entries = [
+            {
+                "name": "Radio Barabbina",
+                "start_at": "2026-11-10T18:00:00",
+                "venue": "Bafo",
+                "price_min": 0,
+            }
+        ]
+        draft, _, _ = extract.merge(entries, None, post, bergamo, NOW)
+        assert draft.price_min == price
+
     def test_a_date_name_with_no_poster_falls_back_to_the_acts(self, bergamo):
         post = post_of("DfhaTh7uzD1")
         entries = [
@@ -293,6 +342,41 @@ class TestMerge:
         draft, record, doubts = extract.merge(entries, None, post, bergamo, NOW)
         assert draft.start_at == "2026-11-13T21:00:00"
         assert record["start_at"]["origin"] == "code" and doubts == []
+
+
+class TestCaptionRead:
+    @pytest.mark.parametrize(
+        "value, link",
+        [
+            ("https://dice.fm/event/x", "https://dice.fm/event/x"),
+            ("mailticket.it", "https://mailticket.it"),
+            (
+                "www.vivaticket.com/it/ticket/x",
+                "https://www.vivaticket.com/it/ticket/x",
+            ),
+            ("link in bio", None),
+            ("@druso_bergamo", None),
+            ("+39 347 410 0909", None),
+            ("Dice & TicketOne", None),
+            ("", None),
+        ],
+    )
+    def test_a_ticket_site_written_bare_is_a_link(self, value, link):
+        assert extract.ticket_link(value) == link
+
+    def test_the_caption_is_read_in_plain_letters(self, mock_openai):
+        """Instagram's bold "font" is other code points; the model gets letters."""
+        run = MagicMock()
+        run.try_charge.return_value = True
+        post = {
+            "caption": "🎫 Prevendita 👉 𝗺𝗮𝗶𝗹𝘁𝗶𝗰𝗸𝗲𝘁.𝗶𝘁 · 𝟐𝟏 𝐍𝐨𝐯𝐞𝐦𝐛𝐫𝐞",
+            "timestamp": NOW.isoformat(),
+        }
+        extract.read_caption(post, run)
+        prompt = mock_openai.chat.completions.create.call_args.kwargs["messages"][0][
+            "content"
+        ]
+        assert "mailticket.it · 21 Novembre" in prompt
 
 
 class TestConfidence:

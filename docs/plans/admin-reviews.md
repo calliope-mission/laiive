@@ -98,4 +98,8 @@ text, and clear design, maybe 2 columns)."
 - A left sidebar, not top tabs (owner, 2026-11-13): a review gets the screen's full height.
 - Two columns, one item at a time, previous and next on top; no list rail (owner,
   2026-11-13): each column keeps its width.
+- Description, price and ticket link have a row on every event, "not in the post" when the
+  post gave none, and the ticket link opens (owner, 2026-11-13: "review should include event
+  description if it is in the post. and price and link to ticket"). The extraction side is
+  in `city-discovery-pipeline.md`.
 - Skipped for now: keyboard shortcuts (next, approve, reject); add when the owner asks.

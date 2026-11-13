@@ -421,6 +421,7 @@ export const A = {
     comment: "comment",
     commentPrompt: "Your comment on this field",
     doubts: "Doubts",
+    notInPost: "not in the post",
     verdict: { new: "new", exists: "already in graph", similar: "looks similar" } as Record<string, string>,
     matched: (name: string) => `matches ${name}`,
     confidence: (value: number) => `${Math.round(value * 100)}% sure`,

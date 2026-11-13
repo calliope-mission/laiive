@@ -46,11 +46,16 @@ const FIELDS = [
   "address",
   "city",
   "price_min",
+  "price_max",
   "price_currency",
   "genre",
   "description",
   "ticket_url",
 ] as const;
+
+// Shown even when the post gave none (owner, 2026-11-13), so a missing one is
+// seen and can be typed in with "change".
+const ALWAYS = new Set<string>(["description", "price_min", "ticket_url"]);
 
 const STATUSES = ["pending", "duplicate", "approved", "rejected", "missed"] as const;
 const REGISTRY = ["active", "candidate", "silent", "dropped"] as const;
@@ -197,7 +202,7 @@ function Fields({ item }: { item: ReviewItem }) {
             const value = text(item.draft[field]);
             const read = readOf(item, field);
             const decision = decisions[field];
-            if (!value && !read && !decision) return null;
+            if (!value && !read && !decision && !ALWAYS.has(field)) return null;
             return (
               <div key={field} className="flex flex-col gap-1 border-b border-pro-border pb-3 last:border-b-0">
                 <div className="flex items-center justify-between gap-2">
@@ -238,7 +243,15 @@ function Fields({ item }: { item: ReviewItem }) {
                   />
                 ) : (
                   <p className="text-md leading-[1.45] text-pro-fg [overflow-wrap:anywhere]">
-                    {value || <span className="text-pro-dim">—</span>}
+                    {!value ? (
+                      <span className="text-pro-dim">{R.notInPost}</span>
+                    ) : field === "ticket_url" ? (
+                      <a href={value} target="_blank" rel="noreferrer noopener" className="text-pro-accent underline underline-offset-2">
+                        {value}
+                      </a>
+                    ) : (
+                      value
+                    )}
                   </p>
                 )}
                 {read && (
