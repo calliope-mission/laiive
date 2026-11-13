@@ -159,6 +159,17 @@ describe("the events review", () => {
     });
   });
 
+  it("lists the category's events on the left; all asks for every status", async () => {
+    const user = userEvent.setup();
+    events();
+    const entry = await screen.findByRole("button", { name: /UBOA/ });
+    expect(entry.getAttribute("aria-current")).toBe("true");
+    await user.selectOptions(screen.getByRole("combobox", { name: A.review.status }), "");
+    await waitFor(() =>
+      expect(api.fetch.mock.calls.some(([path]) => String(path).includes("status=&"))).toBe(true),
+    );
+  });
+
   it("reject needs a reason first", async () => {
     const user = userEvent.setup();
     events();

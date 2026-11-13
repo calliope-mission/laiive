@@ -22,7 +22,7 @@ import {
   type SourceEdit,
 } from "@/api/review";
 import { unreviewed } from "@/admin/reviews";
-import { ColumnBody, ColumnFoot, ReviewFrame, usePosition } from "@/admin/ReviewFrame";
+import { ColumnBody, ColumnFoot, ReviewFrame, usePosition, type RailEntry } from "@/admin/ReviewFrame";
 import { A } from "@/admin/strings";
 import { AdminButton, adminWhen, Badge, Empty, PageHead, Panel, type Tone } from "@/admin/ui";
 import { Icon } from "@/components/Icon";
@@ -57,7 +57,8 @@ const FIELDS = [
 // seen and can be typed in with "change".
 const ALWAYS = new Set<string>(["description", "price_min", "ticket_url"]);
 
-const STATUSES = ["pending", "duplicate", "approved", "rejected", "missed"] as const;
+// "" is every status (owner, 2026-11-13: "all, waiting, approved...").
+const STATUSES = ["", "pending", "duplicate", "approved", "rejected", "missed"] as const;
 const REGISTRY = ["active", "candidate", "silent", "dropped"] as const;
 const DEDUP_TONE: Record<string, Tone> = { new: "waiting", exists: "quiet", similar: "warn" };
 const STATUS_TONE: Record<string, Tone> = {
@@ -382,9 +383,6 @@ export function EventsReview() {
         controls={
           <>
             <CityPick city={city} cities={cities} onPick={pickCity} />
-            <select aria-label={R.status} className={`${inputClass} !w-auto`} value={status} onChange={(event) => setStatus(event.target.value)}>
-              {STATUSES.map((option) => <option key={option} value={option}>{R.statuses[option]}</option>)}
-            </select>
             <AdminButton className="!px-3 !py-1" aria-pressed={missing} onClick={() => setMissing(!missing)}>
               {R.missed.heading}
             </AdminButton>
@@ -393,6 +391,22 @@ export function EventsReview() {
             </Link>
           </>
         }
+        filter={
+          <select aria-label={R.status} className={inputClass} value={status} onChange={(event) => setStatus(event.target.value)}>
+            {STATUSES.map((option) => <option key={option} value={option}>{option ? R.statuses[option] : R.all}</option>)}
+          </select>
+        }
+        entries={items.map((entry): RailEntry => {
+          const dedup = entry.dedup?.status ?? "new";
+          return {
+            key: entry.id,
+            title: entry.draft.name || entry.draft.artists?.join(", ") || "—",
+            meta: `${adminWhen(entry.draft.start_at, false)} · ${entry.draft.venue || "—"}`,
+            badge: status
+              ? { label: R.verdict[dedup] ?? dedup, tone: DEDUP_TONE[dedup] ?? "quiet" }
+              : { label: R.statuses[entry.status] ?? entry.status, tone: STATUS_TONE[entry.status] ?? "quiet" },
+          };
+        })}
         left={item && <Post item={item} />}
         right={item && <Fields key={item.id} item={item} />}
       />
@@ -543,11 +557,18 @@ export function SourcesReview() {
       controls={
         <>
           <CityPick city={city} cities={cities} onPick={pickCity} />
-          <select aria-label={R.status} className={`${inputClass} !w-auto`} value={filter} onChange={(event) => setFilter(event.target.value)}>
-            {SOURCE_FILTERS.map((option) => <option key={option} value={option}>{R.sources.filters[option]}</option>)}
-          </select>
         </>
       }
+      filter={
+        <select aria-label={R.status} className={inputClass} value={filter} onChange={(event) => setFilter(event.target.value)}>
+          {SOURCE_FILTERS.map((option) => <option key={option} value={option}>{R.sources.filters[option]}</option>)}
+        </select>
+      }
+      entries={sources.map((entry): RailEntry => ({
+        key: entry.domain,
+        title: entry.name ?? entry.domain,
+        meta: [entry.town, entry.registry_status ?? "candidate"].filter(Boolean).join(" · "),
+      }))}
       left={source && <SourceFacts source={source} />}
       right={source && <SourceDecision key={source.domain} source={source} city={city} />}
     />

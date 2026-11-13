@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { ANSWER_KINDS } from "@/admin/reviews";
 import { ColumnBody, ColumnFoot, ReviewFrame, usePosition } from "@/admin/ReviewFrame";
 import { A } from "@/admin/strings";
-import { AdminButton, Empty, Panel } from "@/admin/ui";
+import { AdminButton, adminWhen, Empty, Panel } from "@/admin/ui";
 import { useHomework, useSaveLabel, type HomeworkItem, type Label as Verdict } from "@/api/console";
 import { Label } from "@/components/ui/Label";
 import { cn } from "@/lib/cn";
@@ -59,10 +59,19 @@ export function AnswersReview() {
       index={index}
       total={items.length}
       onMove={go}
+      entries={items.map((entry) => ({
+        key: entry.request_id,
+        title: lastQuestion(entry) ?? "(no question)",
+        meta: adminWhen(entry.created_at, false),
+      }))}
       left={item && <Conversation item={item} />}
       right={item && <LabelForm key={item.request_id} item={item} />}
     />
   );
+}
+
+function lastQuestion(item: HomeworkItem): string | null {
+  return [...(item.messages ?? [])].reverse().find((m) => m.role === "user")?.content ?? null;
 }
 
 function asked(item: HomeworkItem): string {

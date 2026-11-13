@@ -321,6 +321,15 @@ describe("admin console", () => {
     expect(await screen.findByText("“there is jazz there”")).toBeInTheDocument();
   });
 
+  it("a thumbs-down review lists every entry on the left, a click opens one", async () => {
+    console_("/admin/reviews/answers/down");
+    const first = await screen.findByRole("button", { name: /jazz in Bergamo/ });
+    expect(first.getAttribute("aria-current")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: /blues tomorrow/ }));
+    expect(await screen.findByText("“wrong day”")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /blues tomorrow/ }).getAttribute("aria-current")).toBe("true");
+  });
+
   it("a thumbs-down review saves a verdict with its failure mode", async () => {
     console_("/admin/reviews/answers/down");
     expect(await screen.findByText("“there is jazz there”")).toBeInTheDocument();

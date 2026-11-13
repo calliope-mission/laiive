@@ -396,6 +396,7 @@ export const A = {
     tabs: { queue: "Queue", runs: "Runs", sources: "Sources" },
     city: "City",
     status: "Status",
+    all: "all",
     statuses: {
       pending: "waiting",
       duplicate: "duplicates",

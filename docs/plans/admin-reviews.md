@@ -97,7 +97,12 @@ text, and clear design, maybe 2 columns)."
   Bergamo queue and the new bar sources.
 - A left sidebar, not top tabs (owner, 2026-11-13): a review gets the screen's full height.
 - Two columns, one item at a time, previous and next on top; no list rail (owner,
-  2026-11-13): each column keeps its width.
+  2026-11-13): each column keeps its width. Changed the same day (owner: "when inside a
+  review batch, it should show all (depending on the category: all, waiting, approved...)
+  the reviews entries at the left, in a column"): a list of the set's entries down the
+  left, its category on top (events gain "all"), the entry on screen marked and kept in
+  view, a click opens one. Three columns from a laptop's width (lg); below it they stack.
+  The answers have one category: the queue holds only the turns still to label.
 - Description, price and ticket link have a row on every event, "not in the post" when the
   post gave none, and the ticket link opens (owner, 2026-11-13: "review should include event
   description if it is in the post. and price and link to ticket"). The extraction side is

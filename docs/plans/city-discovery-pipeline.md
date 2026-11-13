@@ -454,6 +454,25 @@ of search measured. Bergamo (province) is the first city profile.
       - The review shows description, price and ticket link always, "not in the post" when
         empty, so a missing one can be typed in (`admin-reviews.md`).
       - The items already in the queue keep their drafts; the next collect reads with v2.
+- [x] Owner, 2026-11-13: "collect also fetch each account bio link, yes ticket link as link
+      in bio. yes, re-read captions already in the queue with new rules."
+      - Bio link: the collect asks the same Apify actor for the `details` of the profiles
+        whose new posts say "in bio" / "nella bio" (one run, ~$0.002 a profile measured);
+        Stage 4 takes the profile's link as the ticket link when the caption and the
+        poster wrote none, origin `bio`, confidence 0.6 (often a page of links for every
+        night).
+      - Re-read (`extract.reread_queue`): the 142 open Instagram items rebuilt from their
+        stored caption and poster read (no new Claude call). The first dry run changed 76:
+        read again, the same caption drifts (names reworded, a city and a start time moved,
+        an act lost), so a re-read keeps the first read and applies only the rules: no
+        "free" the caption never said, no caption link to a site it never wrote, the new
+        read's description, price and ticket link where the first had none, bold letters
+        made plain. Written after a clean dry run: 34 items, 23 ticket links (10 from
+        bios), 10 invented "free" dropped, 3 bare `dice.fm` dropped, 4 descriptions, 2
+        names out of bold. Status, dedup and confidence untouched; each changed item keeps
+        the draft it replaced under `extraction.previous`. Cost: OpenAI $0.03 and Apify
+        $0.02 a pass, five passes in all.
+      - Worth a look: two items took `https://ninfamily.app/login` from a bio, a login page.
 - [ ] 1a within budgets: sources found (new vs seeds), registry size, credits, cost, best
       and worst queries by yield.
 - [ ] GATE 5: owner reviews for a week; then the evaluation and the weekly summary.
