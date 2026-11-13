@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: step 2, the shell (sidebar, width, smaller text) with the search pages inside it
+next: step 3, the Reviews inbox, its route and the redirects
 ---
 # Admin: a clearer shell and one Reviews tab
 
@@ -60,13 +60,19 @@ text, and clear design, maybe 2 columns)."
    - Sweep reports: the report page inside the shell, its layout unchanged here.
 4. Runs and the month budget are not a review: they stay a page of the search set,
    linked from the events screen's top bar.
-5. No backend change. The counts come from what the screens already load; the gateway asks
-   `admin_homework` for 100 items instead of 20, so the per-kind counts hold up to 100.
+5. One small backend change, in the search service: saving a source's review stamps
+   `last_reviewed_at` (the column exists, nothing sets it, and `prune` already leaves a
+   reviewed row alone), and "keep as is" saves the stamp alone. The sources set then counts
+   the active sources nobody has looked at. Everything else comes from what the screens
+   already load; the gateway asks `admin_homework` for 100 items instead of 20, so the
+   per-kind counts hold up to 100.
 
 ## Steps
 - [x] 1. Owner answers (2026-11-13): step `supply`, a left sidebar, two columns.
-- [ ] 2. The shell: sidebar, width, smaller text; `/admin/review`, `/admin/sweeps` and
-      `/admin/reports/:id` inside it. Tests.
+- [x] 2. The shell: sidebar, width, smaller text; `/admin/review`, `/admin/sweeps` and
+      `/admin/reports/:id` inside it. The smaller text: `text-sm` and `text-2xs` now read
+      two variables too (`--size-secondary`, `--size-tiny`, unset in the app so nothing
+      else moves), and the shell sets all four. Frontend tests 376 passed.
 - [ ] 3. Reviews: the inbox, the route and its redirect, the sets list. Tests.
 - [ ] 4. The review screen shape, and thumbs down in it.
 - [ ] 5. Events and sources in it.

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import type {
   DiscoveryRun,
@@ -20,8 +19,7 @@ import {
   useUpdateSource,
 } from "@/api/review";
 import { A } from "@/admin/strings";
-import { AdminButton, adminWhen, Badge, Empty, Panel, type Tone } from "@/admin/ui";
-import { Icon } from "@/components/Icon";
+import { AdminButton, adminWhen, Badge, Empty, PageHead, Panel, type Tone } from "@/admin/ui";
 import { Label } from "@/components/ui/Label";
 
 const R = A.review;
@@ -529,38 +527,30 @@ export default function AdminReview() {
   const city = cityPick ?? cities[0] ?? "";
   const [tab, setTab] = useState<"queue" | "runs" | "sources">("queue");
   return (
-    <div className="min-h-[100dvh] bg-pro-bg">
-      <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-pro-border bg-pro-chrome px-5 py-4">
-        <div className="flex items-baseline gap-3">
-          <h1 className="font-bebas text-3xl leading-none tracking-[0.03em] text-pro-fg">{R.title}</h1>
-          {cities.length > 1 ? (
-            <select aria-label={R.city} className={`${inputClass} !w-auto`} value={city} onChange={(event) => setCityPick(event.target.value)}>
-              {cities.map((option) => <option key={option} value={option}>{option}</option>)}
-            </select>
-          ) : (
-            <Label>{city}</Label>
-          )}
-        </div>
-        <Link
-          to="/admin/sweeps"
-          className="flex items-center gap-1.5 text-md text-pro-muted transition-colors hover:text-pro-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pro-accent"
-        >
-          <Icon name="back" className="h-4 w-4" />
-          {R.back}
-        </Link>
-      </header>
-      <main className="mx-auto flex max-w-6xl flex-col gap-4 p-5">
-        <div className="flex gap-2">
-          {(["queue", "runs", "sources"] as const).map((option) => (
-            <AdminButton key={option} variant={tab === option ? "primary" : "quiet"} aria-pressed={tab === option} onClick={() => setTab(option)}>
-              {R.tabs[option]}
-            </AdminButton>
-          ))}
-        </div>
-        {city && tab === "queue" && <QueueTab city={city} />}
-        {city && tab === "runs" && <RunsTab city={city} />}
-        {city && tab === "sources" && <SourcesTab city={city} />}
-      </main>
+    <div className="flex flex-col gap-4">
+      <PageHead
+        title={
+          <>
+            {R.title}
+            {cities.length > 1 ? (
+              <select aria-label={R.city} className={`${inputClass} !w-auto`} value={city} onChange={(event) => setCityPick(event.target.value)}>
+                {cities.map((option) => <option key={option} value={option}>{option}</option>)}
+              </select>
+            ) : (
+              <Label>{city}</Label>
+            )}
+          </>
+        }
+      >
+        {(["queue", "runs", "sources"] as const).map((option) => (
+          <AdminButton key={option} variant={tab === option ? "primary" : "quiet"} aria-pressed={tab === option} onClick={() => setTab(option)}>
+            {R.tabs[option]}
+          </AdminButton>
+        ))}
+      </PageHead>
+      {city && tab === "queue" && <QueueTab city={city} />}
+      {city && tab === "runs" && <RunsTab city={city} />}
+      {city && tab === "sources" && <SourcesTab city={city} />}
     </div>
   );
 }

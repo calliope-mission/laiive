@@ -15,7 +15,7 @@ import { IconSprite } from "@/components/IconSprite";
 import { useLiveAccents } from "@/hooks/useLiveAccents";
 import { LanguageProvider } from "@/i18n/useTranslation";
 import Account from "@/pages/Account";
-import AdminConsole, { MailTab } from "@/pages/AdminConsole";
+import AdminConsole, { MailTab, Narrow } from "@/pages/AdminConsole";
 import AdminQueue from "@/pages/AdminQueue";
 import AdminReport from "@/pages/AdminReport";
 import AdminReview from "@/pages/AdminReview";
@@ -101,45 +101,24 @@ export default function App() {
                 }
               >
                 <Route index element={<Navigate to="usage" replace />} />
-                <Route path="usage" element={<UsageTab />} />
-                <Route path="ai" element={<AiTab />} />
-                <Route path="experiments" element={<ExperimentsTab />} />
-                {/* The Models tab became Experiments (X4): old links land there. */}
-                <Route path="models" element={<Navigate to="../experiments" replace />} />
-                <Route path="product" element={<ProductTab />} />
-                <Route path="problems" element={<ProblemsTab />} />
-                <Route path="homework" element={<HomeworkTab />} />
-                <Route path="mail" element={<MailTab />} />
+                <Route element={<Narrow />}>
+                  <Route path="usage" element={<UsageTab />} />
+                  <Route path="ai" element={<AiTab />} />
+                  <Route path="experiments" element={<ExperimentsTab />} />
+                  {/* The Models tab became Experiments (X4): old links land there. */}
+                  <Route path="models" element={<Navigate to="/admin/experiments" replace />} />
+                  <Route path="product" element={<ProductTab />} />
+                  <Route path="problems" element={<ProblemsTab />} />
+                  <Route path="homework" element={<HomeworkTab />} />
+                  <Route path="mail" element={<MailTab />} />
+                </Route>
+                {/* The sweep queue and the discovery review read the search
+                    service, which runs only on the owner's machine, so they
+                    work against the local gateway alone. */}
+                <Route path="sweeps" element={<AdminQueue />} />
+                <Route path="reports/:id" element={<AdminReport />} />
+                <Route path="review" element={<AdminReview />} />
               </Route>
-              {/* The sweep queue: its numbers come from the search service,
-                  which runs only on the owner's machine, so it works against
-                  the local gateway alone. */}
-              <Route
-                path="/admin/sweeps"
-                element={
-                  <RequireRole minimum="admin">
-                    <AdminQueue />
-                  </RequireRole>
-                }
-              />
-              <Route
-                path="/admin/reports/:id"
-                element={
-                  <RequireRole minimum="admin">
-                    <AdminReport />
-                  </RequireRole>
-                }
-              />
-              {/* The discovery pipeline's review queue, runs and sources:
-                  the same local-only search service as the sweeps. */}
-              <Route
-                path="/admin/review"
-                element={
-                  <RequireRole minimum="admin">
-                    <AdminReview />
-                  </RequireRole>
-                }
-              />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>

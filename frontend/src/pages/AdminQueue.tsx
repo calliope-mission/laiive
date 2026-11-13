@@ -3,9 +3,7 @@ import { Link } from "react-router-dom";
 import { useReports, type ReportSummary } from "@/api/admin";
 import { AdminStats } from "@/admin/AdminStats";
 import { A } from "@/admin/strings";
-import { AdminButton, adminWhen, Badge, Empty, Panel, statusTone } from "@/admin/ui";
-import { Icon } from "@/components/Icon";
-import { Label } from "@/components/ui/Label";
+import { AdminButton, adminWhen, Badge, Empty, PageHead, Panel, statusTone } from "@/admin/ui";
 
 /** Sweeps only: a backfill report has no candidates to review. */
 const WAITING = "dry_run";
@@ -46,57 +44,40 @@ export default function AdminQueue() {
   const { data, isLoading, isError, refetch } = useReports(onlyWaiting ? WAITING : "");
 
   return (
-    <div className="min-h-[100dvh] bg-pro-bg">
-      <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-pro-border bg-pro-chrome px-5 py-4">
-        <div className="flex items-baseline gap-3">
-          <h1 className="font-bebas text-3xl leading-none tracking-[0.03em] text-pro-fg">
-            {A.title}
-          </h1>
-          <Label>{A.queue.heading}</Label>
-        </div>
-        <Link
-          to="/"
-          className="flex items-center gap-1.5 text-md text-pro-muted transition-colors hover:text-pro-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pro-accent"
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      <PageHead title={A.queue.heading} />
+      <AdminStats />
+
+      <div className="flex gap-2">
+        <AdminButton
+          variant={onlyWaiting ? "primary" : "quiet"}
+          onClick={() => setOnlyWaiting(true)}
+          aria-pressed={onlyWaiting}
         >
-          <Icon name="back" className="h-4 w-4" />
-          {A.nav.back}
-        </Link>
-      </header>
+          {A.queue.waiting}
+        </AdminButton>
+        <AdminButton
+          variant={onlyWaiting ? "quiet" : "primary"}
+          onClick={() => setOnlyWaiting(false)}
+          aria-pressed={!onlyWaiting}
+        >
+          {A.queue.all}
+        </AdminButton>
+      </div>
 
-      <main className="mx-auto flex max-w-4xl flex-col gap-4 p-5">
-        <AdminStats />
-
-        <div className="flex gap-2">
-          <AdminButton
-            variant={onlyWaiting ? "primary" : "quiet"}
-            onClick={() => setOnlyWaiting(true)}
-            aria-pressed={onlyWaiting}
-          >
-            {A.queue.waiting}
-          </AdminButton>
-          <AdminButton
-            variant={onlyWaiting ? "quiet" : "primary"}
-            onClick={() => setOnlyWaiting(false)}
-            aria-pressed={!onlyWaiting}
-          >
-            {A.queue.all}
-          </AdminButton>
-        </div>
-
-        <Panel className="overflow-hidden">
-          {isLoading && <Empty>{A.queue.loading}</Empty>}
-          {isError && (
-            <Empty>
-              <p className="mb-3">{A.queue.failed}</p>
-              <AdminButton onClick={() => refetch()}>{A.queue.retry}</AdminButton>
-            </Empty>
-          )}
-          {data?.length === 0 && (
-            <Empty>{onlyWaiting ? A.queue.empty : A.queue.emptyAll}</Empty>
-          )}
-          {data?.map((report) => <Row key={report.id} report={report} />)}
-        </Panel>
-      </main>
+      <Panel className="overflow-hidden">
+        {isLoading && <Empty>{A.queue.loading}</Empty>}
+        {isError && (
+          <Empty>
+            <p className="mb-3">{A.queue.failed}</p>
+            <AdminButton onClick={() => refetch()}>{A.queue.retry}</AdminButton>
+          </Empty>
+        )}
+        {data?.length === 0 && (
+          <Empty>{onlyWaiting ? A.queue.empty : A.queue.emptyAll}</Empty>
+        )}
+        {data?.map((report) => <Row key={report.id} report={report} />)}
+      </Panel>
     </div>
   );
 }
