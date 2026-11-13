@@ -31,8 +31,9 @@ from laiive_shared.normalize import norm
 from loguru import logger
 
 from agent import extraction, graph
-from agent.pipeline import dataset, store
+from agent.pipeline import dataset, providers, registry, store
 from agent.pipeline.profile import CityProfile, handle_of
+from agent.pipeline.profile import load as load_profile
 from agent.pipeline.runs import Run
 from config import settings
 
@@ -125,6 +126,18 @@ def ticket_link(value: Any) -> str | None:
     if text.startswith(("http://", "https://")):
         return text
     return f"https://{text}" if _BARE_LINK.match(text) else None
+
+
+_IN_BIO = re.compile(r"\bin (the )?bio\b|\bnella bio\b", re.I)
+# The profile's link is the weakest ticket link: often a page of links for
+# every night, not this one's.
+BIO_CONFIDENCE = 0.6
+
+
+def link_in_bio(text: str) -> bool:
+    """The caption sends to the profile's link ("Tickets Link in bio", "link
+    nella bio"): 11 of the queue's 123 music nights (2026-11-13)."""
+    return bool(_IN_BIO.search(unicodedata.normalize("NFKC", text or "")))
 
 
 def written_in(link: str, text: str) -> bool:
@@ -590,6 +603,11 @@ def merge(
             word = str(poster.data["genre_words"][0]).lower().strip()
             put("genre", _SLUG.sub("-", word).strip("-"), 0.6, "poster")
 
+    # "Link in bio": the profile's link, fetched by the collect (owner,
+    # 2026-11-13), when neither the caption nor the poster wrote one.
+    if "ticket_url" not in fields and post.get("bio_link") and link_in_bio(plain):
+        put("ticket_url", post["bio_link"], BIO_CONFIDENCE, "bio")
+
     # The tagged location is structured data, the strongest venue signal a
     # post carries when neither text names one.
     if "venue" not in fields and post.get("location_name"):
@@ -975,3 +993,198 @@ def extract_posts(
         )
         flyer_run.found(results=counts["flyers_read"])
     return {**counts, "budget": [caption_run.line(), flyer_run.line()]}
+
+
+# ── reading the queue again ──────────────────────────────────────────────────
+
+SEEN_TABLE = "seen_posts"  # collect.TABLE; collect imports this module
+# The fields whose change on a re-read is listed one by one for the owner.
+WATCHED = ("name", "start_at", "venue", "city")
+
+
+def _any_of(ids: list[str]) -> str:
+    return "in.(" + ",".join(f'"{i}"' for i in ids) + ")"
+
+
+def reread_queue(
+    city_id: str, *, write: bool = False, now: datetime | None = None
+) -> dict:
+    """The open Instagram items read again with today's rules (owner,
+    2026-11-13): the caption by the model, the poster from the read stored on
+    its image row (no new Claude call), the bio link for "link in bio".
+
+    Status and dedup stay: an item's own key is in the queue, so a fresh dedup
+    would match itself, and approving probes the graph again anyway. With
+    `write`, each changed item is patched and keeps the draft it replaces under
+    extraction.previous; without, nothing is written and the summary says what
+    would change, every watched field one by one.
+    """
+    profile = load_profile(city_id)
+    now = now or datetime.now()
+    items = store.get(
+        TABLE,
+        {
+            "city_profile": f"eq.{profile.id}",
+            "platform": "eq.instagram",
+            "status": "in.(pending,duplicate)",
+            "select": "id,source_id,post_id,source_url,raw_text,draft,extraction,dedup,created_at",
+            "limit": "1000",
+        },
+    )
+    post_ids = sorted({i["post_id"] for i in items if i.get("post_id")})
+    images: dict[str, list[dict]] = {}
+    posted: dict[str, str] = {}
+    for k in range(0, len(post_ids), 100):
+        chunk = _any_of(post_ids[k : k + 100])
+        for row in store.get(
+            dataset.TABLE,
+            {
+                "post_id": chunk,
+                "select": "post_id,sha256,path,media_type,posted_at,location_name,extraction",
+                "order": "path.asc",
+            },
+        ):
+            images.setdefault(row["post_id"], []).append(row)
+        for row in store.get(
+            SEEN_TABLE, {"post_id": chunk, "select": "post_id,posted_at"}
+        ):
+            posted[row["post_id"]] = row.get("posted_at") or ""
+
+    sources = {r["domain"]: r for r in registry.rows(profile.id)}
+    posts: list[tuple[dict, dict]] = []
+    for item in items:
+        source = sources.get(item.get("source_id") or "") or {}
+        rows = images.get(item.get("post_id") or "", [])
+        first = rows[0] if rows else {}
+        posts.append(
+            (
+                item,
+                {
+                    "source_id": item.get("source_id"),
+                    "source_name": source.get("name") or "",
+                    "source_kind": source.get("kind") or "venue",
+                    "town": source.get("town") or "",
+                    "handle": registry.instagram_handle(source) if source else "",
+                    "shortcode": item.get("post_id"),
+                    "url": item.get("source_url"),
+                    "caption": item.get("raw_text") or "",
+                    "timestamp": first.get("posted_at")
+                    or posted.get(item.get("post_id") or "")
+                    or item.get("created_at")
+                    or "",
+                    "location_name": first.get("location_name") or "",
+                    "images": [
+                        {
+                            "sha256": r["sha256"],
+                            "path": r["path"],
+                            "media_type": r["media_type"],
+                        }
+                        for r in rows
+                    ],
+                },
+            )
+        )
+
+    counts = {
+        "items": len(items),
+        "changed": 0,
+        "same": 0,
+        "undated": 0,
+        "bio_links": 0,
+    }
+    fields: dict[str, int] = {}
+    watched: list[dict] = []
+    request = {"items": len(items), "write": write}
+    with (
+        Run(profile.id, "extract", "caption_reread", "openai", request) as caption_run,
+        Run(
+            profile.id,
+            "extract",
+            "bio_links",
+            "apify",
+            request,
+            counter_usd=providers.apify_usd_this_month(),
+        ) as bio_run,
+    ):
+        handles = sorted(
+            {p["handle"] for _, p in posts if p["handle"] and link_in_bio(p["caption"])}
+        )
+        links: dict[str, str] = {}
+        estimate = round(len(handles) * providers.APIFY_USD_PER_PROFILE, 4)
+        if handles and bio_run.try_charge(units=0, usd=estimate):
+            try:
+                links, accounting = providers.instagram_bio_links(handles)
+                bio_run.spend(
+                    units=accounting["profiles"], usd=accounting["usd"] - estimate
+                )
+            except providers.ProviderError as e:
+                logger.warning(f"reread {profile.id}: bio links not read: {e}")
+        counts["bio_links"] = len(links)
+        rates = approval_rates(
+            sorted({p["source_id"] for _, p in posts if p.get("source_id")})
+        )
+        for item, post in posts:
+            post["bio_link"] = links.get(post["handle"])
+            entries = read_caption(post, caption_run)
+            stored = next(
+                (
+                    r["extraction"]
+                    for r in images.get(post["shortcode"] or "", [])
+                    if r.get("extraction")
+                ),
+                None,
+            )
+            read = flyer_agent.FlyerRead(data=stored) if stored else None
+            merged = merge(entries, read, post, profile, now)
+            if merged is None:
+                counts["undated"] += 1
+                continue
+            draft, record, doubts = merged
+            old = item.get("draft") or {}
+            new = draft.model_dump(exclude_none=True)
+            diff = [f for f in sorted(set(old) | set(new)) if old.get(f) != new.get(f)]
+            if not diff:
+                counts["same"] += 1
+                continue
+            counts["changed"] += 1
+            for f in diff:
+                fields[f] = fields.get(f, 0) + 1
+                if f in WATCHED:
+                    watched.append(
+                        {
+                            "id": item["id"],
+                            "field": f,
+                            "old": old.get(f),
+                            "new": new.get(f),
+                        }
+                    )
+            if write:
+                store.patch(
+                    TABLE,
+                    {"id": f"eq.{item['id']}"},
+                    {
+                        "draft": new,
+                        "extraction": {
+                            **record,
+                            "previous": {
+                                "draft": old,
+                                "prompt": (item.get("extraction") or {}).get("prompt"),
+                            },
+                        },
+                        "missing": missing_required(draft, "admin_search"),
+                        "confidence": confidence(
+                            record,
+                            item.get("dedup") or {},
+                            doubts,
+                            rates.get(post["source_id"] or ""),
+                        ),
+                    },
+                )
+        caption_run.found(results=len(posts), candidates=counts["changed"])
+        bio_run.found(results=counts["bio_links"])
+    return {
+        **counts,
+        "fields": fields,
+        "watched": watched,
+        "budget": [caption_run.line(), bio_run.line()],
+    }

@@ -29,6 +29,9 @@ INSTAGRAM_ACTOR = "apify~instagram-scraper"
 # Phase 1: $0.059 for 30 posts on the Free plan; the run's own pricing wins
 # when the API returns it, this is the estimate for the guard before the run.
 APIFY_USD_PER_POST = 0.0022
+# A profile's details, for the guard before a bio-link run; a guess on the high
+# side until a run's own pricing says (2026-11-13).
+APIFY_USD_PER_PROFILE = 0.005
 IMAGE_USER_AGENT = "laiive-collector/0.1"
 DOWNLOAD_ATTEMPTS = 3
 DOWNLOAD_RETRY_SECONDS = 2.0
@@ -234,6 +237,54 @@ def instagram_posts(
     }
     if newer_than:
         body["onlyPostsNewerThan"] = newer_than
+    items, run = _actor_items(body, wait_seconds)
+    posts = [p for item in items if (p := _post(item)) is not None]
+    return posts, {
+        "run_id": run.get("id"),
+        "status": run.get("status"),
+        "usd": run_usd(run, len(posts)),
+        "charged_events": run.get("chargedEventCounts") or {},
+        "posts": len(posts),
+    }
+
+
+def instagram_bio_links(
+    handles: list[str], *, wait_seconds: int = 180
+) -> tuple[dict[str, str], dict]:
+    """Each profile's bio link, where a caption's "link in bio" sends (owner,
+    2026-11-13): the same actor's `details` results, one per profile. Returns
+    {handle: url} for the profiles that have one, and the run's accounting."""
+    if not handles:
+        return {}, {"usd": 0.0, "profiles": 0}
+    body = {
+        "directUrls": [
+            f"https://www.instagram.com/{h.strip().lstrip('@')}/" for h in handles
+        ],
+        "resultsType": "details",
+        "resultsLimit": 1,
+    }
+    items, run = _actor_items(body, wait_seconds)
+    links: dict[str, str] = {}
+    for item in items:
+        handle = (item.get("username") or "").lower()
+        urls = [item.get("externalUrl")] + [
+            u.get("url") for u in item.get("externalUrls") or [] if isinstance(u, dict)
+        ]
+        url = next(
+            (u for u in urls if isinstance(u, str) and u.startswith("http")), None
+        )
+        if handle and url:
+            links[handle] = url
+    return links, {
+        "run_id": run.get("id"),
+        "status": run.get("status"),
+        "usd": run_usd(run, len(items)),
+        "profiles": len(items),
+    }
+
+
+def _actor_items(body: dict[str, Any], wait_seconds: int) -> tuple[list[dict], dict]:
+    """One run of the Instagram actor, waited for; its dataset items and the run."""
     response = _http.post(
         f"{APIFY_URL}/acts/{INSTAGRAM_ACTOR}/runs",
         params={"waitForFinish": str(min(wait_seconds, 60))},
@@ -258,14 +309,7 @@ def instagram_posts(
         headers=_apify_headers(),
     )
     items_response.raise_for_status()
-    posts = [p for item in items_response.json() if (p := _post(item)) is not None]
-    return posts, {
-        "run_id": run_id,
-        "status": run.get("status"),
-        "usd": run_usd(run, len(posts)),
-        "charged_events": run.get("chargedEventCounts") or {},
-        "posts": len(posts),
-    }
+    return items_response.json(), run
 
 
 def run_usd(run: dict, posts: int) -> float:

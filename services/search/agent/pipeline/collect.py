@@ -18,7 +18,7 @@ from datetime import UTC, date, datetime, timedelta
 
 from loguru import logger
 
-from agent.pipeline import dataset
+from agent.pipeline import dataset, extract
 from agent.pipeline import profile as profiles
 from agent.pipeline import providers, registry, store
 from agent.pipeline.runs import Run
@@ -164,6 +164,24 @@ def collect(
             if row is None or (row["domain"], post.shortcode) in already:
                 continue
             fresh.append((row, post))
+        # "Link in bio" (owner, 2026-11-13): the profiles whose new posts send
+        # there, in one details run; Stage 4 takes the link as the ticket link.
+        bio_handles = sorted(
+            {
+                post.source_handle
+                for _, post in fresh
+                if extract.link_in_bio(post.caption)
+            }
+        )
+        bio_links: dict[str, str] = {}
+        bio_estimate = round(len(bio_handles) * providers.APIFY_USD_PER_PROFILE, 4)
+        if bio_handles and run.try_charge(units=0, usd=bio_estimate):
+            try:
+                bio_links, bio_run = providers.instagram_bio_links(bio_handles)
+                run.spend(usd=bio_run["usd"] - bio_estimate)
+            except providers.ProviderError as e:
+                logger.warning(f"collect {profile.id}: bio links not read: {e}")
+        result["bio_links"] = len(bio_links)
         seen_rows = []
         for row, post in fresh:
             saved: list[dict] = []
@@ -210,6 +228,7 @@ def collect(
                     "caption": post.caption,
                     "timestamp": post.timestamp,
                     "location_name": post.location_name,
+                    "bio_link": bio_links.get(post.source_handle),
                     "images": [
                         {
                             "sha256": s["sha256"],
