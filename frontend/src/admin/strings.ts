@@ -21,7 +21,7 @@ export const A = {
       experiments: "Experiments",
       product: "Product",
       problems: "Problems",
-      homework: "Homework",
+      reviews: "Reviews",
       mail: "Mail",
     },
     loading: "Counting…",
@@ -359,6 +359,35 @@ export const A = {
     failed: "failed",
     done: "done",
   } as Record<string, string>,
+
+  // The Reviews tab (docs/plans/admin-reviews.md): every set to review, tagged by
+  // service, name and date, and one item of a set at a time.
+  reviews: {
+    title: "Reviews",
+    services: { retriever: "retriever", search: "search", publisher: "publisher" } as Record<string, string>,
+    sets: {
+      down: "thumbs down",
+      error: "pipeline errors",
+      empty: "no events found",
+      events: (city: string) => `events, ${city}`,
+      sources: (city: string) => `sources, ${city}`,
+      sweeps: "sweep reports",
+    },
+    colService: "Service",
+    colReview: "Review",
+    colWaiting: "Waiting",
+    colNewest: "Newest",
+    localOnly: "local stack only (make search-up)",
+    publisherNone: "Publisher: nothing to review yet.",
+    labeled: (week: number, all: number) => `${week} answers labeled this week, ${all} in all.`,
+    position: (at: number, of: number) => `${at} of ${of}`,
+    previous: "Previous",
+    next: "Next",
+    allDone: "Nothing waiting in this set.",
+    back: "All reviews",
+    runs: "Runs and budget",
+    conversation: "The conversation",
+  },
 
   // The discovery pipeline's review page (docs/plans/city-discovery-pipeline.md).
   review: {

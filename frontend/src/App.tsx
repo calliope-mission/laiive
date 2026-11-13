@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AiTab } from "@/admin/AiTab";
-import { HomeworkTab } from "@/admin/HomeworkTab";
+import { AnswersReview } from "@/admin/AnswersReview";
 import { ExperimentsTab } from "@/admin/ExperimentsTab";
 import { ProblemsTab } from "@/admin/ProblemsTab";
 import { ProductTab } from "@/admin/ProductTab";
+import { ReviewsTab } from "@/admin/ReviewsTab";
 import { UsageTab } from "@/admin/UsageTab";
 import { AuthProvider } from "@/auth/AuthProvider";
 import { RequireRole } from "@/auth/RequireRole";
@@ -33,6 +34,11 @@ import Saved from "@/pages/Saved";
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
 });
+
+function OldReport() {
+  const { id = "" } = useParams();
+  return <Navigate to={`/admin/reviews/sweeps/${id}`} replace />;
+}
 
 export default function App() {
   useLiveAccents();
@@ -109,15 +115,22 @@ export default function App() {
                   <Route path="models" element={<Navigate to="/admin/experiments" replace />} />
                   <Route path="product" element={<ProductTab />} />
                   <Route path="problems" element={<ProblemsTab />} />
-                  <Route path="homework" element={<HomeworkTab />} />
+                  <Route path="reviews" element={<ReviewsTab />} />
                   <Route path="mail" element={<MailTab />} />
                 </Route>
-                {/* The sweep queue and the discovery review read the search
-                    service, which runs only on the owner's machine, so they
-                    work against the local gateway alone. */}
-                <Route path="sweeps" element={<AdminQueue />} />
-                <Route path="reports/:id" element={<AdminReport />} />
-                <Route path="review" element={<AdminReview />} />
+                {/* One item at a time, the whole width. The search sets and the
+                    sweep reports read the search service, which runs only on
+                    the owner's machine, so they work against the local gateway. */}
+                <Route path="reviews/answers/:kind" element={<AnswersReview />} />
+                <Route path="reviews/events" element={<AdminReview />} />
+                <Route path="reviews/sources" element={<AdminReview />} />
+                <Route path="reviews/sweeps" element={<AdminQueue />} />
+                <Route path="reviews/sweeps/:id" element={<AdminReport />} />
+                {/* The addresses before Reviews (2026-11-13). */}
+                <Route path="homework" element={<Navigate to="/admin/reviews" replace />} />
+                <Route path="sweeps" element={<Navigate to="/admin/reviews/sweeps" replace />} />
+                <Route path="reports/:id" element={<OldReport />} />
+                <Route path="review" element={<Navigate to="/admin/reviews/events" replace />} />
               </Route>
               <Route path="*" element={<NotFound />} />
             </Routes>

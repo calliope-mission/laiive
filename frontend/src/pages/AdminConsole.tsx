@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
+import { useReviewSets } from "@/admin/reviews";
 import { A } from "@/admin/strings";
 import { Panel } from "@/admin/ui";
 import { Icon } from "@/components/Icon";
@@ -12,7 +13,7 @@ const TABS = [
   { to: "experiments", label: A.console.tabs.experiments },
   { to: "product", label: A.console.tabs.product },
   { to: "problems", label: A.console.tabs.problems },
-  { to: "homework", label: A.console.tabs.homework },
+  { to: "reviews", label: A.console.tabs.reviews },
   { to: "mail", label: A.console.tabs.mail },
 ] as const;
 
@@ -32,6 +33,7 @@ const SIZES = {
  * read in a column (`Narrow`); the reviews take the whole width.
  */
 export default function AdminConsole() {
+  const waiting = useReviewSets().reduce((sum, set) => sum + (set.waiting ?? 0), 0);
   return (
     <div className="min-h-[100dvh] bg-pro-bg text-pro-fg md:flex" style={SIZES}>
       <nav
@@ -55,6 +57,9 @@ export default function AdminConsole() {
             }
           >
             {tab.label}
+            {tab.to === "reviews" && waiting > 0 && (
+              <span className="rounded-full bg-pro-accent px-1.5 font-mono text-2xs tabular-nums text-pro-bg">{waiting}</span>
+            )}
           </NavLink>
         ))}
         <Link

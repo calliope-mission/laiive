@@ -47,7 +47,7 @@ export function useReviewItems(city: string, status: string) {
     queryKey: reviewKeys.items(city, status),
     enabled: Boolean(city),
     queryFn: async () => {
-      const query = `?city=${encodeURIComponent(city)}&status=${encodeURIComponent(status)}&limit=200`;
+      const query = `?city=${encodeURIComponent(city)}&status=${encodeURIComponent(status)}&limit=500`;
       return (await getJson<{ items: ReviewItem[] }>(`${BASE}/review${query}`)).items;
     },
   });

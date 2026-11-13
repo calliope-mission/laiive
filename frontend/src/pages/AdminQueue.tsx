@@ -2,11 +2,12 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useReports, type ReportSummary } from "@/api/admin";
 import { AdminStats } from "@/admin/AdminStats";
+import { SWEEPS_WAITING } from "@/admin/reviews";
 import { A } from "@/admin/strings";
 import { AdminButton, adminWhen, Badge, Empty, PageHead, Panel, statusTone } from "@/admin/ui";
 
 /** Sweeps only: a backfill report has no candidates to review. */
-const WAITING = "dry_run";
+const WAITING = SWEEPS_WAITING;
 
 function num(stats: ReportSummary["stats"], key: string): number | null {
   const value = stats?.[key];
@@ -19,7 +20,7 @@ function Row({ report }: { report: ReportSummary }) {
   const credits = num(report.stats, "tavily_credits");
   return (
     <Link
-      to={`/admin/reports/${report.id}`}
+      to={`/admin/reviews/sweeps/${report.id}`}
       className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 border-b border-pro-border px-5 py-4 transition-colors last:border-b-0 hover:bg-pro-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pro-accent sm:grid-cols-[1.4fr_.8fr_.6fr_.6fr_auto]"
     >
       <span className="truncate font-bebas text-xl leading-none tracking-[0.03em] text-pro-fg">

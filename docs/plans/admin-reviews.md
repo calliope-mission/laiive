@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: step 3, the Reviews inbox, its route and the redirects
+next: step 5, events and sources one at a time, and the source review stamp
 ---
 # Admin: a clearer shell and one Reviews tab
 
@@ -73,8 +73,15 @@ text, and clear design, maybe 2 columns)."
       `/admin/reports/:id` inside it. The smaller text: `text-sm` and `text-2xs` now read
       two variables too (`--size-secondary`, `--size-tiny`, unset in the app so nothing
       else moves), and the shell sets all four. Frontend tests 376 passed.
-- [ ] 3. Reviews: the inbox, the route and its redirect, the sets list. Tests.
-- [ ] 4. The review screen shape, and thumbs down in it.
+- [x] 3. Reviews: the inbox, the route and its redirect, the sets list. Tests.
+      `/admin/reviews` lists the sets (`admin/reviews.ts`); the sidebar shows the sum of
+      what waits. The old addresses redirect: `/admin/homework`, `/admin/sweeps`,
+      `/admin/reports/:id`, `/admin/review`. The sweep reports live at
+      `/admin/reviews/sweeps`.
+- [x] 4. The review screen shape, and thumbs down in it. `ReviewFrame` (top bar, two
+      columns of the screen's height, `?i=` in the URL); `AnswersReview` at
+      `/admin/reviews/answers/:kind` (down, error, empty), the old Homework card split into
+      the conversation and the verdict. Frontend tests 378 passed.
 - [ ] 5. Events and sources in it.
 - [ ] 6. `make check`, the owner's look on the local stack, PR.
 
