@@ -131,7 +131,8 @@ def test_turn_problems_name_each_miss_and_the_reply_rules():
         "expect": {"asks_back": True},
     }
     assert turn_problems(asks, set(), "", [], [], now, start_of.__getitem__, "en") == [
-        "empty reply"
+        "asks nothing back",
+        "empty reply",
     ]
     assert turn_problems(
         asks, {"x"}, "Bergamo has nights.", [], [], now, start_of.__getitem__, "en"
