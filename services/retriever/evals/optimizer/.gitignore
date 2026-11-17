@@ -1,0 +1,2 @@
+# One folder per optimizer run (evals/optimizer/<stamp>/); the plan file records the numbers.
+*/

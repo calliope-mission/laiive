@@ -24,6 +24,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "gepa==0.1.4",
     # pytest lived in the main dependencies, so `uv sync --no-dev` still shipped
     # it into the production image.
     "pytest>=9.0.2",

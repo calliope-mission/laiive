@@ -1134,8 +1134,12 @@ def now_in(timezone: str | None) -> datetime:
 
 
 class Classifier:
-    def __init__(self, client=None):
+    def __init__(self, client=None, system_prompt: str | None = None):
         self.client = client or get_openai_client(settings.classifier_model)
+        # The live prompt unless a candidate is under test: the prompt optimizer
+        # (agent/scripts/optimize_classifier.py) runs this same path, enforce()
+        # and all, with the text it proposes. Production never passes one.
+        self.system_prompt = system_prompt or CLASSIFIER_SYSTEM_PROMPT
 
     def classify(
         self,
@@ -1156,7 +1160,7 @@ class Classifier:
         )
         if profile:
             location_note += f"; {profile.note()}"
-        system = CLASSIFIER_SYSTEM_PROMPT.format(
+        system = self.system_prompt.format(
             today=now.date().isoformat(),
             weekday=now.strftime("%A"),
             time=now.strftime("%H:%M"),
