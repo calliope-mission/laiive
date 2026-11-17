@@ -1,7 +1,7 @@
 ---
 status: active
 step: self-improvement
-next: P8-P10, the optimizer on the turns suite, and P11, the pusher suite's first cases (owner, 2026-11-17); part 2 waits for volume
+next: part 1 is done for both suites; the owner weighs the v17 language line GEPA found and the daste noise; part 2 waits for volume, the pusher set for the owner's labels
 ---
 # Self-improvement (program phase 7)
 
@@ -118,7 +118,7 @@ tuned with DSPy, against the eval datasets, instead of by hand.
 - [x] P9. `evals/datasets/turns/split.json`: 16 train / 8 val / 8 holdout, drawn by the
       sha256 of the id inside four buckets (one turn or several, cards expected or not), a
       quarter each to val and holdout. The seven known gaps fall two / two / three.
-- [ ] P10. `agent/scripts/optimize_turns.py`: GEPA over the classifier prompt, scored end
+- [x] P10. `agent/scripts/optimize_turns.py`: GEPA over the classifier prompt, scored end
       to end. Each case is played through the real Pipeline over the frozen graph (`make
       test-graph-up` first) with the candidate in the classifier's seat; the query builder,
       the composer, the resolver and the graph hold still, so only what the classifier
@@ -132,6 +132,25 @@ tuned with DSPy, against the eval datasets, instead of by hand.
         skipped. The seed read 6 of 8 on val (the two known gaps red) and 4 of 8 on
         holdout (its three known gaps, plus `venue-misspelt-daste` once: noise to read
         three times in the run).
+      - The run (Tuesday 2026-11-17, 16:44 UTC, `evals/optimizer/turns-20261117T164356Z/`,
+        `cf184b9`): 400 cases of budget, $2.00 stop, 4 workers, 3 reads. GEPA: 41
+        iterations, 402 cases played, 18 reflections on Terra ($0.32); 5 proposals entered
+        the pool, the best (#2) with a val share of checks of 0.975 against the seed's 0.944.
+        The reads, pass or fail: seed 6, 6, 7 of 8 on val and 4, 5, 4 on holdout; best 6, 6,
+        6 and 4, 4, 4. No case red on the live prompt turned green: the misses are the
+        suite's known gaps (`djs-mean-electronic`, `named-event`; `clubbing-means-a-club-
+        night`, `follow-up-leaves-a-genre-out`, `venue-branch-in-town`) and
+        `venue-misspelt-daste`, which the seed passed 1 of 3 here and 0 of 1 in the smoke
+        while the baseline run passed it: noise in the misspelt-venue path, worth three
+        reads of its own before it is called a gap. 498 cases, about $0.72, 25 minutes.
+      - What the best candidate added, for a human to weigh (`best_prompt.diff`): a
+        `language` line ("the latest user message's language, not a named place's:
+        'concerts in Milano' → en"), a real reading of replies that came back in Italian
+        for English asks naming Italian places; and an exclusion rule ("near Brescia, but
+        not in Brescia" → `needs_custom_cypher` with the exclusion in `query_text`), which
+        is the `towns-around-not-the-city` feature in prompt form, not a classifier matter.
+        Neither moved a case. The first is a candidate for a reviewed v17 line, once the
+        classifier suite is read against it.
 - [x] P11. The pusher's extraction set, `services/pusher/evals/datasets/extraction/
       test_cases.json`: 8 promoter texts in en/es/it/ca with the truth beside them, in the
       shape of the 11 hand-checked on 2026-11-08 (a wrong weekday, after midnight, tomorrow,
@@ -170,6 +189,11 @@ tuned with DSPy, against the eval datasets, instead of by hand.
   fixed by the code rule, not a prompt line. The optimizer's next target is the turns
   suite. The pusher gets its suite now, started with a few text cases and enlarged later.
   The search service's own evaluation (`make pipeline-eval`) the owner runs.
+- 2026-11-17: the turns suite is at its ceiling for prompt work too. Its red cases are the
+  pinned known gaps (features) and one noisy venue spelling, and the five candidates GEPA
+  kept turned none of them green. Spent on part 1 in all: about $1.45 of the $2.50 ceiling
+  (classifier run $0.49, baseline $0.08, smokes $0.15, turns run $0.72). The harness stays
+  wired for both suites; part 2 (real traffic) is what feeds it next.
 
 ## Part 2: the loop
 
