@@ -84,7 +84,7 @@ test-retriever:
 	cd services/retriever && uv sync && uv run --no-sync python -m pytest -q -m "not integration"
 
 test-pusher:
-	cd services/pusher && uv sync && uv run --no-sync python -m pytest -q
+	cd services/pusher && uv sync && uv run --no-sync python -m pytest -q -m "not integration"
 
 test-search:
 	cd services/search && uv sync && uv run --no-sync python -m pytest -q
@@ -150,6 +150,12 @@ evals: test-graph-up
 	-cd services/retriever && uv run --no-sync python -m pytest -v --timeout=180 --eval-runs --eval-label="$(LABEL)" tests/test_eval_cases.py tests/test_classifier_cases.py tests/test_clarifier_cases.py tests/test_composer_cases.py tests/test_retrieval_cases.py tests/test_retrieval_vector_cases.py tests/test_resolver_cases.py tests/test_turn_cases.py
 	-cd services/retriever && uv run --no-sync python -m agent.scripts.eval_runs
 	$(MAKE) test-graph-down
+
+# The pusher's extraction set, live (docs/plans/self-improvement-loop.md P11): promoter
+# texts with the truth written beside them, read by the production extraction model.
+# A few cases to start, about $0.01 a run; no run file or Supabase row until it grows.
+evals-pusher:
+	cd services/pusher && uv run --no-sync python -m pytest -v --timeout=120 -m integration tests/test_extraction_cases.py
 
 # The model bench (docs/plans/model-bench.md): each role's suites over the models in
 # services/retriever/evals/bench/models.toml, through OpenRouter (OPENROUTER_API_KEY in

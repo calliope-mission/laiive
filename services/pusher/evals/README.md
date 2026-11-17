@@ -47,3 +47,12 @@ After the review pass, the corrected set graduates to
 roadmap Phase 4 (multi-signal dedup, suggest-at-entry) and the Phase 3 edit
 path (`OWN-*` cases). Until then this CSV is the source of truth; do not wire
 tests to it directly.
+
+# pusher evals — the extraction set
+
+`datasets/extraction/test_cases.json` is the labelled extraction set (docs/plans/
+self-improvement-loop.md, P11): promoter texts in en/es/it/ca with the truth written
+beside them, read live by the production extraction model through
+`tests/test_extraction_cases.py` (`make evals-pusher`). The file's notes say how a case
+is read. A few cases to start; it grows with the flyers, voice notes and documents the
+owner labels, and joins the weekly `eval_runs` when it does.

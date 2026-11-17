@@ -30,6 +30,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Protocol
 from zoneinfo import ZoneInfo
 
 from laiive_shared.llm import sampling
@@ -125,6 +126,7 @@ class ClassifierAdapter:
 
     # GEPA's default proposer writes the new text; the protocol wants the slot.
     propose_new_texts = None
+    call_usd = CLASSIFICATION_USD
 
     def __init__(self, workers: int):
         self.workers = workers
@@ -267,15 +269,23 @@ class Reflection:
         ) / 1_000_000
 
 
+class Adapter(Protocol):
+    """What the budget stop and the final reads need of an adapter: this one's
+    or the turns suite's (optimize_turns.py)."""
+
+    calls: int
+    call_usd: float
+
+    def evaluate(self, batch, candidate, capture_traces=False): ...
+
+
 class BudgetStop:
-    def __init__(
-        self, adapter: ClassifierAdapter, reflection: Reflection, max_usd: float
-    ):
+    def __init__(self, adapter: Adapter, reflection: Reflection, max_usd: float):
         self.adapter, self.reflection, self.max_usd = adapter, reflection, max_usd
         self.hit = False
 
     def usd(self) -> float:
-        return self.adapter.calls * CLASSIFICATION_USD + self.reflection.usd
+        return self.adapter.calls * self.adapter.call_usd + self.reflection.usd
 
     def __call__(self, _state) -> bool:
         self.hit = self.usd() >= self.max_usd
@@ -284,9 +294,7 @@ class BudgetStop:
         return self.hit
 
 
-def read(
-    adapter: ClassifierAdapter, cases: list[dict], prompt: str, repeats: int
-) -> dict:
+def read(adapter: Adapter, cases: list[dict], prompt: str, repeats: int) -> dict:
     """A prompt on some cases, `repeats` times: passes per run and the ids that
     ever failed, with how often."""
     runs: list[int] = []

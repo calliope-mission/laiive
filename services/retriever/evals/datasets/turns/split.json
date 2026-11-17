@@ -1,0 +1,42 @@
+{
+  "notes": "How the turns cases are split for the prompt optimizer (docs/plans/self-improvement-loop.md, P8-P10). GEPA learns from `train` and tracks its Pareto front on `val`; `holdout` is read only at the end, seed against best, so the number reported is one the optimizer never saw. Each case id sits in one list; a case missing from all three counts as train. Split 2026-11-17 by the sha256 of the id inside four buckets (one turn or several, cards expected or not), a quarter each to val and holdout. The seven known gaps fall where the hash put them: two in train, two in val, three in holdout.",
+  "version": "1.0",
+  "train": [
+    "a-garbled-word",
+    "electronic-asked-in-italian",
+    "everything-in-bergamo",
+    "everything-in-girona",
+    "festival-by-its-short-name",
+    "follow-up-city-keeps-the-genre",
+    "free-in-madrid",
+    "jazz-after-an-hour",
+    "near-me-follow-up-without-a-location",
+    "near-me-with-a-location",
+    "near-me-without-a-location",
+    "techno-tonight",
+    "towns-around-not-the-city",
+    "venue-misspelt-out-of-town",
+    "venue-split-in-two-words",
+    "where-does-an-artist-play"
+  ],
+  "val": [
+    "a-city-with-no-events",
+    "djs-mean-electronic",
+    "everything-in-madrid",
+    "follow-up-city-in-spanish",
+    "follow-up-genre-keeps-the-city",
+    "free-in-bergamo",
+    "named-event",
+    "venue-misspelt-druso"
+  ],
+  "holdout": [
+    "asks-what-the-chat-knows",
+    "clubbing-means-a-club-night",
+    "follow-up-leaves-a-genre-out",
+    "jazz-in-torino",
+    "this-weekend-in-torino",
+    "venue-branch-in-town",
+    "venue-follow-up-shows-only-that-venue",
+    "venue-misspelt-daste"
+  ]
+}

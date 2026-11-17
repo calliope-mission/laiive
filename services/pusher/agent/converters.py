@@ -19,6 +19,10 @@ from config import settings
 
 _client = OpenAI(api_key=settings.openai_api_key)
 
+# Bumped on a reviewed change of the words below; the extraction set
+# (evals/datasets/extraction/test_cases.json) is read against this version.
+EXTRACTION_PROMPT_VERSION = "v1"
+
 EXTRACTION_PROMPT = """Extract live music events from this text. Today is {today}.
 
 The text may describe ONE event or MANY — a spreadsheet of gigs, a festival
@@ -134,16 +138,17 @@ def refine_draft(draft: EventDraft, text: str) -> EventDraft:
     return entry_to_draft(data) or draft
 
 
-def extract_drafts_from_text(text: str) -> list[EventDraft]:
+def extract_drafts_from_text(text: str, today: date | None = None) -> list[EventDraft]:
     """LLM extraction of every event described in free text.
 
     One extraction path whether the promoter sent one gig or fifty: the whole
     conversation is re-read every turn, so a later sentence ("all of them are
     at Sala Clamores", "the third one starts at 21:00") lands on the right
-    drafts without any merge rules on either side of the wire.
+    drafts without any merge rules on either side of the wire. `today` pins
+    the clock for the extraction set; the service never passes one.
     """
     data = _ask_json(
-        EXTRACTION_PROMPT.format(today=date.today().isoformat(), text=text),
+        EXTRACTION_PROMPT.format(today=(today or date.today()).isoformat(), text=text),
         "extraction",
     )
     # An unparseable reply (None) has no entries, so it gives no drafts.
