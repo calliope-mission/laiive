@@ -95,7 +95,7 @@ def test_turn_problems_name_each_miss_and_the_reply_rules():
     problems = turn_problems(
         case,
         got={"bgm-ink-1", "bgm-metal-1"},
-        text="Here you go. Three nights. Loud ones. Enjoy Druso!",
+        text="Here you go. Three nights. Loud ones. Enjoy Druso Night!",
         card_names=["Druso Night", "Metal Monday"],
         errors=["cypher timed out"],
         now=now,
