@@ -1058,22 +1058,48 @@ AROUND_WORDS = re.compile(
 )
 
 
+def asked_back(history: list[dict] | None) -> bool:
+    """Whether the chat's last line was a question of its own: the clarification
+    ("Which city are you in?") or an offer ("Shall I look further?")."""
+    if not history:
+        return False
+    last = history[-1]
+    return last.get("role") == "assistant" and str(
+        last.get("content") or ""
+    ).rstrip().endswith("?")
+
+
 def enforce(
-    c: Classification, has_history: bool, has_location: bool, message: str = ""
+    c: Classification,
+    has_history: bool,
+    has_location: bool,
+    message: str = "",
+    answers_the_chat: bool = False,
 ) -> Classification:
     """Rules that must always hold, so they are code and not prompt wording.
 
-    A first message cannot refine or change anything. A named place is never "near
-    me": "near Bergamo" searches around Bergamo, and asking for the user's location
-    instead was the biggest line in the 2026-10-09 feedback replay. A "near me" ask
-    with no shared location cannot run (route() drops it), so the turn asks where
-    instead of answering "nothing found". A search that says nothing about where
-    ("events today") needs the user's position just the same (owner, 2026-10-10):
-    it is near me. An artist, venue or country is a place; an aggregation
-    (needs_custom_cypher) is left alone.
+    A first message cannot refine or change anything, and a reply to the chat's
+    own question continues the ask that question was about (`answers_the_chat`).
+    A named place is never "near me": "near Bergamo" searches around Bergamo, and
+    asking for the user's location instead was the biggest line in the 2026-10-09
+    feedback replay. A "near me" ask with no shared location cannot run (route()
+    drops it), so the turn asks where instead of answering "nothing found". A
+    search that says nothing about where ("events today") needs the user's
+    position just the same (owner, 2026-10-10): it is near me. An artist, venue
+    or country is a place; an aggregation (needs_custom_cypher) is left alone.
     """
     if c.moment in ("refinement", "new_topic") and not has_history:
         c.moment = "first_query"
+    if (
+        c.moment == "first_query"
+        and answers_the_chat
+        and c.query_type == "event_search"
+    ):
+        # "in Bergamo?" after the chat asked "Which city are you in?" came back
+        # a first query on Haiku 5.5, four runs in four on 2026-11-17 and never
+        # before (model drift, plans/self-improvement-loop.md P5); the composer
+        # then lost the follow-up tone. Code decides it (owner, 2026-11-17).
+        c.moment = "refinement"
     if has_history and OTHERS_WORDS.search(message):
         # "Other concerts?" returned the same list (feedback, 2026-10-09);
         # read in code like the around words, so the field cannot be skipped.
@@ -1210,6 +1236,7 @@ class Classifier:
                     has_history=bool(history),
                     has_location=has_location,
                     message=user_message,
+                    answers_the_chat=asked_back(history),
                 )
             except ValidationError as e:
                 logger.warning(
