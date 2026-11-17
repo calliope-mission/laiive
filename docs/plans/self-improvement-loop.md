@@ -1,7 +1,7 @@
 ---
-status: todo
+status: active
 step: self-improvement
-next: the owner orders part 1, the DSPy proof of concept on the classifier (its baseline, E3, is done)
+next: the owner reads part 1's findings and decides the optimizer's next target (the turns suite, or wait for real-user cases); part 2 waits for volume
 ---
 # Self-improvement (program phase 7)
 
@@ -12,11 +12,6 @@ DSPy, which was `prompt-optimization.md`. Part 2 is the loop that runs it on rea
 
 Owner, 2026-10-10: the prompts (classifier, composer, query builder) should be
 tuned with DSPy, against the eval datasets, instead of by hand.
-
-### Open
-- DSPy itself or `gepa` alone, and which classifier model to tune for (Haiku or Luna).
-- The datasets are the training set and the gate: a tuned prompt ships only if it
-  passes the offline suites, the same as a hand edit.
 
 ### Findings (2026-11-08, read-only survey; nothing decided)
 - Prerequisites missing: no train/validation/held-out split, and the pass/fail rules sit
@@ -45,12 +40,89 @@ tuned with DSPy, against the eval datasets, instead of by hand.
   (119 cases) had nothing red twice: 116 passed, plus 2 known gaps, and 1 known gap still
   failed. So the room left on them is small. The turns suite has more.
 
+### Steps (2026-11-17, ordered by the owner with the quality report: "finish the plans first")
+- [x] P1. `evals/checks.py`: the classifier suite's pass rules (`matches`,
+      `classifier_problems`, `classifier_checks`) in one module; `test_classifier_cases.py`
+      imports them, so a tuned prompt is read against exactly what the weekly run checks.
+      Tests in `tests/test_checks.py`.
+- [x] P2. `evals/datasets/classifier/split.json`: 59 train / 26 val / 26 holdout by case id,
+      the split drawn by the sha256 of the id inside four buckets (first turn or follow-up,
+      location shared or not), a quarter each to val and holdout. The eight asks the live
+      prompt quotes as examples sit in train on purpose. A case in no list counts as train,
+      so a new case never leaks into the held-out read. Known gaps: two in train
+      (`my-usual-places-are-those-places-it`, `new-topic-drops-the-old-city`), one in val
+      (`what-can-you-do`), none in holdout.
+- [x] P3. `Classifier(system_prompt=...)`: the live prompt unless a candidate is under
+      test; production never passes one. The manifest still hashes the module constant.
+- [x] P4. `agent/scripts/optimize_classifier.py`: a GEPA adapter over the real classifier
+      path (four parallel classifications, the score a case's share of matched checks, the
+      feedback its problems plus a note that code fills dates and carries the previous
+      search); the reflection model through `get_openai_client()` (Terra at reasoning low,
+      a flag); a reflection template that keeps the six `{placeholders}` and the doubled
+      braces; a candidate that is not a valid template scores 0 with that as feedback;
+      a budget stop in estimated dollars; at the end the seed and the best candidate read
+      on val and holdout `--repeats` times. Output under `evals/optimizer/<stamp>/`
+      (gitignored): the seed, the best prompt, their diff, `result.json`. `--dry-run`,
+      `--seed-only`. `gepa==0.1.4` is a dev dependency of the retriever (no required
+      dependencies of its own; the lock moved nothing else).
+- [x] P5. Baseline of the production setup first, `make evals LABEL=report-baseline`
+      without the post (Monday 2026-11-17, 09:58 UTC, experiment `20261117T095859Z`,
+      setup `eca776b21943`, tree clean, Phoenix up): 237 passed, 1 failed, 7 known gaps of
+      245 (96.7%), classifier v16 on Haiku 109 passed + 2 known gaps passing +
+      1 red, turns 26 passed + 6 known gaps + 1 gap passing, answer quality 17 of 17 on
+      Luna. 216 calls, $0.083 a run (+$0.002 harness), 368 s. Against E3's baseline arm
+      ($0.119, Terra composer) 30% cheaper; the classifier itself costs $0.056 (v15 was
+      $0.049: the JSON tool's 500 tokens and v16's example). The owner posts it:
+      `cd services/retriever && uv run --no-sync python -m agent.scripts.eval_runs --file evals/runs/20261117T095859Z.json`.
+      - **A regression caught:** `near-me-answered-with-a-place` ("in Bergamo?" after the
+        chat asked "Which city are you in?") red, then red 3 of 3 alone and 2 of 2 in a
+        probe: Haiku names `first_query` where every run since 2026-10-30 named
+        `refinement`. The constraints come back right (city Bergamo, genre rock, this
+        weekend), so the user gets the right events and only the reply's follow-up tone
+        is lost; `merge_previous` does not run, but the model re-emitted everything. Not
+        v16's doing (the case passed E5's and E6's live runs on v16 + the JSON tool on
+        2026-11-11): model drift. Fix candidate, code not prompt: a reply to the chat's
+        own clarification question is a refinement. The owner orders it.
+- [x] P6. Smoke (`--max-metric-calls 60 --repeats 1`, 114 classifications, $0.06, 41 s):
+      two harness faults fixed, the `propose_new_texts` slot gepa's proposer reads, and
+      the minibatch (6, not GEPA's 3: at a 98% pass rate a batch of 3 with no miss is
+      skipped, and most were).
+- [x] P7. The run (Monday 2026-11-17, 11:45 UTC, `evals/optimizer/20261117T114556Z/`,
+      `771c62d`): 400 classifications of budget, $2.50 stop, 4 workers, 3 reads.
+      - GEPA: 63 iterations, 404 classifications, 13 reflections on Terra ($0.21). Every
+        minibatch holding a miss got a proposal; 12 proposals were tried on their batch
+        and none scored better than the live prompt, so no candidate entered the pool and
+        the best is the seed. The 13th was lost to gepa's file logger, which writes
+        `run_log.*` in the Windows code page and died on an arrow in the proposal
+        (`UnicodeEncodeError`, iteration 61); the script now passes gepa its stdout
+        logger, so the next run keeps every iteration.
+      - The reads: the seed (v16) 26, 26, 26 of 26 on val and 26, 26, 26 of 26 on
+        holdout. Nothing to beat: the hand-tuned prompt is at the ceiling of this set.
+      - 560 classifications in all, about $0.49, 11 minutes. Spent on part 1 with the
+        smoke and the baseline: about $0.65 of the $2.50 ceiling.
+      - What GEPA saw and could not fix: the two training cases that fail (the
+        regression above and the known gap `new-topic-drops-the-old-city`); its
+        rewordings fixed neither without losing another case in the same batch.
+
 ### Decisions
 - 2026-11-07 (owner): DSPy may be added, once the end-to-end suite exists.
 - 2026-11-08 (owner): the proof of concept is roadmap step 11 (`self-improvement`), this
   plan, not the evals plan.
-- Proposed, not decided: a dev dependency of the retriever only. It tunes prompts
-  offline; the running service keeps reading plain prompt strings.
+- 2026-11-17: `gepa` alone, not the DSPy package. Same optimizer (DSPy pins `gepa>=0.1.4`),
+  no LiteLLM or second call layer, no move of production's `openai`, and the classifier
+  stays a plain prompt string the real path formats; DSPy would have meant re-plumbing it
+  as a `dspy.Module`. A dev dependency of the retriever only.
+- 2026-11-17: the score GEPA optimises is the share of a case's checks that match (a
+  smoother signal than pass/fail); the number reported is always the suite's own pass or
+  fail per case, read three times.
+- 2026-11-17: the classifier set is at its ceiling (26 of 26 on val and holdout, three
+  reads each), so the optimizer buys nothing there today. The gains of the last five weeks
+  came from the hand fixes (code rules for dates, radii, hours, repeated places; prompts
+  v3 to v16), the model switch and the JSON tool. The harness stays for when the set
+  carries real-user misses; its next target is the owner's call (the turns suite has
+  more room, but its known gaps are features, not wording).
+- A tuned prompt ships only as a reviewed prompt bump that passes the offline suites, the
+  same as a hand edit.
 
 ## Part 2: the loop
 
@@ -65,8 +137,8 @@ Needs the eval infrastructure and real volume first. Possible repo skills: `anal
 - From `done/admin-console.md`: a script the owner runs that turns new Homework labels
   into dataset cases (`source: user`), and a label count that starts the loop.
 - From `done/admin-metrics.md` step 8: per-field classifier outcomes, so extraction
-  precision and recall are per field. Part 1's shared scorer (`evals/checks.py`) can carry
-  it.
+  precision and recall are per field. Part 1's shared scorer (`evals/checks.py`) carries
+  the per-field problems already; the run row does not store them yet.
 - From `done/admin-metrics.md` step 11: a labeled extraction set for the pusher (about 20
   flyers, voice notes and documents with the true fields), then a pusher suite and its
   `eval_runs` row.

@@ -15,7 +15,7 @@ nothing here touches the graph.
 """
 
 import json
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -24,14 +24,10 @@ import pytest
 from agent.classifier import (
     CLASSIFIER_PROMPT_VERSION,
     Classifier,
-    now_in,
     previous_searches,
     profile_from,
 )
-
-# Every case is read on this clock, so "tonight" and "tomorrow" are a fixed
-# thing to assert rather than whatever zone the runner happens to sit in.
-TIMEZONE = "Europe/Madrid"
+from evals.checks import TIMEZONE, classifier_problems
 
 CASES_FILE = json.loads(
     (
@@ -118,32 +114,9 @@ def test_the_known_gaps_are_counted_and_explained():
             assert len(case["known_gap"]) > 40, case["id"]
 
 
-def _matches(actual, expected) -> bool:
-    """The dataset's three-value vocabulary, plus the two date words.
-
-    `null` means empty, `"any"` means filled, anything else is an equality —
-    case-insensitive for strings, because a city is a name and not a token.
-    """
-    if expected is None:
-        return not actual
-    if expected == "any":
-        return bool(actual)
-    if expected in ("today", "tomorrow"):
-        if not actual:
-            return False
-        day = now_in(TIMEZONE).date()
-        if expected == "tomorrow":
-            day += timedelta(days=1)
-        return str(actual).startswith(day.isoformat())
-    if isinstance(expected, str) and isinstance(actual, str):
-        return actual.strip().lower() == expected.strip().lower()
-    return actual == expected
-
-
 @pytest.mark.integration
 @pytest.mark.parametrize("case", PARAMS)
 def test_classifier_case(case):
-    expect = case["expect"]
     result = Classifier().classify(
         case["message"],
         case.get("history"),
@@ -157,26 +130,7 @@ def test_classifier_case(case):
         profile=profile_from(case.get("profile")),
     )
 
-    # Collected rather than asserted one at a time: a case that gets the city
-    # right and the date wrong should say so in one line, since the point of
-    # the run is reading what the prompt does across twenty messages.
-    wrong: list[str] = []
-    for field in ("query_type", "moment", "language", "clarification"):
-        if field in expect and not _matches(getattr(result, field), expect[field]):
-            wrong.append(f"{field}: {getattr(result, field)!r} != {expect[field]!r}")
-
-    if "sub_query_count" in expect:
-        if len(result.sub_queries) != expect["sub_query_count"]:
-            wrong.append(
-                f"sub_queries: {len(result.sub_queries)} != {expect['sub_query_count']}"
-            )
-
-    # Constraints are asserted against *any* sub-query, not the first: a
-    # two-city ask is one intent split in two, and which half comes back first
-    # is not something the label should pin.
-    for field, want in expect.get("constraints", {}).items():
-        if not any(_matches(getattr(c, field), want) for c in result.sub_queries):
-            got = [getattr(c, field) for c in result.sub_queries]
-            wrong.append(f"{field}: {got!r} has no {want!r}")
-
+    # The rules live in evals/checks.py, shared with the prompt optimizer, so a
+    # tuned prompt is read against exactly what this run checks.
+    wrong = classifier_problems(result, case["expect"])
     assert not wrong, f"{case['id']}: " + "; ".join(wrong)
