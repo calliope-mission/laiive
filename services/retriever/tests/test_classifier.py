@@ -9,6 +9,7 @@ from agent.classifier import (
     Classification,
     Classifier,
     Constraints,
+    asked_back,
     drop_repeated,
     drop_unasked,
     enforce,
@@ -676,6 +677,44 @@ class TestEnforce:
         assert c.moment == "first_query"
         c = enforce(self._c(moment="refinement"), has_history=True, has_location=False)
         assert c.moment == "refinement"
+
+    def test_a_reply_to_the_chats_own_question_is_a_refinement(self):
+        """ "in Bergamo?" after "Which city are you in?" (near-me-answered-with-a-place,
+        red on Haiku from 2026-11-17): the moment is code's, the fields the model's."""
+        q = Constraints(city="Bergamo", genre="rock")
+        c = enforce(
+            self._c(moment="first_query", sub_queries=[q]),
+            has_history=True,
+            has_location=False,
+            answers_the_chat=True,
+        )
+        assert c.moment == "refinement"
+        # A fresh ask after the chat's question, or a question the user asked
+        # themselves, is left as the model read it.
+        for moment, kwargs in [
+            ("new_topic", {"answers_the_chat": True}),
+            ("first_query", {"answers_the_chat": False}),
+        ]:
+            c = enforce(
+                self._c(moment=moment, sub_queries=[q]),
+                has_history=True,
+                has_location=False,
+                **kwargs,
+            )
+            assert c.moment == moment, (moment, kwargs)
+        assert asked_back(
+            [
+                {"role": "user", "content": "rock gigs near me this weekend"},
+                {"role": "assistant", "content": "Which city are you in?"},
+            ]
+        )
+        assert not asked_back(
+            [
+                {"role": "user", "content": "rock in Bergamo?"},
+                {"role": "assistant", "content": "Three gigs this weekend."},
+            ]
+        )
+        assert not asked_back(None)
 
     def test_near_me_without_a_location_asks_where(self):
         c = self._c(moment="first_query", sub_queries=[Constraints(near_me=True)])

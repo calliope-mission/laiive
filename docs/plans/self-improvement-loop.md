@@ -1,7 +1,7 @@
 ---
 status: active
 step: self-improvement
-next: the owner reads part 1's findings and decides the optimizer's next target (the turns suite, or wait for real-user cases); part 2 waits for volume
+next: P8-P10, the optimizer on the turns suite, and P11, the pusher suite's first cases (owner, 2026-11-17); part 2 waits for volume
 ---
 # Self-improvement (program phase 7)
 
@@ -82,7 +82,11 @@ tuned with DSPy, against the eval datasets, instead of by hand.
         is lost; `merge_previous` does not run, but the model re-emitted everything. Not
         v16's doing (the case passed E5's and E6's live runs on v16 + the JSON tool on
         2026-11-11): model drift. Fix candidate, code not prompt: a reply to the chat's
-        own clarification question is a refinement. The owner orders it.
+        own clarification question is a refinement. Ordered by the owner on 2026-11-17 and
+        done: `asked_back(history)` in `classifier.py` reads whether the chat's last line
+        was a question, and `enforce()` turns a `first_query` that answers it into a
+        `refinement` (event searches only; a `new_topic` is left as the model read it).
+        Unit test in `test_classifier.py`; the case green 3 of 3 live on the rule.
 - [x] P6. Smoke (`--max-metric-calls 60 --repeats 1`, 114 classifications, $0.06, 41 s):
       two harness faults fixed, the `propose_new_texts` slot gepa's proposer reads, and
       the minibatch (6, not GEPA's 3: at a 98% pass rate a batch of 3 with no miss is
@@ -123,6 +127,10 @@ tuned with DSPy, against the eval datasets, instead of by hand.
   more room, but its known gaps are features, not wording).
 - A tuned prompt ships only as a reviewed prompt bump that passes the offline suites, the
   same as a hand edit.
+- 2026-11-17 (owner, reading the quality report): PR #314 merged. The regression above is
+  fixed by the code rule, not a prompt line. The optimizer's next target is the turns
+  suite. The pusher gets its suite now, started with a few text cases and enlarged later.
+  The search service's own evaluation (`make pipeline-eval`) the owner runs.
 
 ## Part 2: the loop
 
