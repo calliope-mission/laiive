@@ -157,7 +157,7 @@ describe("the events review", () => {
       expect(body.decisions.name).toEqual({ verdict: "ok" });
       expect(body.decisions.city).toEqual({ verdict: "ok", comment: "it is Osio Sotto" });
     });
-  });
+  }, 15_000); // 2 s alone, up to 5.1 s inside the full run on this machine
 
   it("lists the category's events on the left; all asks for every status", async () => {
     const user = userEvent.setup();
