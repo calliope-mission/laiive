@@ -66,7 +66,7 @@ tuned with DSPy, against the eval datasets, instead of by hand.
       `--seed-only`. `gepa==0.1.4` is a dev dependency of the retriever (no required
       dependencies of its own; the lock moved nothing else).
 - [x] P5. Baseline of the production setup first, `make evals LABEL=report-baseline`
-      without the post (Monday 2026-11-17, 09:58 UTC, experiment `20261117T095859Z`,
+      without the post (Tuesday 2026-11-17, 09:58 UTC, experiment `20261117T095859Z`,
       setup `eca776b21943`, tree clean, Phoenix up): 237 passed, 1 failed, 7 known gaps of
       245 (96.7%), classifier v16 on Haiku 109 passed + 2 known gaps passing +
       1 red, turns 26 passed + 6 known gaps + 1 gap passing, answer quality 17 of 17 on
@@ -91,7 +91,7 @@ tuned with DSPy, against the eval datasets, instead of by hand.
       two harness faults fixed, the `propose_new_texts` slot gepa's proposer reads, and
       the minibatch (6, not GEPA's 3: at a 98% pass rate a batch of 3 with no miss is
       skipped, and most were).
-- [x] P7. The run (Monday 2026-11-17, 11:45 UTC, `evals/optimizer/20261117T114556Z/`,
+- [x] P7. The run (Tuesday 2026-11-17, 11:45 UTC, `evals/optimizer/20261117T114556Z/`,
       `771c62d`): 400 classifications of budget, $2.50 stop, 4 workers, 3 reads.
       - GEPA: 63 iterations, 404 classifications, 13 reflections on Terra ($0.21). Every
         minibatch holding a miss got a proposal; 12 proposals were tried on their batch
@@ -107,6 +107,45 @@ tuned with DSPy, against the eval datasets, instead of by hand.
       - What GEPA saw and could not fix: the two training cases that fail (the
         regression above and the known gap `new-topic-drops-the-old-city`); its
         rewordings fixed neither without losing another case in the same batch.
+
+### Steps, part 1 continued (2026-11-17, the owner's decisions on the quality report)
+- [x] P8. The turns suite's pass rules move to `evals/checks.py` (`window`,
+      `expected_cards`, `turn_checks`, `turn_problems`, `reply_problems`), the fixture's
+      `event_start` to `tests/graph_fixture.py`; `test_turn_cases.py` keeps `build_pipeline`,
+      `play` and `judge` for the optimizer to import. One line per missed or extra event,
+      so a score (the share of a case's checks that hold) moves one event at a time.
+      Tests in `tests/test_checks.py`.
+- [x] P9. `evals/datasets/turns/split.json`: 16 train / 8 val / 8 holdout, drawn by the
+      sha256 of the id inside four buckets (one turn or several, cards expected or not), a
+      quarter each to val and holdout. The seven known gaps fall two / two / three.
+- [ ] P10. `agent/scripts/optimize_turns.py`: GEPA over the classifier prompt, scored end
+      to end. Each case is played through the real Pipeline over the frozen graph (`make
+      test-graph-up` first) with the candidate in the classifier's seat; the query builder,
+      the composer, the resolver and the graph hold still, so only what the classifier
+      names can move the outcome. The feedback names the expected and the shown events by
+      name, venue, city and genre. Reuses the classifier optimizer's reflection model,
+      budget stop and final reads (an `Adapter` protocol there). $0.0008 a case, the
+      baseline's turns suite. Output `evals/optimizer/turns-<stamp>/`.
+      - Smoke (2026-11-17, 16:04 UTC, `--max-metric-calls 40 --repeats 1`, 66 cases,
+        $0.09, 221 s): no harness fault. GEPA ran 5 iterations, proposed twice, neither
+        beat the live prompt on its batch; three batches of six held no miss and were
+        skipped. The seed read 6 of 8 on val (the two known gaps red) and 4 of 8 on
+        holdout (its three known gaps, plus `venue-misspelt-daste` once: noise to read
+        three times in the run).
+- [x] P11. The pusher's extraction set, `services/pusher/evals/datasets/extraction/
+      test_cases.json`: 8 promoter texts in en/es/it/ca with the truth beside them, in the
+      shape of the 11 hand-checked on 2026-11-08 (a wrong weekday, after midnight, tomorrow,
+      a season of three, a price range, a festival, nothing to invent), each pinning
+      `today`. `tests/test_extraction_cases.py` (integration; `make evals-pusher`; the unit
+      run deselects it and conftest's mock steps aside), `extract_drafts_from_text(today=)`,
+      `EXTRACTION_PROMPT_VERSION = "v1"` read against the corpus. No run file or `eval_runs`
+      row yet: when the set grows (owner: a few first, then enlarge), the retriever's
+      collector is the template. First reads (2026-11-17, GPT-6 Luna, about $0.01 each,
+      30-40 s): 7 of 8 twice, the same seven. The one red, `it-after-midnight`, is a known
+      gap: "venerdì 20 novembre ... si parte a mezzanotte e mezza" comes back as the 20th at
+      00:30 where the night named is Friday's and its first half hour is Saturday's (the
+      retriever reads a night to 06:00 the same way). Label kept; the fix is a code rule on
+      the draft, not a prompt line.
 
 ### Decisions
 - 2026-11-07 (owner): DSPy may be added, once the end-to-end suite exists.

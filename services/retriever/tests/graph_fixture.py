@@ -35,6 +35,7 @@ from neo4j import GraphDatabase
 
 DATASET = Path(__file__).resolve().parents[1] / "evals" / "datasets" / "retrieval"
 GRAPH = json.loads((DATASET / "graph.json").read_text(encoding="utf-8"))
+EVENTS = {event["uid_hint"]: event for event in GRAPH["events"]}
 EMBEDDING_MODEL = "text-embedding-3-small"
 
 # The one thing in a fixture text that changes by itself — see text_key.
@@ -128,6 +129,15 @@ class _FrozenGeocoder:
             country_code=parent["country_code"].upper(),
             display_name=f"{venue}, {row['city']}",
         )
+
+
+def event_start(hint: str, now: datetime) -> datetime:
+    """When a fixture event starts, on the clock the graph was seeded with: the
+    turns suite and the optimizer judge a named time ("tonight") by it."""
+    event = EVENTS[hint]
+    day = (now + timedelta(days=event["in_days"])).date()
+    hour, minute = map(int, event["at"].split(":"))
+    return datetime(day.year, day.month, day.day, hour, minute)
 
 
 def _draft(event: dict, now: datetime) -> EventDraft:
