@@ -100,6 +100,32 @@ def get_pipeline() -> Pipeline:
     return _pipeline
 
 
+# Aura Free pauses after three idle days and drops off DNS while it sleeps: from
+# 2026-11-14 to 2026-11-18 every chat answered "graph unavailable" until the
+# owner pressed Resume. One tiny read every few hours counts as activity, from
+# the one service that is always on (owner, 2026-11-18). Sleep first, so a
+# short-lived process (tests, a dev restart) never reads.
+KEEPALIVE_HOURS = 6
+
+
+def keepalive_once() -> bool:
+    try:
+        neo4j_client.execute_read_once("RETURN 1")
+        return True
+    except Exception as e:  # noqa: BLE001 - the next tick is the retry
+        logger.warning(f"Aura keep-alive read failed: {e}")
+        return False
+
+
+def _keep_aura_awake() -> None:
+    while True:
+        time.sleep(KEEPALIVE_HOURS * 3600)
+        keepalive_once()
+
+
+threading.Thread(target=_keep_aura_awake, daemon=True, name="aura-keepalive").start()
+
+
 # ============== Pydantic Models ==============
 
 

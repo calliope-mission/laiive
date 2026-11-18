@@ -63,6 +63,10 @@
 
 ## Decisions
 - Budget $30-50/month all-in: Aura Free (auto-pauses), Supabase free, mini-first models.
+- Aura Free pauses after three idle days and drops off DNS while paused: from 2026-11-14 to
+  2026-11-18 every chat answered "graph unavailable" until the owner pressed Resume. The
+  retriever reads `RETURN 1` every 6 hours (`agent/api.py`, owner 2026-11-18) so the pause
+  never comes from idleness again; if it pauses now, the retriever itself was down.
 - Sweeps write their "new" candidates to the graph as soon as they finish (2026-10-08); the dedup
   marks and the writer's probe guard against duplicates. `SEARCH_SWEEP_AUTO_WRITE=false` puts them
   back to dry-run with human approve. Ownership decides who may edit, never who may create.
