@@ -210,6 +210,39 @@ class TestSupersededEndpointsAreGone:
         assert client.post(path, json={}).status_code == 404
 
 
+class TestTranslate:
+    """The admin console's review boxes: the owner's own language in, the set's
+    language out (docs/plans/admin-reviews.md, part 2)."""
+
+    def test_answers_the_text_in_the_asked_language(self, client, mock_openai):
+        set_extraction(mock_openai, "It should say it has no events for this artist.")
+        response = client.post(
+            "/translate",
+            json={
+                "text": "Debería decir que no tiene eventos de este artista.",
+                "to": "en",
+            },
+        )
+        assert response.status_code == 200
+        assert response.json() == {
+            "text": "It should say it has no events for this artist."
+        }
+        prompt = mock_openai.chat.completions.create.call_args.kwargs["messages"][0][
+            "content"
+        ]
+        assert "English (en)" in prompt
+        assert "Debería decir" in prompt
+
+    def test_an_empty_text_is_refused(self, client):
+        response = client.post("/translate", json={"text": "", "to": "en"})
+        assert response.status_code == 422
+
+    def test_a_failed_model_call_is_a_502(self, client, mock_openai):
+        mock_openai.chat.completions.create.side_effect = RuntimeError("down")
+        response = client.post("/translate", json={"text": "hola", "to": "en"})
+        assert response.status_code == 502
+
+
 class TestIngest:
     """Every modality reduces to text here.
 

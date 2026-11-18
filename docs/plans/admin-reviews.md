@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: `make check`, PR; then the owner looks at it on the local stack (`make search-up`, Vite)
+next: step 8, the publisher's set in the console (the PR on top of step 7's); the owner runs the step 9 SQL
 ---
 # Admin: a clearer shell and one Reviews tab
 
@@ -90,7 +90,36 @@ text, and clear design, maybe 2 columns)."
       notes left; right the channels as links, the status as four buttons, trusted, and
       "Keep as is". Every save stamps `last_reviewed_at` (search `review.update_source`,
       `reviewed`). `RunsPage` (`/admin/reviews/runs`). Frontend 379 passed, search 482.
-- [ ] 6. `make check`, the owner's look on the local stack, PR.
+- [x] 6. `make check`, the owner's look on the local stack, PR #313 (merged 2026-11-17).
+
+## Part 2: the owner's language, the publisher's set, a batch back (owner, 2026-11-18)
+Owner: "can you upload the pusher set (with flyers, voice notes, and documents) I have to
+label to the admin console? so I can review it. Then, in the last examples that I have
+reviewed in the admin console (retriever) I have written reviews with grammar mistakes,
+also I have done some mistakes on the review, so can you put them again there to review.
+And to avoid this, in the writing boxes (for comments and other texts, not for entity
+names) I would like to write in Spanish; then if the set is in another language, the
+system will suggest a translation and I will approve or edit."
+
+- [x] 7. Spanish in the boxes. `admin/ReviewBox.tsx`: a writing box of a review (the
+      answers' "what should it have said" and note, the events' field comments, the missed
+      event's note) asks for its text in the set's language when the owner leaves the box,
+      and shows the answer under it with "Use it" and "Keep mine"; nothing is replaced on
+      its own. The set's language is `en` for every note and comment (the datasets and the
+      rules are English) and the asker's language for "what should it have said"
+      (`asked.language`: it is a reply). A box whose set reads Spanish asks nothing. The
+      text comes from the pusher's extraction model (`POST /translate`,
+      `agent/converters.translate`: translate, or correct the grammar when the text is
+      already in that language, keep every name) through the gateway's admin-only
+      `/api/admin/push/translate`. Pusher, gateway and frontend tests.
+- [ ] 8. The publisher's set in the console: the extraction cases with what the pusher
+      read, the owner's labels beside them, the flyers, voice notes and documents added
+      from the owner's files. The next PR, on top of this one.
+- [x] 9. The 2026-11-17 answer labels back in the queue. `eval_labels` is append-only and
+      the queue skips any labelled turn, so the owner deletes that day's rows (ids 5-24,
+      20 labels; the SQL is in the hand-off of 2026-11-18). The turns come back as
+      "no events found" and "thumbs down"; the September ones leave with the 90-day
+      retention in mid-December unless labelled again.
 
 ## Decisions
 - Roadmap step `supply` (owner, 2026-11-13): it unblocks GATE 5, the review of the
@@ -108,3 +137,9 @@ text, and clear design, maybe 2 columns)."
   description if it is in the post. and price and link to ticket"). The extraction side is
   in `city-discovery-pipeline.md`.
 - Skipped for now: keyboard shortcuts (next, approve, reject); add when the owner asks.
+- The suggestion comes when the owner leaves a box, not while typing (one call per box,
+  not per keystroke), and is never applied by itself (owner, 2026-11-18: approve or
+  edit). The entity-name inputs ("change" on a field, the missed event's name, venue and
+  town) stay plain boxes: a name is not translated.
+- The translation runs on the pusher's extraction model through a named admin-only proxy;
+  the gateway holds no model key, and the pusher's write stays off the admin surface.

@@ -203,6 +203,29 @@ describe("auth", () => {
     // service sees its own route.
     expect((JSON.parse(adminRes.body) as SeenRequest).url).toBe("/run");
   });
+
+  it("sends the review boxes' translation to the pusher, admins only", async () => {
+    const pro = await supabase.signToken({ role: "pro" });
+    const admin = await supabase.signToken({ role: "admin" });
+    const payload = { text: "una nota", to: "en" };
+    const proRes = await app.inject({
+      method: "POST",
+      url: "/api/admin/push/translate",
+      headers: { authorization: `Bearer ${pro}` },
+      payload,
+    });
+    expect(proRes.statusCode).toBe(403);
+    const adminRes = await app.inject({
+      method: "POST",
+      url: "/api/admin/push/translate",
+      headers: { authorization: `Bearer ${admin}` },
+      payload,
+    });
+    expect(adminRes.statusCode).toBe(200);
+    const seen = JSON.parse(adminRes.body) as SeenRequest;
+    expect(seen.url).toBe("/translate");
+    expect(JSON.parse(seen.body)).toEqual(payload);
+  });
 });
 
 describe("uploads", () => {

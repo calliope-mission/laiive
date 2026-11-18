@@ -387,6 +387,21 @@ export const A = {
     back: "All reviews",
     runs: "Runs and budget",
     conversation: "The conversation",
+    // A writing box (ReviewBox): the owner's own language in, the set's offered back.
+    box: {
+      asking: (language: string) => `Asking for the ${language} version…`,
+      suggested: (language: string) => `In ${language}`,
+      use: "Use it",
+      keep: "Keep mine",
+      languages: {
+        en: "English",
+        es: "Spanish",
+        it: "Italian",
+        ca: "Catalan",
+        fr: "French",
+        de: "German",
+      } as Record<string, string>,
+    },
   },
 
   // The discovery pipeline's review page (docs/plans/city-discovery-pipeline.md).

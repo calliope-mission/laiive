@@ -2,6 +2,7 @@ import failureModes from "@evals/failure_modes.json";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
+import { ReviewBox } from "@/admin/ReviewBox";
 import { ANSWER_KINDS } from "@/admin/reviews";
 import { ColumnBody, ColumnFoot, ReviewFrame, usePosition } from "@/admin/ReviewFrame";
 import { A } from "@/admin/strings";
@@ -175,7 +176,8 @@ function LabelForm({ item }: { item: HomeworkItem }) {
             </div>
             <div className="flex flex-col gap-1">
               <Label htmlFor="hw-expected">{H.expected}</Label>
-              <textarea id="hw-expected" rows={3} className={field} value={expected} onChange={(e) => setExpected(e.target.value)} />
+              {/* What the answer should have said is a reply: the asker's language. */}
+              <ReviewBox id="hw-expected" rows={3} value={expected} onChange={setExpected} to={item.asked?.language ?? "en"} />
             </div>
           </>
         )}
@@ -197,7 +199,8 @@ function LabelForm({ item }: { item: HomeworkItem }) {
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="hw-note">{H.note}</Label>
-          <textarea id="hw-note" rows={2} className={field} value={note} onChange={(e) => setNote(e.target.value)} />
+          {/* A note feeds the datasets and the plans, which are English. */}
+          <ReviewBox id="hw-note" rows={2} value={note} onChange={setNote} to="en" />
         </div>
       </ColumnBody>
       <ColumnFoot>
