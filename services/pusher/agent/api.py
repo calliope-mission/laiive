@@ -25,7 +25,7 @@ from laiive_shared import (
     sse_frame,
 )
 from loguru import logger
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from config import settings
@@ -37,6 +37,7 @@ from .converters import (
     audio_to_text,
     document_to_text,
     image_to_text,
+    translate,
 )
 
 app = FastAPI(title="laiive pusher API", version="0.3.0")
@@ -339,6 +340,27 @@ async def ingest(
         raise HTTPException(422, f"No readable event information in {filename}")
 
     return {"kind": kind, "source": filename, "text": text}
+
+
+# ============== The admin console's review boxes ==============
+
+
+class TranslateRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    to: str = Field(min_length=2, max_length=8)
+
+
+@app.post("/translate")
+async def translate_text(body: TranslateRequest):
+    """The owner's words in the set's language (docs/plans/admin-reviews.md,
+    part 2), as a suggestion the owner takes or edits. Admin only, through the
+    gateway's /api/admin/push/translate."""
+    try:
+        text = await run_in_threadpool(translate, body.text, body.to)
+    except Exception as e:
+        logger.error(f"translate failed: {e}")
+        raise HTTPException(502, "Could not translate that.") from e
+    return {"text": text}
 
 
 # ============== Validation / Publication ==============

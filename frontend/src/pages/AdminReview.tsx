@@ -21,6 +21,7 @@ import {
   useUpdateSource,
   type SourceEdit,
 } from "@/api/review";
+import { ReviewBox } from "@/admin/ReviewBox";
 import { unreviewed } from "@/admin/reviews";
 import { ColumnBody, ColumnFoot, ReviewFrame, usePosition, type RailEntry } from "@/admin/ReviewFrame";
 import { A } from "@/admin/strings";
@@ -261,12 +262,13 @@ function Fields({ item }: { item: ReviewItem }) {
                   </span>
                 )}
                 {decision?.comment !== undefined && (
-                  <input
+                  <ReviewBox
                     aria-label={`${field} ${R.comment}`}
                     placeholder={R.commentPrompt}
                     className={inputClass}
                     value={decision.comment}
-                    onChange={(event) => set(field, { ...decision, comment: event.target.value })}
+                    onChange={(comment) => set(field, { ...decision, comment })}
+                    to="en"
                   />
                 )}
               </div>
@@ -324,11 +326,15 @@ function MissedForm({ city }: { city: string }) {
   const field = (key: keyof typeof form, label: string) => (
     <label className="flex flex-col gap-1 text-sm text-pro-muted">
       {label}
-      <input
-        className={inputClass}
-        value={form[key]}
-        onChange={(event) => setForm({ ...form, [key]: event.target.value })}
-      />
+      {key === "note" ? (
+        <ReviewBox className={inputClass} value={form.note} onChange={(note) => setForm({ ...form, note })} to="en" />
+      ) : (
+        <input
+          className={inputClass}
+          value={form[key]}
+          onChange={(event) => setForm({ ...form, [key]: event.target.value })}
+        />
+      )}
     </label>
   );
   const submit = async () => {
