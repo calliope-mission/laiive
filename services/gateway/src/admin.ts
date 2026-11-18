@@ -7,6 +7,8 @@ const VERDICTS = new Set(["right", "wrong", "skip"]);
 const DATASETS = new Set(["classifier", "answer_quality", "retrieval", "none"]);
 /** An experiment's id: the stamp of its run, 20261109T065908Z. */
 const STAMP = /^\d{8}T\d{6}Z$/;
+/** An extraction case's id: the dataset's slug, en-saturday-club-night. */
+const CASE_ID = /^[a-z0-9][a-z0-9-]{0,78}$/;
 
 /** 1-90 days, 30 when absent or unreadable: 90 is the log retention. */
 function windowDays(query: unknown): number {
@@ -102,8 +104,6 @@ export function registerAdmin(app: FastifyInstance, config: GatewayConfig): void
 
   app.post("/api/admin/console/labels", admin, async (request, reply) => {
     const body = (request.body ?? {}) as Record<string, unknown>;
-    const text = (value: unknown, max: number) =>
-      typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
     const requestId = text(body.request_id, 128);
     if (!requestId) return reply.code(400).send({ error: "request_id required" });
     if (!VERDICTS.has(String(body.verdict))) {
@@ -123,4 +123,54 @@ export function registerAdmin(app: FastifyInstance, config: GatewayConfig): void
     });
     return reply.code(204).send();
   });
+
+  // The publisher's extraction set (docs/plans/admin-reviews.md, part 2, step
+  // 8; migration 40): every case with what the pusher read, each file by its
+  // public URL, and the owner's label written back beside it.
+  const mediaUrl = (path: string) =>
+    `${config.supabaseUrl}/storage/v1/object/public/extraction/${path}`;
+
+  app.get("/api/admin/console/extraction", admin, async () => {
+    const rows = await db.select<Record<string, unknown>>(
+      "extraction_cases",
+      "select=*&order=created_at.asc",
+    );
+    return {
+      cases: rows.map((row) => ({
+        ...row,
+        media_url: row.media_path ? mediaUrl(String(row.media_path)) : null,
+      })),
+    };
+  });
+
+  app.post<{ Params: { id: string } }>(
+    "/api/admin/console/extraction/:id",
+    admin,
+    async (request, reply) => {
+      const { id } = request.params;
+      if (!CASE_ID.test(id)) return reply.code(400).send({ error: "id must be a case id" });
+      const body = (request.body ?? {}) as Record<string, unknown>;
+      const expect = body.expect as { events?: unknown } | null | undefined;
+      if (
+        !expect ||
+        typeof expect !== "object" ||
+        !Array.isArray(expect.events) ||
+        expect.events.length > 50
+      ) {
+        return reply.code(400).send({ error: "expect must carry an events list" });
+      }
+      await db.patch("extraction_cases", `id=eq.${encodeURIComponent(id)}`, {
+        expect,
+        note: text(body.note, 4000),
+        labeled_by: request.user!.id,
+        labeled_at: new Date().toISOString(),
+      });
+      return reply.code(204).send();
+    },
+  );
+}
+
+/** A trimmed string capped at `max`, or null for anything else or nothing. */
+function text(value: unknown, max: number): string | null {
+  return typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
 }

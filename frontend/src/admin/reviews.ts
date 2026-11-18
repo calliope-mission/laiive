@@ -5,7 +5,7 @@
  */
 import type { DiscoverySource } from "@shared/protocol";
 import { useReports } from "@/api/admin";
-import { useHomework, type HomeworkItem } from "@/api/console";
+import { useExtractionCases, useHomework, type HomeworkItem } from "@/api/console";
 import { useCities, useReviewItems, useSources } from "@/api/review";
 import { A } from "@/admin/strings";
 
@@ -49,6 +49,7 @@ export function useReviewSets(): ReviewSet[] {
   const events = useReviewItems(city, "pending");
   const sources = useSources(city);
   const reports = useReports(SWEEPS_WAITING);
+  const extraction = useExtractionCases();
   const local = (failed: boolean) => (failed || cities.isError ? A.reviews.localOnly : undefined);
 
   const queue = homework.data?.queue ?? [];
@@ -88,6 +89,14 @@ export function useReviewSets(): ReviewSet[] {
       waiting: reports.data?.length ?? null,
       newest: newest((reports.data ?? []).map((report) => report.created_at)),
       note: reports.isError ? A.reviews.localOnly : undefined,
+    },
+    {
+      service: "publisher",
+      name: A.reviews.sets.extraction,
+      to: "extraction",
+      waiting: extraction.data ? extraction.data.filter((item) => !item.expect).length : null,
+      newest: newest((extraction.data ?? []).map((item) => item.created_at)),
+      note: extraction.isError ? A.console.failed : undefined,
     },
   ];
 }

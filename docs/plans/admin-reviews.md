@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: step 8, the publisher's set in the console (the PR on top of step 7's); the owner runs the step 9 SQL
+next: the owner pushes migration 40, seeds the set, adds their flyers, voice notes and documents with `add`, labels them, exports; runs the step 9 SQL
 ---
 # Admin: a clearer shell and one Reviews tab
 
@@ -112,9 +112,21 @@ system will suggest a translation and I will approve or edit."
       `agent/converters.translate`: translate, or correct the grammar when the text is
       already in that language, keep every name) through the gateway's admin-only
       `/api/admin/push/translate`. Pusher, gateway and frontend tests.
-- [ ] 8. The publisher's set in the console: the extraction cases with what the pusher
-      read, the owner's labels beside them, the flyers, voice notes and documents added
-      from the owner's files. The next PR, on top of this one.
+- [x] 8. The publisher's set in the console. Supabase `extraction_cases` (migration 40, the
+      `extraction` bucket for the files; `supabase/tests/extraction_cases.test.sql`): one
+      row per case, the input, what the pusher read, the owner's label. Gateway
+      `GET /api/admin/console/extraction` (each file by its public URL) and
+      `POST /api/admin/console/extraction/:id` (the label, who and when). Frontend
+      `admin/ExtractionReview.tsx` at `/admin/reviews/extraction`, the publisher's row in
+      the Reviews inbox (waiting = unlabelled): left the input (a flyer shown, a voice note
+      played, a document opened, the text as the pusher read it), right each extracted
+      field pinned ok or changed, the count of events, a note (a ReviewBox); a saved label
+      comes back as given, so the owner re-checks the eight text cases labelled by hand.
+      The road in and out is `pusher/agent/scripts/extraction_cases.py` (`seed` the file's
+      cases read live, `add FILE` a flyer, voice note or document through the pusher's own
+      reader, `export` the labelled rows back into `test_cases.json` with the files under
+      `media/`); the suite reads a media case through the same reader, live. The set has
+      no flyers, voice notes or documents yet: the owner adds theirs with `add`.
 - [x] 9. The 2026-11-17 answer labels back in the queue. `eval_labels` is append-only and
       the queue skips any labelled turn, so the owner deletes that day's rows (ids 5-24,
       20 labels; the SQL is in the hand-off of 2026-11-18). The turns come back as
@@ -141,5 +153,15 @@ system will suggest a translation and I will approve or edit."
   not per keystroke), and is never applied by itself (owner, 2026-11-18: approve or
   edit). The entity-name inputs ("change" on a field, the missed event's name, venue and
   town) stay plain boxes: a name is not translated.
+- The extraction cases live in Supabase, not in the gateway or the repo alone (2026-11-18):
+  the console needs a place for the labels, and one table holding the input, the reading
+  and the label keeps one truth; the dataset file is its export, committed. The files go
+  to a public bucket like the flyers: the console shows them by URL. The owner's files are
+  added one at a time from their laptop (`add`), not uploaded through the console: no
+  multipart in the gateway, no new upload UI, and the pusher's readers run where the key is.
+- A label pins only the fields the owner decided (ok: what the pusher read, so an empty
+  field must stay empty; change: the typed value, "any" for filled); the count of events is
+  separate. What the pusher read is the starting point, never the truth: the owner corrects
+  it, as the events review does.
 - The translation runs on the pusher's extraction model through a named admin-only proxy;
   the gateway holds no model key, and the pusher's write stays off the admin surface.

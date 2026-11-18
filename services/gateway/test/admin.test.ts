@@ -177,6 +177,101 @@ describe("admin console", () => {
   });
 });
 
+describe("the publisher's extraction set", () => {
+  const seed = () => {
+    supabase.extractionCases.length = 0;
+    supabase.extractionCases.push(
+      {
+        id: "en-saturday-club-night",
+        kind: "text",
+        language: "en",
+        source: "written for the set",
+        today: "2026-11-17",
+        text: "Saturday 28 November at Druso: THE SLOW DRIFT live.",
+        media_path: null,
+        media_type: null,
+        drafts: [{ artists: ["The Slow Drift"], venue: "Druso" }],
+        read_with: { model: "gpt-6-luna", prompt_version: "v1" },
+        expect: null,
+        note: null,
+        labeled_by: null,
+        labeled_at: null,
+        created_at: "2026-11-18T09:00:00Z",
+      },
+      {
+        id: "it-druso-flyer",
+        kind: "image",
+        language: "it",
+        source: "a flyer the owner photographed",
+        today: "2026-11-18",
+        text: "Poster: Nuvola Nera al Bolgia",
+        media_path: "it-druso-flyer/flyer.jpg",
+        media_type: "image/jpeg",
+        drafts: [],
+        read_with: null,
+        expect: null,
+        note: null,
+        labeled_by: null,
+        labeled_at: null,
+        created_at: "2026-11-18T09:05:00Z",
+      },
+    );
+  };
+
+  it("comes back with each file's public URL, and is closed below admin", async () => {
+    seed();
+    const pro = await supabase.signToken({ sub: "pro-1", role: "pro" });
+    const shut = await app.inject({
+      url: "/api/admin/console/extraction",
+      headers: { authorization: `Bearer ${pro}` },
+    });
+    expect(shut.statusCode).toBe(403);
+    const res = await app.inject({ url: "/api/admin/console/extraction", headers: asAdmin() });
+    expect(res.statusCode).toBe(200);
+    const { cases } = res.json();
+    expect(cases).toHaveLength(2);
+    expect(cases[0].media_url).toBeNull();
+    expect(cases[1].media_url).toBe(
+      `${supabase.url}/storage/v1/object/public/extraction/it-druso-flyer/flyer.jpg`,
+    );
+  });
+
+  it("a label is written beside its case, with who gave it and when", async () => {
+    seed();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/admin/console/extraction/en-saturday-club-night",
+      headers: asAdmin(),
+      payload: {
+        expect: { count: 1, events: [{ venue: "Druso", price_min: 12 }] },
+        note: "  the price is at the door  ",
+      },
+    });
+    expect(res.statusCode).toBe(204);
+    const row = supabase.extractionCases[0]!;
+    expect(row.expect).toEqual({ count: 1, events: [{ venue: "Druso", price_min: 12 }] });
+    expect(row.note).toBe("the price is at the door");
+    expect(row.labeled_by).toBe("admin-1");
+    expect(typeof row.labeled_at).toBe("string");
+    // The other case is untouched.
+    expect(supabase.extractionCases[1]!.expect).toBeNull();
+  });
+
+  it("a label without an events list, or on an odd id, is refused", async () => {
+    seed();
+    const bad = [
+      { url: "/api/admin/console/extraction/en-saturday-club-night", payload: { note: "x" } },
+      { url: "/api/admin/console/extraction/en-saturday-club-night", payload: { expect: { count: 1 } } },
+      { url: "/api/admin/console/extraction/Not%20An%20Id", payload: { expect: { events: [] } } },
+    ];
+    for (const { url, payload } of bad) {
+      const res = await app.inject({ method: "POST", url, headers: asAdmin(), payload });
+      expect(res.statusCode).toBe(400);
+    }
+    expect(supabase.extractionCases[0]!.expect).toBeNull();
+  });
+});
+
 describe("admin console with the graph down", () => {
   it("still answers, with the graph slot marked", async () => {
     const down = await buildServer(

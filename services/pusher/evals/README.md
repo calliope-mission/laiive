@@ -51,8 +51,22 @@ tests to it directly.
 # pusher evals — the extraction set
 
 `datasets/extraction/test_cases.json` is the labelled extraction set (docs/plans/
-self-improvement-loop.md, P11): promoter texts in en/es/it/ca with the truth written
-beside them, read live by the production extraction model through
-`tests/test_extraction_cases.py` (`make evals-pusher`). The file's notes say how a case
-is read. A few cases to start; it grows with the flyers, voice notes and documents the
-owner labels, and joins the weekly `eval_runs` when it does.
+self-improvement-loop.md, P11): promoter inputs with the truth written beside them, read
+live by the production extraction model through `tests/test_extraction_cases.py`
+(`make evals-pusher`). The file's notes say how a case is read. A text case is read as
+written; a flyer, voice note or document (`kind`, its file under `datasets/extraction/
+media/`) goes through the pusher's own reader first, as `/ingest` does.
+
+The labels are given in the admin console (Reviews, publisher, "extraction set";
+docs/plans/admin-reviews.md part 2) and move with `agent/scripts/extraction_cases.py`,
+run from `services/pusher` with the root `.env`:
+
+- `uv run --no-sync python -m agent.scripts.extraction_cases seed`: the file's cases into
+  the console, each read live by the pusher so the console shows what it extracted.
+- `... add FILE --language it --source "a flyer from Druso's window"`: one flyer, voice
+  note or document, read by the pusher, uploaded to the `extraction` bucket, waiting for
+  its label.
+- `... export`: the labelled rows back into the file, the files under `media/`. A case's
+  `known_gap` in the file is kept; commit the result.
+
+A few cases to start; it joins the weekly `eval_runs` when it grows.

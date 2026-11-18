@@ -181,6 +181,7 @@ beforeEach(() => {
     if (path.includes("/usage")) return json(USAGE);
     if (path.includes("/problems")) return json(PROBLEMS);
     if (path.includes("/homework")) return json(HOMEWORK);
+    if (path.includes("/extraction")) return json({ cases: [] });
     if (path.includes("/console/ai")) return json(ai());
     if (path.includes("/console/product")) return json(product());
     const one = path.match(/\/console\/experiments\/(\w+)$/);

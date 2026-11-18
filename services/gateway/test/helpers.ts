@@ -52,6 +52,9 @@ export async function startSupabaseStub() {
   // route: an email by id, a name and a language by id. Seeded by the test.
   const users: { id: string; email: string }[] = [];
   const profiles: Record<string, unknown>[] = [];
+  // The publisher's extraction set: seeded by the test, labelled by the route
+  // under test (a PATCH by id, applied in place).
+  const extractionCases: Record<string, unknown>[] = [];
 
   /** The filters out of a PostgREST query string, raw: `eq.x`, `in.(a,b)`, `ilike.*x*`. */
   const RESERVED = new Set(["select", "order", "limit", "offset"]);
@@ -366,6 +369,22 @@ export async function startSupabaseStub() {
       json(res, 200, profiles.filter((row) => matches(row, filtersOf(req.url ?? ""))));
       return;
     }
+    if (req.url?.startsWith("/rest/v1/extraction_cases")) {
+      const rows = extractionCases.filter((row) => matches(row, filtersOf(req.url ?? "")));
+      if (req.method === "GET") {
+        json(res, 200, rows);
+        return;
+      }
+      if (req.method === "PATCH") {
+        void readBody(req).then((raw) => {
+          const changes = JSON.parse(raw) as Record<string, unknown>;
+          for (const row of rows) Object.assign(row, changes);
+          res.statusCode = 204;
+          res.end();
+        });
+        return;
+      }
+    }
     res.statusCode = 404;
     res.end();
   });
@@ -392,6 +411,7 @@ export async function startSupabaseStub() {
     rpcCalls,
     users,
     profiles,
+    extractionCases,
     signToken: (
       opts: { sub?: string; role?: string; expiresIn?: string; email?: string } = {},
     ) =>

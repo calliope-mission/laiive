@@ -44,7 +44,6 @@ export function ReviewsTab() {
           </tbody>
         </table>
       </Panel>
-      <p className="text-sm text-pro-dim">{R.publisherNone}</p>
       {data && <p className="text-sm text-pro-dim">{R.labeled(data.counts.labeled_7d, data.counts.labeled)}</p>}
     </>
   );
