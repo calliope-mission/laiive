@@ -142,10 +142,10 @@ export function registerProxies(app: FastifyInstance, config: GatewayConfig): vo
     });
   });
 
-  // /api/admin/search/* → search service, and the review boxes' translation →
-  // pusher /translate (docs/plans/admin-reviews.md, part 2) — admin only. The
-  // pusher route is named, like every /api/push/* route: a catch-all would
-  // open its write.
+  // /api/admin/search/* → search service; the review boxes' translation and the
+  // extraction set's files → the pusher (docs/plans/admin-reviews.md, part 2)
+  // — admin only. The pusher routes are named, like every /api/push/* route: a
+  // catch-all would open its write.
   app.register(async (scope) => {
     scope.addHook("preHandler", requireRole("admin"));
     scope.register(httpProxy, {
@@ -158,6 +158,15 @@ export function registerProxies(app: FastifyInstance, config: GatewayConfig): vo
       upstream: config.pusherUrl,
       prefix: "/api/admin/push/translate",
       rewritePrefix: "/translate",
+      replyOptions,
+    });
+    // A flyer, voice note or document into the publisher's extraction set
+    // (step 10): the pusher reads it and keeps it. An upload route, capped in
+    // server.ts like /api/push/ingest.
+    scope.register(httpProxy, {
+      upstream: config.pusherUrl,
+      prefix: "/api/admin/push/extraction-cases",
+      rewritePrefix: "/extraction-cases",
       replyOptions,
     });
   });

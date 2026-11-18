@@ -226,6 +226,37 @@ describe("auth", () => {
     expect(seen.url).toBe("/translate");
     expect(JSON.parse(seen.body)).toEqual(payload);
   });
+
+  it("takes the extraction set's files to the pusher, admins only", async () => {
+    const pro = await supabase.signToken({ role: "pro" });
+    const admin = await supabase.signToken({ role: "admin" });
+    const body = [
+      "--b",
+      'content-disposition: form-data; name="file"; filename="flyer.jpg"',
+      "",
+      "jpeg bytes",
+      "--b--",
+      "",
+    ].join("\r\n");
+    const headers = { "content-type": "multipart/form-data; boundary=b" };
+    const proRes = await app.inject({
+      method: "POST",
+      url: "/api/admin/push/extraction-cases",
+      headers: { ...headers, authorization: `Bearer ${pro}` },
+      payload: body,
+    });
+    expect(proRes.statusCode).toBe(403);
+    const adminRes = await app.inject({
+      method: "POST",
+      url: "/api/admin/push/extraction-cases",
+      headers: { ...headers, authorization: `Bearer ${admin}` },
+      payload: body,
+    });
+    expect(adminRes.statusCode).toBe(200);
+    const seen = JSON.parse(adminRes.body) as SeenRequest;
+    expect(seen.url).toBe("/extraction-cases");
+    expect(seen.body).toContain('filename="flyer.jpg"');
+  });
 });
 
 describe("uploads", () => {

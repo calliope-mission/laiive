@@ -14,6 +14,8 @@ owner from services/pusher with the root .env, moves cases in and out:
         One flyer, voice note or document: read by the pusher's own reader
         (vision, Whisper, the text layer), the file uploaded to the
         `extraction` bucket, the drafts extracted, the row inserted unlabelled.
+        The console's "Add" button does the same through the pusher's
+        POST /extraction-cases (`add_case` below serves both).
 
     uv run --no-sync python -m agent.scripts.extraction_cases export
         The labelled rows back into the dataset file, the files beside it
@@ -54,8 +56,8 @@ AUDIO_SUFFIXES = (".webm", ".ogg", ".oga", ".mp3", ".m4a", ".mp4", ".wav", ".opu
 IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp")
 
 
-def kind_of(path: Path) -> str:
-    suffix = path.suffix.lower()
+def kind_of(name: str | Path) -> str:
+    suffix = Path(name).suffix.lower()
     if suffix in AUDIO_SUFFIXES:
         return "audio"
     if suffix in IMAGE_SUFFIXES:
@@ -63,15 +65,14 @@ def kind_of(path: Path) -> str:
     return "document"
 
 
-def read_file(path: Path) -> str:
+def read_bytes(data: bytes, filename: str) -> str:
     """The pusher's own reading of a file, as /ingest does it."""
-    data = path.read_bytes()
-    kind = kind_of(path)
+    kind = kind_of(filename)
     if kind == "audio":
-        return audio_to_text(data, path.name)
+        return audio_to_text(data, filename)
     if kind == "image":
-        return image_to_text(data, mimetypes.guess_type(path.name)[0] or "image/jpeg")
-    return document_to_text(data, path.name)
+        return image_to_text(data, mimetypes.guess_type(filename)[0] or "image/jpeg")
+    return document_to_text(data, filename)
 
 
 def slug(text: str) -> str:
@@ -134,7 +135,7 @@ def case_of(row: dict, known_gaps: dict[str, str]) -> dict:
 def _headers() -> dict[str, str]:
     key = settings.supabase_service_role_key
     if not settings.supabase_url or not key:
-        sys.exit(
+        raise RuntimeError(
             "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are needed (the root .env)"
         )
     return {"apikey": key, "Authorization": f"Bearer {key}"}
@@ -161,12 +162,12 @@ def upsert(client: httpx.Client, row: dict) -> None:
     response.raise_for_status()
 
 
-def upload(client: httpx.Client, path: Path, object_path: str) -> str:
-    media_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+def upload(client: httpx.Client, data: bytes, filename: str, object_path: str) -> str:
+    media_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
     response = client.post(
         _storage(f"{BUCKET}/{object_path}"),
         headers={**_headers(), "Content-Type": media_type, "x-upsert": "true"},
-        content=path.read_bytes(),
+        content=data,
     )
     response.raise_for_status()
     return media_type
@@ -201,34 +202,54 @@ def seed(client: httpx.Client) -> None:
     print(f"{len(cases)} cases in the console")
 
 
+def add_case(
+    client: httpx.Client,
+    data: bytes,
+    filename: str,
+    language: str,
+    source: str,
+    today: date,
+    case_id: str | None = None,
+) -> dict:
+    """One flyer, voice note or document into the set, from the laptop (`add`)
+    or the console's button (the pusher's POST /extraction-cases): the pusher's
+    own reader, the file in the bucket, the drafts extracted, the row waiting
+    for its label. Returns the row as written."""
+    case_id = case_id or f"{language}-{slug(Path(filename).stem)}"
+    text = read_bytes(data, filename)
+    if not text.strip():
+        raise ValueError(f"nothing readable in {filename}")
+    object_path = f"{case_id}/{re.sub(r'[^A-Za-z0-9._-]+', '-', filename)}"
+    media_type = upload(client, data, filename, object_path)
+    drafts = extract_drafts_from_text(text, today=today)
+    row = row_of(
+        {
+            "id": case_id,
+            "kind": kind_of(filename),
+            "language": language,
+            "source": source,
+            "today": today.isoformat(),
+            "text": text,
+            "media_path": object_path,
+            "media_type": media_type,
+        },
+        drafts,
+    )
+    upsert(client, row)
+    return row
+
+
 def add(client: httpx.Client, args: argparse.Namespace) -> None:
     path = Path(args.file)
-    case_id = args.id or f"{args.language}-{slug(path.stem)}"
     today = date.fromisoformat(args.today) if args.today else date.today()
-    text = read_file(path)
-    if not text.strip():
-        sys.exit(f"nothing readable in {path.name}")
-    object_path = f"{case_id}/{path.name}"
-    media_type = upload(client, path, object_path)
-    drafts = extract_drafts_from_text(text, today=today)
-    upsert(
-        client,
-        row_of(
-            {
-                "id": case_id,
-                "kind": kind_of(path),
-                "language": args.language,
-                "source": args.source,
-                "today": today.isoformat(),
-                "text": text,
-                "media_path": object_path,
-                "media_type": media_type,
-            },
-            drafts,
-        ),
+    row = add_case(
+        client, path.read_bytes(), path.name, args.language, args.source, today, args.id
     )
-    print(f"{case_id}: {kind_of(path)}, {len(drafts)} draft(s), waiting for its label")
-    print(text[:400])
+    print(
+        f"{row['id']}: {row['kind']}, {len(row['drafts'])} draft(s), "
+        "waiting for its label"
+    )
+    print(row["text"][:400])
 
 
 def export(client: httpx.Client) -> None:
@@ -266,13 +287,16 @@ def main(argv: list[str] | None = None) -> None:
     )
     sub.add_parser("export")
     args = parser.parse_args(argv)
-    with httpx.Client(timeout=120.0) as client:
-        if args.command == "seed":
-            seed(client)
-        elif args.command == "add":
-            add(client, args)
-        else:
-            export(client)
+    try:
+        with httpx.Client(timeout=120.0) as client:
+            if args.command == "seed":
+                seed(client)
+            elif args.command == "add":
+                add(client, args)
+            else:
+                export(client)
+    except (RuntimeError, ValueError) as e:
+        sys.exit(str(e))
 
 
 if __name__ == "__main__":

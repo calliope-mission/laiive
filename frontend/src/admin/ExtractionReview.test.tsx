@@ -61,6 +61,7 @@ const json = (body: unknown) => ({ json: async () => body });
 
 function mock(cases: ExtractionCase[]) {
   api.fetch.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (path.endsWith("/push/extraction-cases")) return json({ id: "it-flyer", kind: "image", drafts: 1, text: "Poster" });
     if (init?.method === "POST") return { ok: true };
     if (path.endsWith("/console/extraction")) return json({ cases });
     throw new Error(`unexpected ${path}`);
@@ -129,5 +130,27 @@ describe("the extraction review", () => {
     expect(screen.getByText(X.was("2026-11-20T00:30:00"))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: `venue ${A.review.ok}` }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByLabelText(X.note)).toHaveValue("half past midnight is Saturday's");
+  });
+
+  it("adds a flyer from the browser: the file, its language and its source go to the pusher", async () => {
+    mock([TEXT_CASE]);
+    renderWith(<ExtractionReview />, { route: "/admin/reviews/extraction" });
+    await screen.findByText(TEXT_CASE.text);
+    const file = new File(["jpeg bytes"], "flyer.jpg", { type: "image/jpeg" });
+    fireEvent.change(screen.getByLabelText(X.add.file), { target: { files: [file] } });
+    fireEvent.change(screen.getByLabelText(X.add.language), { target: { value: "it" } });
+    fireEvent.change(screen.getByLabelText(X.add.source), { target: { value: "a flyer from Druso's window" } });
+    // Submitted on the form: a test's DOM has no browser to run the required
+    // checks and press the button for us.
+    fireEvent.submit(screen.getByLabelText(X.add.source).closest("form")!);
+
+    await waitFor(() => expect(api.fetch).toHaveBeenCalledWith("/api/admin/push/extraction-cases", expect.anything()));
+    const [, init] = api.fetch.mock.calls.find(([path]) => path === "/api/admin/push/extraction-cases")!;
+    const body = (init as RequestInit).body as FormData;
+    expect(body).toBeInstanceOf(FormData);
+    expect((body.get("file") as File).name).toBe("flyer.jpg");
+    expect(body.get("language")).toBe("it");
+    expect(body.get("source")).toBe("a flyer from Druso's window");
+    expect(body.get("today")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });

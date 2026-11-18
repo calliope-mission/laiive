@@ -424,6 +424,18 @@ export const A = {
       saving: "Saving…",
       saved: "Label saved.",
       labelledOn: (when: string) => `labelled ${when}`,
+      add: {
+        open: "Add a flyer, voice note or document",
+        file: "The file",
+        language: "Language of the input",
+        source: "Where it comes from",
+        sourceHint: "a flyer from Druso's window",
+        today: "Read as of",
+        submit: "Add to the set",
+        adding: "The pusher is reading it…",
+        added: (id: string, drafts: number) =>
+          `${id} added: the pusher read ${drafts} event${drafts === 1 ? "" : "s"}. It waits for its label.`,
+      },
     },
   },
 
