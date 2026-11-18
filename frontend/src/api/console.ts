@@ -328,6 +328,15 @@ export interface ExtractionLabel {
   note: string;
 }
 
+/** What the pusher answers when a file joins the set: the case's id, its kind,
+ * how many events it read, and the text as it read it. */
+export interface ExtractionAdded {
+  id: string;
+  kind: ExtractionCase["kind"];
+  drafts: number;
+  text: string;
+}
+
 async function read<T>(path: string): Promise<T> {
   const response = await apiFetch(`${BASE}/${path}`);
   return (await response.json()) as T;
@@ -519,6 +528,21 @@ export function useSaveExtractionLabel() {
         method: "POST",
         body: JSON.stringify(label),
       });
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "console", "extraction"] }),
+  });
+}
+
+/** One flyer, voice note or document into the set (admin-reviews.md part 2,
+ * step 10): the form's fields as multipart, straight to the pusher through the
+ * gateway's admin-only upload route. The pusher reads it, keeps the file and
+ * queues the case unlabelled. */
+export function useAddExtractionCase() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (form: FormData) => {
+      const response = await apiFetch("/api/admin/push/extraction-cases", { method: "POST", body: form });
+      return (await response.json()) as ExtractionAdded;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "console", "extraction"] }),
   });

@@ -57,16 +57,16 @@ live by the production extraction model through `tests/test_extraction_cases.py`
 written; a flyer, voice note or document (`kind`, its file under `datasets/extraction/
 media/`) goes through the pusher's own reader first, as `/ingest` does.
 
-The labels are given in the admin console (Reviews, publisher, "extraction set";
-docs/plans/admin-reviews.md part 2) and move with `agent/scripts/extraction_cases.py`,
-run from `services/pusher` with the root `.env`:
+The routine is the console (Reviews, publisher, "extraction set"; docs/plans/admin-reviews.md
+part 2): "Add a flyer, voice note or document" above the list sends the file to the pusher,
+which reads it with its own reader, keeps it in the `extraction` bucket and queues the case;
+then the label. `make evals-pusher` pulls the labelled rows back into this file first (the
+files under `media/`, a case's `known_gap` kept), so the suite measures what was labelled;
+commit the result.
 
-- `uv run --no-sync python -m agent.scripts.extraction_cases seed`: the file's cases into
-  the console, each read live by the pusher so the console shows what it extracted.
-- `... add FILE --language it --source "a flyer from Druso's window"`: one flyer, voice
-  note or document, read by the pusher, uploaded to the `extraction` bucket, waiting for
-  its label.
-- `... export`: the labelled rows back into the file, the files under `media/`. A case's
-  `known_gap` in the file is kept; commit the result.
+The road for the laptop is `agent/scripts/extraction_cases.py`, run from `services/pusher`
+with the root `.env`: `seed` (the file's cases into the console, read live), `add FILE
+--language it --source "..."` (the button's job from a shell) and `export` (what
+`make evals-pusher` runs first).
 
 A few cases to start; it joins the weekly `eval_runs` when it grows.

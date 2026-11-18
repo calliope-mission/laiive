@@ -3,9 +3,11 @@
 import asyncio
 import threading
 import time
+from datetime import date
 from typing import List, Literal, Optional
 
-from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile
+import httpx
+from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from laiive_shared import (
     ALLOWED_AUDIO_SUFFIXES,
@@ -39,6 +41,7 @@ from .converters import (
     image_to_text,
     translate,
 )
+from .scripts import extraction_cases
 
 app = FastAPI(title="laiive pusher API", version="0.3.0")
 
@@ -361,6 +364,61 @@ async def translate_text(body: TranslateRequest):
         logger.error(f"translate failed: {e}")
         raise HTTPException(502, "Could not translate that.") from e
     return {"text": text}
+
+
+def _add_extraction_case(
+    data: bytes,
+    filename: str,
+    language: str,
+    source: str,
+    today: date,
+    case_id: str | None,
+) -> dict:
+    with httpx.Client(timeout=120.0) as client:
+        return extraction_cases.add_case(
+            client, data, filename, language, source, today, case_id
+        )
+
+
+@app.post("/extraction-cases", status_code=201)
+async def add_extraction_case(
+    file: UploadFile = File(...),
+    language: str = Form(min_length=2, max_length=8),
+    source: str = Form(min_length=1, max_length=400),
+    today: str | None = Form(None),
+    case_id: str | None = Form(None, max_length=80),
+):
+    """One flyer, voice note or document into the publisher's extraction set
+    (docs/plans/admin-reviews.md, part 2, step 10), as `add` does from the
+    laptop: the pusher's own reader, the file in the `extraction` bucket, the
+    drafts, the row waiting for its label. Admin only, through the gateway's
+    /api/admin/push/extraction-cases."""
+    try:
+        day = date.fromisoformat(today) if today else date.today()
+    except ValueError as e:
+        raise HTTPException(422, "today must be a day, YYYY-MM-DD") from e
+    data = await file.read()
+    filename = file.filename or "upload"
+    try:
+        row = await run_in_threadpool(
+            _add_extraction_case, data, filename, language, source, day, case_id
+        )
+    except AudioTooLarge as e:
+        raise HTTPException(413, str(e)) from e
+    except (UnsupportedAudioFormat, UnreadableDocument, ValueError) as e:
+        raise HTTPException(400, str(e)) from e
+    except RuntimeError as e:
+        # No Supabase key on this pusher: the set cannot be written from here.
+        raise HTTPException(503, str(e)) from e
+    except Exception as e:
+        logger.error(f"extraction case {filename} failed: {e}")
+        raise HTTPException(502, "Could not add that file.") from e
+    return {
+        "id": row["id"],
+        "kind": row["kind"],
+        "drafts": len(row["drafts"]),
+        "text": row["text"],
+    }
 
 
 # ============== Validation / Publication ==============

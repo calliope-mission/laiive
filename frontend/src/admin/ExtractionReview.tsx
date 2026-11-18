@@ -1,5 +1,5 @@
 import type { EventDraft } from "@shared/protocol";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { ReviewBox } from "@/admin/ReviewBox";
@@ -7,6 +7,7 @@ import { ColumnBody, ColumnFoot, ReviewFrame, usePosition, type RailEntry } from
 import { A } from "@/admin/strings";
 import { AdminButton, adminWhen, Badge, Empty, Panel, type Tone } from "@/admin/ui";
 import {
+  useAddExtractionCase,
   useExtractionCases,
   useSaveExtractionLabel,
   type ExtractionCase,
@@ -264,6 +265,70 @@ function LabelForm({ item }: { item: ExtractionCase }) {
   );
 }
 
+/** Today in the browser's own calendar, as `<input type="date">` wants it. */
+function localDay(): string {
+  const now = new Date();
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+
+/**
+ * One flyer, voice note or document into the set, from the browser (owner,
+ * 2026-11-18: the laptop commands were too much for a routine). The pusher
+ * reads it, keeps the file and queues the case; it shows up waiting.
+ */
+function AddCase() {
+  const add = useAddExtractionCase();
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    // The chosen file, read from the input itself: the browser puts it in the
+    // form's data by itself, a test's DOM does not.
+    const file = (form.elements.namedItem("file") as HTMLInputElement | null)?.files?.[0];
+    if (!file) return;
+    fields.set("file", file);
+    add.mutate(fields, {
+      onSuccess: (added) => {
+        toast.success(X.add.added(added.id, added.drafts));
+        form.reset();
+      },
+      onError: (error) => toast.error(error.message),
+    });
+  };
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer text-pro-accent">{X.add.open}</summary>
+      <form className="mt-2 flex flex-col gap-2" onSubmit={submit}>
+        <Label htmlFor="xt-add-file">{X.add.file}</Label>
+        <input
+          id="xt-add-file"
+          name="file"
+          type="file"
+          required
+          accept="image/*,audio/*,.pdf,.docx,.txt"
+          className="text-xs text-pro-fg"
+        />
+        <Label htmlFor="xt-add-language">{X.add.language}</Label>
+        <select id="xt-add-language" name="language" defaultValue="it" className={inputClass}>
+          {Object.entries(A.reviews.box.languages).map(([code, name]) => (
+            <option key={code} value={code}>
+              {name}
+            </option>
+          ))}
+        </select>
+        <Label htmlFor="xt-add-source">{X.add.source}</Label>
+        <input id="xt-add-source" name="source" required className={inputClass} placeholder={X.add.sourceHint} />
+        <Label htmlFor="xt-add-today">{X.add.today}</Label>
+        <input id="xt-add-today" name="today" type="date" defaultValue={localDay()} className={inputClass} />
+        <AdminButton type="submit" variant="primary" disabled={add.isPending} className={small}>
+          {add.isPending ? X.add.adding : X.add.submit}
+        </AdminButton>
+      </form>
+    </details>
+  );
+}
+
 export function ExtractionReview() {
   const [params, setParams] = useSearchParams();
   const status = params.get("status") ?? "waiting";
@@ -291,9 +356,12 @@ export function ExtractionReview() {
       total={items.length}
       onMove={go}
       filter={
-        <select aria-label={X.status} className={inputClass} value={status} onChange={(event) => setStatus(event.target.value)}>
-          {STATUSES.map((option) => <option key={option} value={option}>{X.statuses[option]}</option>)}
-        </select>
+        <>
+          <select aria-label={X.status} className={inputClass} value={status} onChange={(event) => setStatus(event.target.value)}>
+            {STATUSES.map((option) => <option key={option} value={option}>{X.statuses[option]}</option>)}
+          </select>
+          <AddCase />
+        </>
       }
       entries={items.map((entry): RailEntry => ({
         key: entry.id,

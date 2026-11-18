@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: the owner pushes migration 40, seeds the set, adds their flyers, voice notes and documents with `add`, labels them, exports; runs the step 9 SQL
+next: the owner adds their flyers, voice notes and documents from the console and labels them; `make evals-pusher` once the set has a few; the two open decisions below
 ---
 # Admin: a clearer shell and one Reviews tab
 
@@ -131,7 +131,19 @@ system will suggest a translation and I will approve or edit."
       the queue skips any labelled turn, so the owner deletes that day's rows (ids 5-24,
       20 labels; the SQL is in the hand-off of 2026-11-18). The turns come back as
       "no events found" and "thumbs down"; the September ones leave with the 90-day
-      retention in mid-December unless labelled again.
+      retention in mid-December unless labelled again. Done by the owner, 2026-11-18.
+- [x] 10. Add from the console, export by itself (owner, 2026-11-18: "steps 2 and 3 seem
+      too complicated to be a routine, can it be a button in the admin console"). The
+      extraction set screen has "Add a flyer, voice note or document" above its list: the
+      file, its language, where it comes from, the day it is read as of. The form goes as
+      multipart through the gateway's admin-only `/api/admin/push/extraction-cases` (an
+      upload route, capped like `/api/push/ingest`) to the pusher's `POST /extraction-cases`,
+      which does what `add` did (`scripts/extraction_cases.add_case` serves both): its own
+      reader, the `extraction` bucket, the drafts, the row waiting; the case shows up in the
+      list. `make evals-pusher` runs `export` first, so the suite measures what the owner
+      labelled and the committed file is the fallback offline. Pusher, gateway and frontend
+      tests. Migration 40 pushed, the set seeded and the gateway and pusher deployed by the
+      owner the same day.
 
 ## Decisions
 - Roadmap step `supply` (owner, 2026-11-13): it unblocks GATE 5, the review of the
@@ -156,9 +168,10 @@ system will suggest a translation and I will approve or edit."
 - The extraction cases live in Supabase, not in the gateway or the repo alone (2026-11-18):
   the console needs a place for the labels, and one table holding the input, the reading
   and the label keeps one truth; the dataset file is its export, committed. The files go
-  to a public bucket like the flyers: the console shows them by URL. The owner's files are
-  added one at a time from their laptop (`add`), not uploaded through the console: no
-  multipart in the gateway, no new upload UI, and the pusher's readers run where the key is.
+  to a public bucket like the flyers: the console shows them by URL. The owner's files were
+  to be added from their laptop (`add`), not through the console; changed the same day
+  (owner: a button, the commands are too much for a routine). The upload still ends in the
+  pusher, where the readers and the key are: the gateway only names one more upload route.
 - A label pins only the fields the owner decided (ok: what the pusher read, so an empty
   field must stay empty; change: the typed value, "any" for filled); the count of events is
   separate. What the pusher read is the starting point, never the truth: the owner corrects
