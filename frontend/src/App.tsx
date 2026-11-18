@@ -4,6 +4,7 @@ import { Toaster } from "sonner";
 import { AiTab } from "@/admin/AiTab";
 import { AnswersReview } from "@/admin/AnswersReview";
 import { ExperimentsTab } from "@/admin/ExperimentsTab";
+import { ExtractionReview } from "@/admin/ExtractionReview";
 import { ProblemsTab } from "@/admin/ProblemsTab";
 import { ProductTab } from "@/admin/ProductTab";
 import { ReviewsTab } from "@/admin/ReviewsTab";
@@ -122,6 +123,7 @@ export default function App() {
                     sweep reports read the search service, which runs only on
                     the owner's machine, so they work against the local gateway. */}
                 <Route path="reviews/answers/:kind" element={<AnswersReview />} />
+                <Route path="reviews/extraction" element={<ExtractionReview />} />
                 <Route path="reviews/events" element={<EventsReview />} />
                 <Route path="reviews/sources" element={<SourcesReview />} />
                 <Route path="reviews/runs" element={<RunsPage />} />

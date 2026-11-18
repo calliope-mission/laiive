@@ -8,6 +8,7 @@
  * admin_ai and admin_product) plus what the gateway folds in (the graph, the
  * services' health).
  */
+import type { EventDraft } from "@shared/protocol";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "./client";
 
@@ -295,6 +296,38 @@ export interface Label {
   note?: string | null;
 }
 
+/** The extraction set's vocabulary (services/pusher/evals/datasets/extraction/
+ * test_cases.json): the number of events, and per event the fields pinned. */
+export interface ExtractionExpect {
+  count?: number;
+  events: Record<string, unknown>[];
+}
+
+/** One case of the publisher's extraction set (table extraction_cases,
+ * migration 40): the input, what the pusher read, the owner's label. */
+export interface ExtractionCase {
+  id: string;
+  kind: "text" | "image" | "audio" | "document";
+  language: string;
+  source: string;
+  today: string;
+  text: string;
+  media_url: string | null;
+  media_type: string | null;
+  drafts: Partial<EventDraft>[];
+  read_with: { model?: string; prompt_version?: string; at?: string } | null;
+  expect: ExtractionExpect | null;
+  note: string | null;
+  labeled_at: string | null;
+  created_at: string;
+}
+
+export interface ExtractionLabel {
+  id: string;
+  expect: ExtractionExpect;
+  note: string;
+}
+
 async function read<T>(path: string): Promise<T> {
   const response = await apiFetch(`${BASE}/${path}`);
   return (await response.json()) as T;
@@ -467,5 +500,26 @@ export function useSaveLabel() {
     },
     // The queue moved, and so did the problems tab's "labeled" marks.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "console"] }),
+  });
+}
+
+export function useExtractionCases() {
+  return useQuery({
+    queryKey: ["admin", "console", "extraction"],
+    staleTime: 60_000,
+    queryFn: async () => (await read<{ cases: ExtractionCase[] }>("extraction")).cases,
+  });
+}
+
+export function useSaveExtractionLabel() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...label }: ExtractionLabel) => {
+      await apiFetch(`${BASE}/extraction/${encodeURIComponent(id)}`, {
+        method: "POST",
+        body: JSON.stringify(label),
+      });
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "console", "extraction"] }),
   });
 }
