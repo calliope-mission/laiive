@@ -70,6 +70,14 @@
 - Sweeps write their "new" candidates to the graph as soon as they finish (2026-10-08); the dedup
   marks and the writer's probe guard against duplicates. `SEARCH_SWEEP_AUTO_WRITE=false` puts them
   back to dry-run with human approve. Ownership decides who may edit, never who may create.
+- Vitrolles sits in the Hautes-Alpes in the graph (found 2026-11-20): `geocode_city` takes
+  Nominatim's first settlement answer, and for "Vitrolles" that is the village (05110), not the
+  town by Marseille (13127), so the City node, its four venues and seven events are 150 km out
+  and every venue answer there is refused as too far. Left for now (owner, 2026-11-20). The fix:
+  prefer a city or town over a village or hamlet among the settlement answers, under a new cache
+  key, then one repair sweep. An event whose venue is in another town than its city is hidden
+  (`status: cancelled`), never re-pinned: the writer refuses such a pin by design (three Torino
+  rows of the 2026-11-19 approve, owner 2026-11-20).
 - The search service never goes to Fly: it always runs in a local Docker (2026-10-13). Its
   image carries headless Chromium for browser-only sources; give the container about 1 GB.
 - Chat-only, no crawlable pages yet. UI in en/es/it/ca/fr; every string through `translations.ts`.
