@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: the owner adds their flyers, voice notes and documents from the console and labels them; `make evals-pusher` once the set has a few; the two open decisions below
+next: the owner adds their flyers, voice notes and documents from the console and labels them; `make evals-pusher` once the set has a few; one open decision below (the search comments' box)
 ---
 # Admin: a clearer shell and one Reviews tab
 
@@ -178,3 +178,8 @@ system will suggest a translation and I will approve or edit."
   it, as the events review does.
 - The translation runs on the pusher's extraction model through a named admin-only proxy;
   the gateway holds no model key, and the pusher's write stays off the admin surface.
+- Notes and comments stay in English, as set in step 7 (owner, 2026-11-20: "go with
+  english"): the datasets and the rules are English, and an English suggestion is one the
+  owner can check; a French or Italian one would have to be trusted. Still open: whether
+  the search service's own review comments get the ReviewBox; they sit inside the search
+  service's flow and were left out of step 7.
