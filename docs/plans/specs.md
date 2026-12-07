@@ -53,6 +53,8 @@ Note: the layout spec states the target layout. The repository-structure plan tr
 - Owner's corrections to the layout spec: the `tests/` folder rule covers the Python services and the gateway, and the frontend's `test/` holds only shared helpers; the three large-file exclusions already in `.pre-commit-config.yaml` stand, and a new one needs a decision record; git-ignored tool folders such as `.agents/` are outside the layout; requirements keep no "Why" where the source gave none.
 - One fact, one place: the rules on plans and OpenSpec changes live in the layout spec; `openspec/README.md` links to them and keeps only the shape of a change and "deltas before implementation".
 - Left open in the spec for Stage 0 of the repository-structure plan: the check against the code, and whether "one Fly config per deployed service" covers the Redis config and the secrets script.
+- Step 0 is committed as `fe7bfd6`, not pushed. The secrets hook read the content hash in `.claude/skills/openspec/SKILL.md` (`references:` in the front matter) as a key; the line carries `# pragma: allowlist secret`. `openspec update` may rewrite the file and drop the mark, and the hook then fails on that line again.
+- `repo-structure-plan.md` is still in the root, staged and uncommitted, with no front matter. The owner decides whether it moves to `docs/plans/`.
 - The working tree was not clean at the start (the owner's staged brand and design files). The owner said to carry on; commits on this branch name their paths.
 
 ## What goes into every spec
