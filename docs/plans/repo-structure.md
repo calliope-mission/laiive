@@ -1,0 +1,296 @@
+---
+status: active
+step: foundation
+next: Stage 1 (top-level housekeeping) in a fresh session on chore/structure-1-housekeeping, once the search test fix and Stage 0 are merged
+---
+# Repository structure
+
+Bring the repository in line with `openspec/specs/system/repo-structure/spec.md`, one stage at a time. Each stage is done in its own session, on its own branch, and is merged before the next one starts.
+
+The file lists below were written from file names only. They are starting guesses. In every stage the code decides where a file belongs, and the mapping is approved before anything moves.
+
+## Status
+
+| Stage | Scope | Status | Branch | Notes |
+|---|---|---|---|---|
+| 0 | Setup and verification | done | `chore/structure-0-setup` | Checked, answered and synced on 2026-12-08. Waits for its merge |
+| 1 | Top-level housekeeping, `design/` and `assets/` | todo | `chore/structure-1-housekeeping` | |
+| 2 | Gateway | todo | `chore/structure-2-gateway` | |
+| 3 | Retriever | todo | `chore/structure-3-retriever` | |
+| 4 | Frontend | todo | `chore/structure-4-frontend` | |
+| 5 | Search | todo | `chore/structure-5-search` | |
+| 6 | Wrap-up | todo | `chore/structure-6-wrapup` | |
+
+Order: smallest and safest first. Search is last because it needs decisions, not only moves.
+
+## Stage 0: Setup and verification
+
+No code moves in this stage. It starts only after Step 0 of `docs/plans/specs.md` is done, because that step sets up OpenSpec and puts the layout spec at `openspec/specs/system/repo-structure/spec.md`.
+
+- [x] 1. Move this file from the repository root to `docs/plans/repo-structure.md`.
+- [x] 2. Read the `roadmap` skill, the two plan hooks and one recent plan. Reshape this file to the project's plan format without losing content, and register it wherever the workflow requires (for example `docs/ROADMAP.md`).
+- [x] 3. Read `docs/plans/repo-cleanup.md`. Report any overlap or conflict with this plan and propose how to reconcile them.
+- [x] 4. Verify `openspec/specs/system/repo-structure/spec.md` against the code. Check at least:
+   - the role of each component
+   - that no service imports another service
+   - the claim that each Python service has a single entry point (`pipeline.py`, `graph.py`)
+   - that the gateway never calls a model
+   - how the wire protocol files and the parity test actually work, and whether the frontend uses `services/shared/ts/protocol.ts`
+   - the Docker build context of each service and what that means for moves
+- [x] 5. Correct the spec where it is wrong and list each correction for me. Keep it valid OpenSpec format and validate it with the CLI.
+   - [x] Proposed as the OpenSpec change `repo-structure` (a proposal and five requirement deltas). `openspec validate --all --strict` passes.
+   - [x] The owner approved on 2026-12-08 and added two rewordings (seven deltas, one a rename). The change is synced into the spec, with the overview edits the proposal lists. Both validate in strict mode. The change stays open.
+- [x] 6. Record the baseline: every test, lint and build command per component, and whether it passes today.
+   - [x] Unit suites, typecheck, lint, builds, the hooks, the compose config.
+   - [x] The graph tier and the four image builds, run later on 2026-12-08 with Docker Desktop on.
+
+Done when: the plan is registered, the corrections to the spec are approved, and the baseline is written into this plan.
+
+### Stage 0 results (2026-12-08, against `ae08137`)
+
+#### Baseline
+
+The suites ran as the Makefile runs them, minus the `uv sync`.
+
+| Component | Command | Result |
+|---|---|---|
+| shared | `make test-shared` | 270 passed |
+| retriever | `make test-retriever` | 494 passed, 75 skipped (the graph tier, no container), 179 deselected |
+| retriever, graph tier | `make check-graph` | 78 passed, 670 deselected |
+| pusher | `make test-pusher` | 107 passed, 8 deselected |
+| search | `make test-search` | 500 passed, 1 failed; 501 passed with the fix below |
+| gateway | `npm run typecheck`, `lint`, `build`, `npm test` | all pass; 11 test files, 148 tests |
+| frontend | `npm run lint`, `npm run build` (runs the typecheck), `npm test` | all pass, one lint warning (`EventForm.tsx:184`); 51 test files, 390 tests |
+| whole tree | `pre-commit run --all-files` | red, on the owner's staged files only (below) |
+| compose | `docker compose config -q`, with and without the override | pass |
+| images | `docker compose -f docker-compose.yml build` | pass: gateway, retriever, pusher and search all build |
+
+Three things made `make check`, and so every push from this checkout, red at the start of Stage 0. All three are dealt with: the test is fixed on its own branch, and the owner's files left the index on 2026-12-08 (answer 7 below).
+
+- `tests/test_pipeline_agendas.py::TestReadAgendas::test_api_202_then_the_job_closes` in search. Its fixture night is 28 Nov and the route passes no clock, so it went red on 2026-11-29. Fixed as a micro change: the test pins the reader's clock.
+- `check-added-large-files`: three staged files of the owner are over 500 KB. `assets/brand/laiive_UI_light_theme.html` (2,683 KB), `design/laiive-ui/04-acid-genre-palette.png` (813 KB), `assets/brand/laiive-color-palette.png` (793 KB).
+- `detect-secrets`: line 572 of the same staged HTML reads as a base64 secret.
+
+Every other hook passes. The hook run skipped `end-of-file-fixer` and `trailing-whitespace`: they rewrite files, and the owner's staged files are in the tree.
+
+#### What holds
+
+- No service imports another, `shared` imports no service, and the gateway imports nothing from Python or from `shared`. The three services all name their package `agent`, so an import across services can only happen by running a script inside another service's folder. One file does that: `services/search/scripts/spike_baseline.py` imports the pusher's `agent.converters` (Stage 5 decides the spikes).
+- The gateway never calls a model. Its manifest has no provider SDK and `/api/transcribe` is proxied to the retriever.
+- `shared` is a library: no Dockerfile, no Fly config.
+- The frontend reads `services/shared/ts/protocol.ts` through the `@shared` alias (`vite.config.ts`, `tsconfig.app.json`); 29 files import it. The gateway does not.
+- The parity test is in the gate (`make test-shared`).
+- Docker: the build context is `services/` for all four images. A Python image copies `shared/` and the whole service folder and starts `agent.api:app` through `laiive_shared.serve`. The gateway image copies `package*.json`, `tsconfig.json` and `src/`. So a move inside a service touches no Dockerfile while `agent/api.py` keeps its place and the gateway's code stays under `src/`. The compose override mounts each service folder whole.
+- The frontend build reads two folders outside `frontend/`: `services/shared/ts` and `assets/brand` (the `@brand` alias, for `icons.svg` only).
+- The harness is at the root only. The root `CLAUDE.md` has 104 lines. `.mcp.json` holds no key. The large-file limit is 500 KB with three exclusions. `contracts/`, `packages/`, `infra/` and a top-level `tests/` do not exist. Every service that calls a model has an `evals/` folder.
+
+#### Where the spec was wrong (corrected through the change `repo-structure`, synced 2026-12-08)
+
+1. **Entry point.** `graph.py` is not an entry point. In the pusher and in search it is the graph access: it owns the clients and hands writes to the shared writer. The pusher's handlers call `conversation.process_turn`, the converters and `graph` directly. Search's call `discovery`, `graph`, `learning`, `reports`, `stats` and mount the router of `agent/pipeline/api.py`. Only the retriever's chat turn has one entry (`Pipeline`), and its `api.py` also imports seven names from `executor.py` for the lookup routes (`/events`, `/venues`, `/artists`).
+2. **Model calls.** `shared` holds four model calls, each used by two services and each taking its client from the caller: `flyer.py` (pusher, search), `speech.py` (pusher, retriever), `language.py` (pusher, retriever), `genres.py` (retriever, search). `shared` builds no client.
+3. **Wire protocol.** The Python side is three modules: `protocol.py`, `cards.py`, `checks.py`. The test compares field names only, for 17 models, plus the event names.
+4. **Fly configs.** `deploy/fly/` holds `gateway.toml`, `pusher.toml`, `retriever.toml`, `redis.toml` (a stock image) and `set-secrets.sh`.
+5. **Scripts.** "Every service" reads as including the gateway, whose scripts sit in `services/gateway/scripts/`.
+6. **Overview.** The tree misses `.github/` (the pull request template only), `supabase/tests/` and the tool config files. Five component roles are short of what the code does. The proposal lists each edit.
+
+#### Not wrong, but no stage covers it
+
+- **Token files.** Nothing reads them. `frontend/src/index.css` and `tailwind.config.ts` carry their own copy and name the brand files in comments. Of the 45 names in `brand-tokens.css`, 36 are in `index.css` and 31 carry an equal value; of the 58 in `laiive-theme-tokens.css`, 40 and 34. Moving the files to `design/` does not make "Token files are source files" true.
+- **The icon sprite.** `icons.svg` is the one file the build reads from `assets/brand/`, so it must leave `assets/`. `design/` is for rules and tokens.
+- **Protocol coverage.** Eight interfaces in `protocol.ts` have no Python model, so nothing checks them: `FieldRead`, `FieldDecision`, `ReviewDedup`, `ReviewItem`, `DiscoveryRun`, `ProviderMonth`, `SourceChannel`, `DiscoverySource`.
+- **Search's tests.** 25 test files, over the twenty-file rule, and none driven by `evals/datasets/`. The rule asks for `support/`, `unit/` and `cases/`; Stage 5 proposes `tests/pipeline/`.
+- **The retriever's output folders.** Generated files go to `evals/runs/`, `evals/bench/` and `evals/optimizer/`, each git-ignored by its own `.gitignore`. None is called `results/`.
+- **Run-time calls back to the gateway.** The search flows call the gateway's admin API, and the retriever and pusher post traces to it. The dependency rule's scenario covers imports only; `system/architecture` settles the wording.
+- **`DEPLOY.md`.** Stage 1's default is to leave it at the root. That breaks "How-to documents live in docs", so leaving it needs a decision record.
+
+#### Overlap with `repo-cleanup.md`
+
+No conflict. That plan deletes, this one moves, and both are in `foundation`. Its "after phase 6" list touches files the stages move, so each item goes first in the stage of its component, to avoid moving a file and then deleting it:
+
+- `services/gateway/scripts/e2e-live.mjs`, its npm script and the `/api/push/health` proxy: before Stage 2. With it gone the gateway has no `scripts/` folder, and the spec's gateway tree lists one.
+- The compose override's three idle dev shells: with Stage 1, which edits the compose files for the `.env.example` rename.
+- `Chat.tsx` `send()` and `dompurify`: before or after Stage 4, never during it.
+- loguru to stdlib logging (29 files in three services): after stages 3 and 5, so its diff does not cross the moves.
+
+Three more links:
+
+- It keeps `services/search/evals/inkclub_dates/`, which `inkclub-music-rule.md` (blocked) reads. Stage 5 moves that study's generated files into `results/`, so it updates the paths in that plan in the same commit.
+- Its open item (unset `LANGFUSE_*`, then drop the Decisions line in `CLAUDE.md`) touches the file Stage 6 slims.
+- Its note on the Supabase REST helpers copied four times stays there. It is a refactor, not a move.
+
+Wider than that plan: thirteen other plans are active, several on the frontend and on search. A stage that moves a component's files runs when no branch is open on that component.
+
+#### The owner's answers (2026-12-08)
+
+1. The roadmap step: `foundation`, like `specs.md` and `repo-cleanup.md`. Assumed, not asked again.
+2. The five deltas: approved as written. The entry-point rule narrows to the retriever's chat turn, a model call two services need may live in `shared` with the caller's client, and the Fly rule covers Redis and the secrets script.
+3. Overview edits: listed in the proposal and applied by hand at sync. `openspec/README.md` says so ("How the two stay in step", point 4).
+4. The token files: the rule stays as the target. A plan of its own wires the app; Stage 1 only moves the files.
+5. Search's tests: the rule is reworded. A service whose tests are all of one kind groups them by area, such as `tests/pipeline/`.
+6. The retriever's output folders: `runs/`, `bench/` and `optimizer/` keep their names. The rule is renamed "Generated output has its own folder".
+7. The staged brand files: all eleven are out of the index and untouched on disk, until Stage 1 maps them.
+
+### Decisions (Stage 0, 2026-12-08)
+
+- The corrections go through the OpenSpec change `repo-structure`, not a direct edit. The spec was committed on 2026-12-07, its own rule sends a correction to a committed spec through a change, and Stage 6 checks that every change to it did. The change stays open until this plan is done and collects the deltas of later stages.
+- The plan is registered by its front matter: the session-start hook and `/roadmap` read it. The Status section of `docs/ROADMAP.md` is generated, so the owner runs `/roadmap`.
+- The branch is cut from `docs/specs-0-setup`, which is not pushed, because the layout spec exists only there.
+- The red search test is fixed as a micro change on its own branch from `develop`, `fix/search-agendas-test-clock`, first, because the gate needs it.
+- Answers 5 and 6 became two more deltas in the same change, so every rule the owner reworded went through it. "Generated output goes in results" is renamed, because the old name would contradict its new text.
+- The gate's whitespace hooks had rewritten the owner's `assets/brand/laiive_UI_light_theme.html` in the working tree (two lines). It was restored from the index before the file was unstaged, so the copy on disk is the owner's.
+- A plan for wiring the app to the token files is a follow-up (see the end of this file). It is not written yet: the owner names its roadmap step first.
+
+## Stage 1: Top-level housekeeping
+
+- [ ] 1. Rename `.example.env` to `.env.example`. Update every reference, including ignore rules, compose files, the Makefile, scripts and docs.
+- [ ] 2. Rename `services/gateway/test/` to `services/gateway/tests/`. Update the test runner, TypeScript and lint configs and the package scripts.
+- [ ] 3. Ask me whether `DEPLOY.md` should move to `docs/deploy.md`. Default: leave it.
+- [ ] 4. Separate design text from reference media:
+   - Find everything that reads files under `assets/brand/`: frontend imports and build config, scripts, docs, `CLAUDE.md`, skills.
+   - Propose a mapping for every file now in `assets/` and `design/`. Text that defines the brand or the interface (rules, token files) goes to `design/`. Images, mockups, theme previews, screenshots and videos go to `assets/brand/` or `assets/ui/`. Wait for my approval.
+   - List every file over the pre-commit large-file limit (500 KB today), including ones I have excluded locally, and ask me for each one whether to compress it, track it with Git LFS, or keep it out of the repository.
+   - Move the files, update every reference, and add a short `design/README.md`.
+
+Done when: the gateway tests and a full compose config check pass as in the baseline, and the frontend type check, tests and production build pass with the tokens in their new place.
+
+Found in Stage 0:
+
+- `frontend/.env.example` already has the target name.
+- The readers of `assets/brand/`: the `@brand` alias in `frontend/vite.config.ts` (used by `IconSprite.tsx` for `icons.svg`), comments in `index.css`, `tailwind.config.ts`, `Icon.tsx` and `lib/genreFamily.ts`, the root `README.md` and `assets/brand/README.md`.
+- The three files over the limit are named under "Baseline". The HTML also needs a line in `.secrets.baseline` or a mark.
+- `frontend/public/brand/` holds the app's own copies of four marks.
+
+## Stage 2: Gateway
+
+Target:
+
+```text
+services/gateway/src/
+├── index.ts  server.ts  proxy.ts  config.ts  types.ts
+├── auth.ts  logging.ts  supabaseAdmin.ts
+└── routes/        # guess: admin, orgs, edits, feedback, traces, welcome
+```
+
+- [ ] 1. Classify each module by what it exports. A module that defines route handlers goes to `routes/`. A module that mixes routes and plumbing stays where it is and is listed as a follow-up.
+- [ ] 2. Create `middleware/` or `lib/` only if there are three modules of that kind.
+- [ ] 3. Write `services/gateway/CLAUDE.md`.
+
+Done when: gateway tests, lint, type check and Docker build match the baseline.
+
+Found in Stage 0: the six guessed modules are the ones that define handlers. `proxy.ts` registers the proxied groups and `server.ts` has `/healthz`; both stay.
+
+## Stage 3: Retriever
+
+Target:
+
+```text
+services/retriever/agent/
+├── api.py
+├── pipeline.py
+├── eval_records.py
+├── stages/        # guess: classifier, clarifier, resolver, router, executor, composer
+├── tools/  clients/  utils/
+└── scripts/
+    ├── ops/       # guess: backfill_*, census, setup_schema, genre_tree
+    └── evals/     # guess: eval_runs, model_bench, optimize_*, feedback, traces
+
+services/retriever/tests/
+├── conftest.py
+├── support/       # guess: bench_plugin, eval_runs, graph_fixture, manifest
+├── unit/
+└── cases/         # tests that load from evals/datasets/
+```
+
+- [ ] 1. Confirm which modules are steps run by `pipeline.py`. Only those go to `stages/`.
+- [ ] 2. Scripts change their module path. Update every place that runs them: the Makefile, skills, hooks, READMEs, docs outside `docs/plans/done/`, compose files and Fly configs.
+- [ ] 3. Classify each test by reading it: it belongs in `cases/` if it loads from `evals/datasets/`, otherwise in `unit/`.
+- [ ] 4. Keep pytest discovery, the plugin registration and `conftest.py` working. Check the test count before and after is identical.
+- [ ] 5. Update the `verify-retriever` skill if its commands or paths changed.
+- [ ] 6. Write `services/retriever/CLAUDE.md`.
+
+Done when: the same number of tests are collected and the same ones pass, lint passes, the Docker build passes, and each moved script still starts (`--help` or an import check).
+
+Found in Stage 0:
+
+- `executor.py` is a step and also what `api.py` reads the lookups from (seven imports).
+- `tests/eval_runs.py` and `agent/scripts/eval_runs.py` share a name. Moved as guessed, they still do, which breaks "No near-duplicate module names".
+- `evals/freeze_embeddings.py` is a command-line script outside `agent/scripts/`. The pre-commit config, a test's skip message and the evals README name its path.
+- `agent/scripts/genre_tree.json` is data beside the scripts.
+- 34 test files and five support modules.
+
+## Stage 4: Frontend
+
+Target:
+
+```text
+frontend/src/
+├── App.tsx  main.tsx  env.ts  index.css
+├── chat/        # guess: pages/Chat*, Composer, MicButton, MapView, EventCardView, ViewSwitch, audio/, api/chat
+├── admin/       # existing folder + pages/Admin*, api/admin, api/console, api/review
+├── pro/         # guess: pages/Pro*, Promote, ProOnboarding, ProBadge, ProWatermark, OrgIdentity, EventForm, api/organizations, api/ingest
+├── auth/        # existing folder + pages/Auth*, Invite
+├── account/     # guess: pages/Account, Saved, api/profile, api/savedEvents
+├── components/  # shared only
+├── api/         # shared only: client, sse, and anything used by two features
+├── i18n/  lib/  hooks/  styles/  test/
+```
+
+- [ ] 1. For every file, find which features import it. One feature: it moves into that feature. Two or more: it stays shared.
+- [ ] 2. A test moves with the file it tests.
+- [ ] 3. Report every import that would go from one feature folder into another, and propose which file becomes shared.
+- [ ] 4. Update path aliases and the include globs of the build, test, lint and style configs.
+- [ ] 5. Write `frontend/CLAUDE.md`.
+
+Done when: the type check, lint, tests and production build match the baseline, with the same number of tests.
+
+Found in Stage 0: `src/typeScale.test.ts` sits at the top of `src/` and tests `tailwind.config.ts`, so it has no file to sit beside. `src/test/` holds helpers only (`renderWith.tsx`, `setup.ts`).
+
+## Stage 5: Search
+
+This stage starts with an investigation and a report. Nothing moves until I have answered it.
+
+Investigate, read-only:
+
+- [ ] 1. For each of these pairs, say what each module does, who imports it, and whether it is reachable from `agent/api.py` or `flows/`:
+   - `agent/discovery.py`, `agent/pipeline/discover.py`, `flows/discovery.py`
+   - `agent/extraction.py`, `agent/pipeline/extract.py`
+   - `agent/api.py`, `agent/pipeline/api.py`
+   - `agent/pipeline/profile.py`, `agent/pipeline/profiling.py`
+   - `agent/graph.py` and the `agent/pipeline/` package
+- [ ] 2. For each pair recommend one of: keep both and rename for clarity; or remove the old one. Removal is allowed only with proof that nothing imports it and nothing references it by string, and only after I approve.
+- [ ] 3. Say whether `scripts/spike.py`, `scripts/spike_baseline.py` and `tests/fixtures/spike/` are still used by any test or script.
+- [ ] 4. For each eval study under `evals/`, list which files are inputs, which are truth, and which are generated by the runner.
+
+Then, after my answers:
+
+- [ ] 1. Move `scripts/` into `agent/scripts/`, and update how each script is run.
+- [ ] 2. Delete finished spikes and their fixtures, or turn them into an eval study, as I decided.
+- [ ] 3. In each eval study, move generated files into `results/` and update the runner's output paths.
+- [ ] 4. Check that flow entry points referenced by string still resolve.
+- [ ] 5. Propose, but do not do without approval, grouping the `test_pipeline_*` tests in `tests/pipeline/`.
+- [ ] 6. Write `services/search/CLAUDE.md`.
+
+Done when: the same tests pass as in the baseline, the Docker build passes, each flow and script still imports, and each eval runner writes to `results/`.
+
+Found in Stage 0:
+
+- `agent/api.py` reaches `discovery`, `graph`, `learning`, `reports` and `stats`, and mounts the router of `agent/pipeline/api.py`, which reaches the stages.
+- `scripts/spike_baseline.py` is the one import across services (see "What holds").
+- `tests/fixtures/spike/` holds 18 files. There is no `evals/README.md` and no `evals/datasets/`.
+- The flows call the gateway with an admin token (`flows/auth.py`); they call no model.
+
+## Stage 6: Wrap-up
+
+- [ ] 1. Write `services/pusher/CLAUDE.md` and `services/shared/CLAUDE.md`. Pusher keeps its flat layout.
+- [ ] 2. Slim the root `CLAUDE.md`: keep the map, the install and Makefile commands, the repo-wide rules and pointers to the component files and to `openspec/specs/system/repo-structure/spec.md`. Show me where every removed line went.
+- [ ] 3. Check every path in `.claude/skills/`, `.claude/hooks/`, `.claude/settings.json`, the Makefile and the READMEs.
+- [ ] 4. Add `docs/adr/0001-repo-structure.md` recording the layout and each exception made along the way.
+   If the layout spec itself had to change during the stages, check that each change went through an OpenSpec change.
+- [ ] 5. Go through `openspec/specs/system/repo-structure/spec.md` rule by rule and mark each `pass`, `fail` or `deferred`, with the reason.
+- [ ] 6. Close this plan the way the workflow requires.
+
+Found in Stage 0: `services/pusher/__init__.py` is an empty file at the service root, and the other services have none. The pusher's `api.py` imports `agent/scripts/extraction_cases.py`, so that script is also library code.
+
+Follow-ups to raise as separate plans, not part of this one: continuous integration (there are no workflows under `.github/`), the three services all naming their package `agent`, and making the frontend read the token files in `design/` (owner, 2026-12-08).
+
+Note on the first one: `CLAUDE.md` (Decisions, 2026-10-17) says no GitHub Actions and never to propose a workflow. The owner decides whether it stays on this list.
