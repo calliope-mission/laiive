@@ -30,7 +30,7 @@ installed here** — use npm, despite `frontend/package.json` history.
 
 ## Steps
 
-1. Check the root `.env` exists. If it doesn't, tell the user to copy `.example.env` to `.env`
+1. Check the root `.env` exists. If it doesn't, tell the user to copy `.env.example` to `.env`
    and fill it in, then stop. All Python services read it as `env_file="../../.env"` and the
    gateway as `../../.env` from `services/gateway`, both relative to their own directory.
 

@@ -177,7 +177,7 @@ roles live in Supabase. Services run on Fly.io, the app on Cloudflare Pages.
 
 Every Python service is its own `uv` project — there is no root `pyproject.toml`, so every
 command runs from inside a service directory. All of them read the single root `.env` (template:
-`.example.env`), resolved relative to where you run them.
+`.env.example`), resolved relative to where you run them.
 
 ```bash
 make up-dev            # whole stack in Docker: gateway, retriever, pusher, search, redis

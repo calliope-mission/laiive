@@ -22,7 +22,7 @@ Base: `develop`, unless this is the release PR (`release: vX.Y.Z`, into `main`).
 
 ## Notes for the reviewer
 
-<!-- Migrations, env vars to add to the root `.env` and `.example.env`, anything
+<!-- Migrations, env vars to add to the root `.env` and `.env.example`, anything
      needing an Aura/Supabase/Fly action, or a decision you want pushed back on.
      Delete if none. -->
 

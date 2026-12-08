@@ -39,7 +39,7 @@ deletes, so the owner ran them, on 2026-10-23.
 ## Phase 3: docs and assets (branch `chore/repo-cleanup`)
 - [x] `prefect.yaml`: dead. `serve.py` does the scheduling; its deployment names are stale and its
       packages miss `python-dotenv`. Dropped the "move prefect.yaml" line in `scheduler.md`.
-- [x] Langfuse comments rewritten in present tense (pusher, retriever, shared, `.example.env`).
+- [x] Langfuse comments rewritten in present tense (pusher, retriever, shared, `.env.example`).
 - [ ] Owner runs `flyctl secrets unset` for the retriever's `LANGFUSE_*`, then the Decisions line
       in `CLAUDE.md` about them goes.
 - [x] `assets/brand/live-accents/` (handoff spec; the frontend has its own edited copies) and

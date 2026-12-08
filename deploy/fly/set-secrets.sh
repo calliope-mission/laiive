@@ -29,7 +29,7 @@ for arg in "$@"; do
   esac
 done
 
-[ -f "$ENV_FILE" ] || { echo "no $ENV_FILE at the repo root (see .example.env)" >&2; exit 1; }
+[ -f "$ENV_FILE" ] || { echo "no $ENV_FILE at the repo root (see .env.example)" >&2; exit 1; }
 
 # One key out of the file. Last assignment wins, `export ` is tolerated, a
 # trailing " # comment" is dropped (the template puts pragma markers there), and

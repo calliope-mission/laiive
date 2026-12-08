@@ -26,7 +26,7 @@ of search measured. Bergamo (province) is the first city profile.
 ## Hard constraints (owner's brief, 2026-11-10)
 - $30-50/month all-in. Every provider added comes with a monthly estimate.
 - Keys only in the root `.env` (`SERPAPI_API_KEY`, `APIFY_TOKEN`, `TAVILY_API_KEY`); empty
-  placeholders in `.example.env`; never printed, logged or committed.
+  placeholders in `.env.example`; never printed, logged or committed.
 - Search runs in local Docker only. All graph writes through `neo4j_writer.py`; Aura
   writes with explicit OK; Supabase migrations handed to the owner.
 - Code owns dates, radius, dedup. Models only extract and name. Names go through the
@@ -810,7 +810,7 @@ four times the estimate; the owner decides between fewer sources and fewer flyer
 
 ## Decisions
 - 2026-11-10 (owner, GATE 0): step `supply`. `SERPAPI_API_KEY` and `APIFY_TOKEN` are in the
-  root `.env` (the owner updated `.env`, not `.example.env`). Phase 1 stays inside the free
+  root `.env` (the owner updated `.env`, not `.env.example`). Phase 1 stays inside the free
   tiers: SerpApi 250 searches/month, Apify $5 platform credit/month, Tavily 1000
   credits/month. SerpApi and Apify are called with `httpx` against their REST APIs: no new
   dependency for either.
