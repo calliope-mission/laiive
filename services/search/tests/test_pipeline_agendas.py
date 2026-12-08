@@ -176,7 +176,16 @@ class TestReadAgendas:
         assert summary["pages"] == 0 and world.fetched == []
         assert inserted(mock_store_http) == []
 
-    def test_api_202_then_the_job_closes(self, world, mock_store_http):
+    def test_api_202_then_the_job_closes(self, world, mock_store_http, monkeypatch):
+        # The route passes no clock, so the reader's own is pinned: on the real
+        # one Verdena's night (28 Nov) is past and the stage finds nothing,
+        # which turned this test red on 2026-11-29.
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return NOW
+
+        monkeypatch.setattr(agendas, "datetime", Clock)
         response = client.post("/discovery/agendas", json={"city": "bergamo"})
         assert response.status_code == 202
         closed = mock_store_http.patch.call_args.kwargs["json"]
