@@ -2,7 +2,7 @@
 
 ## Purpose
 This spec says where each kind of file lives in the repository, so that every session places and finds files the same way. It states the target layout; `docs/plans/repo-structure.md` tracks how far the code complies with it.
-Last verified: 2026-12-07 against 07c542f. Converted from `repo-structure.md`, not yet checked against the code.
+Last verified: 2026-12-08 against ae08137, in Stage 0 of the repository-structure plan. Converted from `repo-structure.md`.
 
 ## Overview
 
@@ -15,11 +15,13 @@ Last verified: 2026-12-07 against 07c542f. Converted from `repo-structure.md`, n
 ├── Makefile                  # single interface for dev, test, lint
 ├── docker-compose*.yml
 ├── .env.example
+├── .cz.toml  .pre-commit-config.yaml  .secrets.baseline  .sqlfluff   # tool config, with the git dotfiles
 ├── .claude/                  # Claude Code harness: settings.json, hooks/, skills/
 ├── .mcp.json
+├── .github/                  # the pull request template only, no workflows
 ├── assets/                   # reference media: images, mockups, videos
 ├── design/                   # the design system as text: rules and tokens
-├── deploy/fly/               # one Fly config per deployed service
+├── deploy/fly/               # one Fly config per app on Fly, and the secrets script
 ├── docs/
 │   ├── ROADMAP.md
 │   ├── adr/                  # decision records: why
@@ -36,21 +38,23 @@ Last verified: 2026-12-07 against 07c542f. Converted from `repo-structure.md`, n
 │   ├── pusher/               # Python
 │   ├── search/               # Python
 │   └── shared/               # shared library, not deployed
-└── supabase/migrations/
+└── supabase/
+    ├── migrations/
+    └── tests/                # SQL tests of the tables and their access rules
 ```
 
 Git-ignored folders that tools create locally, such as `.agents/`, are not part of the layout.
 
 ### Components
 
-| Component | Path | Language | Role (to be confirmed against the code) |
+| Component | Path | Language | Role |
 |---|---|---|---|
 | Frontend | `frontend/` | TypeScript | Web app: chat, admin console, pro and account pages |
-| Gateway | `services/gateway/` | TypeScript | Auth, routing, rate limiting, streaming, account and organisation operations |
-| Retriever | `services/retriever/` | Python | Answers chat questions from the event graph |
-| Pusher | `services/pusher/` | Python | Turns submitted events into graph records |
-| Search | `services/search/` | Python | Discovers and collects events from the web |
-| Shared | `services/shared/` | Python and TypeScript | Library used by the services; holds the wire protocol |
+| Gateway | `services/gateway/` | TypeScript | Auth, routing, rate limiting, streaming, account and organisation operations, the admin console's data, chat feedback, the trace inbox |
+| Retriever | `services/retriever/` | Python | Answers chat questions from the event graph; lookups by id or name; speech to text |
+| Pusher | `services/pusher/` | Python | Turns submitted events into graph records; edits to events, venues and artists |
+| Search | `services/search/` | Python | Sweeps and the city discovery pipeline, which collect events from the web; runs in a local Docker only |
+| Shared | `services/shared/` | Python and TypeScript | Library used by the services; holds the wire protocol and the only graph write path |
 
 ### Python service shape
 
@@ -63,8 +67,9 @@ services/<service>/
 ├── config.py
 ├── agent/
 │   ├── api.py                # HTTP surface
-│   ├── pipeline.py | graph.py   # the single entry point into the agent logic
-│   ├── stages/ | pipeline/   # the steps the entry point runs, one module per step
+│   ├── pipeline.py           # retriever: the entry point of a chat turn
+│   ├── graph.py              # pusher and search: the graph access, not an entry point
+│   ├── stages/ | pipeline/   # the steps, one module per step
 │   ├── tools/  clients/  utils/
 │   └── scripts/              # command-line scripts, run as modules
 │       ├── ops/              # backfills, schema setup, data maintenance
@@ -107,11 +112,11 @@ frontend/src/
 
 The contract between the Python services and the TypeScript code is code, not schema files.
 
-| Part | Path |
-|---|---|
-| Python side | `services/shared/laiive_shared/protocol.py` |
-| TypeScript side | `services/shared/ts/protocol.ts` |
-| Parity check | `services/shared/tests/test_ts_contract.py` |
+| Part | Path | Note |
+|---|---|---|
+| Python side | `services/shared/laiive_shared/protocol.py`, `cards.py`, `checks.py` | Three modules |
+| TypeScript side | `services/shared/ts/protocol.ts` | Read by the frontend only, through the `@shared` alias |
+| Parity check | `services/shared/tests/test_ts_contract.py` | Compares field names for 17 models, and the event names |
 
 ### Evals and tests
 
@@ -119,14 +124,18 @@ The contract between the Python services and the TypeScript code is code, not sc
 services/<service>/evals/
 ├── README.md
 ├── datasets/<suite>/         # inputs and expected outputs for dataset-driven tests
-└── <study>/                  # a self-contained study: inputs, truth, runner
-    └── results/              # everything the runner generates
+├── <study>/                  # a self-contained study: inputs, truth, runner
+│   └── results/              # everything the runner generates
+└── runs/  bench/  optimizer/ # retriever: generated output by kind of run, kept under these names
 
-services/<service>/tests/
+services/<service>/tests/     # flat up to twenty test files
 ├── conftest.py
 ├── support/                  # helpers, fixtures and plugins that are not tests
 ├── unit/                     # tests of single modules
 └── cases/                    # tests driven by evals/datasets/
+
+services/<service>/tests/     # over twenty test files, all of one kind
+└── <area>/                   # grouped by the area they test, such as pipeline/
 ```
 
 ### Specs, plans and decisions
@@ -219,23 +228,31 @@ Enforced by: review only.
 - **THEN** gateway code does not make the model call
 
 ### Requirement: Model calls live in agent packages
-Model calls SHALL happen only inside the Python services' `agent/` packages.
+A model client SHALL be built only inside a Python service's `agent/` package. A model call SHALL happen there too, with one exception: a call that two services need MAY live in `services/shared/laiive_shared/`, and it MUST take its client from the caller.
 Enforced by: review only.
 
 #### Scenario: A new model call
-- **WHEN** new code calls a model
+- **WHEN** new code calls a model for one service
 - **THEN** that code is inside `services/<service>/agent/`
 
+#### Scenario: A model call two services need
+- **WHEN** a function in `services/shared/laiive_shared/` calls a model
+- **THEN** the calling service passes the client, and the shared module builds no client and reads no key
+
 ### Requirement: One entry point into the agent logic
-Callers SHALL enter a Python service's agent logic through one module: `pipeline.py` in the retriever, `graph.py` in the pusher. Step modules MUST NOT be called from `api.py` directly.
+A chat turn SHALL enter the retriever's agent logic through `pipeline.py`. A step module MUST NOT be called from `api.py` to answer a chat turn. The pusher and search have no single entry module: a handler calls the module that owns the work, and `graph.py` in both is the graph access, not an entry point.
 Enforced by: review only.
 
 #### Scenario: A handler that needs one step
-- **WHEN** a handler in `api.py` needs what a step module does
+- **WHEN** a chat handler in the retriever's `api.py` needs what a step module does
 - **THEN** it calls the entry-point module, not the step module
 
+#### Scenario: A lookup that is not a chat turn
+- **WHEN** a retriever route only reads the graph by id or by name
+- **THEN** it may use the query builders directly, without going through `pipeline.py`
+
 ### Requirement: Scripts live in agent/scripts
-Scripts SHALL live in `agent/scripts/` in every service. `ops/` and `evals/` under it are created only in a service that has at least three scripts of that kind.
+Scripts SHALL live in `agent/scripts/` in every Python service. `ops/` and `evals/` under it are created only in a service that has at least three scripts of that kind. The gateway keeps its scripts in `services/gateway/scripts/`.
 Enforced by: review only.
 
 #### Scenario: Two maintenance scripts
@@ -307,11 +324,11 @@ Enforced by: review only.
 - **THEN** the file moves to a shared folder and both features import it from there
 
 ### Requirement: Both protocol sides change together
-A change to one side of the wire protocol SHALL change the other side in the same commit.
+A change to one side of the wire protocol SHALL change the other side in the same commit. The Python side is every model the parity test mirrors, in `protocol.py`, `cards.py` and `checks.py`.
 Enforced by: review only.
 
 #### Scenario: A new field
-- **WHEN** a field is added in `protocol.py`
+- **WHEN** a field is added to a mirrored model in `protocol.py`, `cards.py` or `checks.py`
 - **THEN** the same commit adds it in `protocol.ts`
 
 ### Requirement: The parity test passes before merge
@@ -338,13 +355,17 @@ Enforced by: review only.
 - **WHEN** a prompt in the retriever changes
 - **THEN** the retriever's evals are run for that change
 
-### Requirement: Generated output goes in results
-Generated output SHALL NOT sit beside inputs or truth files. It goes in `results/`.
+### Requirement: Generated output has its own folder
+Generated output SHALL NOT sit beside inputs or truth files. A runner writes into a folder that holds generated files only: `results/` inside a study, or a folder named for the kind of run, such as the retriever's `evals/runs/`, `evals/bench/` and `evals/optimizer/`.
 Enforced by: review only.
 
 #### Scenario: A study's runner writes output
 - **WHEN** the runner of a study generates files
 - **THEN** it writes them under that study's `results/` folder
+
+#### Scenario: A runner that already has an output folder
+- **WHEN** a runner writes to a folder that holds generated files only, such as `evals/runs/`
+- **THEN** the folder keeps its name
 
 ### Requirement: Service tests live in their component
 Tests of a Python service or of the gateway SHALL live inside the component they test, in a folder named `tests/`.
@@ -355,12 +376,16 @@ Enforced by: review only.
 - **THEN** it goes under `services/pusher/tests/`
 
 ### Requirement: Test sub-folders start above twenty files
-`support/`, `unit/` and `cases/` SHALL be used in a service with more than twenty test files. Smaller services keep `tests/` flat.
+A service with more than twenty test files SHALL group them in sub-folders. A service with tests driven by `evals/datasets/` uses `support/`, `unit/` and `cases/`. A service whose tests are all of one kind groups them by area instead, such as `tests/pipeline/`. Smaller services keep `tests/` flat.
 Enforced by: review only.
 
 #### Scenario: A small service
 - **WHEN** a service has twenty test files or fewer
 - **THEN** its `tests/` folder stays flat
+
+#### Scenario: A service with one kind of test
+- **WHEN** a service has more than twenty test files and none is driven by `evals/datasets/`
+- **THEN** its tests are grouped in folders named after the area they test, and no `cases/` folder is created
 
 ### Requirement: A spec-changing plan has one change
 A plan that changes anything a spec states SHALL have one OpenSpec change under `openspec/changes/` with the same name as the plan. The change carries the spec deltas and points to the plan for the why and the steps.
@@ -511,12 +536,16 @@ Enforced by: review only.
 - **THEN** it points to the files in `design/` and lists no colour or font values
 
 ### Requirement: One Fly config per deployed service
-`deploy/fly/` SHALL hold one config per deployed service, named after the service.
+`deploy/fly/` SHALL hold one config per app deployed to Fly, named after it: one for each deployed service and one for Redis. A deploy script MAY sit beside the configs.
 Enforced by: review only.
 
 #### Scenario: A service is deployed
 - **WHEN** a service is deployed to Fly
 - **THEN** `deploy/fly/` holds one config named after that service
+
+#### Scenario: A store runs as its own app
+- **WHEN** a store such as Redis runs as its own Fly app
+- **THEN** `deploy/fly/` holds one config named after it
 
 ### Requirement: Merged migrations are never edited
 Database changes SHALL be new files in `supabase/migrations/`. A migration that has been merged MUST NOT be edited.
@@ -527,13 +556,19 @@ Enforced by: review only.
 - **THEN** a new migration file corrects it
 
 ## Open questions
-- **Not checked against the code.** The source was written from the tracked file list of 2026-12-07 without reading file contents. Stage 0 of the repository-structure plan checks every statement, including the component roles.
-- **Fly configs.** `deploy/fly/` also holds a Redis config and a secrets script. Does "one config per deployed service" cover them? Stage 0 of the repository-structure plan settles it.
+- **Token files.** Nothing reads them today: `frontend/src/index.css` and `tailwind.config.ts` carry their own copy. "Token files are source files" stays as the target (owner, 2026-12-08); a plan of its own wires the app.
+- **The icon sprite.** `icons.svg` is the one file the build reads from `assets/brand/`, so it has to leave `assets/`, and `design/` is for rules and tokens. Stage 1 of the repository-structure plan proposes where it goes.
+- **Protocol coverage.** Eight interfaces in `protocol.ts` have no Python model, so the parity test does not check them: `FieldRead`, `FieldDecision`, `ReviewDedup`, `ReviewItem`, `DiscoveryRun`, `ProviderMonth`, `SourceChannel`, `DiscoverySource`.
+- **Calls back to the gateway at run time.** The search flows call the gateway's admin API, and the retriever and pusher post traces to it. "Dependencies point one way" covers imports only; `system/architecture` settles the wording.
 
 ## Sources
 - `repo-structure.md`, the owner's draft this spec was converted from (repository root, never committed)
 - The owner's review of 2026-12-07: the scope of the `tests/` rule, the large-file exclusions, the `.agents/` line
+- The owner's answers of 2026-12-08 to Stage 0 of `docs/plans/repo-structure.md`, which holds the evidence
 - `openspec/README.md`
 - `.pre-commit-config.yaml` (the large-file check and its exclusions)
-- `services/shared/tests/test_ts_contract.py` (that it exists, not what it checks)
-- `deploy/fly/` (file names only)
+- `services/shared/tests/test_ts_contract.py` and the three modules it mirrors
+- `agent/api.py` of the retriever, the pusher and search, and what each imports
+- The four Dockerfiles and the compose files (build contexts)
+- `frontend/vite.config.ts` and `frontend/tsconfig.app.json` (the `@shared` and `@brand` aliases)
+- `deploy/fly/`

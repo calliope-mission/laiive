@@ -89,6 +89,7 @@ How the two stay in step:
 1. The rules are requirements in `system/repo-structure`: one change per plan that changes a spec, with the plan's name, archived together with the plan. Read them there.
 2. The change is two things only: `proposal.md` and the spec deltas under `specs/`. It has no `design.md` and no `tasks.md`; the CLI validates and archives it without them. The proposal is short: what changes in the specs, and a link to the plan for the why and the steps. It does not repeat the plan.
 3. The spec deltas are written before implementation starts and are reviewed with the plan.
+4. A delta carries requirements only. Edits to a spec's overview, open questions or sources are listed in the proposal and applied by hand when the change is synced.
 
 ## Rules
 
