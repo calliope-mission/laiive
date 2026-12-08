@@ -87,7 +87,7 @@ Owner's ask, 2026-10-27, three parts:
   auth admin API and `display_name, ui_language` from `profiles`; the text in five
   languages; one `fetch` to Resend (`RESEND_API_KEY`, `RESEND_URL` for tests). Answers
   204 whatever happened, a warn line if the send fails, no retries and no table: the
-  transition happens once per account. `test/welcome.test.ts` against the stubs.
+  transition happens once per account. `tests/welcome.test.ts` against the stubs.
 - [x] 4. The language follows the person: `becomePromoter(userId, org, language)` writes
   `profiles.ui_language` from the UI language right before the grant, best effort, so
   the row says what they see when the trigger fires.
