@@ -6,7 +6,7 @@ Stage 0 of `docs/plans/repo-structure.md` checked the layout spec against the co
 
 ## What Changes
 
-Requirements, as deltas in `specs/system/repo-structure/spec.md`. Two only correct a fact; five change what a rule means. The owner approved all seven on 2026-12-08.
+Requirements, as deltas in `specs/repo-structure/spec.md`. Two only correct a fact; five change what a rule means. The owner approved all seven on 2026-12-08.
 
 - **Both protocol sides change together** (fact): the Python side is three modules, `protocol.py`, `cards.py` and `checks.py`, not one.
 - **Scripts live in agent/scripts** (fact): the rule is for the Python services. The gateway keeps `services/gateway/scripts/`, as its tree in the overview already shows.
@@ -27,11 +27,21 @@ Overview, open questions and sources. A delta carries requirements only, so thes
 - Open questions: the two settled ones go. The ones Stage 0 found and the owner left open come in: the token files nothing reads (the rule stays as the target, a plan of its own wires the app), where the icon sprite lives, the eight TypeScript interfaces with no Python model, and the calls at run time that go back to the gateway.
 - Sources: the files read in Stage 0.
 
-Stage 1 (2026-12-09) changes no requirement. Three edits to the open questions and the sources, applied by hand:
+Stage 1 (2026-12-09). The owner set the shape of `docs/` and `openspec/` in the document "Repository Layout: Docs, Specs and Changes". Four requirements follow it, as deltas:
 
-- Open questions: "The icon sprite" goes. The sprite lives in the frontend, beside the component that inlines it, and the build reads nothing from `assets/`.
-- Open questions: "Design and assets" comes in. The owner put the design text in `docs/specs/design/` and all media in `assets/brand/`, as a first sort to revisit. The rules on `design/` and `assets/` stay as the target.
-- Sources: the `@brand` alias is gone, and the owner's answers of 2026-12-09 are named.
+- **Design holds text only**: the folder is `docs/design/`, not a top-level `design/`. Its own files are text; media sits in `docs/design/assets/`.
+- **Assets hold media only**: the folder is `docs/design/assets/`, not a top-level `assets/`.
+- **Token files are source files**: the token files are in `docs/design/`.
+- **The frontend spec links to design**: it links to `docs/design/`, and the spec is named `frontend`, not `stack/frontend`.
+
+The capability itself is renamed from `system/repo-structure` to `repo-structure`: specs are one folder per domain, with no `prd/`, `system/` and `stack/` groups. The folder and this change's delta folder moved; no requirement text names the capability.
+
+Overview, open questions and sources, applied by hand:
+
+- Top level tree: `assets/` and `design/` go. `docs/` shows `prd.md`, `design/` and the how-to documents; `openspec/specs/` is one folder per domain.
+- Design and assets tree: one tree, `docs/design/` with `brand.md`, `ux.md`, `tokens.json` and `assets/`.
+- Open questions: "The icon sprite" goes; the sprite lives in the frontend beside the component that inlines it. "Token files" names the target, one `tokens.json` in DTCG format, and the two CSS files that stand in for it. "The product direction" comes in: `docs/prd.md` is not written yet.
+- Sources: the `@brand` alias is gone; the owner's answers and document of 2026-12-09 are named.
 
 ## Capabilities
 
@@ -41,8 +51,8 @@ None.
 
 ### Modified Capabilities
 
-- `system/repo-structure`: seven requirements reworded to match the code, one of them renamed, as listed above.
+- `repo-structure` (was `system/repo-structure`): seven requirements reworded to match the code, one of them renamed, and four moved to the owner's layout of 2026-12-09, as listed above.
 
 ## Impact
 
-No code changes. Later stages of the plan are checked against the reworded rules: Stage 3 (the retriever's entry point and its output folders), Stage 5 (search's entry points, scripts and test grouping) and Stage 6 (the rule-by-rule pass).
+Stage 0 changed no code. Stage 1 moved the design files and the media, and one frontend import. Later stages of the plan are checked against the reworded rules: Stage 3 (the retriever's entry point and its output folders), Stage 5 (search's entry points, scripts and test grouping) and Stage 6 (the rule-by-rule pass).

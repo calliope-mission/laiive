@@ -19,18 +19,19 @@ Last verified: 2026-12-08 against ae08137, in Stage 0 of the repository-structur
 ├── .claude/                  # Claude Code harness: settings.json, hooks/, skills/
 ├── .mcp.json
 ├── .github/                  # the pull request template only, no workflows
-├── assets/                   # reference media: images, mockups, videos
-├── design/                   # the design system as text: rules and tokens
 ├── deploy/fly/               # one Fly config per app on Fly, and the secrets script
-├── docs/
+├── docs/                     # slow-moving sources, the work, and how-to documents
+│   ├── prd.md                # the product direction: vision, measures, problems to solve
+│   ├── design/               # brand and interface rules, tokens, and assets/ for media
 │   ├── ROADMAP.md
 │   ├── adr/                  # decision records: why
-│   └── plans/                # the work: features, fixes, refactors; finished ones in plans/done/
+│   ├── plans/                # the work: features, fixes, refactors; finished ones in plans/done/
+│   └── deploy.md  dev-box.md # how-to documents
 ├── openspec/
 │   ├── README.md             # how specs are organised and maintained
 │   ├── config.yaml
-│   ├── specs/                # living specs: prd/, system/, stack/
-│   └── changes/              # spec changes in progress, archived when done
+│   ├── specs/                # living specs of current behaviour, one folder per domain
+│   └── changes/              # spec changes in progress; closed ones in changes/archive/
 ├── frontend/                 # web app
 ├── services/
 │   ├── gateway/              # TypeScript API layer
@@ -159,14 +160,12 @@ services/<service>/CLAUDE.md
 ### Design and assets
 
 ```text
-design/                      # text: the design system
+docs/design/                 # the design sources: text here, media in assets/
 ├── README.md                # what lives here and how the app uses the tokens
-├── brand-rules.md           # fonts, colours, spacing, components such as buttons, do's and don'ts
-└── *-tokens.css             # the token files the frontend reads
-
-assets/                      # media: reference material
-├── brand/                   # logo, palette and appearance sheets
-└── ui/                      # mockups, theme previews, screenshots, videos
+├── brand.md                 # tone of voice, colours, type, components such as buttons, do's and don'ts
+├── ux.md                    # the interface and the user flows
+├── tokens.json              # the design tokens in DTCG format, which the frontend reads
+└── assets/                  # media: logos, app icons, mockups, palette sheets, videos
 ```
 
 ## Requirements
@@ -492,27 +491,27 @@ Enforced by: review only.
 - **THEN** they are not moved or renamed
 
 ### Requirement: Design holds text only
-`design/` SHALL hold text only: the rules of the brand and the interface, and the tokens. It is the one place a font, a colour or a component rule is defined.
+The files directly in `docs/design/` SHALL be text only: the rules of the brand and the interface, and the tokens. It is the one place a font, a colour or a component rule is defined. Media sits in `docs/design/assets/`.
 Enforced by: review only.
 
 #### Scenario: A new brand colour
 - **WHEN** a colour is added to the brand
-- **THEN** it is defined in `design/` and nowhere else
+- **THEN** it is defined in `docs/design/` and nowhere else
 
 ### Requirement: Assets hold media only
-`assets/` SHALL hold media only: images, mockups and videos kept as references. Nothing in the build reads them.
+`docs/design/assets/` SHALL hold media only: logos, icons, images, mockups and videos kept as references. Nothing in the build reads them.
 Enforced by: review only.
 
 #### Scenario: A build step needs a file
 - **WHEN** a build step needs a file
-- **THEN** it does not read it from `assets/`
+- **THEN** it does not read it from `docs/design/assets/`
 
 ### Requirement: Token files are source files
-The frontend SHALL read the token files in `design/`. They are source files, so changing them changes the app.
+The frontend SHALL read the design tokens from the token files in `docs/design/`. They are source files, so changing them changes the app.
 Enforced by: review only.
 
 #### Scenario: A token value changes
-- **WHEN** a value changes in a token file in `design/`
+- **WHEN** a value changes in a token file in `docs/design/`
 - **THEN** the app shows the new value
 
 ### Requirement: Large files are not committed as they are
@@ -528,12 +527,12 @@ Enforced by: hook (pre-commit `check-added-large-files`).
 - **THEN** a decision record for it exists in `docs/adr/`
 
 ### Requirement: The frontend spec links to design
-The frontend spec SHALL link to `design/` and SHALL NOT repeat its values.
+The frontend spec SHALL link to `docs/design/` and SHALL NOT repeat its values.
 Enforced by: review only.
 
 #### Scenario: Theming in the frontend spec
-- **WHEN** `stack/frontend` describes theming
-- **THEN** it points to the files in `design/` and lists no colour or font values
+- **WHEN** the `frontend` spec describes theming
+- **THEN** it points to the files in `docs/design/` and lists no colour or font values
 
 ### Requirement: One Fly config per deployed service
 `deploy/fly/` SHALL hold one config per app deployed to Fly, named after it: one for each deployed service and one for Redis. A deploy script MAY sit beside the configs.
@@ -556,15 +555,16 @@ Enforced by: review only.
 - **THEN** a new migration file corrects it
 
 ## Open questions
-- **Token files.** Nothing reads them today: `frontend/src/index.css` and `tailwind.config.ts` carry their own copy. "Token files are source files" stays as the target (owner, 2026-12-08); a plan of its own wires the app.
-- **Design and assets.** The design text sits in `docs/specs/design/` and all reference media in `assets/brand/` (owner, 2026-12-09). There is no top-level `design/` and no `assets/ui/` yet. The rules on the two folders stay as the target; the owner goes over both for consistency and simplicity in a later phase.
+- **Token files.** Nothing reads them today: `frontend/src/index.css` and `tailwind.config.ts` carry their own copy. "Token files are source files" stays as the target (owner, 2026-12-08). The target file is one `docs/design/tokens.json` in DTCG format (owner, 2026-12-09); today there are two CSS files, `brand-tokens.css` and `laiive-theme-tokens.css`. A plan of its own writes the JSON from the values the app uses and wires the app.
+- **The product direction.** `docs/prd.md` is not written yet. Step 1 of `docs/plans/specs.md` writes it with the owner.
 - **Protocol coverage.** Eight interfaces in `protocol.ts` have no Python model, so the parity test does not check them: `FieldRead`, `FieldDecision`, `ReviewDedup`, `ReviewItem`, `DiscoveryRun`, `ProviderMonth`, `SourceChannel`, `DiscoverySource`.
-- **Calls back to the gateway at run time.** The search flows call the gateway's admin API, and the retriever and pusher post traces to it. "Dependencies point one way" covers imports only; `system/architecture` settles the wording.
+- **Calls back to the gateway at run time.** The search flows call the gateway's admin API, and the retriever and pusher post traces to it. "Dependencies point one way" covers imports only; the `architecture` spec settles the wording.
 
 ## Sources
 - `repo-structure.md`, the owner's draft this spec was converted from (repository root, never committed)
 - The owner's review of 2026-12-07: the scope of the `tests/` rule, the large-file exclusions, the `.agents/` line
 - The owner's answers of 2026-12-08 to Stage 0 and of 2026-12-09 to Stage 1 of `docs/plans/repo-structure.md`, which holds the evidence
+- The owner's document "Repository Layout: Docs, Specs and Changes" of 2026-12-09: the shape of `docs/` and `openspec/`
 - `openspec/README.md`
 - `.pre-commit-config.yaml` (the large-file check and its exclusions)
 - `services/shared/tests/test_ts_contract.py` and the three modules it mirrors

@@ -76,6 +76,38 @@ Enforced by: review only.
 - **WHEN** a service has more than twenty test files and none is driven by `evals/datasets/`
 - **THEN** its tests are grouped in folders named after the area they test, and no `cases/` folder is created
 
+### Requirement: Design holds text only
+The files directly in `docs/design/` SHALL be text only: the rules of the brand and the interface, and the tokens. It is the one place a font, a colour or a component rule is defined. Media sits in `docs/design/assets/`.
+Enforced by: review only.
+
+#### Scenario: A new brand colour
+- **WHEN** a colour is added to the brand
+- **THEN** it is defined in `docs/design/` and nowhere else
+
+### Requirement: Assets hold media only
+`docs/design/assets/` SHALL hold media only: logos, icons, images, mockups and videos kept as references. Nothing in the build reads them.
+Enforced by: review only.
+
+#### Scenario: A build step needs a file
+- **WHEN** a build step needs a file
+- **THEN** it does not read it from `docs/design/assets/`
+
+### Requirement: Token files are source files
+The frontend SHALL read the design tokens from the token files in `docs/design/`. They are source files, so changing them changes the app.
+Enforced by: review only.
+
+#### Scenario: A token value changes
+- **WHEN** a value changes in a token file in `docs/design/`
+- **THEN** the app shows the new value
+
+### Requirement: The frontend spec links to design
+The frontend spec SHALL link to `docs/design/` and SHALL NOT repeat its values.
+Enforced by: review only.
+
+#### Scenario: Theming in the frontend spec
+- **WHEN** the `frontend` spec describes theming
+- **THEN** it points to the files in `docs/design/` and lists no colour or font values
+
 ## RENAMED Requirements
 
 - FROM: `### Requirement: Generated output goes in results`

@@ -1,7 +1,7 @@
 ---
 status: active
 step: foundation
-next: step 1, prd/overview, in a fresh session; repo-structure.md in the root waits for the owner's OK to delete
+next: step 1, docs/prd.md, in a fresh session; repo-structure.md in the root waits for the owner's OK to delete
 ---
 # Specs
 
@@ -12,15 +12,15 @@ Set up OpenSpec and write the specs described in `openspec/README.md`, one per s
 | # | Step | When | Status | Branch | Notes |
 |---|---|---|---|---|---|
 | 0 | Set up OpenSpec | First of everything | done | `docs/specs-0-setup` | Reviewed 2026-12-07. Deleting `repo-structure.md` waits for the owner |
-| 1 | `prd/overview` | After step 0 | todo | `docs/spec-prd-overview` | |
+| 1 | `docs/prd.md` | After step 0 | todo | `docs/spec-prd-overview` | |
 | 2 | PRD capability list | After step 1 | todo | `docs/spec-prd-list` | Adds one row per capability |
-| 3 | `system/architecture` | After Stage 0 of the repository-structure plan | todo | `docs/spec-architecture` | |
-| 4 | `system/dataflows` | After step 3 | todo | `docs/spec-dataflows` | |
-| 5 | `system/data-model` | After step 3 | todo | `docs/spec-data-model` | |
-| 6 | `system/principles` | After steps 3 to 5 | todo | `docs/spec-principles` | |
-| 7 | `stack/gateway` | After the gateway stage is merged | todo | `docs/spec-gateway` | |
-| 8 | `stack/backend` | After the retriever and search stages are merged | todo | `docs/spec-backend` | |
-| 9 | `stack/frontend` | After the frontend stage is merged | todo | `docs/spec-frontend` | |
+| 3 | `architecture` | After Stage 0 of the repository-structure plan | todo | `docs/spec-architecture` | |
+| 4 | `dataflows` | After step 3 | todo | `docs/spec-dataflows` | |
+| 5 | `data-model` | After step 3 | todo | `docs/spec-data-model` | |
+| 6 | `principles` | After steps 3 to 5 | todo | `docs/spec-principles` | |
+| 7 | `gateway` | After the gateway stage is merged | todo | `docs/spec-gateway` | |
+| 8 | `backend` | After the retriever and search stages are merged | todo | `docs/spec-backend` | |
+| 9 | `frontend` | After the frontend stage is merged | todo | `docs/spec-frontend` | |
 | 10 | Wire specs and plans together | Last | todo | `docs/specs-10-wiring` | |
 
 Why this order: PRD and system specs describe behaviour and components and barely mention file paths, so they come first and inform the restructuring. The stack specs are full of file paths, so each waits until its files have moved. PRD capability specs (the rows step 2 adds) can be written at any point after step 2.
@@ -57,17 +57,25 @@ Note: the layout spec states the target layout. The repository-structure plan tr
 - `repo-structure-plan.md` is still in the root, staged and uncommitted, with no front matter. The owner decides whether it moves to `docs/plans/`.
 - The working tree was not clean at the start (the owner's staged brand and design files). The owner said to carry on; commits on this branch name their paths.
 
+### Decisions (owner, 2026-12-09)
+
+The owner's document "Repository Layout: Docs, Specs and Changes" replaces two of the conventions above. Applied in Stage 1 of `docs/plans/repo-structure.md`.
+
+- Spec names are flat, one folder per domain. The `prd/`, `system/` and `stack/` groups are dropped, and `system/repo-structure` is now `repo-structure`. Steps 3 to 9 keep their content under the flat names.
+- The product direction is a plain document, `docs/prd.md`, not the spec `prd/overview`. Step 1 writes it. The capability specs of step 2 sit directly in `openspec/specs/`.
+- Unchanged: plans stay in `docs/plans/`, and a change is `proposal.md` plus spec deltas, with no `design.md` and no `tasks.md`.
+
 ## What goes into every spec
 
 Each content list below is a ceiling, not a checklist to fill. For every item apply the two questions from `openspec/README.md`: could Claude find this by reading the code, and would it go and look? Write the item only if the answer to one of them is no. Leave out dependency lists, version numbers, file listings and descriptions of what a function does.
 
-## 1. prd/overview
+## 1. docs/prd.md
 
 This is the top of the product requirements, and most of it is not in the code. Build it with me:
 
 1. Draft what you can from the README, `docs/ROADMAP.md`, the brand documents and the finished plans.
 2. Interview me about what you cannot find, a few questions at a time, until you could write the overview: the problem laiive solves, who it is for, what success looks like and how it is measured, what laiive deliberately does not do, and what matters most in the next months.
-3. Write the spec after my answers. Overview: problem, users and their goals, scope and non-goals, success measures. Requirements: only the few product-wide rules, for example languages supported or what is free and what is paid.
+3. Write `docs/prd.md` after my answers: the vision, the problem, users and their goals, scope and non-goals, success measures, then one section per initiative. It is a plain document, not an OpenSpec spec, so it has no requirements. A product-wide rule that needs a scenario, for example languages supported or what is free and what is paid, goes into a capability spec.
 
 ## 2. PRD capability list
 
@@ -79,9 +87,9 @@ Each capability spec, when its row comes up, contains:
 
 1. **Overview:** who uses it, what they are trying to achieve, the main path in a few steps, and what is out of scope.
 2. **Requirements:** what the user can do and what the product guarantees, in terms a user would recognise, with scenarios for the main path, the important variations and the failure cases.
-3. Nothing about how it is built. Link to `system/dataflows` for that.
+3. Nothing about how it is built. Link to `dataflows` for that.
 
-## 3. system/architecture
+## 3. architecture
 
 Overview:
 
@@ -96,7 +104,7 @@ Overview:
 
 Requirements: the boundaries. What each component must and must not do, which component may write to which store, and how components may depend on each other.
 
-## 4. system/dataflows
+## 4. dataflows
 
 One section per flow. Find the flows in the code; expect at least:
 
@@ -111,7 +119,7 @@ Overview, per flow: the trigger, a sequence diagram, the steps component by comp
 
 Requirements, per flow: what must always hold, with scenarios for the normal path and for failure (timeouts, retries, partial results, what the user sees).
 
-## 5. system/data-model
+## 5. data-model
 
 Overview:
 
@@ -123,7 +131,7 @@ Overview:
 
 Requirements: identity and deduplication rules, access rules, the rule that keeps both sides of the wire protocol in step, and the rule that merged migrations are never edited.
 
-## 6. system/principles
+## 6. principles
 
 Principles are mine to decide, so this spec is built differently:
 
@@ -133,7 +141,7 @@ Principles are mine to decide, so this spec is built differently:
 4. Write ten to fifteen principles at most, each as a requirement: the rule, why it exists, what it rules out, how it is enforced, and a scenario showing it applied.
 5. Where an accepted principle is broken somewhere in the code, list the place under "Open questions" as a possible plan.
 
-## 7. stack/gateway
+## 7. gateway
 
 Overview:
 
@@ -147,12 +155,12 @@ Overview:
 
 Requirements: the conventions a new route must follow, the auth rules, and the rule that the gateway never calls a model.
 
-## 8. stack/backend
+## 8. backend
 
 Overview, shared part:
 
 1. **Stack decisions:** the choices that were deliberate (web framework, agent and model libraries, orchestration, graph and vector access), what must not be introduced, and why. Versions and dependency lists stay in the manifests.
-2. **Service anatomy:** what the entry point, stages, tools, clients and scripts are for, referring to `system/repo-structure` for locations.
+2. **Service anatomy:** what the entry point, stages, tools, clients and scripts are for, referring to `repo-structure` for locations.
 3. **Model use:** which models are used for which task, how a model is chosen, how prompts are stored, how outputs are validated, and what is deliberately computed in code and not by a model.
 4. **Configuration,** by variable name only.
 5. **Errors, retries and timeouts.**
@@ -163,17 +171,17 @@ Overview, per service (retriever, pusher, search): its purpose in two sentences,
 
 Requirements: the invariants each stage guarantees, the rules for adding a stage or a model call, and what must be run before a prompt or model change.
 
-## 9. stack/frontend
+## 9. frontend
 
 Overview:
 
 1. **Stack decisions:** the choices that were deliberate (framework, build tool, styling, test tools), what must not be introduced, and why. Versions and dependency lists stay in the manifest.
-2. **Structure:** the feature folders and the shared folders, referring to `system/repo-structure` for the rules.
+2. **Structure:** the feature folders and the shared folders, referring to `repo-structure` for the rules.
 3. **Routing and access:** the routes, which roles each requires, and how that is enforced.
 4. **Data access:** how the app calls the gateway, how streamed answers are consumed, how errors are shown.
 5. **State:** where state lives and what is persisted in the browser.
 6. **Languages:** how translations work and how a language is chosen.
-7. **Theming and brand:** how the tokens in `design/` reach the app, light and dark modes, accessibility checks.
+7. **Theming and brand:** how the tokens in `docs/design/` reach the app, light and dark modes, accessibility checks.
 8. **Testing:** the kinds of tests and the helpers.
 
 Requirements: the conventions a new page, component or API call must follow, including translations, access rules, accessibility and tests.
@@ -181,7 +189,7 @@ Requirements: the conventions a new page, component or API call must follow, inc
 ## 10. Wire specs and plans together
 
 1. Add the "Read before you change" table from `openspec/README.md` to the root `CLAUDE.md`, as plain pointers. Do not import specs with `@`, because imported files load in every session.
-2. Propose one path-scoped rule per area in `.claude/rules/` that loads only when Claude works on matching files and says which spec to read first, for example a rule scoped to `services/gateway/**` that points to `stack/gateway`.
+2. Propose one path-scoped rule per area in `.claude/rules/` that loads only when Claude works on matching files and says which spec to read first, for example a rule scoped to `services/gateway/**` that points to `gateway`.
 3. Propose a review step for finished plans: a subagent that did not write the code checks the diff against the requirements the plan's OpenSpec change added or modified, confirms each one is implemented and its scenarios are tested, reports gaps that affect correctness, and skips style.
 4. Propose how the plan workflow links to OpenSpec: a "Specs affected" section in the plan format naming the OpenSpec change, and how the `roadmap` skill and the plan hooks could remind about creating the change and about archiving it when the plan moves to `done/`. Change the workflow only after I approve.
 5. Check that no spec repeats a command from a `CLAUDE.md` or a README, or the steps of a plan, and that no convention is written in full in two places. Replace repeats with links.

@@ -5,7 +5,7 @@ next: Stage 2 (gateway) in a fresh session on chore/structure-2-gateway, once St
 ---
 # Repository structure
 
-Bring the repository in line with `openspec/specs/system/repo-structure/spec.md`, one stage at a time. Each stage is done in its own session, on its own branch, and is merged before the next one starts.
+Bring the repository in line with `openspec/specs/repo-structure/spec.md`, one stage at a time. Each stage is done in its own session, on its own branch, and is merged before the next one starts.
 
 The file lists below were written from file names only. They are starting guesses. In every stage the code decides where a file belongs, and the mapping is approved before anything moves.
 
@@ -25,12 +25,12 @@ Order: smallest and safest first. Search is last because it needs decisions, not
 
 ## Stage 0: Setup and verification
 
-No code moves in this stage. It starts only after Step 0 of `docs/plans/specs.md` is done, because that step sets up OpenSpec and puts the layout spec at `openspec/specs/system/repo-structure/spec.md`.
+No code moves in this stage. It starts only after Step 0 of `docs/plans/specs.md` is done, because that step sets up OpenSpec and puts the layout spec at `openspec/specs/repo-structure/spec.md`.
 
 - [x] 1. Move this file from the repository root to `docs/plans/repo-structure.md`.
 - [x] 2. Read the `roadmap` skill, the two plan hooks and one recent plan. Reshape this file to the project's plan format without losing content, and register it wherever the workflow requires (for example `docs/ROADMAP.md`).
 - [x] 3. Read `docs/plans/repo-cleanup.md`. Report any overlap or conflict with this plan and propose how to reconcile them.
-- [x] 4. Verify `openspec/specs/system/repo-structure/spec.md` against the code. Check at least:
+- [x] 4. Verify `openspec/specs/repo-structure/spec.md` against the code. Check at least:
    - the role of each component
    - that no service imports another service
    - the claim that each Python service has a single entry point (`pipeline.py`, `graph.py`)
@@ -100,7 +100,7 @@ Every other hook passes. The hook run skipped `end-of-file-fixer` and `trailing-
 - **Protocol coverage.** Eight interfaces in `protocol.ts` have no Python model, so nothing checks them: `FieldRead`, `FieldDecision`, `ReviewDedup`, `ReviewItem`, `DiscoveryRun`, `ProviderMonth`, `SourceChannel`, `DiscoverySource`.
 - **Search's tests.** 25 test files, over the twenty-file rule, and none driven by `evals/datasets/`. The rule asks for `support/`, `unit/` and `cases/`; Stage 5 proposes `tests/pipeline/`.
 - **The retriever's output folders.** Generated files go to `evals/runs/`, `evals/bench/` and `evals/optimizer/`, each git-ignored by its own `.gitignore`. None is called `results/`.
-- **Run-time calls back to the gateway.** The search flows call the gateway's admin API, and the retriever and pusher post traces to it. The dependency rule's scenario covers imports only; `system/architecture` settles the wording.
+- **Run-time calls back to the gateway.** The search flows call the gateway's admin API, and the retriever and pusher post traces to it. The dependency rule's scenario covers imports only; the `architecture` spec settles the wording.
 - **`DEPLOY.md`.** Stage 1's default is to leave it at the root. That breaks "How-to documents live in docs", so leaving it needs a decision record.
 
 #### Overlap with `repo-cleanup.md`
@@ -165,10 +165,14 @@ Found in Stage 0:
 #### The owner's answers
 
 1. `DEPLOY.md` moves to `docs/deploy.md`. "How-to documents live in docs" now holds, with no exception.
-2. The mapping: all media goes to `assets/brand/`, and the design text goes to `docs/specs/design/`. No top-level `design/` and no `assets/ui/` for now. Both folders are to be gone over again for consistency and simplicity in a later phase.
+2. The mapping, first answer: all media to `assets/brand/` and the design text to `docs/specs/design/`, to be revisited. Replaced the same day by answer 6.
 3. The icon sprite goes into the frontend, beside its only reader.
-4. The August handoff note `assets/brand/README.md` is replaced by a short `docs/specs/design/README.md` and deleted.
+4. The August handoff note `assets/brand/README.md` is replaced by a short README beside the design text and deleted.
 5. The three files over 500 KB stay out of the repository: `laiive_UI_light_theme.html`, `laiive-color-palette.png`, `04-acid-genre-palette.png`.
+6. The layout of `docs/` and `openspec/` is the one in the owner's document "Repository Layout: Docs, Specs and Changes" (2026-12-09). Only those two folders of its tree apply; the rest of the tree is a placeholder. The design sources are `docs/design/` with `brand.md`, `ux.md`, the tokens and `assets/`. Specs are one folder per domain, flat.
+7. Plans, the roadmap and the how-to documents stay in `docs/`, and a change stays `proposal.md` plus spec deltas. The document's tree does not list them; 82 files name `docs/plans`, some of them merged migrations.
+8. The tokens: the two CSS files move as they are. One `tokens.json` in DTCG format is the target, written in the plan that wires the app, from the values the app uses.
+9. The UI spec becomes `ux.md`, unchanged; user flows are added to it later. `docs/prd.md` is not created here: step 1 of `docs/plans/specs.md` writes it.
 
 #### What moved
 
@@ -177,14 +181,18 @@ Found in Stage 0:
 | `.example.env` | `.env.example` |
 | `services/gateway/test/` | `services/gateway/tests/` |
 | `DEPLOY.md` | `docs/deploy.md` |
-| `assets/brand/brand-rules.md`, `brand-tokens.css`, `laiive-theme-tokens.css` | `docs/specs/design/` |
-| `design/laiive-ui/laiive-ui-spec.md` | `docs/specs/design/laiive-ui-spec.md` |
+| `assets/brand/brand-rules.md` | `docs/design/brand.md` |
+| `design/laiive-ui/laiive-ui-spec.md` | `docs/design/ux.md` |
+| `assets/brand/brand-tokens.css`, `laiive-theme-tokens.css` | `docs/design/` |
 | `assets/brand/icons.svg` | `frontend/src/components/icons.svg` |
-| `design/laiive-ui/01` to `04` `*.png` | `assets/brand/` |
-| `assets/*.mp4` (git-ignored) | `assets/brand/` (git-ignored) |
-| `assets/brand/README.md` | deleted; what still held is in `docs/specs/design/README.md` |
+| `assets/brand/*` (marks, app icons, OG ground, sheets, mockups) | `docs/design/assets/` |
+| `design/laiive-ui/01` to `04` `*.png` | `docs/design/assets/` |
+| `assets/*.mp4` (git-ignored) | `docs/design/assets/` (git-ignored) |
+| `assets/brand/README.md` | deleted; what still held is in `docs/design/README.md` |
+| `openspec/specs/system/repo-structure/` | `openspec/specs/repo-structure/` |
+| `openspec/changes/repo-structure/specs/system/repo-structure/` | `openspec/changes/repo-structure/specs/repo-structure/` |
 
-The marks, the app icons, the OG ground, the appearance sheet, the colour palette, the three light-theme mockups and the theme preview were already in `assets/brand/` and stay. The owner's seven images under the limit and the UI spec are committed in their new place. `design/` no longer exists.
+The owner's seven images under the limit and the UI spec are committed in their new place. The top-level `assets/` and `design/` no longer exist. The first sort (answer 2) was committed and then moved again, so the branch holds both steps.
 
 #### Checks
 
@@ -200,10 +208,12 @@ All equal to the Stage 0 baseline.
 
 - Nothing but the test runner named the gateway's test folder: `tsc` reads `src/` only, eslint globs the whole service and the image copies `src/`. The one config change is the include glob in `vitest.config.ts`.
 - No ignore rule, compose file or Makefile line named `.example.env`, so none changed. The compose override's three idle dev shells stay with `repo-cleanup.md`: this stage edited no compose service.
-- With the sprite inside `frontend/`, the `@brand` alias and its entry in Vite's allow-list are deleted. The build now reads one folder outside `frontend/`, `services/shared/ts`, plus the retriever's `evals/` for the failure-mode names. "Assets hold media only" holds: nothing in the build reads `assets/`.
-- The large files and the source videos are git-ignored by name in `assets/brand/`, so no size exclusion and no secrets-baseline entry were added. The UI spec says its fourth image is not in the repository.
-- The layout spec still names a top-level `design/` and an `assets/ui/`. Its rules are not reworded, because the owner's sort is a first one. The spec's open questions say where the files are today (listed in the proposal of the change `repo-structure`, applied by hand). Stage 6 marks those rules `deferred`.
-- Finished plans keep the old paths: they are history. Open plans were updated.
+- With the sprite inside `frontend/`, the `@brand` alias and its entry in Vite's allow-list are deleted. The build now reads one folder outside `frontend/`, `services/shared/ts`, plus the retriever's `evals/` for the failure-mode names. "Assets hold media only" holds: nothing in the build reads the media folder.
+- The large files and the source videos are git-ignored by name in `docs/design/assets/`, so no size exclusion and no secrets-baseline entry were added. `ux.md` says its fourth image is not in the repository.
+- The layout spec follows the owner's document through the change `repo-structure`: four requirements name `docs/design/` and `docs/design/assets/` (deltas), and the trees, open questions and sources are edited by hand, as the proposal lists. Both validate in strict mode. `openspec/README.md`, `openspec/config.yaml` and `docs/plans/specs.md` use the flat spec names and point at `docs/prd.md` and `docs/design/`.
+- "Token files are source files" is still not met: nothing reads the token files, and `tokens.json` does not exist. Stage 6 marks it `deferred`.
+- Not taken from the owner's document: `design.md` and `tasks.md` in a change (the plan holds the steps), the `rules` block in `config.yaml` (its example rules name a `tokens.json` that does not exist yet), and `docs/prd.md` (not written yet).
+- Comments in the frontend and lines in open plans that named `brand-rules.md` now say `brand.md`. Finished plans keep the old paths: they are history.
 - Still at the root: `repo-structure.md`, the owner's first draft of the layout spec, staged and never committed. Not touched; the owner decides whether it goes.
 
 ## Stage 2: Gateway
@@ -328,15 +338,15 @@ Found in Stage 0:
 ## Stage 6: Wrap-up
 
 - [ ] 1. Write `services/pusher/CLAUDE.md` and `services/shared/CLAUDE.md`. Pusher keeps its flat layout.
-- [ ] 2. Slim the root `CLAUDE.md`: keep the map, the install and Makefile commands, the repo-wide rules and pointers to the component files and to `openspec/specs/system/repo-structure/spec.md`. Show me where every removed line went.
+- [ ] 2. Slim the root `CLAUDE.md`: keep the map, the install and Makefile commands, the repo-wide rules and pointers to the component files and to `openspec/specs/repo-structure/spec.md`. Show me where every removed line went.
 - [ ] 3. Check every path in `.claude/skills/`, `.claude/hooks/`, `.claude/settings.json`, the Makefile and the READMEs.
 - [ ] 4. Add `docs/adr/0001-repo-structure.md` recording the layout and each exception made along the way.
    If the layout spec itself had to change during the stages, check that each change went through an OpenSpec change.
-- [ ] 5. Go through `openspec/specs/system/repo-structure/spec.md` rule by rule and mark each `pass`, `fail` or `deferred`, with the reason.
+- [ ] 5. Go through `openspec/specs/repo-structure/spec.md` rule by rule and mark each `pass`, `fail` or `deferred`, with the reason.
 - [ ] 6. Close this plan the way the workflow requires.
 
 Found in Stage 0: `services/pusher/__init__.py` is an empty file at the service root, and the other services have none. The pusher's `api.py` imports `agent/scripts/extraction_cases.py`, so that script is also library code.
 
-Follow-ups to raise as separate plans, not part of this one: continuous integration (there are no workflows under `.github/`), the three services all naming their package `agent`, making the frontend read the token files, now in `docs/specs/design/` (owner, 2026-12-08), and going over `docs/specs/design/` and `assets/brand/` again for consistency and simplicity (owner, 2026-12-09).
+Follow-ups to raise as separate plans, not part of this one: continuous integration (there are no workflows under `.github/`), the three services all naming their package `agent`, and writing `docs/design/tokens.json` in DTCG format from the values the app uses and making the frontend read it (owner, 2026-12-08 and 2026-12-09).
 
 Note on the first one: `CLAUDE.md` (Decisions, 2026-10-17) says no GitHub Actions and never to propose a workflow. The owner decides whether it stays on this list.
