@@ -1,7 +1,7 @@
 ---
 status: active
 step: foundation
-next: Stage 1 (top-level housekeeping) in a fresh session on chore/structure-1-housekeeping, once the search test fix and Stage 0 are merged
+next: Stage 2 (gateway) in a fresh session on chore/structure-2-gateway, once Stage 1 is merged; repo-cleanup's e2e-live item goes first
 ---
 # Repository structure
 
@@ -13,8 +13,8 @@ The file lists below were written from file names only. They are starting guesse
 
 | Stage | Scope | Status | Branch | Notes |
 |---|---|---|---|---|
-| 0 | Setup and verification | done | `chore/structure-0-setup` | Checked, answered and synced on 2026-12-08. Waits for its merge |
-| 1 | Top-level housekeeping, `design/` and `assets/` | todo | `chore/structure-1-housekeeping` | |
+| 0 | Setup and verification | done | `chore/structure-0-setup` | Checked, answered and synced on 2026-12-08. Merged (PR #323) |
+| 1 | Top-level housekeeping, `design/` and `assets/` | done | `chore/structure-1-housekeeping` | Done on 2026-12-09. Waits for its merge |
 | 2 | Gateway | todo | `chore/structure-2-gateway` | |
 | 3 | Retriever | todo | `chore/structure-3-retriever` | |
 | 4 | Frontend | todo | `chore/structure-4-frontend` | |
@@ -142,10 +142,10 @@ Wider than that plan: thirteen other plans are active, several on the frontend a
 
 ## Stage 1: Top-level housekeeping
 
-- [ ] 1. Rename `.example.env` to `.env.example`. Update every reference, including ignore rules, compose files, the Makefile, scripts and docs.
-- [ ] 2. Rename `services/gateway/test/` to `services/gateway/tests/`. Update the test runner, TypeScript and lint configs and the package scripts.
-- [ ] 3. Ask me whether `DEPLOY.md` should move to `docs/deploy.md`. Default: leave it.
-- [ ] 4. Separate design text from reference media:
+- [x] 1. Rename `.example.env` to `.env.example`. Update every reference, including ignore rules, compose files, the Makefile, scripts and docs.
+- [x] 2. Rename `services/gateway/test/` to `services/gateway/tests/`. Update the test runner, TypeScript and lint configs and the package scripts.
+- [x] 3. Ask me whether `DEPLOY.md` should move to `docs/deploy.md`. Default: leave it.
+- [x] 4. Separate design text from reference media:
    - Find everything that reads files under `assets/brand/`: frontend imports and build config, scripts, docs, `CLAUDE.md`, skills.
    - Propose a mapping for every file now in `assets/` and `design/`. Text that defines the brand or the interface (rules, token files) goes to `design/`. Images, mockups, theme previews, screenshots and videos go to `assets/brand/` or `assets/ui/`. Wait for my approval.
    - List every file over the pre-commit large-file limit (500 KB today), including ones I have excluded locally, and ask me for each one whether to compress it, track it with Git LFS, or keep it out of the repository.
@@ -159,6 +159,52 @@ Found in Stage 0:
 - The readers of `assets/brand/`: the `@brand` alias in `frontend/vite.config.ts` (used by `IconSprite.tsx` for `icons.svg`), comments in `index.css`, `tailwind.config.ts`, `Icon.tsx` and `lib/genreFamily.ts`, the root `README.md` and `assets/brand/README.md`.
 - The three files over the limit are named under "Baseline". The HTML also needs a line in `.secrets.baseline` or a mark.
 - `frontend/public/brand/` holds the app's own copies of four marks.
+
+### Stage 1 results (2026-12-09)
+
+#### The owner's answers
+
+1. `DEPLOY.md` moves to `docs/deploy.md`. "How-to documents live in docs" now holds, with no exception.
+2. The mapping: all media goes to `assets/brand/`, and the design text goes to `docs/specs/design/`. No top-level `design/` and no `assets/ui/` for now. Both folders are to be gone over again for consistency and simplicity in a later phase.
+3. The icon sprite goes into the frontend, beside its only reader.
+4. The August handoff note `assets/brand/README.md` is replaced by a short `docs/specs/design/README.md` and deleted.
+5. The three files over 500 KB stay out of the repository: `laiive_UI_light_theme.html`, `laiive-color-palette.png`, `04-acid-genre-palette.png`.
+
+#### What moved
+
+| From | To |
+|---|---|
+| `.example.env` | `.env.example` |
+| `services/gateway/test/` | `services/gateway/tests/` |
+| `DEPLOY.md` | `docs/deploy.md` |
+| `assets/brand/brand-rules.md`, `brand-tokens.css`, `laiive-theme-tokens.css` | `docs/specs/design/` |
+| `design/laiive-ui/laiive-ui-spec.md` | `docs/specs/design/laiive-ui-spec.md` |
+| `assets/brand/icons.svg` | `frontend/src/components/icons.svg` |
+| `design/laiive-ui/01` to `04` `*.png` | `assets/brand/` |
+| `assets/*.mp4` (git-ignored) | `assets/brand/` (git-ignored) |
+| `assets/brand/README.md` | deleted; what still held is in `docs/specs/design/README.md` |
+
+The marks, the app icons, the OG ground, the appearance sheet, the colour palette, the three light-theme mockups and the theme preview were already in `assets/brand/` and stay. The owner's seven images under the limit and the UI spec are committed in their new place. `design/` no longer exists.
+
+#### Checks
+
+| Component | Result |
+|---|---|
+| gateway | typecheck, lint and build pass; 11 test files, 148 tests |
+| frontend | lint (the one known warning), build with its typecheck, 51 test files, 390 tests |
+| compose | `docker compose config -q` passes with and without the override |
+
+All equal to the Stage 0 baseline.
+
+#### Decisions
+
+- Nothing but the test runner named the gateway's test folder: `tsc` reads `src/` only, eslint globs the whole service and the image copies `src/`. The one config change is the include glob in `vitest.config.ts`.
+- No ignore rule, compose file or Makefile line named `.example.env`, so none changed. The compose override's three idle dev shells stay with `repo-cleanup.md`: this stage edited no compose service.
+- With the sprite inside `frontend/`, the `@brand` alias and its entry in Vite's allow-list are deleted. The build now reads one folder outside `frontend/`, `services/shared/ts`, plus the retriever's `evals/` for the failure-mode names. "Assets hold media only" holds: nothing in the build reads `assets/`.
+- The large files and the source videos are git-ignored by name in `assets/brand/`, so no size exclusion and no secrets-baseline entry were added. The UI spec says its fourth image is not in the repository.
+- The layout spec still names a top-level `design/` and an `assets/ui/`. Its rules are not reworded, because the owner's sort is a first one. The spec's open questions say where the files are today (listed in the proposal of the change `repo-structure`, applied by hand). Stage 6 marks those rules `deferred`.
+- Finished plans keep the old paths: they are history. Open plans were updated.
+- Still at the root: `repo-structure.md`, the owner's first draft of the layout spec, staged and never committed. Not touched; the owner decides whether it goes.
 
 ## Stage 2: Gateway
 
@@ -291,6 +337,6 @@ Found in Stage 0:
 
 Found in Stage 0: `services/pusher/__init__.py` is an empty file at the service root, and the other services have none. The pusher's `api.py` imports `agent/scripts/extraction_cases.py`, so that script is also library code.
 
-Follow-ups to raise as separate plans, not part of this one: continuous integration (there are no workflows under `.github/`), the three services all naming their package `agent`, and making the frontend read the token files in `design/` (owner, 2026-12-08).
+Follow-ups to raise as separate plans, not part of this one: continuous integration (there are no workflows under `.github/`), the three services all naming their package `agent`, making the frontend read the token files, now in `docs/specs/design/` (owner, 2026-12-08), and going over `docs/specs/design/` and `assets/brand/` again for consistency and simplicity (owner, 2026-12-09).
 
 Note on the first one: `CLAUDE.md` (Decisions, 2026-10-17) says no GitHub Actions and never to propose a workflow. The owner decides whether it stays on this list.

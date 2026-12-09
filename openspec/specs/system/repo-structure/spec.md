@@ -557,18 +557,18 @@ Enforced by: review only.
 
 ## Open questions
 - **Token files.** Nothing reads them today: `frontend/src/index.css` and `tailwind.config.ts` carry their own copy. "Token files are source files" stays as the target (owner, 2026-12-08); a plan of its own wires the app.
-- **The icon sprite.** `icons.svg` is the one file the build reads from `assets/brand/`, so it has to leave `assets/`, and `design/` is for rules and tokens. Stage 1 of the repository-structure plan proposes where it goes.
+- **Design and assets.** The design text sits in `docs/specs/design/` and all reference media in `assets/brand/` (owner, 2026-12-09). There is no top-level `design/` and no `assets/ui/` yet. The rules on the two folders stay as the target; the owner goes over both for consistency and simplicity in a later phase.
 - **Protocol coverage.** Eight interfaces in `protocol.ts` have no Python model, so the parity test does not check them: `FieldRead`, `FieldDecision`, `ReviewDedup`, `ReviewItem`, `DiscoveryRun`, `ProviderMonth`, `SourceChannel`, `DiscoverySource`.
 - **Calls back to the gateway at run time.** The search flows call the gateway's admin API, and the retriever and pusher post traces to it. "Dependencies point one way" covers imports only; `system/architecture` settles the wording.
 
 ## Sources
 - `repo-structure.md`, the owner's draft this spec was converted from (repository root, never committed)
 - The owner's review of 2026-12-07: the scope of the `tests/` rule, the large-file exclusions, the `.agents/` line
-- The owner's answers of 2026-12-08 to Stage 0 of `docs/plans/repo-structure.md`, which holds the evidence
+- The owner's answers of 2026-12-08 to Stage 0 and of 2026-12-09 to Stage 1 of `docs/plans/repo-structure.md`, which holds the evidence
 - `openspec/README.md`
 - `.pre-commit-config.yaml` (the large-file check and its exclusions)
 - `services/shared/tests/test_ts_contract.py` and the three modules it mirrors
 - `agent/api.py` of the retriever, the pusher and search, and what each imports
 - The four Dockerfiles and the compose files (build contexts)
-- `frontend/vite.config.ts` and `frontend/tsconfig.app.json` (the `@shared` and `@brand` aliases)
+- `frontend/vite.config.ts` and `frontend/tsconfig.app.json` (the `@shared` alias)
 - `deploy/fly/`
