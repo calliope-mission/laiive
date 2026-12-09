@@ -3,16 +3,16 @@ import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance } from "fastify";
 import { Redis } from "ioredis";
-import { registerAdmin } from "./admin.js";
+import { registerAdmin } from "./routes/admin.js";
 import { registerAuth } from "./auth.js";
 import type { GatewayConfig } from "./config.js";
-import { registerFeedback } from "./feedback.js";
-import { registerEdits } from "./edits.js";
-import { registerOrgs } from "./orgs.js";
+import { registerFeedback } from "./routes/feedback.js";
+import { registerEdits } from "./routes/edits.js";
+import { registerOrgs } from "./routes/orgs.js";
 import { registerConversationLogging } from "./logging.js";
 import { registerProxies, SESSION_HEADER } from "./proxy.js";
-import { registerTraces, TRACES_PATH } from "./traces.js";
-import { registerWelcome } from "./welcome.js";
+import { registerTraces, TRACES_PATH } from "./routes/traces.js";
+import { registerWelcome } from "./routes/welcome.js";
 import "./types.js";
 
 // Health checks (Fly, compose) cannot authenticate, so the probe is exempt from

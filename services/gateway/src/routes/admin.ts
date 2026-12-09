@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
-import { requireRole } from "./auth.js";
-import type { GatewayConfig } from "./config.js";
-import { createSupabaseAdmin } from "./supabaseAdmin.js";
+import { requireRole } from "../auth.js";
+import type { GatewayConfig } from "../config.js";
+import { createSupabaseAdmin } from "../supabaseAdmin.js";
 
 const VERDICTS = new Set(["right", "wrong", "skip"]);
 const DATASETS = new Set(["classifier", "answer_quality", "retrieval", "none"]);

@@ -97,7 +97,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): GatewayConfig 
     // the only thing that stops a large body from reaching a metered API.
     uploadMaxBytes: Number(env.UPLOAD_MAX_BYTES ?? 10 * 1024 * 1024),
     conversationLogging: env.CONVERSATION_LOGGING !== "false",
-    // The pro welcome mail (welcome.ts). Both unset means no mail is sent and
+    // The pro welcome mail (routes/welcome.ts). Both unset means no mail is sent and
     // the hook route refuses everything: the local and test path.
     resendUrl: env.RESEND_URL ?? "https://api.resend.com",
     resendApiKey: env.RESEND_API_KEY ?? "",

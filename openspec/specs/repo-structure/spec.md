@@ -98,7 +98,6 @@ services/gateway/
 │   ├── index.ts  server.ts  proxy.ts  config.ts  types.ts
 │   ├── auth.ts  logging.ts  supabaseAdmin.ts     # plumbing
 │   └── routes/               # one module per route group
-├── scripts/
 └── tests/
 ```
 

@@ -51,6 +51,10 @@ Overview, open questions and sources, applied by hand:
 - Open questions: "The icon sprite" goes; the sprite lives in the frontend beside the component that inlines it. "Token files" names the target, one `tokens.json` in DTCG format, and the two CSS files that stand in for it. "The product direction" comes in: `docs/prd.md` is not written yet.
 - Sources: the `@brand` alias is gone; the owner's answers and document of 2026-12-09 are named.
 
+Stage 2 (2026-12-09). No requirement changes. One overview edit, applied by hand:
+
+- Gateway shape tree: `scripts/` goes. The gateway's one script, a hand-run live check, is deleted with the owner's OK, so the folder no longer exists. "Scripts live in agent/scripts" still says where a gateway script goes when there is one.
+
 ## Capabilities
 
 ### New Capabilities
@@ -63,4 +67,4 @@ None.
 
 ## Impact
 
-Stage 0 changed no code. Stage 1 moved the design files and the media, and one frontend import. Later stages of the plan are checked against the reworded rules: Stage 3 (the retriever's entry point and its output folders), Stage 5 (search's entry points, scripts and test grouping) and Stage 6 (the rule-by-rule pass).
+Stage 0 changed no code. Stage 1 moved the design files and the media, and one frontend import. Stage 2 moved the gateway's six route modules into `src/routes/`. Later stages of the plan are checked against the reworded rules: Stage 3 (the retriever's entry point and its output folders), Stage 5 (search's entry points, scripts and test grouping) and Stage 6 (the rule-by-rule pass).

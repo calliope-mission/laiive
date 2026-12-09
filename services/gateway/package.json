@@ -10,7 +10,6 @@
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "e2e:live": "node scripts/e2e-live.mjs",
     "lint": "eslint ."
   },
   "dependencies": {

@@ -67,7 +67,7 @@ deletes, so the owner ran them, on 2026-10-23.
 
 ## Phase 5: close the direct write route (same branch, own commit)
 The gateway proxied `/api/push/validate-event` straight to the pusher's write. The frontend
-moved to `/api/publish` (`gateway/src/orgs.ts`), which checks the org seat, calls the same
+moved to `/api/publish` (`gateway/src/routes/orgs.ts`), which checks the org seat, calls the same
 pusher endpoint over the private network, then records ownership. The old proxy stayed open,
 so a pro could write an event with no owner, which nothing repairs later.
 - [x] Drop the proxy in `gateway/src/proxy.ts`. The pusher's `/validate-event` stays: `/api/publish`
@@ -125,7 +125,9 @@ phase takes the cuts that change no behaviour, about 550 lines. The rest come af
       a trial merge kept the gateway's typecheck, lint and 119 tests green.
 
 ### After phase 6, one by one (each changes behaviour or needs a run)
-- `e2e-live.mjs`, its npm script and the `/api/push/health` proxy kept for it (~-336).
+- Done 2026-12-09, with Stage 2 of `repo-structure.md` (owner's OK that day): `e2e-live.mjs`, its
+  npm script, the `/api/push/health` proxy kept for it and that proxy's one test (-335). Nothing
+  else called the route. The gateway has no `scripts/` folder now.
 - `GET /api/claims` (~-100): `pro-account.md`'s "later" list names it.
 - `get_schema` to `STATIC_SCHEMA` (~-95) and `flexible_rows_to_cards` (~-60): run the Cypher evals.
 - The compose override's three idle dev shells (~-94).

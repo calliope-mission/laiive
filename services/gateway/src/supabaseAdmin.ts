@@ -3,8 +3,8 @@ import type { GatewayConfig } from "./config.js";
 /**
  * The service-role PostgREST client.
  *
- * `feedback.ts` and `logging.ts` each built the same four-header object and the
- * same `${supabaseUrl}/rest/v1/${table}` string inline, and `orgs.ts` needed
+ * `routes/feedback.ts` and `logging.ts` each built the same four-header object and the
+ * same `${supabaseUrl}/rest/v1/${table}` string inline, and `routes/orgs.ts` needed
  * five verbs rather than one — so the shape lives here and all of them use it.
  *
  * The key goes in both `apikey` and `authorization`, which is what bypasses

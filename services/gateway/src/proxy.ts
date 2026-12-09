@@ -123,21 +123,12 @@ export function registerProxies(app: FastifyInstance, config: GatewayConfig): vo
       replyOptions,
     });
     // No /api/push/validate-event: the pusher's write is reached only through
-    // /api/publish (orgs.ts), which checks the org seat and records ownership.
+    // /api/publish (routes/orgs.ts), which checks the org seat and records ownership.
     // A direct proxy wrote events nobody owned.
     scope.register(httpProxy, {
       upstream: config.pusherUrl,
       prefix: "/api/push/ingest",
       rewritePrefix: "/ingest",
-      replyOptions,
-    });
-    // Named because scripts/e2e-live.mjs probes it for readiness and for the
-    // role-gate checks — the catch-all used to expose it by accident, this
-    // keeps it by decision.
-    scope.register(httpProxy, {
-      upstream: config.pusherUrl,
-      prefix: "/api/push/health",
-      rewritePrefix: "/health",
       replyOptions,
     });
   });

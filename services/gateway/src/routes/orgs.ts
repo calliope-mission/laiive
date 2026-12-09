@@ -1,9 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { requireRole } from "./auth.js";
-import type { GatewayConfig } from "./config.js";
-import { createSupabaseAdmin, PostgrestError } from "./supabaseAdmin.js";
-import type { AuthUser } from "./types.js";
+import { requireRole } from "../auth.js";
+import type { GatewayConfig } from "../config.js";
+import { createSupabaseAdmin, PostgrestError } from "../supabaseAdmin.js";
+import type { AuthUser } from "../types.js";
 
 /**
  * Claiming, gateway-native (phase D2).

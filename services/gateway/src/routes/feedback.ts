@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
-import type { GatewayConfig } from "./config.js";
-import { createSupabaseAdmin } from "./supabaseAdmin.js";
+import type { GatewayConfig } from "../config.js";
+import { createSupabaseAdmin } from "../supabaseAdmin.js";
 
 /**
  * Thumbs on an assistant turn (eval phase 1): the down is the informative

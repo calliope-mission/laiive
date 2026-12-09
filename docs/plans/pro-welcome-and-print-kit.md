@@ -79,7 +79,7 @@ Owner's ask, 2026-10-27, three parts:
   as small links, a line on what is inside. Menu item "print kit" in the promoter block
   of `UserMenu`. Strings in five languages. A new pack needs a new preview beside it:
   open its `00-collection.png`, scale to 1600 px wide, save as WebP.
-- [x] 3. Welcome email in the gateway (`services/gateway/src/welcome.ts`):
+- [x] 3. Welcome email in the gateway (`services/gateway/src/routes/welcome.ts`):
   `POST /api/hooks/pro-welcome`, guarded by the `x-hook-secret` header against
   `WELCOME_HOOK_SECRET` (unset: refuses everything); takes the Supabase Database
   Webhook payload (`type, table, record, old_record`); sends only when
