@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import type { FastifyInstance } from "fastify";
-import type { GatewayConfig } from "./config.js";
-import { createSupabaseAdmin } from "./supabaseAdmin.js";
+import type { GatewayConfig } from "../config.js";
+import { createSupabaseAdmin } from "../supabaseAdmin.js";
 
 export const TRACES_PATH = "/api/otlp/v1/traces";
 

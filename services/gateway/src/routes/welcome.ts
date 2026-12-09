@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
-import type { GatewayConfig } from "./config.js";
-import { createSupabaseAdmin } from "./supabaseAdmin.js";
+import type { GatewayConfig } from "../config.js";
+import { createSupabaseAdmin } from "../supabaseAdmin.js";
 
 const SITE = "https://laiive.com";
 const FROM = "laiive <hola@laiive.com>";

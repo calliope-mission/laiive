@@ -123,7 +123,7 @@ export function registerProxies(app: FastifyInstance, config: GatewayConfig): vo
       replyOptions,
     });
     // No /api/push/validate-event: the pusher's write is reached only through
-    // /api/publish (orgs.ts), which checks the org seat and records ownership.
+    // /api/publish (routes/orgs.ts), which checks the org seat and records ownership.
     // A direct proxy wrote events nobody owned.
     scope.register(httpProxy, {
       upstream: config.pusherUrl,

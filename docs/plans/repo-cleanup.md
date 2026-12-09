@@ -67,7 +67,7 @@ deletes, so the owner ran them, on 2026-10-23.
 
 ## Phase 5: close the direct write route (same branch, own commit)
 The gateway proxied `/api/push/validate-event` straight to the pusher's write. The frontend
-moved to `/api/publish` (`gateway/src/orgs.ts`), which checks the org seat, calls the same
+moved to `/api/publish` (`gateway/src/routes/orgs.ts`), which checks the org seat, calls the same
 pusher endpoint over the private network, then records ownership. The old proxy stayed open,
 so a pro could write an event with no owner, which nothing repairs later.
 - [x] Drop the proxy in `gateway/src/proxy.ts`. The pusher's `/validate-event` stays: `/api/publish`

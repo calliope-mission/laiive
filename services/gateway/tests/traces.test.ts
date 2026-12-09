@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildServer } from "../src/server.js";
-import { TRACES_PATH } from "../src/traces.js";
+import { TRACES_PATH } from "../src/routes/traces.js";
 import { startSupabaseStub, testConfig } from "./helpers.js";
 
 let supabase: Awaited<ReturnType<typeof startSupabaseStub>>;

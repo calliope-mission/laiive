@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
-import type { GatewayConfig } from "./config.js";
-import { requireRole } from "./auth.js";
-import { createSupabaseAdmin, type SupabaseAdmin } from "./supabaseAdmin.js";
+import type { GatewayConfig } from "../config.js";
+import { requireRole } from "../auth.js";
+import { createSupabaseAdmin, type SupabaseAdmin } from "../supabaseAdmin.js";
 
 /**
  * Owner edit routes (Phase E). Native routes in the /api/publish mould, never
