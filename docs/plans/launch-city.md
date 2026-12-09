@@ -8,7 +8,7 @@ next: owner answers the product questions below
 laiive answers "what can I do tonight?" for live music, instead of a list to scroll. Two
 sides: people wanting a night out, and the small promoters, venues and artists who need to
 be found. Strategy: win the small, community-scale end, city by city. AI-safe and anti-feed
-are the difference. Brand rules: `assets/brand/brand-rules.md`.
+are the difference. Brand rules: `docs/specs/design/brand-rules.md`.
 
 ## Open questions (owner)
 - [ ] First real launch city, and its named supply source?

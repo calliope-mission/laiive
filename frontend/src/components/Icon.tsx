@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 /**
  * The brand icon set, one sprite, inlined into the document by <IconSprite/>
  * at the app root — so these are same-document `#id` references and cost no
- * request. `assets/brand/icons.svg` is still the artwork the brand owner
+ * request. `components/icons.svg` is still the artwork the brand owner
  * ships, unmodified, and a fix there still needs no code change.
  *
  * Every symbol strokes `currentColor`, so colour comes from the parent's

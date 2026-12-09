@@ -2,7 +2,7 @@ import { defineConfig, mergeConfig } from "vitest/config";
 import viteConfig from "./vite.config";
 
 /**
- * Tests inherit the app's resolution — the `@`, `@shared` and `@brand` aliases
+ * Tests inherit the app's resolution — the `@`, `@shared` and `@evals` aliases
  * — so a spec imports exactly what the app imports and cannot drift from it.
  *
  * `env` stands in for the real .env: src/env.ts fails loudly on a missing key
