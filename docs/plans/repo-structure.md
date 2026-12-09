@@ -1,7 +1,7 @@
 ---
 status: active
 step: foundation
-next: Stage 2 (gateway) in a fresh session on chore/structure-2-gateway, once Stage 1 is merged; repo-cleanup's e2e-live item goes first
+next: Stage 3 (retriever) in a fresh session on chore/structure-3-retriever, once Stage 2 is merged
 ---
 # Repository structure
 
@@ -14,8 +14,8 @@ The file lists below were written from file names only. They are starting guesse
 | Stage | Scope | Status | Branch | Notes |
 |---|---|---|---|---|
 | 0 | Setup and verification | done | `chore/structure-0-setup` | Checked, answered and synced on 2026-12-08. Merged (PR #323) |
-| 1 | Top-level housekeeping, `design/` and `assets/` | done | `chore/structure-1-housekeeping` | Done on 2026-12-09. Waits for its merge |
-| 2 | Gateway | todo | `chore/structure-2-gateway` | |
+| 1 | Top-level housekeeping, `design/` and `assets/` | done | `chore/structure-1-housekeeping` | Done on 2026-12-09. Merged (PR #324) |
+| 2 | Gateway | done | `chore/structure-2-gateway` | Done on 2026-12-09. Waits for its merge |
 | 3 | Retriever | todo | `chore/structure-3-retriever` | |
 | 4 | Frontend | todo | `chore/structure-4-frontend` | |
 | 5 | Search | todo | `chore/structure-5-search` | |
@@ -230,13 +230,50 @@ services/gateway/src/
 └── routes/        # guess: admin, orgs, edits, feedback, traces, welcome
 ```
 
-- [ ] 1. Classify each module by what it exports. A module that defines route handlers goes to `routes/`. A module that mixes routes and plumbing stays where it is and is listed as a follow-up.
-- [ ] 2. Create `middleware/` or `lib/` only if there are three modules of that kind.
-- [ ] 3. Write `services/gateway/CLAUDE.md`.
+- [x] 1. Classify each module by what it exports. A module that defines route handlers goes to `routes/`. A module that mixes routes and plumbing stays where it is and is listed as a follow-up.
+- [x] 2. Create `middleware/` or `lib/` only if there are three modules of that kind.
+- [x] 3. Write `services/gateway/CLAUDE.md`.
 
 Done when: gateway tests, lint, type check and Docker build match the baseline.
 
 Found in Stage 0: the six guessed modules are the ones that define handlers. `proxy.ts` registers the proxied groups and `server.ts` has `/healthz`; both stay.
+
+### Stage 2 results (2026-12-09)
+
+#### The owner's answers
+
+1. The mapping is approved as proposed: the six modules that define handlers go to `src/routes/`, the other eight stay at the top of `src/`.
+2. The `repo-cleanup.md` item goes first: `e2e-live.mjs`, its npm script, the `/api/push/health` proxy and that proxy's one test are deleted.
+
+#### What moved
+
+| From | To |
+|---|---|
+| `services/gateway/src/admin.ts`, `orgs.ts`, `edits.ts`, `feedback.ts`, `traces.ts`, `welcome.ts` | `services/gateway/src/routes/` |
+| `services/gateway/scripts/e2e-live.mjs` | deleted; the gateway has no `scripts/` folder |
+
+#### Checks
+
+| Check | Result |
+|---|---|
+| typecheck, lint, build | pass |
+| tests | 11 test files, 147 tests: the baseline's 148 minus the deleted health-proxy test |
+| image | `docker compose -f docker-compose.yml build gateway` passes; the image holds `dist/routes/` with the six modules |
+| dev server | `npm run dev` starts from `services/gateway` and answers `/healthz` |
+
+#### Decisions
+
+- Classified by exports. Each of the six exports one `registerX` that defines handlers; `traces.ts` also exports its path, `TRACES_PATH`. None mixes routes with plumbing, so none stayed behind. `proxy.ts` (the proxied groups and the session id check) and `server.ts` (`/healthz` and the hooks) stay, as Stage 0 found.
+- No `middleware/` and no `lib/`. Two modules are hooks (`auth.ts`, `logging.ts`) and one is a client (`supabaseAdmin.ts`): under three of each kind.
+- No config changed. `tsc` reads `src/` whole, vitest reads `tests/`, eslint globs the service and the image copies `src/`. The edits are the import paths in the six files, in `server.ts`, `auth.ts` and `tests/traces.test.ts`, and the comments that named a moved file.
+- Outside the gateway, one comment in `frontend/src/api/organizations.ts` and one line each in two open plans now name `routes/`. The merged migration `20261016000030_media_bucket.sql` keeps the old path in its comment: a migration is history.
+- The layout spec: no requirement changed. Its gateway tree lost `scripts/`, by hand, as the change's proposal lists. "Scripts live in agent/scripts" still says where a gateway script goes when there is one.
+- `services/gateway/CLAUDE.md` is 36 lines. Every command in it was run from that folder on 2026-12-09.
+
+#### Follow-ups (not done here)
+
+- `auth.ts` imports `TRACES_PATH` from `routes/traces.ts`: the one place plumbing reads a route module. Moving the constant to `config.ts` ends it. The owner chose to list it, not fix it (2026-12-09).
+- `routes/orgs.ts` is 922 lines and holds five route groups (claims, invitations, the name match, join requests, publish), against "one module per route group". Splitting it is a refactor, not a move. The tests are already split that way.
 
 ## Stage 3: Retriever
 
