@@ -51,7 +51,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): GatewayConfig 
   if (missing.length > 0) {
     throw new Error(
       `gateway config: missing required environment keys: ${missing.join(", ")}. ` +
-        `Set them in the root .env (see .example.env).`,
+        `Set them in the root .env (see .env.example).`,
     );
   }
 

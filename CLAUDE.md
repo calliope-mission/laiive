@@ -8,7 +8,7 @@
   - `services/retriever` (8002, reads the graph: classifier -> router -> executor -> composer, tied by `pipeline.py`).
   - `services/pusher` (8003, writes events via `/validate-event`). `services/search` (8004, Tavily sweeps into dry-run reports).
   - `services/shared`: the contract. SSE protocol + TS mirror `ts/protocol.ts` (never redeclare in the frontend) and `neo4j_writer.py`, the only graph write path.
-- Root `.env` only, loaded as `../../.env`, so run Python from inside `services/<svc>`. Deploy runbook: `DEPLOY.md`.
+- Root `.env` only, loaded as `../../.env`, so run Python from inside `services/<svc>`. Deploy runbook: `docs/deploy.md`.
 
 ## Commands
 - Install: `cd services/<svc> && uv sync` / `cd frontend && npm install`

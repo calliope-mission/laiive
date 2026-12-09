@@ -155,7 +155,7 @@ describe("the ordinary door", () => {
 
 describe("what colour the door is", () => {
   it("keeps fuchsia off the promoter side", () => {
-    // brand-rules.md: the pro surface has its own palette and the consumer
+    // brand.md: the pro surface has its own palette and the consumer
     // primary never appears below the pro header. The sign-up button did.
     renderAuthAt("/auth?kind=pro");
     expect(screen.getByRole("button", { name: en.auth.signUp }).className).toContain(

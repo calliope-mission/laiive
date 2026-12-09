@@ -14,6 +14,12 @@ context: |
 
   How specs are organised and written: openspec/README.md. Read it before writing any artifact.
 
+  Sources outside OpenSpec, to read when an artifact touches them:
+  - Product direction: docs/prd.md (not written yet)
+  - Brand, copy and tone rules: docs/design/brand.md
+  - The interface and user flows: docs/design/ux.md
+  - Design tokens: docs/design/ (two CSS files today; one tokens.json is the target)
+
   Work is tracked as plans in docs/plans/, ordered by docs/ROADMAP.md. A change has the same name
   as its plan and is only proposal.md plus spec deltas: no design.md, no tasks.md. The proposal
   says what changes in the specs and links to the plan for the why and the steps.

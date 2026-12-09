@@ -242,9 +242,9 @@ Two cuts, and they are the only moving pictures in the product.
 
 ## Files
 
-- Marks, app icons and the OG ground: this folder, `mark-*.png`,
+- Marks, app icons and the OG ground: `docs/design/assets/`, `mark-*.png`,
   `appicon-1024-*.png`, `og-base-1200x630.png`. Filenames are the contract.
-- Icon set: `icons.svg` (14 symbols, 24px grid, 1.7px stroke, round caps).
+- Icon set: `frontend/src/components/icons.svg` (14 symbols, 24px grid, 1.7px stroke, round caps).
   If a screen needs a fifteenth icon, the screen is doing too much.
 - Tokens: `brand-tokens.css` — drop-in for the `:root` block of
   `frontend/src/index.css`.

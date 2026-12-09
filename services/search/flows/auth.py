@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 
 # The services read the root .env through pydantic's `env_file`; these flows
 # read os.environ directly, and `python flows/serve.py` inherits a shell that
-# has never sourced it — so a GATEWAY_URL sitting exactly where DEPLOY.md says
+# has never sourced it — so a GATEWAY_URL sitting exactly where docs/deploy.md says
 # to put it still came out missing, and every scheduled run failed on it.
 #
 # Resolved from this file rather than the CWD: Prefect loads the module with

@@ -30,7 +30,7 @@ export default function Promote() {
               <Tile label={t.promote.audio}>
                 <Icon name="mic" className="h-7 w-7" />
               </Tile>
-              {/* The icon set is closed (brand-rules.md) and has no text
+              {/* The icon set is closed (brand.md) and has no text
                   glyph: two letters say "write". */}
               <Tile label={t.promote.text}>
                 <span className="text-xl font-bold leading-7">Aa</span>

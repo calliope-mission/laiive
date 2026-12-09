@@ -28,7 +28,7 @@ Owner's ask, 2026-10-27, three parts:
   only the first path; the row sees both.
 - There is no mail provider ("No email (no mail provider)", `done/pro-account.md`).
   Supabase's own mailer sends auth mails only. `laiive.com` mail lives at
-  `mx.buzondecorreo.com` (DEPLOY.md §4b): the apex MX must not move.
+  `mx.buzondecorreo.com` (docs/deploy.md §4b): the apex MX must not move.
 - `profiles.ui_language` defaults to `en` and is written only when the person picks a
   language in settings (`frontend/src/i18n/useLanguagePreference.ts`). A Spanish pro
   who never opened settings has `en` in the row while seeing Spanish.
@@ -36,7 +36,7 @@ Owner's ask, 2026-10-27, three parts:
   only). The email of a user comes from the auth admin API,
   `GET /auth/v1/admin/users/{id}` with the same key. Node 22 has `fetch`: an HTTP mail
   API needs no library.
-- Brand for print (`assets/brand/brand-rules.md`): the mark is a 477 px PNG, never
+- Brand for print (`docs/design/brand.md`): the mark is a 477 px PNG, never
   redrawn (keep it under 4 cm on paper, so it stays at 300 dpi); wordmark `laiive` in
   Bebas Neue; fuchsia `#FF2AA0` on ground `#0C0A0A`; cream `#F4EDE2`; no gradients.
   Fonts come from Google Fonts (`frontend/index.html`).
@@ -87,7 +87,7 @@ Owner's ask, 2026-10-27, three parts:
   auth admin API and `display_name, ui_language` from `profiles`; the text in five
   languages; one `fetch` to Resend (`RESEND_API_KEY`, `RESEND_URL` for tests). Answers
   204 whatever happened, a warn line if the send fails, no retries and no table: the
-  transition happens once per account. `test/welcome.test.ts` against the stubs.
+  transition happens once per account. `tests/welcome.test.ts` against the stubs.
 - [x] 4. The language follows the person: `becomePromoter(userId, org, language)` writes
   `profiles.ui_language` from the UI language right before the grant, best effort, so
   the row says what they see when the trigger fires.

@@ -1,7 +1,7 @@
 # laiive retriever — private (no [http_service]): reachable only over Fly's 6PN
 # as laiive-retriever.internal:8002, which with INTERNAL_API_KEY is the same
 # boundary compose draws with expose-only ports.
-# Deploy: make fly-deploy-retriever. See DEPLOY.md for the secrets list.
+# Deploy: make fly-deploy-retriever. See docs/deploy.md for the secrets list.
 app = "laiive-retriever"
 primary_region = "fra"
 kill_timeout = 120

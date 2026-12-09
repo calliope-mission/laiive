@@ -4,7 +4,7 @@ import { useTranslation } from "@/i18n/useTranslation";
 /**
  * What the walk is, shown once.
  *
- * brand-rules.md bans onboarding copy, and that rule is written for the
+ * brand.md bans onboarding copy, and that rule is written for the
  * consumer chat: a reader types a question and gets an answer, and anything
  * before that is in the way. The promoter side is not that. It asks somebody
  * to hand over their event and trust what comes back, and nothing on the

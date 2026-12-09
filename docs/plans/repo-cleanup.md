@@ -39,14 +39,14 @@ deletes, so the owner ran them, on 2026-10-23.
 ## Phase 3: docs and assets (branch `chore/repo-cleanup`)
 - [x] `prefect.yaml`: dead. `serve.py` does the scheduling; its deployment names are stale and its
       packages miss `python-dotenv`. Dropped the "move prefect.yaml" line in `scheduler.md`.
-- [x] Langfuse comments rewritten in present tense (pusher, retriever, shared, `.example.env`).
+- [x] Langfuse comments rewritten in present tense (pusher, retriever, shared, `.env.example`).
 - [ ] Owner runs `flyctl secrets unset` for the retriever's `LANGFUSE_*`, then the Decisions line
       in `CLAUDE.md` about them goes.
 - [x] `assets/brand/live-accents/` (handoff spec; the frontend has its own edited copies) and
       `assets/brand/reference-screens.html`. Doc lines that pointed at them fixed.
 - [x] `assets/Laiive_Portfolio_Banner.pdf` and `.jpg`.
 - [x] `docs/explain/*.html` and the `explain-doc` skill. Links in `retriever/evals` fixed.
-- [x] `docs/references.md`, and its link in `DEPLOY.md`.
+- [x] `docs/references.md`, and its link in `docs/deploy.md`.
 - [x] `docs/plans/done/`: kept.
 - [x] `frontend/README.md:3`: stale list of gateway routes.
 
@@ -74,7 +74,7 @@ so a pro could write an event with no owner, which nothing repairs later.
       calls it.
 - [x] Drop it from the kill switch (`server.ts`) and the conversation log (`logging.ts`).
 - [x] Auth tests use `/api/push/ingest` for the role gate; a new test pins the old route at 404
-      with nothing reaching the pusher. `DEPLOY.md` kill-switch list fixed.
+      with nothing reaching the pusher. `docs/deploy.md` kill-switch list fixed.
 - [x] Gateway: 119 tests, typecheck, lint green.
 - [x] `make check` green (the pre-push hook runs it), then a second PR to `develop`: #217, merged
       2026-10-21.
@@ -143,7 +143,7 @@ phase takes the cuts that change no behaviour, about 550 lines. The rest come af
 - Exports used only in their own file, and shared `__init__` re-exports: cosmetic.
 - The Supabase REST helpers copied four times (`_url`, `_headers`) and `_embed_texts` twice: worth
   moving into `shared` one day, but that is a refactor, not a cleanup.
-- Brand-pack PNG variants in `assets/brand/`: the brand kit, kept.
+- Brand-pack PNG variants in `docs/design/assets/`: the brand kit, kept.
 
 ## Decisions
 - Owner, 2026-10-20: step `foundation`. Delete the eval explainers and the `explain-doc` skill,

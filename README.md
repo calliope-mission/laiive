@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/brand/mark-fuchsia-alpha.png" width="72" alt="" /><img src="assets/brand/mark-amber-alpha.png" width="72" alt="" /><img src="assets/brand/mark-cream-alpha.png" width="72" alt="" /><img src="assets/brand/mark-fuchsia-alpha.png" width="72" alt="" /><img src="assets/brand/mark-amber-alpha.png" width="72" alt="" /><img src="assets/brand/mark-cream-alpha.png" width="72" alt="" /><img src="assets/brand/mark-fuchsia-alpha.png" width="72" alt="laiive" />
+  <img src="docs/design/assets/mark-fuchsia-alpha.png" width="72" alt="" /><img src="docs/design/assets/mark-amber-alpha.png" width="72" alt="" /><img src="docs/design/assets/mark-cream-alpha.png" width="72" alt="" /><img src="docs/design/assets/mark-fuchsia-alpha.png" width="72" alt="" /><img src="docs/design/assets/mark-amber-alpha.png" width="72" alt="" /><img src="docs/design/assets/mark-cream-alpha.png" width="72" alt="" /><img src="docs/design/assets/mark-fuchsia-alpha.png" width="72" alt="laiive" />
 </p>
 
 <h1 align="center">LAIIVE</h1>
@@ -177,7 +177,7 @@ roles live in Supabase. Services run on Fly.io, the app on Cloudflare Pages.
 
 Every Python service is its own `uv` project — there is no root `pyproject.toml`, so every
 command runs from inside a service directory. All of them read the single root `.env` (template:
-`.example.env`), resolved relative to where you run them.
+`.env.example`), resolved relative to where you run them.
 
 ```bash
 make up-dev            # whole stack in Docker: gateway, retriever, pusher, search, redis
@@ -194,7 +194,7 @@ make check             # the whole gate, what CI used to run; the pre-push hook 
 ```
 
 Integration tests need a live graph and real keys; they are skipped by default.
-Deploy: see [DEPLOY.md](DEPLOY.md).
+Deploy: see [docs/deploy.md](docs/deploy.md).
 
 ---
 
@@ -244,7 +244,7 @@ a PR: there is no CI on GitHub, the gate runs on your machine.
 
 ### Releasing
 
-1. **Deploy the services first, from `develop`** — `make fly-deploy-*` per `DEPLOY.md`. Fly
+1. **Deploy the services first, from `develop`** — `make fly-deploy-*` per `docs/deploy.md`. Fly
    deploys are manual and Cloudflare Pages builds `main` the moment the PR lands, so merging first
    would ship an app calling routes the old services do not have.
 2. Open a PR `develop` → `main` titled `release: vX.Y.Z`, with `make check` green on `develop`.

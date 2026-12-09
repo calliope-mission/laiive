@@ -1,179 +1,7 @@
-# Repository Structure Specification
-
-## Purpose
-This spec says where each kind of file lives in the repository, so that every session places and finds files the same way. It states the target layout; `docs/plans/repo-structure.md` tracks how far the code complies with it.
-Last verified: 2026-12-08 against ae08137, in Stage 0 of the repository-structure plan. Converted from `repo-structure.md`.
-
-## Overview
-
-### Top level
-
-```text
-.
-├── CLAUDE.md                 # repo-wide instructions for Claude Code (short)
-├── README.md  CHANGELOG.md  LICENSE  THIRD_PARTY_NOTICES.md
-├── Makefile                  # single interface for dev, test, lint
-├── docker-compose*.yml
-├── .env.example
-├── .cz.toml  .pre-commit-config.yaml  .secrets.baseline  .sqlfluff   # tool config, with the git dotfiles
-├── .claude/                  # Claude Code harness: settings.json, hooks/, skills/
-├── .mcp.json
-├── .github/                  # the pull request template only, no workflows
-├── assets/                   # reference media: images, mockups, videos
-├── design/                   # the design system as text: rules and tokens
-├── deploy/fly/               # one Fly config per app on Fly, and the secrets script
-├── docs/
-│   ├── ROADMAP.md
-│   ├── adr/                  # decision records: why
-│   └── plans/                # the work: features, fixes, refactors; finished ones in plans/done/
-├── openspec/
-│   ├── README.md             # how specs are organised and maintained
-│   ├── config.yaml
-│   ├── specs/                # living specs: prd/, system/, stack/
-│   └── changes/              # spec changes in progress, archived when done
-├── frontend/                 # web app
-├── services/
-│   ├── gateway/              # TypeScript API layer
-│   ├── retriever/            # Python
-│   ├── pusher/               # Python
-│   ├── search/               # Python
-│   └── shared/               # shared library, not deployed
-└── supabase/
-    ├── migrations/
-    └── tests/                # SQL tests of the tables and their access rules
-```
-
-Git-ignored folders that tools create locally, such as `.agents/`, are not part of the layout.
-
-### Components
-
-| Component | Path | Language | Role |
-|---|---|---|---|
-| Frontend | `frontend/` | TypeScript | Web app: chat, admin console, pro and account pages |
-| Gateway | `services/gateway/` | TypeScript | Auth, routing, rate limiting, streaming, account and organisation operations, the admin console's data, chat feedback, the trace inbox |
-| Retriever | `services/retriever/` | Python | Answers chat questions from the event graph; lookups by id or name; speech to text |
-| Pusher | `services/pusher/` | Python | Turns submitted events into graph records; edits to events, venues and artists |
-| Search | `services/search/` | Python | Sweeps and the city discovery pipeline, which collect events from the web; runs in a local Docker only |
-| Shared | `services/shared/` | Python and TypeScript | Library used by the services; holds the wire protocol and the only graph write path |
-
-### Python service shape
-
-```text
-services/<service>/
-├── CLAUDE.md
-├── README.md
-├── Dockerfile
-├── pyproject.toml
-├── config.py
-├── agent/
-│   ├── api.py                # HTTP surface
-│   ├── pipeline.py           # retriever: the entry point of a chat turn
-│   ├── graph.py              # pusher and search: the graph access, not an entry point
-│   ├── stages/ | pipeline/   # the steps, one module per step
-│   ├── tools/  clients/  utils/
-│   └── scripts/              # command-line scripts, run as modules
-│       ├── ops/              # backfills, schema setup, data maintenance
-│       └── evals/            # eval runs, benchmarks, optimisers, trace tools
-├── flows/                    # scheduled or orchestrated flows (search only)
-├── evals/                    # see "Evals and tests"
-└── tests/                    # see "Evals and tests"
-```
-
-### Gateway shape
-
-```text
-services/gateway/
-├── CLAUDE.md
-├── Dockerfile  package.json  tsconfig.json
-├── src/
-│   ├── index.ts  server.ts  proxy.ts  config.ts  types.ts
-│   ├── auth.ts  logging.ts  supabaseAdmin.ts     # plumbing
-│   └── routes/               # one module per route group
-├── scripts/
-└── tests/
-```
-
-### Frontend shape
-
-```text
-frontend/src/
-├── App.tsx  main.tsx  env.ts  index.css
-├── chat/          # the chat page, its composer, map, event cards and audio
-├── admin/         # admin console: pages, tabs, metrics, reviews
-├── pro/           # promoter and organisation pages and components
-├── auth/          # sign-in, callback, invitations, role checks
-├── account/       # account and saved events
-├── components/    # shared components only, including ui/
-├── api/           # shared transport only: client and streaming
-├── i18n/  lib/  hooks/  styles/  test/
-```
-
-### Wire protocol
-
-The contract between the Python services and the TypeScript code is code, not schema files.
-
-| Part | Path | Note |
-|---|---|---|
-| Python side | `services/shared/laiive_shared/protocol.py`, `cards.py`, `checks.py` | Three modules |
-| TypeScript side | `services/shared/ts/protocol.ts` | Read by the frontend only, through the `@shared` alias |
-| Parity check | `services/shared/tests/test_ts_contract.py` | Compares field names for 17 models, and the event names |
-
-### Evals and tests
-
-```text
-services/<service>/evals/
-├── README.md
-├── datasets/<suite>/         # inputs and expected outputs for dataset-driven tests
-├── <study>/                  # a self-contained study: inputs, truth, runner
-│   └── results/              # everything the runner generates
-└── runs/  bench/  optimizer/ # retriever: generated output by kind of run, kept under these names
-
-services/<service>/tests/     # flat up to twenty test files
-├── conftest.py
-├── support/                  # helpers, fixtures and plugins that are not tests
-├── unit/                     # tests of single modules
-└── cases/                    # tests driven by evals/datasets/
-
-services/<service>/tests/     # over twenty test files, all of one kind
-└── <area>/                   # grouped by the area they test, such as pipeline/
-```
-
-### Specs, plans and decisions
-
-Specs say what the product and the system are and must do. Plans track the work. How the two are organised and linked is in `openspec/README.md`.
-
-### Claude Code files
-
-```text
-CLAUDE.md                      # root: map, install and Makefile commands, repo-wide rules, pointers
-frontend/CLAUDE.md             # one per component: its commands, conventions and traps
-services/<service>/CLAUDE.md
-.claude/
-├── settings.json              # permissions and hook registration (committed)
-├── hooks/                     # hook scripts
-├── skills/<skill>/SKILL.md    # reusable procedures
-└── agents/<name>.md           # subagents, when one is needed
-.mcp.json
-```
-
-### Design and assets
-
-```text
-design/                      # text: the design system
-├── README.md                # what lives here and how the app uses the tokens
-├── brand-rules.md           # fonts, colours, spacing, components such as buttons, do's and don'ts
-└── *-tokens.css             # the token files the frontend reads
-
-assets/                      # media: reference material
-├── brand/                   # logo, palette and appearance sheets
-└── ui/                      # mockups, theme previews, screenshots, videos
-```
-
-## Requirements
+## MODIFIED Requirements
 
 ### Requirement: New top-level directories need a decision record
 A top-level directory that the tree in the overview does not list SHALL NOT be added without a decision record.
-Enforced by: review only.
 
 #### Scenario: A new top-level folder
 - **WHEN** a change adds a top-level directory that is not in the tree
@@ -181,23 +9,24 @@ Enforced by: review only.
 
 ### Requirement: Directories hold real content
 A directory SHALL exist only when it holds real content. `contracts/`, `packages/`, `infra/` and a top-level `tests/` are deliberately absent and MUST NOT be created until there is something to put in them.
-Enforced by: review only.
 
 #### Scenario: An empty placeholder
 - **WHEN** a change would add `infra/` with nothing to put in it
 - **THEN** the directory is not created
 
 ### Requirement: Sub-folders start at three files
-A sub-folder SHALL be introduced only when it will hold at least three files. Smaller groups stay flat. Folders that already exist stay as they are.
-Enforced by: review only.
+A sub-folder SHALL be introduced only when it will hold at least three files. Smaller groups stay flat. Folders that already exist stay as they are. In the gateway this covers `middleware/` and `lib/`: neither is added before there are three modules of that kind.
 
 #### Scenario: Two related files
 - **WHEN** two new files form a group
 - **THEN** they stay in the parent folder and no sub-folder is added
 
+#### Scenario: Two middleware modules
+- **WHEN** the gateway has two middleware modules
+- **THEN** they stay at the top of `src/`
+
 ### Requirement: Dependencies point one way
 Dependencies SHALL point one way: `frontend` → `gateway` → Python services → `shared`.
-Enforced by: review only.
 
 #### Scenario: An import against the direction
 - **WHEN** a module in `services/shared/` would import from a Python service, or a Python service from the gateway
@@ -205,7 +34,6 @@ Enforced by: review only.
 
 ### Requirement: Services do not import each other
 A service SHALL NOT import code from another service. Code needed by two services MUST move to `services/shared/laiive_shared/`.
-Enforced by: review only.
 
 #### Scenario: A helper two services need
 - **WHEN** the pusher needs a helper that lives in the retriever
@@ -213,7 +41,6 @@ Enforced by: review only.
 
 ### Requirement: Shared is a library
 `services/shared/` SHALL be a library. It has no Dockerfile and no Fly config.
-Enforced by: review only.
 
 #### Scenario: Deploy files for shared
 - **WHEN** a change adds a Dockerfile or a Fly config for `services/shared/`
@@ -221,7 +48,6 @@ Enforced by: review only.
 
 ### Requirement: The gateway never calls a model
 The gateway MAY hold account and organisation logic. It SHALL NOT call a model.
-Enforced by: review only.
 
 #### Scenario: A gateway feature that needs a model
 - **WHEN** a gateway feature needs the answer of a model
@@ -229,7 +55,6 @@ Enforced by: review only.
 
 ### Requirement: Model calls live in agent packages
 A model client SHALL be built only inside a Python service's `agent/` package. A model call SHALL happen there too, with one exception: a call that two services need MAY live in `services/shared/laiive_shared/`, and it MUST take its client from the caller.
-Enforced by: review only.
 
 #### Scenario: A new model call
 - **WHEN** new code calls a model for one service
@@ -241,7 +66,6 @@ Enforced by: review only.
 
 ### Requirement: One entry point into the agent logic
 A chat turn SHALL enter the retriever's agent logic through `pipeline.py`. A step module MUST NOT be called from `api.py` to answer a chat turn. The pusher and search have no single entry module: a handler calls the module that owns the work, and `graph.py` in both is the graph access, not an entry point.
-Enforced by: review only.
 
 #### Scenario: A handler that needs one step
 - **WHEN** a chat handler in the retriever's `api.py` needs what a step module does
@@ -253,7 +77,6 @@ Enforced by: review only.
 
 ### Requirement: Scripts live in agent/scripts
 Scripts SHALL live in `agent/scripts/` in every Python service. `ops/` and `evals/` under it are created only in a service that has at least three scripts of that kind. The gateway keeps its scripts in `services/gateway/scripts/`.
-Enforced by: review only.
 
 #### Scenario: Two maintenance scripts
 - **WHEN** a service has two data maintenance scripts
@@ -261,7 +84,6 @@ Enforced by: review only.
 
 ### Requirement: No near-duplicate module names
 Two modules in one service SHALL NOT share a name or a near-name, such as `discovery.py` and `discover.py`. When an old and a new implementation coexist, the old one MUST be removed or renamed so its status is obvious.
-Enforced by: review only.
 
 #### Scenario: A new implementation beside the old one
 - **WHEN** a new implementation is added while the old module still exists
@@ -269,7 +91,6 @@ Enforced by: review only.
 
 ### Requirement: Spikes do not stay
 One-off experiments ("spikes") SHALL NOT live in `scripts/` or `tests/fixtures/`. When they are finished they are deleted, or kept as an eval suite if they are still useful.
-Enforced by: review only.
 
 #### Scenario: A finished spike
 - **WHEN** a spike is finished
@@ -277,31 +98,17 @@ Enforced by: review only.
 
 ### Requirement: Route handlers live in routes
 In the gateway, a module that defines route handlers SHALL live in `src/routes/`. Everything else stays at the top of `src/`.
-Enforced by: review only.
 
 #### Scenario: A new route group
 - **WHEN** a new route group is added to the gateway
 - **THEN** its module is created in `src/routes/`
 
-### Requirement: Gateway folders start at three modules
-In the gateway, `middleware/` or `lib/` SHALL be added only when there are three modules of that kind.
-Enforced by: review only.
-
-#### Scenario: Two middleware modules
-- **WHEN** the gateway has two middleware modules
-- **THEN** they stay at the top of `src/`
-
 ### Requirement: Feature files stay in the feature
-A frontend file used by one feature SHALL live in that feature's folder, including its API calls, fixtures and tests.
-Enforced by: review only.
+A frontend file used by one feature SHALL live in that feature's folder, including its API calls, fixtures and tests. A file used by two or more features SHALL live in a shared folder (`components/`, `api/`, `lib/`, `hooks/`).
 
 #### Scenario: An API call for one feature
 - **WHEN** an API call is used only by the admin console
 - **THEN** it lives under `admin/`, not under `api/`
-
-### Requirement: Shared files live in shared folders
-A frontend file used by two or more features SHALL live in a shared folder (`components/`, `api/`, `lib/`, `hooks/`).
-Enforced by: review only.
 
 #### Scenario: A component gains a second user
 - **WHEN** a component in `chat/` starts to be used by `pro/`
@@ -309,7 +116,6 @@ Enforced by: review only.
 
 ### Requirement: Frontend tests sit beside their file
 A frontend test file SHALL sit next to the file it tests. The frontend's `test/` folder holds only shared test helpers.
-Enforced by: review only.
 
 #### Scenario: A test for a chat file
 - **WHEN** a test is written for a file in `chat/`
@@ -317,23 +123,18 @@ Enforced by: review only.
 
 ### Requirement: Features do not import each other
 A frontend feature folder SHALL NOT import from another feature folder. If it needs to, the imported file is shared and MUST move.
-Enforced by: review only.
 
 #### Scenario: A feature needs another feature's file
 - **WHEN** `account/` needs a file that lives in `auth/`
 - **THEN** the file moves to a shared folder and both features import it from there
 
 ### Requirement: Both protocol sides change together
-A change to one side of the wire protocol SHALL change the other side in the same commit. The Python side is every model the parity test mirrors, in `protocol.py`, `cards.py` and `checks.py`.
-Enforced by: review only.
+A change to one side of the wire protocol SHALL change the other side in the same commit. The Python side is every model the parity test mirrors, in `protocol.py`, `cards.py` and `checks.py`. The parity test SHALL pass before the change is merged.
+Enforced by: test (`services/shared/tests/test_ts_contract.py`).
 
 #### Scenario: A new field
 - **WHEN** a field is added to a mirrored model in `protocol.py`, `cards.py` or `checks.py`
 - **THEN** the same commit adds it in `protocol.ts`
-
-### Requirement: The parity test passes before merge
-The parity test SHALL pass before a wire protocol change is merged.
-Enforced by: test (`services/shared/tests/test_ts_contract.py`).
 
 #### Scenario: The two sides differ
 - **WHEN** the parity test fails on a change
@@ -341,7 +142,6 @@ Enforced by: test (`services/shared/tests/test_ts_contract.py`).
 
 ### Requirement: Model-calling services have evals
 Every service that calls a model SHALL have an `evals/` folder.
-Enforced by: review only.
 
 #### Scenario: A first model call
 - **WHEN** a service gains its first model call
@@ -349,7 +149,6 @@ Enforced by: review only.
 
 ### Requirement: Prompt and model changes run the evals
 A change to a prompt, a model or a tool definition SHALL come with a run of that service's evals.
-Enforced by: review only.
 
 #### Scenario: A prompt change
 - **WHEN** a prompt in the retriever changes
@@ -357,7 +156,6 @@ Enforced by: review only.
 
 ### Requirement: Generated output has its own folder
 Generated output SHALL NOT sit beside inputs or truth files. A runner writes into a folder that holds generated files only: `results/` inside a study, or a folder named for the kind of run, such as the retriever's `evals/runs/`, `evals/bench/` and `evals/optimizer/`.
-Enforced by: review only.
 
 #### Scenario: A study's runner writes output
 - **WHEN** the runner of a study generates files
@@ -369,7 +167,6 @@ Enforced by: review only.
 
 ### Requirement: Service tests live in their component
 Tests of a Python service or of the gateway SHALL live inside the component they test, in a folder named `tests/`.
-Enforced by: review only.
 
 #### Scenario: A new pusher test
 - **WHEN** a test is added for the pusher
@@ -377,7 +174,6 @@ Enforced by: review only.
 
 ### Requirement: Test sub-folders start above twenty files
 A service with more than twenty test files SHALL group them in sub-folders. A service with tests driven by `evals/datasets/` uses `support/`, `unit/` and `cases/`. A service whose tests are all of one kind groups them by area instead, such as `tests/pipeline/`. Smaller services keep `tests/` flat.
-Enforced by: review only.
 
 #### Scenario: A small service
 - **WHEN** a service has twenty test files or fewer
@@ -388,16 +184,11 @@ Enforced by: review only.
 - **THEN** its tests are grouped in folders named after the area they test, and no `cases/` folder is created
 
 ### Requirement: A spec-changing plan has one change
-A plan that changes anything a spec states SHALL have one OpenSpec change under `openspec/changes/` with the same name as the plan. The change carries the spec deltas and points to the plan for the why and the steps.
-Enforced by: review only.
+A plan that changes anything a spec states SHALL have one OpenSpec change under `openspec/changes/` with the same name as the plan. The change carries the spec deltas and points to the plan for the why and the steps. A plan that changes no spec, such as a fix that restores specified behaviour or a refactor, SHALL have no OpenSpec change.
 
 #### Scenario: A plan changes a requirement
 - **WHEN** a plan named `foo` changes something a spec states
 - **THEN** `openspec/changes/foo/` holds the spec deltas and points to `docs/plans/foo.md`
-
-### Requirement: A plan that changes no spec has no change
-A plan that changes no spec, such as a fix that restores specified behaviour or a refactor, SHALL have no OpenSpec change.
-Enforced by: review only.
 
 #### Scenario: A refactor
 - **WHEN** a refactor plan changes nothing a spec states
@@ -405,7 +196,6 @@ Enforced by: review only.
 
 ### Requirement: The change is archived with the plan
 When a plan is finished, its OpenSpec change SHALL be archived in the same commit or pull request that moves the plan to `docs/plans/done/`.
-Enforced by: review only.
 
 #### Scenario: A plan is finished
 - **WHEN** a plan moves to `docs/plans/done/`
@@ -413,7 +203,6 @@ Enforced by: review only.
 
 ### Requirement: Specs change only through changes
 A spec SHALL be changed only through an OpenSpec change, never by editing `openspec/specs/` directly, except when a spec is first written.
-Enforced by: review only.
 
 #### Scenario: A correction to a committed spec
 - **WHEN** a spec that is already committed needs a correction
@@ -421,7 +210,6 @@ Enforced by: review only.
 
 ### Requirement: History is not edited
 Files in `docs/plans/done/` and archived changes are history and SHALL NOT be edited, even when paths they mention change.
-Enforced by: review only.
 
 #### Scenario: A finished plan names a moved file
 - **WHEN** a file moves and a finished plan mentions its old path
@@ -429,7 +217,6 @@ Enforced by: review only.
 
 ### Requirement: Structural decisions are recorded
 A structural decision, and every exception to this spec, SHALL be recorded as a numbered file in `docs/adr/`.
-Enforced by: review only.
 
 #### Scenario: An exception to a rule
 - **WHEN** a change needs an exception to a rule in this spec
@@ -437,7 +224,6 @@ Enforced by: review only.
 
 ### Requirement: How-to documents live in docs
 How-to documents (development setup, deployment) SHALL live in `docs/`.
-Enforced by: review only.
 
 #### Scenario: A new setup guide
 - **WHEN** a setup guide is written
@@ -445,7 +231,6 @@ Enforced by: review only.
 
 ### Requirement: CLAUDE.md files stay short and distinct
 Each `CLAUDE.md` SHALL stay under 200 lines and SHALL NOT repeat another one. Every command in it has been run from that directory.
-Enforced by: review only.
 
 #### Scenario: A new command in a component's CLAUDE.md
 - **WHEN** a command is added to a component's `CLAUDE.md`
@@ -453,7 +238,6 @@ Enforced by: review only.
 
 ### Requirement: Guidance uses the mechanism that fits
 Guidance SHALL use the mechanism that fits: a fact or convention goes in a `CLAUDE.md`; a procedure with several steps is a skill; a self-contained task with noisy output or restricted tools is a subagent; something that must never happen is a deny rule in `settings.json`; something that must always happen is a hook.
-Enforced by: review only.
 
 #### Scenario: Something that must never happen
 - **WHEN** new guidance says something must never happen
@@ -461,7 +245,7 @@ Enforced by: review only.
 
 ### Requirement: The harness lives at the root
 The Claude Code harness SHALL live only at the repository root, and sessions SHALL start from the repository root.
-Why: project settings and hooks are read from the directory the session starts in. Enforced by: review only.
+Why: project settings and hooks are read from the directory the session starts in.
 
 #### Scenario: A hook for one component
 - **WHEN** a component needs a hook
@@ -469,7 +253,6 @@ Why: project settings and hooks are read from the directory the session starts i
 
 ### Requirement: No secrets in harness files
 A settings file or a `.mcp.json` SHALL NOT contain a secret.
-Enforced by: review only.
 
 #### Scenario: An MCP server that needs a key
 - **WHEN** an MCP server needs a key
@@ -477,7 +260,6 @@ Enforced by: review only.
 
 ### Requirement: Development agents and product agents stay apart
 `.claude/agents/` SHALL hold development subagents only. The product's own agents live in the services' `agent/` packages.
-Enforced by: review only.
 
 #### Scenario: A new product agent
 - **WHEN** a new agent of the product is written
@@ -485,59 +267,41 @@ Enforced by: review only.
 
 ### Requirement: OpenSpec's generated files stay put
 Skills and commands generated by OpenSpec SHALL stay where the tool puts them.
-Enforced by: review only.
 
 #### Scenario: The tool writes skills
 - **WHEN** `openspec init` or `openspec update` writes skills or commands
 - **THEN** they are not moved or renamed
 
 ### Requirement: Design holds text only
-`design/` SHALL hold text only: the rules of the brand and the interface, and the tokens. It is the one place a font, a colour or a component rule is defined.
-Enforced by: review only.
+The files directly in `docs/design/` SHALL be text only: the rules of the brand and the interface, and the tokens. It is the one place a font, a colour or a component rule is defined. Media sits in `docs/design/assets/`.
 
 #### Scenario: A new brand colour
 - **WHEN** a colour is added to the brand
-- **THEN** it is defined in `design/` and nowhere else
+- **THEN** it is defined in `docs/design/` and nowhere else
 
 ### Requirement: Assets hold media only
-`assets/` SHALL hold media only: images, mockups and videos kept as references. Nothing in the build reads them.
-Enforced by: review only.
+`docs/design/assets/` SHALL hold media only: logos, icons, images, mockups and videos kept as references. Nothing in the build reads them.
 
 #### Scenario: A build step needs a file
 - **WHEN** a build step needs a file
-- **THEN** it does not read it from `assets/`
+- **THEN** it does not read it from `docs/design/assets/`
 
 ### Requirement: Token files are source files
-The frontend SHALL read the token files in `design/`. They are source files, so changing them changes the app.
-Enforced by: review only.
+The frontend SHALL read the design tokens from the token files in `docs/design/`. They are source files, so changing them changes the app.
 
 #### Scenario: A token value changes
-- **WHEN** a value changes in a token file in `design/`
+- **WHEN** a value changes in a token file in `docs/design/`
 - **THEN** the app shows the new value
 
-### Requirement: Large files are not committed as they are
-A file over the limit of the pre-commit large-file check (500 KB today) SHALL NOT be committed as it is. It is compressed below the limit, tracked with Git LFS, or kept outside the repository. The check MUST NOT be bypassed beyond the exclusions already listed in `.pre-commit-config.yaml`, and its limit MUST NOT be raised to let one file through. A new exclusion needs a decision record.
-Enforced by: hook (pre-commit `check-added-large-files`).
-
-#### Scenario: A large mockup
-- **WHEN** a mockup over the limit is to be added
-- **THEN** it is compressed below the limit, tracked with Git LFS, or kept outside the repository
-
-#### Scenario: A new exclusion
-- **WHEN** a change adds a path to the exclusions of the check
-- **THEN** a decision record for it exists in `docs/adr/`
-
 ### Requirement: The frontend spec links to design
-The frontend spec SHALL link to `design/` and SHALL NOT repeat its values.
-Enforced by: review only.
+The frontend spec SHALL link to `docs/design/` and SHALL NOT repeat its values.
 
 #### Scenario: Theming in the frontend spec
-- **WHEN** `stack/frontend` describes theming
-- **THEN** it points to the files in `design/` and lists no colour or font values
+- **WHEN** the `frontend` spec describes theming
+- **THEN** it points to the files in `docs/design/` and lists no colour or font values
 
 ### Requirement: One Fly config per deployed service
 `deploy/fly/` SHALL hold one config per app deployed to Fly, named after it: one for each deployed service and one for Redis. A deploy script MAY sit beside the configs.
-Enforced by: review only.
 
 #### Scenario: A service is deployed
 - **WHEN** a service is deployed to Fly
@@ -549,26 +313,30 @@ Enforced by: review only.
 
 ### Requirement: Merged migrations are never edited
 Database changes SHALL be new files in `supabase/migrations/`. A migration that has been merged MUST NOT be edited.
-Enforced by: review only.
 
 #### Scenario: A merged migration is wrong
 - **WHEN** a merged migration turns out to be wrong
 - **THEN** a new migration file corrects it
 
-## Open questions
-- **Token files.** Nothing reads them today: `frontend/src/index.css` and `tailwind.config.ts` carry their own copy. "Token files are source files" stays as the target (owner, 2026-12-08); a plan of its own wires the app.
-- **The icon sprite.** `icons.svg` is the one file the build reads from `assets/brand/`, so it has to leave `assets/`, and `design/` is for rules and tokens. Stage 1 of the repository-structure plan proposes where it goes.
-- **Protocol coverage.** Eight interfaces in `protocol.ts` have no Python model, so the parity test does not check them: `FieldRead`, `FieldDecision`, `ReviewDedup`, `ReviewItem`, `DiscoveryRun`, `ProviderMonth`, `SourceChannel`, `DiscoverySource`.
-- **Calls back to the gateway at run time.** The search flows call the gateway's admin API, and the retriever and pusher post traces to it. "Dependencies point one way" covers imports only; `system/architecture` settles the wording.
+## REMOVED Requirements
 
-## Sources
-- `repo-structure.md`, the owner's draft this spec was converted from (repository root, never committed)
-- The owner's review of 2026-12-07: the scope of the `tests/` rule, the large-file exclusions, the `.agents/` line
-- The owner's answers of 2026-12-08 to Stage 0 of `docs/plans/repo-structure.md`, which holds the evidence
-- `openspec/README.md`
-- `.pre-commit-config.yaml` (the large-file check and its exclusions)
-- `services/shared/tests/test_ts_contract.py` and the three modules it mirrors
-- `agent/api.py` of the retriever, the pusher and search, and what each imports
-- The four Dockerfiles and the compose files (build contexts)
-- `frontend/vite.config.ts` and `frontend/tsconfig.app.json` (the `@shared` and `@brand` aliases)
-- `deploy/fly/`
+### Requirement: Gateway folders start at three modules
+**Reason**: It said for the gateway what "Sub-folders start at three files" says for every folder.
+**Migration**: "Sub-folders start at three files" now names `middleware/` and `lib/` and carries the gateway scenario.
+
+### Requirement: Shared files live in shared folders
+**Reason**: It was the second half of one rule: where a frontend file lives depends on how many features use it.
+**Migration**: "Feature files stay in the feature" now states both halves and carries both scenarios.
+
+### Requirement: The parity test passes before merge
+**Reason**: It was the enforcement of "Both protocol sides change together", written as a rule of its own.
+**Migration**: "Both protocol sides change together" now requires the parity test to pass and names it as its enforcement.
+
+### Requirement: A plan that changes no spec has no change
+**Reason**: It was the other case of "A spec-changing plan has one change".
+**Migration**: "A spec-changing plan has one change" now states both cases and carries both scenarios.
+
+## RENAMED Requirements
+
+- FROM: `### Requirement: Generated output goes in results`
+- TO: `### Requirement: Generated output has its own folder`

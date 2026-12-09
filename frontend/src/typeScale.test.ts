@@ -8,7 +8,7 @@ import { cssToken } from "./lib/contrast";
  * The scale is data, not logic, so this guards the one value in it that has a
  * behaviour attached: an input below 16px makes iOS zoom the page on focus and
  * never zoom back, which reads as the app breaking rather than as a font size.
- * `base` is what every input uses (brand-rules.md, Type).
+ * `base` is what every input uses (brand.md, Type).
  *
  * Three steps read the size tokens in index.css (owner, 2026-10-15), so a
  * `var(--size-body)` is looked up there, in px; the rest of the ladder is rem.

@@ -3,7 +3,7 @@
 # INTERNAL_API_KEY is the same boundary compose draws with expose-only ports.
 # Flycast goes through Fly's proxy, so the machine sleeps when idle and wakes
 # on the next request; a `.internal` address only reaches a running machine.
-# Deploy: make fly-deploy-pusher. See DEPLOY.md for the secrets list.
+# Deploy: make fly-deploy-pusher. See docs/deploy.md for the secrets list.
 app = "laiive-pusher"
 primary_region = "fra"
 kill_timeout = 120

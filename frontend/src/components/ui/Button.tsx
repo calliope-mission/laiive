@@ -3,7 +3,7 @@ import { liveAccent } from "@/components/Mark";
 import { cn } from "@/lib/cn";
 
 /**
- * Nothing is square (brand-rules.md): every button is a 999px pill, and every
+ * Nothing is square (brand.md): every button is a 999px pill, and every
  * filled accent carries `#0C0A0A` ink — white on fuchsia or amber is 3.45:1
  * and fails below 18px.
  */

@@ -1,7 +1,7 @@
 # laiive gateway — the only public surface (compose parity: only published port).
 # Deploy: make fly-deploy-gateway (build context must be services/, see Makefile).
 # Secrets (fly secrets set): SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY,
-# SUPABASE_SERVICE_ROLE_KEY, INTERNAL_API_KEY, CORS_ALLOW_ORIGINS — see DEPLOY.md.
+# SUPABASE_SERVICE_ROLE_KEY, INTERNAL_API_KEY, CORS_ALLOW_ORIGINS — see docs/deploy.md.
 app = "laiive-gateway"
 primary_region = "fra"
 kill_timeout = 30
