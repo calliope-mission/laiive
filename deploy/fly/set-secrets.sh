@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Push the root .env into Fly secrets, one app at a time (DEPLOY.md section 2).
+# Push the root .env into Fly secrets, one app at a time (docs/deploy.md section 2).
 #
 # Doing this by hand is ~25 key/value pairs across three apps, and one of them --
 # INTERNAL_API_KEY -- has to be byte-identical on all three or the gateway starts
@@ -99,5 +99,5 @@ done
 
 echo ""
 echo "Staged, not applied: the next deploy of each app picks them up."
-echo "Still to do by hand (DEPLOY.md section 5): CORS_ALLOW_ORIGINS on the gateway,"
+echo "Still to do by hand (docs/deploy.md section 5): CORS_ALLOW_ORIGINS on the gateway,"
 echo "once the Pages domain exists."

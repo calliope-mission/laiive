@@ -194,7 +194,7 @@ make check             # the whole gate, what CI used to run; the pre-push hook 
 ```
 
 Integration tests need a live graph and real keys; they are skipped by default.
-Deploy: see [DEPLOY.md](DEPLOY.md).
+Deploy: see [docs/deploy.md](docs/deploy.md).
 
 ---
 
@@ -244,7 +244,7 @@ a PR: there is no CI on GitHub, the gate runs on your machine.
 
 ### Releasing
 
-1. **Deploy the services first, from `develop`** — `make fly-deploy-*` per `DEPLOY.md`. Fly
+1. **Deploy the services first, from `develop`** — `make fly-deploy-*` per `docs/deploy.md`. Fly
    deploys are manual and Cloudflare Pages builds `main` the moment the PR lands, so merging first
    would ship an app calling routes the old services do not have.
 2. Open a PR `develop` → `main` titled `release: vX.Y.Z`, with `make check` green on `develop`.

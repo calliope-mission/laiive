@@ -496,7 +496,7 @@ of search measured. Bergamo (province) is the first city profile.
         the conversation changes. (3) `anthropic` added to the pusher's `pyproject.toml`
         (it is already a shared dependency) and its lock. (4) Tests: one read through
         `flyer_response()` from the search conftest's shape, the fallback without a key,
-        the claim surviving to the doubt. (5) `DEPLOY.md`: `flyctl secrets set
+        the claim surviving to the doubt. (5) `docs/deploy.md`: `flyctl secrets set
         ANTHROPIC_API_KEY=...` on the pusher app, the owner's hand.
       - Cost: $0.013 a flyer at Phase 1's measure; the pusher sees a few a week. Budget
         guard: none beyond the key (no run registry in the pusher); say so in the plan.

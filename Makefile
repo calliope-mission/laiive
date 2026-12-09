@@ -220,7 +220,7 @@ release:
 release-dry-run:
 	uvx --from commitizen==3.13.0 cz bump --changelog --dry-run --yes
 
-# --------------- deploy (Fly.io, see DEPLOY.md) ---------------------------------------------------
+# --------------- deploy (Fly.io, see docs/deploy.md) ---------------------------------------------------
 # The build context must be services/ (the Dockerfiles COPY shared/ + the service);
 # the redis app deploys from a stock image, so any context works.
 # Secrets first: fly-secrets-check reports missing key NAMES without touching Fly.

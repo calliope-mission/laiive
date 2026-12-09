@@ -3,7 +3,7 @@
 #
 # This file is also the local stand-in for production: same images, same probes,
 # same internal-only topology. It is not the deploy target — that is Fly.io,
-# per deploy/fly/*.toml and DEPLOY.md.
+# per deploy/fly/*.toml and docs/deploy.md.
 services:
 
   gateway:

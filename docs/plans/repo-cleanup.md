@@ -46,7 +46,7 @@ deletes, so the owner ran them, on 2026-10-23.
       `assets/brand/reference-screens.html`. Doc lines that pointed at them fixed.
 - [x] `assets/Laiive_Portfolio_Banner.pdf` and `.jpg`.
 - [x] `docs/explain/*.html` and the `explain-doc` skill. Links in `retriever/evals` fixed.
-- [x] `docs/references.md`, and its link in `DEPLOY.md`.
+- [x] `docs/references.md`, and its link in `docs/deploy.md`.
 - [x] `docs/plans/done/`: kept.
 - [x] `frontend/README.md:3`: stale list of gateway routes.
 
@@ -74,7 +74,7 @@ so a pro could write an event with no owner, which nothing repairs later.
       calls it.
 - [x] Drop it from the kill switch (`server.ts`) and the conversation log (`logging.ts`).
 - [x] Auth tests use `/api/push/ingest` for the role gate; a new test pins the old route at 404
-      with nothing reaching the pusher. `DEPLOY.md` kill-switch list fixed.
+      with nothing reaching the pusher. `docs/deploy.md` kill-switch list fixed.
 - [x] Gateway: 119 tests, typecheck, lint green.
 - [x] `make check` green (the pre-push hook runs it), then a second PR to `develop`: #217, merged
       2026-10-21.

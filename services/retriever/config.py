@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     # Cypher long tail, tone-critical composer. The composer moved from Terra to
     # Luna (owner, 2026-11-11): E3 of docs/plans/evals-and-monitoring.md found
     # them level, 38% cheaper a run. The containers carry no root .env
-    # and no *_MODEL Fly secret (DEPLOY.md 2), so these literals ARE production.
+    # and no *_MODEL Fly secret (docs/deploy.md 2), so these literals ARE production.
     # Neither OpenAI model has a dated snapshot yet; pin one when it does, since
     # every caller here swallows a bad reply and drift degrades output silently.
     # A `claude-` name goes to Anthropic. Rollback with no deploy:
