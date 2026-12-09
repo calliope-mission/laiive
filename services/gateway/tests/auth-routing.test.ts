@@ -140,17 +140,6 @@ describe("auth", () => {
     expect(res.statusCode).toBe(404);
   });
 
-  it("still answers the health probe the live e2e script relies on", async () => {
-    const token = await supabase.signToken({ role: "pro" });
-    const res = await app.inject({
-      method: "GET",
-      url: "/api/push/health",
-      headers: { authorization: `Bearer ${token}` },
-    });
-    expect(res.statusCode).toBe(200);
-    expect((JSON.parse(res.body) as SeenRequest).url).toBe("/health");
-  });
-
   it("keeps anonymous and plain users away from the entity lookups", async () => {
     const anon = await app.inject({ method: "GET", url: "/api/venues?q=razz" });
     expect(anon.statusCode).toBe(401);

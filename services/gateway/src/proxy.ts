@@ -131,15 +131,6 @@ export function registerProxies(app: FastifyInstance, config: GatewayConfig): vo
       rewritePrefix: "/ingest",
       replyOptions,
     });
-    // Named because scripts/e2e-live.mjs probes it for readiness and for the
-    // role-gate checks — the catch-all used to expose it by accident, this
-    // keeps it by decision.
-    scope.register(httpProxy, {
-      upstream: config.pusherUrl,
-      prefix: "/api/push/health",
-      rewritePrefix: "/health",
-      replyOptions,
-    });
   });
 
   // /api/admin/search/* → search service; the review boxes' translation and the
