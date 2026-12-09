@@ -1,7 +1,7 @@
 ---
 status: active
 step: foundation
-next: step 1, docs/prd.md, in a fresh session; repo-structure.md in the root waits for the owner's OK to delete
+next: step 1, docs/prd.md, in a fresh session
 ---
 # Specs
 
@@ -11,7 +11,7 @@ Set up OpenSpec and write the specs described in `openspec/README.md`, one per s
 
 | # | Step | When | Status | Branch | Notes |
 |---|---|---|---|---|---|
-| 0 | Set up OpenSpec | First of everything | done | `docs/specs-0-setup` | Reviewed 2026-12-07. Deleting `repo-structure.md` waits for the owner |
+| 0 | Set up OpenSpec | First of everything | done | `docs/specs-0-setup` | Reviewed 2026-12-07. The root draft was deleted on 2026-12-09 |
 | 1 | `docs/prd.md` | After step 0 | todo | `docs/spec-prd-overview` | |
 | 2 | PRD capability list | After step 1 | todo | `docs/spec-prd-list` | Adds one row per capability |
 | 3 | `architecture` | After Stage 0 of the repository-structure plan | todo | `docs/spec-architecture` | |
@@ -38,7 +38,7 @@ Why this order: PRD and system specs describe behaviour and components and barel
 - [x] 5. Move `openspec-README.md` from the repository root to `openspec/README.md`, and this file to `docs/plans/specs.md`. Reshape this plan to the project's plan format and register it as the roadmap workflow requires.
 - [x] 6. Fill `openspec/config.yaml` with a short project context: what laiive is, the components, the stack in one line each, and the rule that plans live in `docs/plans/` and a change's proposal links to its plan.
 - [x] 7. Convert `repo-structure.md` from the repository root into `openspec/specs/system/repo-structure/spec.md` in the agreed format: trees and tables go in the overview, each numbered rule becomes a requirement with at least one scenario. Do not change the meaning of any rule. Validate it, show me, then delete the original file.
-  - [ ] Delete `repo-structure.md` from the root. The owner said "later" on 2026-12-07; it was never committed.
+  - [x] Delete `repo-structure.md` from the root. The owner said "later" on 2026-12-07 and "the OpenSpec spec only" on 2026-12-09; it was never committed.
 
 Note: the layout spec states the target layout. The repository-structure plan tracks how far the code complies with it.
 
@@ -64,6 +64,7 @@ The owner's document "Repository Layout: Docs, Specs and Changes" replaces two o
 - Spec names are flat, one folder per domain. The `prd/`, `system/` and `stack/` groups are dropped, and `system/repo-structure` is now `repo-structure`. Steps 3 to 9 keep their content under the flat names.
 - The product direction is a plain document, `docs/prd.md`, not the spec `prd/overview`. Step 1 writes it. The capability specs of step 2 sit directly in `openspec/specs/`.
 - Unchanged: plans stay in `docs/plans/`, and a change is `proposal.md` plus spec deltas, with no `design.md` and no `tasks.md`.
+- The layout spec is the one rulebook for how the repository grows, and it is shorter: 41 rules, not 45, after four pairs were merged. A requirement names its enforcement only when a test, a hook or a deny rule checks it; the overview says once that the others are checked in review. This replaces "every requirement is marked" of 2026-12-07 and holds for every spec written from now on (`openspec/README.md`, rule 4).
 
 ## What goes into every spec
 

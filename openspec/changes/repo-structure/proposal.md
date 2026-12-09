@@ -36,8 +36,16 @@ Stage 1 (2026-12-09). The owner set the shape of `docs/` and `openspec/` in the 
 
 The capability itself is renamed from `system/repo-structure` to `repo-structure`: specs are one folder per domain, with no `prd/`, `system/` and `stack/` groups. The folder and this change's delta folder moved; no requirement text names the capability.
 
+The owner also asked for a spec that is shorter and reads easily (2026-12-09). No rule changes meaning:
+
+- Four pairs of rules that said one thing in two become one rule each, so 45 requirements become 41. **Sub-folders start at three files** takes in "Gateway folders start at three modules". **Feature files stay in the feature** takes in "Shared files live in shared folders". **Both protocol sides change together** takes in "The parity test passes before merge". **A spec-changing plan has one change** takes in "A plan that changes no spec has no change". Each kept rule carries both scenarios; the four others are removed, each with its reason.
+- The line "Enforced by: review only" leaves 39 requirements. The overview says once that every rule is checked in review. A rule that a test or a hook checks keeps its line: the parity test and the large-file hook.
+
+So the delta file restates 40 of the 41 requirements. Only "Large files are not committed as they are" is as it was.
+
 Overview, open questions and sources, applied by hand:
 
+- A line on how to read the spec, and under each tree the names of its rules, so the overview alone gives the rules in plain words. A "Deploy and database" part names the last two.
 - Top level tree: `assets/` and `design/` go. `docs/` shows `prd.md`, `design/` and the how-to documents; `openspec/specs/` is one folder per domain.
 - Design and assets tree: one tree, `docs/design/` with `brand.md`, `ux.md`, `tokens.json` and `assets/`.
 - Open questions: "The icon sprite" goes; the sprite lives in the frontend beside the component that inlines it. "Token files" names the target, one `tokens.json` in DTCG format, and the two CSS files that stand in for it. "The product direction" comes in: `docs/prd.md` is not written yet.
@@ -51,7 +59,7 @@ None.
 
 ### Modified Capabilities
 
-- `repo-structure` (was `system/repo-structure`): seven requirements reworded to match the code, one of them renamed, and four moved to the owner's layout of 2026-12-09, as listed above.
+- `repo-structure` (was `system/repo-structure`): seven requirements reworded to match the code, one of them renamed, four moved to the owner's layout of 2026-12-09, and four pairs merged, as listed above. 45 requirements become 41.
 
 ## Impact
 

@@ -173,6 +173,7 @@ Found in Stage 0:
 7. Plans, the roadmap and the how-to documents stay in `docs/`, and a change stays `proposal.md` plus spec deltas. The document's tree does not list them; 82 files name `docs/plans`, some of them merged migrations.
 8. The tokens: the two CSS files move as they are. One `tokens.json` in DTCG format is the target, written in the plan that wires the app, from the values the app uses.
 9. The UI spec becomes `ux.md`, unchanged; user flows are added to it later. `docs/prd.md` is not created here: step 1 of `docs/plans/specs.md` writes it.
+10. The rules for how the repository grows stay, in one place: the OpenSpec layout spec, readable and as simple as possible. The root draft goes. Two cuts are approved: merge four pairs of rules, and say "checked in review" once.
 
 #### What moved
 
@@ -214,7 +215,9 @@ All equal to the Stage 0 baseline.
 - "Token files are source files" is still not met: nothing reads the token files, and `tokens.json` does not exist. Stage 6 marks it `deferred`.
 - Not taken from the owner's document: `design.md` and `tasks.md` in a change (the plan holds the steps), the `rules` block in `config.yaml` (its example rules name a `tokens.json` that does not exist yet), and `docs/prd.md` (not written yet).
 - Comments in the frontend and lines in open plans that named `brand-rules.md` now say `brand.md`. Finished plans keep the old paths: they are history.
-- Still at the root: `repo-structure.md`, the owner's first draft of the layout spec, staged and never committed. Not touched; the owner decides whether it goes.
+- The layout spec is the one rulebook (owner, 2026-12-09): it keeps the rules for how the repository grows, readable and as simple as the format allows. The owner's first draft at the root, `repo-structure.md`, staged and never committed, is deleted; it said the same rules in an older state.
+- The spec is shorter and reads top-down (owner, 2026-12-09). The overview is for people: each tree is followed by the names of its rules. Four pairs of rules that said one thing in two are merged, so 45 rules are 41, with no change of meaning. The line "Enforced by: review only" is gone from 39 rules and said once in the overview. 576 lines are 539. Stage 6 goes through 41 rules.
+- Both cuts change text the owner approved on 2026-12-07 (one rule per requirement, every rule naming its enforcement), so they went through the change: its delta file restates 40 of the 41 requirements and removes four, each with its reason. `openspec/README.md` rule 4 and its template follow.
 
 ## Stage 2: Gateway
 

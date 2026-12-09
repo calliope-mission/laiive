@@ -54,7 +54,7 @@ Last verified: <date> against <commit>.
 
 ### Requirement: <Name>
 The <component> SHALL <rule>.
-Why: <one line>. Enforced by: <test | hook | deny rule | review only>.
+Why: <one line, when there is one>. Enforced by: <test | hook | deny rule>, when there is one.
 
 #### Scenario: <Name>
 - **WHEN** <condition>
@@ -104,10 +104,10 @@ How the two stay in step:
 1. **Specs change only through an OpenSpec change.** The full rule is a requirement in `repo-structure`.
 2. **One fact, one place.** A spec does not repeat commands from a `CLAUDE.md` or a README, the steps of a plan, or the reasoning of a decision record. It links to them. A convention is written in full once: in the spec if it needs a reason and a scenario, in the component's `CLAUDE.md` if one line is enough. The other place links to it.
 3. **Behaviour and structure, not a code walkthrough.** Name components and responsibilities. Cite a file path only where a reader needs it.
-4. **Every requirement says how it is enforced.** A requirement with no enforcement is marked "review only".
+4. **A requirement names what enforces it,** when a test, a hook or a deny rule does. A requirement that names nothing is checked in review only, and the spec's overview says so once (owner, 2026-12-09).
 5. **Capability specs describe what a user can do and why,** never how it is built. The how belongs in `architecture`, `dataflows` and the three stack specs: `frontend`, `gateway`, `backend`.
 6. **Unknowns are written down, not filled in.** Anything not confirmed from the code or by the owner goes under "Open questions".
-7. **Under 300 lines each.** A spec that outgrows this is split. The one accepted exception is `repo-structure` (owner, 2026-12-07): it is a list of 45 rules.
+7. **Under 300 lines each.** A spec that outgrows this is split. The one accepted exception is `repo-structure` (owner, 2026-12-07): it is a list of 41 rules.
 8. **No secrets and no real user data,** including in examples and diagrams.
 9. **Specs are read on demand.** No `CLAUDE.md` imports a spec with `@`. `CLAUDE.md` and path-scoped rules only point to the spec to read.
 10. **Specs are what work is reviewed against.** When a plan is finished, the diff is checked against the requirements its OpenSpec change added or modified.
