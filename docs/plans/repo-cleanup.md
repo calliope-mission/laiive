@@ -143,7 +143,7 @@ phase takes the cuts that change no behaviour, about 550 lines. The rest come af
 - Exports used only in their own file, and shared `__init__` re-exports: cosmetic.
 - The Supabase REST helpers copied four times (`_url`, `_headers`) and `_embed_texts` twice: worth
   moving into `shared` one day, but that is a refactor, not a cleanup.
-- Brand-pack PNG variants in `assets/brand/`: the brand kit, kept.
+- Brand-pack PNG variants in `docs/design/assets/`: the brand kit, kept.
 
 ## Decisions
 - Owner, 2026-10-20: step `foundation`. Delete the eval explainers and the `explain-doc` skill,

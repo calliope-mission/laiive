@@ -7,7 +7,7 @@
 @tailwind utilities;
 
 /* laiive brand tokens — v1, direction 4a (consumer) + 3b (promoter).
-   Source of truth: docs/specs/design/brand-tokens.css and brand-rules.md.
+   Source of truth: docs/design/brand-tokens.css and brand.md.
    All colours HSL. Dark-first: dark is the default, light is the reader's
    choice in settings (lib/theme.ts sets data-theme on <html>). */
 
@@ -27,12 +27,12 @@
     --text: #F4EDE1;                /* = --foreground, the one text white */
     --text-muted: #A69696;          /* = --ink-dim, the one grey */
     --ground: #0B0909;              /* = --background */
-    /* The UI refresh's surfaces (docs/specs/design/laiive-ui-spec.md §1). */
+    /* The UI refresh's surfaces (docs/design/ux.md §1). */
     --map-base: #141010;            /* the map's ground under the tiles */
     --rail-strong: #352828;         /* the date column in an expanded card's header */
     --line: #3A2E2E;                /* 1px borders and dividers; = --muted */
 
-    /* ---- theme tokens (docs/specs/design/laiive-theme-tokens.css, owner 2026-10-29) ----
+    /* ---- theme tokens (docs/design/laiive-theme-tokens.css, owner 2026-10-29) ----
        Its names, today's dark values: where that file's "dark" differs from
        the app (the map's roads, the header lines), the app wins, since dark
        must not move. The light values are in the light block below. */
@@ -149,7 +149,7 @@
   }
 
   /* Light, "A + acid map" (owner, 2026-10-29): the consumer side from
-     docs/specs/design/laiive-theme-tokens.css, the promoter side derived in the
+     docs/design/laiive-theme-tokens.css, the promoter side derived in the
      warm style of the first round (docs/plans/light-mode.md). Pink and lime
      fills stay; pink as text darkens to #C8006E (#FF24A4 is 3.1:1 on white). */
   :root[data-theme="light"] {

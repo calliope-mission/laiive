@@ -36,7 +36,7 @@ Owner's ask, 2026-10-27, three parts:
   only). The email of a user comes from the auth admin API,
   `GET /auth/v1/admin/users/{id}` with the same key. Node 22 has `fetch`: an HTTP mail
   API needs no library.
-- Brand for print (`docs/specs/design/brand-rules.md`): the mark is a 477 px PNG, never
+- Brand for print (`docs/design/brand.md`): the mark is a 477 px PNG, never
   redrawn (keep it under 4 cm on paper, so it stays at 300 dpi); wordmark `laiive` in
   Bebas Neue; fuchsia `#FF2AA0` on ground `#0C0A0A`; cream `#F4EDE2`; no gradients.
   Fonts come from Google Fonts (`frontend/index.html`).

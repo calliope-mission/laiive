@@ -56,7 +56,7 @@ export default {
         line: "var(--line)",
         "rail-strong": "var(--rail-strong)",
         "map-base": "var(--map-base)",
-        // The theme tokens (docs/specs/design/laiive-theme-tokens.css): the names
+        // The theme tokens (docs/design/laiive-theme-tokens.css): the names
         // whose light value is not just the dark one inverted. Widths go
         // through `border-[length:var(--border-w)]`.
         "card-border": "var(--card-border)",

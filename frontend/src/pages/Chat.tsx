@@ -481,7 +481,7 @@ export default function Chat() {
              60 so that is the letters and not their glow.
 
              Bebas sits its caps at 0.70em, so 232/0.70 gives the 330. The 16.4
-             of tracking is 0.0497em, a hair over the 0.04em brand-rules.md
+             of tracking is 0.0497em, a hair over the 0.04em brand.md
              gives the lockup: the cut was set fractionally wider, and 685 of
              ink is the target here, not the rule. `x` is 182 rather than 192
              because L carries a 10px left side bearing at this size, and it is

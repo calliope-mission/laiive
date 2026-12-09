@@ -3,7 +3,7 @@
  *   <html data-theme="dark">  → dark
  *   <html data-theme="light"> → light
  *   no data-theme             → System (follows prefers-color-scheme)
- * Mockups: assets/brand/laiive-light-*.png · palette: assets/brand/laiive-color-palette.png
+ * Mockups: docs/design/assets/laiive-light-*.png · palette: docs/design/assets/laiive-color-palette.png
  */
 
 /* ---------- DARK (default, unchanged from today) ---------- */

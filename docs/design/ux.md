@@ -2,7 +2,7 @@
 
 Source: design mockups "Compact – phone, list mode", "Map mode – street zoom (labels)", "Map mode – city zoom" and "Acid genre palette", all in the **Refined current** style. Target: laiive.com mobile layout (390 px wide reference). Keep the existing stack, fonts (Bebas Neue + DM Sans) and CSS variables; extend them as below.
 
-Reference images (in `assets/brand/`, rendered at 2×; the fourth is over the 500 KB limit and is kept out of the repository):
+Reference images (in `docs/design/assets/`, rendered at 2×; the fourth is over the 500 KB limit and is kept out of the repository):
 - `01-list-mode.png` — list mode (§4)
 - `02-map-street-zoom.png` — map mode, street zoom, one card expanded (§5, §6)
 - `03-map-city-zoom.png` — map mode, city zoom, cards collapsed (§5)

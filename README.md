@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/brand/mark-fuchsia-alpha.png" width="72" alt="" /><img src="assets/brand/mark-amber-alpha.png" width="72" alt="" /><img src="assets/brand/mark-cream-alpha.png" width="72" alt="" /><img src="assets/brand/mark-fuchsia-alpha.png" width="72" alt="" /><img src="assets/brand/mark-amber-alpha.png" width="72" alt="" /><img src="assets/brand/mark-cream-alpha.png" width="72" alt="" /><img src="assets/brand/mark-fuchsia-alpha.png" width="72" alt="laiive" />
+  <img src="docs/design/assets/mark-fuchsia-alpha.png" width="72" alt="" /><img src="docs/design/assets/mark-amber-alpha.png" width="72" alt="" /><img src="docs/design/assets/mark-cream-alpha.png" width="72" alt="" /><img src="docs/design/assets/mark-fuchsia-alpha.png" width="72" alt="" /><img src="docs/design/assets/mark-amber-alpha.png" width="72" alt="" /><img src="docs/design/assets/mark-cream-alpha.png" width="72" alt="" /><img src="docs/design/assets/mark-fuchsia-alpha.png" width="72" alt="laiive" />
 </p>
 
 <h1 align="center">LAIIVE</h1>

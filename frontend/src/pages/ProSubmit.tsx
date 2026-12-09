@@ -387,7 +387,7 @@ export default function ProSubmit() {
         </div>
       </div>
 
-      {/* Cyan accents per brand-rules.md: outlined mic, filled send. Only the
+      {/* Cyan accents per brand.md: outlined mic, filled send. Only the
           attach control stays warm-neutral, so the accent means "speak or send". */}
       <div className="flex-shrink-0 border-t border-pro-border bg-pro-chrome px-4 pb-[max(env(safe-area-inset-bottom),16px)] pt-4 sm:px-6">
         <Composer

@@ -1,5 +1,5 @@
 /**
- * The acid genre palette (docs/specs/design/laiive-ui-spec.md §2): eight
+ * The acid genre palette (docs/design/ux.md §2): eight
  * families, each a neon colour for map points, card dots and genre chips.
  * Presentation only, so it lives here and not in the protocol: a genre the
  * table does not know falls to "other" until it is added, and nothing else is
@@ -128,7 +128,7 @@ export function genreFamily(genres: string[] | null | undefined): GenreFamily {
 
 /**
  * A family's colour as its CSS variable (`--g-*` in index.css, from
- * docs/specs/design/laiive-theme-tokens.css): the same neon in both themes, Other
+ * docs/design/laiive-theme-tokens.css): the same neon in both themes, Other
  * cream on dark and black on light. Set as `--g` on a map point, a dot or a
  * chip; index.css draws the glow for the theme.
  */

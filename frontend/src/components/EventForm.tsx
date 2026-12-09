@@ -98,7 +98,7 @@ export function normalizeTicketUrl(raw: string | null | undefined): string | nul
  * or plain typing produced, it lands here for the human to complete and
  * approve. Saving is the only thing that writes to the graph.
  *
- * The one place in the app allowed a visible frame (brand-rules.md, "Promoter").
+ * The one place in the app allowed a visible frame (brand.md, "Promoter").
  */
 export function EventForm({
   draft,
