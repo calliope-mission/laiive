@@ -35,12 +35,6 @@ cd services/retriever && uv run --no-sync python -m pytest -v --timeout=120 \
 refactor, so the old command collected nothing and passed. The marker picks up the eval corpus's
 live tier too — 11 assertions that had no trigger at all.)
 
-## Coverage
-
-```
-cd services/retriever && uv run --no-sync python -m pytest tests/ --cov=agent --cov-report=term
-```
-
 ## Single test
 
 ```

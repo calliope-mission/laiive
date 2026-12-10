@@ -1,7 +1,7 @@
 ---
 status: active
 step: foundation
-next: Stage 4 (frontend) in a fresh session on chore/structure-4-frontend, once Stage 3 is merged
+next: Stage 4 (frontend) in a fresh session on chore/structure-4-frontend
 ---
 # Repository structure
 
@@ -16,7 +16,7 @@ The file lists below were written from file names only. They are starting guesse
 | 0 | Setup and verification | done | `chore/structure-0-setup` | Checked, answered and synced on 2026-12-08. Merged (PR #323) |
 | 1 | Top-level housekeeping, `design/` and `assets/` | done | `chore/structure-1-housekeeping` | Done on 2026-12-09. Merged (PR #324) |
 | 2 | Gateway | done | `chore/structure-2-gateway` | Done on 2026-12-09. Merged (PR #325) |
-| 3 | Retriever | done | `chore/structure-3-retriever` | Done on 2026-12-10. Waits for its merge |
+| 3 | Retriever | done | `chore/structure-3-retriever` | Done on 2026-12-10. Merged (PR #327). Three follow-ups on `chore/structure-3-followups` |
 | 4 | Frontend | todo | `chore/structure-4-frontend` | |
 | 5 | Search | todo | `chore/structure-5-search` | |
 | 6 | Wrap-up | todo | `chore/structure-6-wrapup` | |
@@ -369,15 +369,21 @@ Baseline taken on 2026-12-10 at `0e40c03`, before the first move.
 - `services/retriever/CLAUDE.md` is 42 lines. Every command in it was run from that folder on 2026-12-10, the graph tier through `make check-graph`.
 - The `verify-retriever` skill names the new folders. Its line on import errors said the app builds the schema and an `Orchestrator` at import. There is no `Orchestrator` and the app builds its pipeline on first use, so the line now says so.
 
+#### Follow-ups done after the merge (owner, 2026-12-10, on `chore/structure-3-followups`)
+
+- [x] The three helpers `agent/scripts/evals/optimize_turns.py` imported from a test module (`build_pipeline`, `play`, `judge`) are in `tests/support/turns.py`. The turns suite and the optimizer both import them from there, so no script imports a test file. The three functions are the same text as before. Not `evals/`: they need the frozen-graph helpers and the detector model, which live in `tests/support/`, and `evals/` would then depend on test code. Not `graph_fixture.py`: `conftest.py` imports it for every test, and it imports nothing from `agent` at the top on purpose.
+- [x] The coverage command is gone from the `verify-retriever` skill. It needed `pytest-cov`, which the service does not install.
+- [x] The empty folder `services/retriever/agent/prompts/` is deleted from the owner's disk. It was never in git.
+
+Checks: 743 tests collected and 489 passed with 75 skipped, as before; ruff and mypy pass; `optimize_turns` starts; `play` and `judge` were run once against a stub pipeline, with no model call. The live turns suite was not run: it costs money.
+
 #### Follow-ups (not done here)
 
-- `agent/scripts/evals/optimize_turns.py` imports three helpers from `tests/cases/test_turn_cases.py`: a script that depends on a test module. They belong in `tests/support/` or in `evals/`.
 - Two scripts are also library code: `tests/support/graph_fixture.py` imports `ops/setup_schema.py`, and `tests/support/eval_collector.py` reads `PRICES` from `evals/traces.py`. Stage 6 notes the same about the pusher.
 - `ops/backfill_genres.py` and `ops/genre_tree.py` take no `--help`. `backfill_genres` with an unknown argument starts a dry run against the graph the `.env` names.
-- The `verify-retriever` skill's coverage command needs `pytest-cov`, which the service does not install.
 - `services/retriever/README.md` is an empty file. The service shape lists a README.
-- `services/retriever/agent/prompts/` is an empty folder on the owner's disk, not in git. The image build copies it.
 - Two old local branches still change retriever files at their old paths: `docs/model-bench-done` and `fix/fires-group-aliases`. `repo-cleanup.md` lists the unmerged branches to drop.
+- Nothing offline tests `play` and `judge` in `tests/support/turns.py`: only the live turns suite and the optimizer run them.
 
 ## Stage 4: Frontend
 
