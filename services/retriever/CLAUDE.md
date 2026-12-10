@@ -38,5 +38,5 @@ Run from `services/retriever`: `config.py` reads the root `.env` as `../../.env`
 - `tests/support/manifest.py` names the module of each prompt (`PROMPTS`). Move a prompt and the manifest import fails.
 - `ops/backfill_genres.py` and `ops/genre_tree.py` have no `--help`. `backfill_genres` with any argument but `--write` is a dry run against the graph the `.env` names, which is Aura. `genre_tree` takes `build` or `write`.
 - Two scripts are also library code: `tests/support/graph_fixture.py` imports `ops/setup_schema.py`, and `tests/support/eval_collector.py` reads `PRICES` from `evals/traces.py`.
-- `agent/scripts/evals/optimize_turns.py` imports helpers from `tests/cases/test_turn_cases.py`. Renaming those helpers breaks the optimizer, not a test.
+- The eval scripts import from `tests/support/` too: `model_bench.py` and `optimize_turns.py` read `graph_fixture.py`, and `optimize_turns.py` plays cases with `turns.py`. No test imports `optimize_turns.py`, so after a rename there check that it still imports.
 - The image copies the whole folder, tests and evals included, and starts `agent.api:app`. `agent/api.py` keeps its place.

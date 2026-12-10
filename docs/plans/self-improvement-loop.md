@@ -112,7 +112,8 @@ tuned with DSPy, against the eval datasets, instead of by hand.
 - [x] P8. The turns suite's pass rules move to `evals/checks.py` (`window`,
       `expected_cards`, `turn_checks`, `turn_problems`, `reply_problems`), the fixture's
       `event_start` to `tests/support/graph_fixture.py`; `test_turn_cases.py` keeps `build_pipeline`,
-      `play` and `judge` for the optimizer to import. One line per missed or extra event,
+      `play` and `judge` for the optimizer to import (in `tests/support/turns.py` since
+      2026-12-10). One line per missed or extra event,
       so a score (the share of a case's checks that hold) moves one event at a time.
       Tests in `tests/cases/test_checks.py`.
 - [x] P9. `evals/datasets/turns/split.json`: 16 train / 8 val / 8 holdout, drawn by the

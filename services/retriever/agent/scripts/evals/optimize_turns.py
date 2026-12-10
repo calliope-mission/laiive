@@ -49,7 +49,7 @@ from agent.scripts.evals.optimize_classifier import (
 from config import settings
 from evals.checks import NIGHT_END, turn_checks
 from tests.support.graph_fixture import EVENTS, GRAPH
-from tests.cases.test_turn_cases import build_pipeline, judge, play
+from tests.support.turns import build_pipeline, judge, play
 
 RETRIEVER = Path(__file__).resolve().parents[3]
 CASES = RETRIEVER / "evals" / "datasets" / "turns" / "test_cases.json"
