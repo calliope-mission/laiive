@@ -1,5 +1,5 @@
 ---
-status: active
+status: blocked
 step: supply
 next: owner blocks portale.arci.it and re-pins La Piazzetta (#251); Eppen dateless pages
 ---

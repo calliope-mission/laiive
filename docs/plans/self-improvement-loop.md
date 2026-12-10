@@ -1,5 +1,5 @@
 ---
-status: active
+status: blocked
 step: self-improvement
 next: part 1 is done for both suites; the owner weighs the v17 language line GEPA found and the daste noise; part 2 waits for volume, the pusher set for the owner's labels
 ---

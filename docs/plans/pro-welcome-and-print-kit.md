@@ -1,5 +1,5 @@
 ---
-status: active
+status: blocked
 step: promote
 next: step 5, the owner's hands (Resend, DNS, Fly secrets, the Database Webhook); owner's eyes on the A4 and sticker PDFs
 ---

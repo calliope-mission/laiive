@@ -1,5 +1,5 @@
 ---
-status: active
+status: blocked
 step: supply
 next: the owner merges the PR and logs in to Prefect Cloud so serve.py runs Friday's collect; GATE 5, the owner reviews the queue (247 pending) and the new bar sources; then `make pipeline-eval` and Phase 5
 ---

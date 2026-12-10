@@ -1,5 +1,5 @@
 ---
-status: active
+status: blocked
 step: retrieval
 next: owner adds venue aliases through PATCH /api/venues/{uid}; dedup on write by alias (step 5) when a twin venue shows up
 ---

@@ -1,5 +1,5 @@
 ---
-status: active
+status: blocked
 step: retrieval
 next: the owner runs `make evals` on feat/wider-city-radius and merges the PR
 ---

@@ -45,6 +45,7 @@
   ---
   ```
 - Before working: read the plan for the task. If there is none, create one and ask me which roadmap step it belongs to.
+- `step: urgent-product-fix` is my label for an urgent small plan that fits no roadmap step. It is not in the roadmap list on purpose.
 - After each finished step: tick it, update `status` and `next`, write down any decision taken.
 - When a plan is finished: set `status: done` and move it to `docs/plans/done/`.
 - `/roadmap` refreshes the status section of `docs/ROADMAP.md`.
