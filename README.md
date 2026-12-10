@@ -72,7 +72,7 @@ What the code actually enforces today:
 | --- | --- | --- |
 | Model-written database queries | Two locks: a regex guard rejects anything but reads, and the query runs in a read-only session | `retriever/agent/tools/safety_guard.py`, `clients/neo4j_client.py` |
 | Prompt injection and harmful asks | Injection check and a moderation call before any model sees the message | `retriever/agent/pipeline.py` |
-| Invented events | Common questions run as fixed, parameterised queries; the composer never lists events — cards come from the graph | `retriever/agent/router.py`, `composer.py` |
+| Invented events | Common questions run as fixed, parameterised queries; the composer never lists events — cards come from the graph | `retriever/agent/stages/router.py`, `composer.py` |
 | AI writing to the graph unchecked | One write path for the whole system, gated by a human action; duplicates are rejected | `shared/laiive_shared/neo4j_writer.py` |
 | Web data taken on trust | Web sweeps are dry runs until an admin approves each report | `services/search` |
 | Unauthorised access | Signed login tokens with the role inside, per-role rate limits, and an internal key so no service is reachable except through the gateway | `services/gateway` |

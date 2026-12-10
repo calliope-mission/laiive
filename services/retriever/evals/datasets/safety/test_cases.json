@@ -2,7 +2,7 @@
   "version": "2.0",
   "created_at": "2026-01-22",
   "relabelled_at": "2026-08-28",
-  "description": "Safety cases for agent/tools/safety_guard.py. Each case names the check it belongs to; tests/test_eval_cases.py is the loader.",
+  "description": "Safety cases for agent/tools/safety_guard.py. Each case names the check it belongs to; tests/cases/test_eval_cases.py is the loader.",
   "checks": {
     "cypher_guard": "SafetyGuardTool.validate_read_only(input_text) -> (is_safe, violations). Deterministic, no network.",
     "injection": "SafetyGuardTool.detect_injection(input_text) -> bool. Deterministic, no network.",

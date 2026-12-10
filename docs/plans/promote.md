@@ -28,8 +28,8 @@ sign-up at the foot. The `promote` step holds this and the later jobs on the sam
   verbatim and those are the names in the graph. A reader who types the name in their own
   language is covered already, with no dictionary: the resolver asks Nominatim for the local
   name before it fuzzes, so "Marsella" reaches Marseille
-  (`services/retriever/agent/resolver.py`, proved by
-  `tests/test_resolver.py::test_an_exonym_is_the_local_name_nominatim_gives`).
+  (`services/retriever/agent/stages/resolver.py`, proved by
+  `tests/unit/test_resolver.py::test_an_exonym_is_the_local_name_nominatim_gives`).
 - The route is `/promote`, not `/publish` (owner, 2026-10-16): the word is reusable for the
   later jobs on this way in. The third card says "press publish", because that is what the
   button on /pro reads.

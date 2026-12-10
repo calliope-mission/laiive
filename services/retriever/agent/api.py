@@ -30,7 +30,7 @@ from config import settings
 
 from . import eval_records
 from .clients.neo4j_client import neo4j_client
-from .executor import (
+from .stages.executor import (
     EVENT_LOOKUP_MAX_UIDS,
     build_artist_search,
     build_artists_by_uid,

@@ -27,7 +27,7 @@ export const GENRE_FAMILIES: GenreFamily[] = [
   "other",
 ];
 
-// The graph's 64 slugs (agent/scripts/genre_tree.json, 2026-10-13) sorted by
+// The graph's 64 slugs (agent/scripts/ops/genre_tree.json, 2026-10-13) sorted by
 // hand into the spec's families. Formats ("tribute", "party", "workshop") are
 // not genres; "comedy", "experimental" and "various" fall to other on purpose.
 const SLUGS: Record<Exclude<GenreFamily, "other">, string[]> = {

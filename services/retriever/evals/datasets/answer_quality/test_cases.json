@@ -1,5 +1,5 @@
 {
-  "notes": "Golden set for agent/composer.py. Every assertion is a rule, not a judge: the composer's prompt makes checkable promises (one or two short sentences, never list events/dates/venues/prices, the conversation's language, one question when asking for the missing detail, never fabricate). A judge is deferred until something in the rubric is genuinely unjudgeable by rule. Cards are fixtures - no graph is read.",
+  "notes": "Golden set for agent/stages/composer.py. Every assertion is a rule, not a judge: the composer's prompt makes checkable promises (one or two short sentences, never list events/dates/venues/prices, the conversation's language, one question when asking for the missing detail, never fabricate). A judge is deferred until something in the rubric is genuinely unjudgeable by rule. Cards are fixtures - no graph is read.",
   "prompt_version": "v6",
   "cards": {
     "madrid_jazz": [

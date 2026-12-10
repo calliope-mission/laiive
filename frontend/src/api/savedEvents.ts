@@ -14,7 +14,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/auth/supabase";
 import { apiFetch } from "./client";
 
-/** Matches EVENT_LOOKUP_MAX_UIDS in services/retriever/agent/executor.py. */
+/** Matches EVENT_LOOKUP_MAX_UIDS in services/retriever/agent/stages/executor.py. */
 export const LOOKUP_CHUNK = 50;
 
 export const savedKeys = {

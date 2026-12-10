@@ -59,7 +59,7 @@ deletes, so the owner ran them, on 2026-10-23.
       The test that checks the tickets pill is gone now matches `/tickets/i`.
 - [x] `retriever/agent/pipeline.py`: `used_query` and `needs_more_info`, never read.
 - [x] `retriever/agent/scripts/seed.py`: replaced by the frozen graph; bypassed `neo4j_writer`.
-- [x] `retriever/agent/scripts/backfill_group.py`: kept (owner).
+- [x] `retriever/agent/scripts/ops/backfill_group.py`: kept (owner).
 - [x] `retriever/tests/test_llm_api.py`: "is OpenAI up" smoke test on gpt-4o; nothing ran it.
 - [x] Frontend typecheck + 302 tests, retriever 401 unit tests: green.
 - [x] `make check` green (the pre-push hook runs it), then the PR to `develop`: #216, merged

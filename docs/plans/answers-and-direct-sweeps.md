@@ -17,7 +17,7 @@ gone), and the composer turned "graph unreachable" into "a quiet spell in Barcel
   `chat.graphUnavailable` in the reader's language.
 - [x] 3. Welcome questions widened (city or time span, no genre), each tested on production in
   en/es/it/ca: 2 to 10 events each.
-- [x] 4. `services/retriever/agent/scripts/census.py`: read-only counts, any time.
+- [x] 4. `services/retriever/agent/scripts/ops/census.py`: read-only counts, any time.
 - [x] 5. Sweeps write their "new" candidates when they finish (`SEARCH_SWEEP_AUTO_WRITE`,
   default true), through the same claim-then-write path as a human approve.
 - [x] Deploy retriever and search; one Bergamo sweep; census before and after.

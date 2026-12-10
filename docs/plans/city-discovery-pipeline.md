@@ -30,7 +30,7 @@ of search measured. Bergamo (province) is the first city profile.
 - Search runs in local Docker only. All graph writes through `neo4j_writer.py`; Aura
   writes with explicit OK; Supabase migrations handed to the owner.
 - Code owns dates, radius, dedup. Models only extract and name. Names go through the
-  resolver approach (`retriever/agent/resolver.py` + `clarifier.py`), no new matcher.
+  resolver approach (`retriever/agent/stages/resolver.py` + `clarifier.py`), no new matcher.
 - Dry run first. `SEARCH_SWEEP_AUTO_WRITE` default unchanged. A per-source "trusted" flag
   may be proposed, not implemented without OK.
 - No GitHub Actions. Cadence is a make target or a local OS scheduler.
