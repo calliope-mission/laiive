@@ -1,5 +1,5 @@
 ---
-status: active
+status: blocked
 step: supply
 next: owner reads sweep logs; a sweep that surfaces visitbergamo.net/en/ confirms the swap
 ---

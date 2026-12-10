@@ -1,5 +1,5 @@
 ---
-status: active
+status: blocked
 step: supply
 next: release the date-only fix; then corrections in batches with the owner's OK, and the root causes, Ink Club first
 ---
