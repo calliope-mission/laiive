@@ -1,7 +1,7 @@
 """The classifier and turns suites' pass rules, in one place.
 
-pytest (tests/test_classifier_cases.py, tests/test_turn_cases.py) and the prompt
-optimizer (agent/scripts/optimize_classifier.py, optimize_turns.py) score a case
+pytest (tests/cases/test_classifier_cases.py, tests/cases/test_turn_cases.py) and the prompt
+optimizer (agent/scripts/evals/optimize_classifier.py, optimize_turns.py) score a case
 with the same function, so a tuned prompt is read against exactly what the
 weekly run checks (docs/plans/self-improvement-loop.md, part 1).
 
@@ -15,7 +15,7 @@ import re
 from collections.abc import Callable
 from datetime import datetime, timedelta
 
-from agent.classifier import Classification, now_in
+from agent.stages.classifier import Classification, now_in
 
 # Every case is read on this clock, so "tonight" and "tomorrow" are a fixed
 # thing to assert rather than whatever zone the runner happens to sit in.

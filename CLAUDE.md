@@ -87,9 +87,9 @@
 - The pmctl project tracker is retired (2026-10-04). `docs/pm-log.jsonl` is history only.
 - Archive branches, never build on them: `legacy/pre-refactor`, `experiment/k3s`.
 - The names in an ask (city, venue, artist) are checked against the graph in code first
-  (`retriever/agent/resolver.py`, difflib + Nominatim, 2026-10-14). Only a doubt code cannot
+  (`retriever/agent/stages/resolver.py`, difflib + Nominatim, 2026-10-14). Only a doubt code cannot
   settle (a name the graph holds as both an act and a venue, or under neither; a town nobody
-  knows) goes to one small model call, `retriever/agent/clarifier.py` (owner, 2026-10-18).
+  knows) goes to one small model call, `retriever/agent/stages/clarifier.py` (owner, 2026-10-18).
   Code owns every radius and date; the model only names things.
 - Production is traced (owner, 2026-10-28; replaces "traces stay local" of 2026-10-16). The
   retriever and pusher post OTLP to the gateway's inbox (`/api/otlp/v1/traces`, internal key),

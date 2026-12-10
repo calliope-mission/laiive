@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     internal_api_key: str = Field("", alias="INTERNAL_API_KEY")
 
     openai_api_key: str = Field(..., alias="OPENAI_API_KEY")
-    # The model bench only (tests/bench_plugin.py, docs/plans/model-bench.md).
+    # The model bench only (tests/support/bench_plugin.py, docs/plans/model-bench.md).
     # Local: never a Fly secret, never in compose. No production call reads it.
     openrouter_api_key: str = Field("", alias="OPENROUTER_API_KEY")
 

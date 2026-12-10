@@ -10,7 +10,7 @@ from laiive_shared.drafts import strip_fences
 
 from config import settings
 
-from ..classifier import now_in
+from ..stages.classifier import now_in
 from ..utils.llm_utils import get_openai_client, sampling
 from .safety_guard import SafetyGuardTool
 

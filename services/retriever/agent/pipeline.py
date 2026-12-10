@@ -24,7 +24,7 @@ from opentelemetry.trace import get_tracer, use_span
 
 from config import settings
 
-from .classifier import (
+from .stages.classifier import (
     CLASSIFIER_PROMPT_VERSION,
     Classification,
     Classifier,
@@ -36,11 +36,11 @@ from .classifier import (
     widen_day,
     wider_ring,
 )
-from .clarifier import CLARIFIER_PROMPT_VERSION, Clarifier
-from .composer import COMPOSER_PROMPT_VERSION, Composer
-from .executor import Executor
-from .resolver import Resolver
-from .router import PlanKind, route
+from .stages.clarifier import CLARIFIER_PROMPT_VERSION, Clarifier
+from .stages.composer import COMPOSER_PROMPT_VERSION, Composer
+from .stages.executor import Executor
+from .stages.resolver import Resolver
+from .stages.router import PlanKind, route
 from .tools.query_builder import QUERY_BUILDER_PROMPT_VERSION, QueryBuilderTool
 from .tools.safety_guard import SafetyGuardTool
 from .utils.llm_utils import get_openai_client

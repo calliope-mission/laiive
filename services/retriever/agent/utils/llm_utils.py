@@ -88,7 +88,7 @@ class AnthropicChat:
 def get_openai_client(model: str = "") -> OpenAI | AnthropicChat:
     """The client every call in this service is made with; a `claude-` model
     gets Claude, anything else OpenAI (an OpenRouter slug in the bench too:
-    tests/bench_plugin.py patches `OpenAI` here).
+    tests/support/bench_plugin.py patches `OpenAI` here).
 
     Tracing is not a property of the client:
     `laiive_shared.tracing.setup_tracing` instruments the openai

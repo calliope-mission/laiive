@@ -50,7 +50,7 @@ similarity between genres lets the chat offer genres close to what was asked.
       edit `genres` (`update_artist`). No backfill job needed: past events already
       tagged their artists.
 - [x] 3. Wikidata genres on the graph (2026-10-13, owner OK'd the write):
-      `agent/scripts/genre_tree.py build` matches every Genre slug to Wikidata and
+      `agent/scripts/ops/genre_tree.py build` matches every Genre slug to Wikidata and
       scores pairs into `genre_tree.json` (committed, reviewable); `write` puts
       `wikidata`, `label_en/es/it/ca` and `NEAR {score}` on the existing Genre nodes
       (64 genres, 160 edges). dj → techno 0.84, jazz → blues 0.68, punk → rock 0.67.
@@ -111,7 +111,7 @@ similarity between genres lets the chat offer genres close to what was asked.
   - [x] Measured (60 random genre-less events, read only): gpt-4o-mini sure of 21, two
        "christmas"; gpt-4o sure of 37, 36 right by hand (the miss: two soloists at
        the Opéra filed "opera", from the venue). gpt-4o is used.
-  - [x] c. Backfill (owner OK): `agent.scripts.backfill_genres`, dry run then
+  - [x] c. Backfill (owner OK): `agent.scripts.ops.backfill_genres`, dry run then
        `--write`, through `update_event`. 724 without a genre: 369 written in two runs
        (a DNS flap failed 180 reads of the first, nothing half-written). Now 355 of
        1,191 upcoming (30%) have none; electronic 34 -> 87, jazz 36 -> 61, techno

@@ -44,7 +44,7 @@ tuned with DSPy, against the eval datasets, instead of by hand.
 - [x] P1. `evals/checks.py`: the classifier suite's pass rules (`matches`,
       `classifier_problems`, `classifier_checks`) in one module; `test_classifier_cases.py`
       imports them, so a tuned prompt is read against exactly what the weekly run checks.
-      Tests in `tests/test_checks.py`.
+      Tests in `tests/cases/test_checks.py`.
 - [x] P2. `evals/datasets/classifier/split.json`: 59 train / 26 val / 26 holdout by case id,
       the split drawn by the sha256 of the id inside four buckets (first turn or follow-up,
       location shared or not), a quarter each to val and holdout. The eight asks the live
@@ -54,7 +54,7 @@ tuned with DSPy, against the eval datasets, instead of by hand.
       (`what-can-you-do`), none in holdout.
 - [x] P3. `Classifier(system_prompt=...)`: the live prompt unless a candidate is under
       test; production never passes one. The manifest still hashes the module constant.
-- [x] P4. `agent/scripts/optimize_classifier.py`: a GEPA adapter over the real classifier
+- [x] P4. `agent/scripts/evals/optimize_classifier.py`: a GEPA adapter over the real classifier
       path (four parallel classifications, the score a case's share of matched checks, the
       feedback its problems plus a note that code fills dates and carries the previous
       search); the reflection model through `get_openai_client()` (Terra at reasoning low,
@@ -73,7 +73,7 @@ tuned with DSPy, against the eval datasets, instead of by hand.
       Luna. 216 calls, $0.083 a run (+$0.002 harness), 368 s. Against E3's baseline arm
       ($0.119, Terra composer) 30% cheaper; the classifier itself costs $0.056 (v15 was
       $0.049: the JSON tool's 500 tokens and v16's example). The owner posts it:
-      `cd services/retriever && uv run --no-sync python -m agent.scripts.eval_runs --file evals/runs/20261117T095859Z.json`.
+      `cd services/retriever && uv run --no-sync python -m agent.scripts.evals.eval_runs --file evals/runs/20261117T095859Z.json`.
       - **A regression caught:** `near-me-answered-with-a-place` ("in Bergamo?" after the
         chat asked "Which city are you in?") red, then red 3 of 3 alone and 2 of 2 in a
         probe: Haiku names `first_query` where every run since 2026-10-30 named
@@ -111,14 +111,14 @@ tuned with DSPy, against the eval datasets, instead of by hand.
 ### Steps, part 1 continued (2026-11-17, the owner's decisions on the quality report)
 - [x] P8. The turns suite's pass rules move to `evals/checks.py` (`window`,
       `expected_cards`, `turn_checks`, `turn_problems`, `reply_problems`), the fixture's
-      `event_start` to `tests/graph_fixture.py`; `test_turn_cases.py` keeps `build_pipeline`,
+      `event_start` to `tests/support/graph_fixture.py`; `test_turn_cases.py` keeps `build_pipeline`,
       `play` and `judge` for the optimizer to import. One line per missed or extra event,
       so a score (the share of a case's checks that hold) moves one event at a time.
-      Tests in `tests/test_checks.py`.
+      Tests in `tests/cases/test_checks.py`.
 - [x] P9. `evals/datasets/turns/split.json`: 16 train / 8 val / 8 holdout, drawn by the
       sha256 of the id inside four buckets (one turn or several, cards expected or not), a
       quarter each to val and holdout. The seven known gaps fall two / two / three.
-- [x] P10. `agent/scripts/optimize_turns.py`: GEPA over the classifier prompt, scored end
+- [x] P10. `agent/scripts/evals/optimize_turns.py`: GEPA over the classifier prompt, scored end
       to end. Each case is played through the real Pipeline over the frozen graph (`make
       test-graph-up` first) with the candidate in the classifier's seat; the query builder,
       the composer, the resolver and the graph hold still, so only what the classifier

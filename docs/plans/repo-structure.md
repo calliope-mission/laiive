@@ -1,7 +1,7 @@
 ---
 status: active
 step: foundation
-next: Stage 3 (retriever) in a fresh session on chore/structure-3-retriever, once Stage 2 is merged
+next: Stage 4 (frontend) in a fresh session on chore/structure-4-frontend, once Stage 3 is merged
 ---
 # Repository structure
 
@@ -15,8 +15,8 @@ The file lists below were written from file names only. They are starting guesse
 |---|---|---|---|---|
 | 0 | Setup and verification | done | `chore/structure-0-setup` | Checked, answered and synced on 2026-12-08. Merged (PR #323) |
 | 1 | Top-level housekeeping, `design/` and `assets/` | done | `chore/structure-1-housekeeping` | Done on 2026-12-09. Merged (PR #324) |
-| 2 | Gateway | done | `chore/structure-2-gateway` | Done on 2026-12-09. Waits for its merge |
-| 3 | Retriever | todo | `chore/structure-3-retriever` | |
+| 2 | Gateway | done | `chore/structure-2-gateway` | Done on 2026-12-09. Merged (PR #325) |
+| 3 | Retriever | done | `chore/structure-3-retriever` | Done on 2026-12-10. Waits for its merge |
 | 4 | Frontend | todo | `chore/structure-4-frontend` | |
 | 5 | Search | todo | `chore/structure-5-search` | |
 | 6 | Wrap-up | todo | `chore/structure-6-wrapup` | |
@@ -297,12 +297,12 @@ services/retriever/tests/
 └── cases/         # tests that load from evals/datasets/
 ```
 
-- [ ] 1. Confirm which modules are steps run by `pipeline.py`. Only those go to `stages/`.
-- [ ] 2. Scripts change their module path. Update every place that runs them: the Makefile, skills, hooks, READMEs, docs outside `docs/plans/done/`, compose files and Fly configs.
-- [ ] 3. Classify each test by reading it: it belongs in `cases/` if it loads from `evals/datasets/`, otherwise in `unit/`.
-- [ ] 4. Keep pytest discovery, the plugin registration and `conftest.py` working. Check the test count before and after is identical.
-- [ ] 5. Update the `verify-retriever` skill if its commands or paths changed.
-- [ ] 6. Write `services/retriever/CLAUDE.md`.
+- [x] 1. Confirm which modules are steps run by `pipeline.py`. Only those go to `stages/`.
+- [x] 2. Scripts change their module path. Update every place that runs them: the Makefile, skills, hooks, READMEs, docs outside `docs/plans/done/`, compose files and Fly configs.
+- [x] 3. Classify each test by reading it: it belongs in `cases/` if it loads from `evals/datasets/`, otherwise in `unit/`.
+- [x] 4. Keep pytest discovery, the plugin registration and `conftest.py` working. Check the test count before and after is identical.
+- [x] 5. Update the `verify-retriever` skill if its commands or paths changed.
+- [x] 6. Write `services/retriever/CLAUDE.md`.
 
 Done when: the same number of tests are collected and the same ones pass, lint passes, the Docker build passes, and each moved script still starts (`--help` or an import check).
 
@@ -313,6 +313,71 @@ Found in Stage 0:
 - `evals/freeze_embeddings.py` is a command-line script outside `agent/scripts/`. The pre-commit config, a test's skip message and the evals README name its path.
 - `agent/scripts/genre_tree.json` is data beside the scripts.
 - 34 test files and five support modules.
+
+### Stage 3 results (2026-12-10)
+
+#### The owner's answers
+
+1. The mapping is approved as proposed: six step modules to `agent/stages/`, the scripts split into `ops/` and `evals/`, the tests into `support/`, `unit/` and `cases/`.
+2. `agent/scripts/backfill_experiments.py` and its test are deleted. The script ran once in November and read old commits at fixed file paths, so the move would have broken it for those commits without an error.
+3. The name shared by a test helper and a script is ended by renaming the helper: `tests/eval_runs.py` becomes `tests/support/eval_collector.py`. The script keeps `eval_runs`.
+4. `evals/freeze_embeddings.py` moves to `agent/scripts/evals/`.
+
+#### What moved
+
+| From | To |
+|---|---|
+| `agent/classifier.py`, `clarifier.py`, `resolver.py`, `router.py`, `executor.py`, `composer.py` | `agent/stages/` |
+| `agent/scripts/backfill_genres.py`, `backfill_group.py`, `census.py`, `setup_schema.py`, `genre_tree.py`, `genre_tree.json` | `agent/scripts/ops/` |
+| `agent/scripts/eval_runs.py`, `model_bench.py`, `optimize_classifier.py`, `optimize_turns.py`, `feedback.py`, `traces.py` | `agent/scripts/evals/` |
+| `evals/freeze_embeddings.py` | `agent/scripts/evals/freeze_embeddings.py` |
+| `agent/scripts/backfill_experiments.py`, `tests/test_backfill_experiments.py` | deleted |
+| `tests/bench_plugin.py`, `graph_fixture.py`, `manifest.py` | `tests/support/` |
+| `tests/eval_runs.py` | `tests/support/eval_collector.py` |
+| The eight `tests/test_*_cases.py` files, `test_graph_shape.py`, `test_checks.py` | `tests/cases/` |
+| The other 23 `tests/test_*.py` files | `tests/unit/` |
+
+`api.py`, `pipeline.py`, `eval_records.py`, `tools/`, `clients/`, `utils/` and `tests/conftest.py` stay where they were.
+
+#### Checks
+
+Baseline taken on 2026-12-10 at `0e40c03`, before the first move.
+
+| Check | Before | After |
+|---|---|---|
+| tests collected | 748 | 743: the five tests of the deleted file |
+| unit suite (`-m "not integration"`) | 494 passed, 75 skipped | 489 passed, 75 skipped |
+| graph tier (`make check-graph`) | 78 | 78 passed |
+| test files | 34 | 33, the same test count in each |
+| ruff, ruff-format, mypy (retriever and shared), the other hooks | pass | pass |
+| image | builds | `docker compose -f docker-compose.yml build retriever` passes; `agent.api` imports inside it |
+| scripts | | all twelve import; the six that take `--help` print it |
+| dev server | | starts from `services/retriever` and answers `/livez` |
+| eval manifest | | every dataset hash is the same as before; no prompt text changed |
+
+#### Decisions
+
+- The steps are the six modules `pipeline.py` imports and calls in a turn: classifier, resolver, clarifier, router, executor, composer. `tools/` (the query builder and the safety guard) are tools the turn uses, not steps, and stay. `api.py` still reads the lookups from `stages/executor.py`, which the spec allows for a route that is not a chat turn.
+- `cases/` holds every test that reads `evals/datasets/`, directly or through the frozen graph, which is seeded from `datasets/retrieval/graph.json`. That puts `test_graph_shape.py` and `test_checks.py` there. `test_manifest.py` is in `unit/`: it tests one module, which reads the datasets itself.
+- `make evals` and the model bench run the same files as before, named by their new paths. Nothing was folded into "the whole of `tests/cases/`", so what a run measures did not change.
+- Product code changed in import lines and comments only. The edits outside them are path depths (`parents[1]` to `parents[2]` under `tests/*/`, `parents[2]` to `parents[3]` under `agent/scripts/*/`) and the helper's new name.
+- One stale path is left on purpose: a `label_note` inside `datasets/classifier/test_cases.json` still says `tests/test_resolver_cases.py`. The cases of a dataset are hashed into the eval manifest, so fixing the note would mark a dataset change that did not happen. The notes outside the cases are updated; they are not hashed. `datasets/retrieval/embeddings.json` also keeps the old script path in its note until the next freeze rewrites the file.
+- `genre_tree.json` moved with `genre_tree.py`, which reads and writes it beside itself. It is reviewed data, not generated output of an eval runner.
+- No config changed: pytest finds the tests through `tests/__init__.py` and the three new package files, the image copies the whole folder, and neither compose nor the Fly config names a moved file. The permission pattern `*agent.scripts.*` in `.claude/settings.json` still matches.
+- Outside the retriever, the Makefile (`traces`, `evals`, `bench`), two comments in the pre-commit config, three in the frontend, one in `shared`, two lines of the root `CLAUDE.md`, one of the root `README.md` and six open plans now name the new paths. Finished plans and merged migrations keep the old ones.
+- The layout spec: no requirement changed, and no tree: the Python service shape already showed `stages/`, `scripts/ops/`, `scripts/evals/` and the three test folders.
+- `services/retriever/CLAUDE.md` is 42 lines. Every command in it was run from that folder on 2026-12-10, the graph tier through `make check-graph`.
+- The `verify-retriever` skill names the new folders. Its line on import errors said the app builds the schema and an `Orchestrator` at import. There is no `Orchestrator` and the app builds its pipeline on first use, so the line now says so.
+
+#### Follow-ups (not done here)
+
+- `agent/scripts/evals/optimize_turns.py` imports three helpers from `tests/cases/test_turn_cases.py`: a script that depends on a test module. They belong in `tests/support/` or in `evals/`.
+- Two scripts are also library code: `tests/support/graph_fixture.py` imports `ops/setup_schema.py`, and `tests/support/eval_collector.py` reads `PRICES` from `evals/traces.py`. Stage 6 notes the same about the pusher.
+- `ops/backfill_genres.py` and `ops/genre_tree.py` take no `--help`. `backfill_genres` with an unknown argument starts a dry run against the graph the `.env` names.
+- The `verify-retriever` skill's coverage command needs `pytest-cov`, which the service does not install.
+- `services/retriever/README.md` is an empty file. The service shape lists a README.
+- `services/retriever/agent/prompts/` is an empty folder on the owner's disk, not in git. The image build copies it.
+- Two old local branches still change retriever files at their old paths: `docs/model-bench-done` and `fix/fires-group-aliases`. `repo-cleanup.md` lists the unmerged branches to drop.
 
 ## Stage 4: Frontend
 

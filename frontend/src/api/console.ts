@@ -408,7 +408,7 @@ export interface BenchRun {
   cases: { suite: string; id: string; outcome: string; ms: number | null; usd: number }[];
 }
 
-/** The setup a run measured (services/retriever/tests/manifest.py). */
+/** The setup a run measured (services/retriever/tests/support/manifest.py). */
 export interface Manifest {
   git_sha: string | null;
   /** Null on a run rebuilt from its commit: it cannot be known. */
