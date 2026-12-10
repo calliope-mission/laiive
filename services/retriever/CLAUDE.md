@@ -1,0 +1,42 @@
+# Retriever
+
+FastAPI on Python 3.13, run with uv. The root `CLAUDE.md` says what the retriever is for. This file holds only what is specific to this folder.
+
+## Commands
+
+Run from `services/retriever`: `config.py` reads the root `.env` as `../../.env`.
+
+- Dev server: `uv run --no-sync python -m uvicorn agent.api:app --host 127.0.0.1 --port 8002 --reload`. `/livez` answers without touching the graph.
+- Unit suite: `uv run --no-sync python -m pytest -q -m "not integration"`. One file: add `tests/unit/test_router.py`.
+- Graph tier: `uv run --no-sync python -m pytest -q -m "graph and not integration"`. It needs the frozen graph (`make test-graph-up` at the root) and skips without it.
+- Lint: `uv run --no-sync ruff check .` and `uv run --no-sync ruff format --check .`.
+- A script runs as a module: `uv run --no-sync python -m agent.scripts.evals.model_bench --list`.
+- The live evals cost money and run from the root: `make evals`, `make bench`. `evals/README.md` explains them.
+
+## Layout
+
+- `agent/api.py`: the HTTP surface. `/chat/stream` enters through `Pipeline.run_turn` in `agent/pipeline.py`, the one entry of a chat turn. The lookups (`/events`, `/venues`, `/artists`) read `stages/executor.py` directly.
+- `agent/stages/`: one module per step. A turn runs classifier, resolver, clarifier, router, executor, composer, in that order.
+- `agent/tools/`: the Cypher query builder and the safety guard. `agent/clients/`: the read-only Neo4j client. `agent/utils/llm_utils.py`: where every model client is built.
+- `agent/scripts/ops/`: scripts that read or change the live graph (schema, backfills, the genre tree, the census). `agent/scripts/evals/`: eval runs, the model bench, the prompt optimizers, the feedback read, traces, the frozen embeddings.
+- `evals/`: the datasets, the scorer (`checks.py`) and the generated output (`runs/`, `bench/`, `optimizer/`, git-ignored).
+- `tests/unit/`: tests of single modules. `tests/cases/`: driven by `evals/datasets/`, directly or through the frozen graph. `tests/support/`: helpers that are not tests. `tests/conftest.py` stays at the top.
+
+## Conventions
+
+- A new test goes in `unit/` unless it reads `evals/datasets/`.
+- A prompt sits beside its `*_PROMPT_VERSION`. Change the prompt, bump the version, run the evals.
+- A new eval suite is named in up to three places: `SUITES` in `tests/support/eval_collector.py`, the `evals` target in the root Makefile, and `ROLES` in `agent/scripts/evals/model_bench.py` if the bench should run it.
+- `from evals.checks import ...` is the `evals/` folder of the service. `agent/scripts/evals/` is a different package that only holds scripts.
+
+## Traps
+
+- Importing `agent.api` must never need Neo4j: the pipeline is built on first use (`get_pipeline`). The import does start the Aura keep-alive thread, which sleeps six hours before its first read.
+- `tests/conftest.py` blanks `INTERNAL_API_KEY`, the Supabase keys and Phoenix before the app is imported. Without that every request is a 403 and tests write real rows.
+- Moved files find the service root by counting folders: `Path(__file__).resolve().parents[2]` under `tests/*/`, `parents[3]` under `agent/scripts/*/`. A file that moves needs its number changed.
+- `SUITES` matches a test file by its name. Rename a `*_cases.py` file and its suite leaves the run rows without an error.
+- `tests/support/manifest.py` names the module of each prompt (`PROMPTS`). Move a prompt and the manifest import fails.
+- `ops/backfill_genres.py` and `ops/genre_tree.py` have no `--help`. `backfill_genres` with any argument but `--write` is a dry run against the graph the `.env` names, which is Aura. `genre_tree` takes `build` or `write`.
+- Two scripts are also library code: `tests/support/graph_fixture.py` imports `ops/setup_schema.py`, and `tests/support/eval_collector.py` reads `PRICES` from `evals/traces.py`.
+- `agent/scripts/evals/optimize_turns.py` imports helpers from `tests/cases/test_turn_cases.py`. Renaming those helpers breaks the optimizer, not a test.
+- The image copies the whole folder, tests and evals included, and starts `agent.api:app`. `agent/api.py` keeps its place.
