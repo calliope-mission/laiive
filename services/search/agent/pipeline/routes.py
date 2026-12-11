@@ -2,7 +2,7 @@
 admin-only `/api/admin/search/*` like the sweep's.
 
 A stage answers 202 with a job row id and runs in a background task (plain
-`def`, the threadpool, as api.py explains); the caller polls
+`def`, the threadpool, as agent/api.py explains); the caller polls
 GET /discovery/runs/{id} until its status leaves "running". The job row is the
 stage's summary in the run registry; the provider calls under it are their
 own rows.

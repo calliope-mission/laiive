@@ -85,7 +85,7 @@ of search measured. Bergamo (province) is the first city profile.
 - [x] 3. Run registry + tests. `agent/pipeline/runs.py`: `Run` is the registry row and the
       guard in one; one commit with step 2 (2026-11-10).
 - [x] 4. Stage 1 discovery runner (1a intense, 1b review) + source dedup + fixture tests.
-      `agent/pipeline/discover.py`, the `/discovery` router (`agent/pipeline/api.py`: a stage
+      `agent/pipeline/discover.py`, the `/discovery` router (`agent/pipeline/routes.py`: a stage
       is a 202 job row the caller polls), a Maps "website" that is an Instagram page becomes
       that channel (Zero Club) (2026-11-10).
 - [x] 5. Stage 2 source profiling -> chosen channels + tests. `agent/pipeline/profiling.py`:
