@@ -1,7 +1,7 @@
 ---
 status: active
 step: foundation
-next: Stage 4 (frontend) in a fresh session on chore/structure-4-frontend
+next: Stage 5 (search) in a fresh session on chore/structure-5-search; it starts with a read-only report
 ---
 # Repository structure
 
@@ -17,7 +17,7 @@ The file lists below were written from file names only. They are starting guesse
 | 1 | Top-level housekeeping, `design/` and `assets/` | done | `chore/structure-1-housekeeping` | Done on 2026-12-09. Merged (PR #324) |
 | 2 | Gateway | done | `chore/structure-2-gateway` | Done on 2026-12-09. Merged (PR #325) |
 | 3 | Retriever | done | `chore/structure-3-retriever` | Done on 2026-12-10. Merged (PR #327). Three follow-ups on `chore/structure-3-followups` |
-| 4 | Frontend | todo | `chore/structure-4-frontend` | |
+| 4 | Frontend | done | `chore/structure-4-frontend` | Done on 2026-12-11 |
 | 5 | Search | todo | `chore/structure-5-search` | |
 | 6 | Wrap-up | todo | `chore/structure-6-wrapup` | |
 
@@ -402,15 +402,82 @@ frontend/src/
 ├── i18n/  lib/  hooks/  styles/  test/
 ```
 
-- [ ] 1. For every file, find which features import it. One feature: it moves into that feature. Two or more: it stays shared.
-- [ ] 2. A test moves with the file it tests.
-- [ ] 3. Report every import that would go from one feature folder into another, and propose which file becomes shared.
-- [ ] 4. Update path aliases and the include globs of the build, test, lint and style configs.
-- [ ] 5. Write `frontend/CLAUDE.md`.
+- [x] 1. For every file, find which features import it. One feature: it moves into that feature. Two or more: it stays shared.
+- [x] 2. A test moves with the file it tests.
+- [x] 3. Report every import that would go from one feature folder into another, and propose which file becomes shared.
+- [x] 4. Update path aliases and the include globs of the build, test, lint and style configs.
+- [x] 5. Write `frontend/CLAUDE.md`.
 
 Done when: the type check, lint, tests and production build match the baseline, with the same number of tests.
 
 Found in Stage 0: `src/typeScale.test.ts` sits at the top of `src/` and tests `tailwind.config.ts`, so it has no file to sit beside. `src/test/` holds helpers only (`renderWith.tsx`, `setup.ts`).
+
+### Stage 4 results (2026-12-11)
+
+#### The owner's answers
+
+1. The mapping is approved as proposed: 62 of the 152 files move, and 90 stay.
+2. The four files in `auth/` that other features use leave it for shared folders: `AuthProvider.tsx` to `components/`, `supabase.ts` and `claimTarget.ts` to `lib/`, `becomePromoter.ts` to `api/`. No exception is written for `auth/`.
+3. The three imports that would still cross from one feature into another are fixed now, with small edits, not listed for later.
+4. The API calls of one feature sit in an `api/` sub-folder of that feature: `admin/api/` and `pro/api/`. No file is renamed.
+
+#### What moved
+
+All paths are under `frontend/src/`.
+
+| From | To |
+|---|---|
+| `pages/Chat.tsx` and its six tests, `components/GenreChips.tsx` (and test), `MapView.tsx`, `ViewSwitch.tsx`, `lib/mapFeatures.ts` (and test) | `chat/` |
+| `pages/AdminConsole.tsx`, `AdminQueue.tsx`, `AdminReport.tsx` (and test), `AdminReview.tsx` (and test) | `admin/` |
+| `api/admin.ts`, `console.ts`, `review.ts` | `admin/api/` |
+| `pages/ProOrg.tsx`, `ProPrint.tsx`, `ProSubmit.tsx`, `Promote.tsx` and their four tests, `components/ProOnboarding.tsx` (and test), `ProWatermark.tsx`, `OrgIdentity.tsx` (and test), `EventForm.tsx` (and test), `normalizeTicketUrl.test.ts` | `pro/` |
+| `api/push.ts`, `media.ts` (and test), `lookup.ts` | `pro/api/` |
+| `pages/Auth.tsx` (and test), `AuthCallback.tsx`, `Invite.tsx` (and test) | `auth/` |
+| `pages/Account.tsx` (and test), `Saved.tsx` (and test), `components/AppearancePicker.tsx`, `i18n/useLanguagePreference.ts` | `account/` |
+| `auth/AuthProvider.tsx`, `pages/NotFound.tsx` | `components/` |
+| `auth/supabase.ts`, `auth/claimTarget.ts` | `lib/` |
+| `auth/becomePromoter.ts` (and test) | `api/` |
+| `audio/useRecorder.ts` (and test) | `hooks/` |
+| `lib/contrast.ts` | `test/` |
+
+`pages/` and `audio/` no longer exist. Four files are new, each cut out of an old one: `components/ui/Badge.tsx` and `components/ui/Panel.tsx` (from `admin/ui.tsx`), `lib/seatLabel.ts` (from the ProOrg page) and `chat/Chat.promote.test.tsx` (two tests from `Promote.test.tsx`).
+
+#### Checks
+
+Baseline taken on 2026-12-11 at `d761bba`, before the first move.
+
+| Check | Before | After |
+|---|---|---|
+| typecheck (both projects) | pass | pass |
+| lint | one warning, `EventForm.tsx:184` | the same warning, now in `pro/EventForm.tsx` |
+| tests | 51 files, 390 tests | 52 files, 390 tests: the two chat tests have their own file |
+| build | pass, 223 modules | pass, 226 modules: the three new source files. The CSS output is the same, byte for byte |
+| imports that cross from one feature into another | 4 with the files in their new place | 0 |
+| quoted paths that name no file, `vi.mock` paths included | 0 | 0 |
+| dev server | | `npm run dev` starts on 8081 and serves the moved modules |
+| `openspec validate --all --strict` | | pass |
+
+#### Decisions
+
+- A feature is what its pages reach. A file that the pages of one feature reach, directly or through other files, went to that feature. A file reached from two stayed shared. `App.tsx` and `main.tsx` are not a feature: they mount every page, and `App.tsx` is the one file that imports from all five.
+- The code disagreed with five guesses. `Composer`, `MicButton` and `Markdown` are shared: the promoter's submit page uses them. `EventCardView` is shared: the saved page uses it. The recorder is shared through `MicButton`, so `audio/` became `hooks/useRecorder.ts`. `api/chat.ts` and `api/ingest.ts` stay in `api/`: the promoter pages read the `ChatMessage` type and `ingestFile`. `ProBadge` stays in `components/`: the sign-in page uses it.
+- `lib/contrast.ts` is in `test/`: only three tests import it. `NotFound.tsx` is in `components/`: only `App.tsx` reads it, like `IconSprite.tsx`.
+- `seatLabel` is in `lib/seatLabel.ts`, not in `api/organizations.ts` as the proposal said. Two tests replace that whole module with a stub, so the function would be missing in them. In `lib/` it imports types only and no test needs a change.
+- `Badge` and `Panel` are split out with no re-export: fifteen admin files, `admin/ui.tsx` itself and two promoter files import them from `components/ui/`. The `Tone` type went with `Badge`. The other fifteen exports of `admin/ui.tsx` stay in admin.
+- `Promote.test.tsx` rendered the chat page for two of its three tests. Those two are now `chat/Chat.promote.test.tsx`, with the same assertions. The file that stays tests the how-to page only, so its settable role and its `scrollIntoView` stub went with the chat tests.
+- No config changed (step 4). Every glob is `src/**`, the `@` alias is `src`, and `.secrets.baseline` names no frontend file.
+- A script rewrote 139 quoted paths: imports, `vi.mock` paths, the lazy import of the map. A relative import that would have left its folder became an `@/` import. The order of the import lines is as it was.
+- Three comments in the frontend, three open plans and the layout block of `frontend/README.md` name the new paths. The two comments that explained why the promoter pages imported from `admin/` are gone. Finished plans keep the old paths.
+- The layout spec: no requirement changed. Four comment lines of its frontend tree were edited by hand, as the change's proposal lists: `chat/` no longer names the composer, the event cards and audio; `api/` is "shared calls only"; `admin/` and `pro/` show their `api/` sub-folder.
+- `frontend/CLAUDE.md` is 37 lines. Every command in it was run from `frontend/` on 2026-12-11.
+
+#### Follow-ups (not done here)
+
+- `api/chat.ts` is the chat's, shared for one type: with `ChatMessage` in a shared file it could move to `chat/`. `api/ingest.ts` holds one call of the chat and one of the promoter pages, and could be split the same way. No rule is broken by leaving them.
+- Three tests sit in the right folder under a name that matches no file: `admin/AdminStatsError.test.tsx` (the error state of `AdminStats.tsx`), `admin/Console.test.tsx` (`AdminConsole.tsx` and its tabs) and `pro/normalizeTicketUrl.test.ts` (a function of `EventForm.tsx`). `src/typeScale.test.ts` stays at the top, as Stage 0 found.
+- `admin/` holds 37 files in one flat folder, plus `admin/api/`.
+- The "Run" part of `frontend/README.md` still gives `uv run uvicorn`, which the root `CLAUDE.md` says fails on this machine.
+- Two old branches change frontend files at their old paths: `origin/feat/type-scale-at-owner-size` (2026-09-16) and `docs/model-bench-done` (2026-11-08). `repo-cleanup.md` lists the unmerged branches to drop.
 
 ## Stage 5: Search
 

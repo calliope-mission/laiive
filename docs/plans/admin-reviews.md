@@ -16,14 +16,14 @@ fit in a screen size (admin is always opened in a laptop) to read one at a time 
 text, and clear design, maybe 2 columns)."
 
 ## Today
-- `/admin` (`pages/AdminConsole.tsx`): seven tabs in a top bar, the content in an 896 px
+- `/admin` (`admin/AdminConsole.tsx`): seven tabs in a top bar, the content in an 896 px
   column under two header rows (~110 px), the app's text sizes (body 18 px, small 15 px),
   Bebas titles. It was built for the phone (owner, 2026-10-28).
 - Homework (`admin/HomeworkTab.tsx`): the retriever's answers to label, thumbs down,
   pipeline errors and no events mixed in one queue (`admin_homework`, 20 items), one
   card with the verdict form under the conversation.
 - The search reviews are separate pages with their own headers and back links:
-  `/admin/review` (`pages/AdminReview.tsx`: queue, runs, sources) and `/admin/sweeps` with
+  `/admin/review` (`admin/AdminReview.tsx`: queue, runs, sources) and `/admin/sweeps` with
   `/admin/reports/:id`. The console only links to sweeps ("sweeps waiting").
 - Events review: the field table (field, value, from, sure, three buttons) shares a
   1,152 px page with the item list and the flyer, so the value column is a few words wide.

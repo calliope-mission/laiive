@@ -44,9 +44,15 @@ redeclare `EventCard` or the frame payloads locally.
 ## Layout
 
 ```
-src/api/        gateway client (auth header, ApiError) + SSE parser + chat turn
-src/auth/       supabase client, AuthProvider, role from the user_role claim
-src/components/ EventCardView (+ Leaflet map), Markdown, UserMenu, ui primitives
-src/i18n/       translations (en/es/it/ca), language context, language detection
-src/pages/      Chat, Auth, NotFound
+src/chat/ admin/ pro/ auth/ account/
+                one folder per feature: its pages, components, tests and own API calls
+src/components/ shared: EventCardView, Composer, Markdown, UserMenu, AuthProvider, ui primitives
+src/api/        gateway client (auth header, ApiError) + SSE parser + calls two features make
+src/lib/        shared helpers: supabase client, theme, event text, genre colours
+src/hooks/      shared hooks: the recorder, the live accents
+src/i18n/       translations (en/es/it/ca/fr), language context
+src/test/       test helpers only
 ```
+
+A file used by one feature lives in that feature, and a feature never imports
+another one. `CLAUDE.md` in this folder has the rules and the traps.
