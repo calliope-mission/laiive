@@ -20,9 +20,9 @@ from datetime import datetime
 from laiive_shared import EventDraft
 from loguru import logger
 
-from agent import extraction, tavily
+from agent import page_reader, tavily
 from agent.pipeline import extract
-from agent.pipeline import profile as profiles
+from agent.pipeline import city_profile as profiles
 from agent.pipeline import registry
 from agent.pipeline.runs import Run
 
@@ -118,7 +118,7 @@ def read_agendas(
                     stopped = True
                     break
                 town = row.get("town") or profile.name
-                drafts = extraction.extract_events_from_page(
+                drafts = page_reader.extract_events_from_page(
                     hit.raw_content or hit.content,
                     url=hit.url,
                     city=town,

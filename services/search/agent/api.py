@@ -25,8 +25,9 @@ from laiive_shared.normalize import source_domain
 from loguru import logger
 from pydantic import BaseModel, Field
 
-from agent import discovery, graph, learning, reports, stats
-from agent.pipeline import api as pipeline_api
+from agent import graph, learning, reports, stats
+from agent import sweep as city_sweep
+from agent.pipeline import routes as pipeline_routes
 from config import settings
 
 
@@ -53,7 +54,7 @@ register_health(app, service="search")
 install_internal_auth(app, expected=settings.internal_api_key)
 
 # The city discovery pipeline (agent/pipeline), under /discovery.
-app.include_router(pipeline_api.router)
+app.include_router(pipeline_routes.router)
 
 
 @app.exception_handler(reports.ReportStoreError)
@@ -87,7 +88,7 @@ def sweep(body: SweepRequest, background: BackgroundTasks):
 def _run_sweep(report_id: str, city: str, max_pages: int | None) -> None:
     # Plain def — BackgroundTasks runs it in the threadpool after the 202.
     try:
-        result = discovery.sweep_city(city, max_pages)
+        result = city_sweep.sweep_city(city, max_pages)
         reports.update_report(
             report_id,
             {

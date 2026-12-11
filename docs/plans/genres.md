@@ -69,7 +69,7 @@ similarity between genres lets the chat offer genres close to what was asked.
   - [x] Fixed list `normalize.EVENT_FORMATS` (owner picked a list over free words):
         concert, dj-set, festival, party, workshop, tribute, jam-session, open-mic,
         brunch, theatre, other. After a sweep extracts a page, one more small
-        call (`extraction.add_formats`) labels each event's `format` and
+        call (`page_reader.add_formats`) labels each event's `format` and
         `format_words` (the page's own words) from its name and description; the
         writer stores both. workshop, party, tribute, festival, brunch are no
         longer genres (`NON_GENRES`).
@@ -104,7 +104,7 @@ similarity between genres lets the chat offer genres close to what was asked.
   - [x] a. `laiive_shared.genres.guess_genres`: free words ("italian pop"), kept only
        when the model says "high" with a reason, "known act: ..." or "stated: ...";
        a venue alone or a vague word is never high. The search sweep calls it after
-       the formats (`extraction.add_genres`) for drafts the page left without one.
+       the formats (`page_reader.add_genres`) for drafts the page left without one.
   - [x] b. The groups are the frontend's eight colour families (`lib/genreFamily.ts`,
        slug table then word match), already there: nothing to build. The card shows
        the free words.

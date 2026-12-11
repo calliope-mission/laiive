@@ -7,28 +7,31 @@ Pipeline: Tavily search per city → LLM extraction (`gpt-4o-mini`, `gpt-4o`
 fallback) → dedup against the graph (identity probe + vector similarity) →
 dry-run report persisted in Supabase `search_reports`. `POST /reports/{id}/approve`
 replays the stored report through `laiive_shared.neo4j_writer` with
-`source='admin_search'` — the only write path.
+`source='admin_search'` — the only write path. Since 2026-10-08 a finished
+sweep takes that path by itself for the candidates its dry run marked `new`;
+`SEARCH_SWEEP_AUTO_WRITE=false` puts sweeps back to dry-run with a human approve.
 
 Endpoints: `POST /sweep` · `GET /reports` · `GET /reports/{id}` ·
-`POST /reports/{id}/approve` · `POST /backfill` (embeddings + venue locations,
-bounded) · `GET /health`.
+`POST /reports/{id}/approve` · `POST /reports/{id}/dismiss` · `POST /backfill`
+(embeddings + venue locations, bounded) · `GET /stats` · `GET /health`.
 
-Run: `cd services/search && uv run uvicorn agent.api:app --port 8004` (root
-`.env` needs `TAVILY_API_KEY`, Supabase service-role, Neo4j, OpenAI keys).
-Tests: `uv run pytest`.
+Run: `make search-up` at the repository root builds the image and starts the
+service behind a local gateway; the service never goes to Fly. The root `.env`
+needs `TAVILY_API_KEY`, the Supabase service-role key, and the Neo4j and OpenAI
+keys. Tests: `cd services/search && uv run --no-sync python -m pytest -q`.
+`CLAUDE.md` in this folder has the other commands, the layout and the traps.
 
 ## Prefect flows (Phase 5b, D17)
 
 `flows/` are thin HTTP clients of the public gateway — they sign in as a
 Supabase admin service account (password grant per run) and never reach this
-service or the graph directly. `city_sweep` (weekly, one task per city,
-markdown artifact as the review surface — sweeps stay dry-run) and `backfill`
-(nightly).
+service or the graph directly. `city_sweep` (weekly, one task per city, a
+markdown artifact per run) and `backfill` (weekly).
 
 **Scheduling runs via `flows/serve.py`**, not `prefect deploy` — the scheduling
 rethink (handoff.md, 2026-08-17): a managed work pool has no private networking
 and needed a public gateway URL plus a `github-laiive-pat` Secret block, neither
-of which exist pre-deploy. `serve()` registers both deployments' cron schedules
+of which exist pre-deploy. `serve()` registers the deployments' cron schedules
 with Prefect Cloud and then blocks in this process, executing runs locally
 against whatever `GATEWAY_URL` resolves to. No work pool, no worker, no PAT, no
 image.
@@ -36,7 +39,7 @@ image.
 Setup, in order:
 
 1. Provision the service account (writes to Supabase — owner runs it):
-   `uv run --env-file ../../.env python scripts/create_admin_user.py --email <email>`
+   `uv run --env-file ../../.env python -m agent.scripts.create_admin_user --email <email>`
 2. Either set env vars directly (`GATEWAY_URL`, `SUPABASE_ADMIN_EMAIL`,
    `SUPABASE_ADMIN_PASSWORD`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` — root
    `.env` already has all of these), or put the non-secret ones in Prefect
@@ -53,7 +56,10 @@ Setup, in order:
 `backfill-nightly` in Prefect Cloud; `prefect deployment run
 'backfill/backfill-nightly'` from a second shell created a Cloud flow run that
 the local `serve()` process picked up, executed against the local gateway, and
-completed in ~7s — the whole point of the rethink, proven end to end.
+completed in ~7s — the whole point of the rethink, proven end to end. Those
+were the names of that day. Today `serve.py` registers `bergamo-province-weekly`
+(Wednesday 04:00) and `backfill-weekly` (Monday 04:30), Europe/Madrid, and the
+four schedules of the city discovery pipeline listed below.
 
 Ad hoc local run without touching schedules: `uv run --env-file ../../.env`
 with the same env vars, then `python flows/city_sweep.py` directly.

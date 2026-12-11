@@ -19,8 +19,9 @@ the live calendar, 25 entries, a "Luglio" heading that runs on into August
 without saying so (`VEN 31` is 31 July; the `SAB 1` after it is 1 August, and
 1 July was a Wednesday). It is read on two days - 30 June, when every night is
 still to come, and 19 September, when the page was fetched and every night is
-over, so the right answer is nothing. Results: `live_page_summary.md`, and
-`live_page_results.csv` with one row per entry, in the site's order.
+over, so the right answer is nothing. Results: `results/live_page_summary.md`,
+and `results/live_page_results.csv` with one row per entry, in the site's
+order.
 
 **Decided on 2026-09-19, from this set:** Ink Club is a vouched source, read
 through `agent/preparse.py` (it moved there from this folder), and the
@@ -49,7 +50,7 @@ the site shows today.
 | `preparse_llm` | the page with every entry line rewritten by `agent/preparse.py` as `2026-07-02 (giovedì 2 luglio 2026) club`. The model still decides what is live music, what it is called and who plays. |
 
 All three use the production extractor, prompt and model
-(`agent.extraction`, `gpt-4o-mini`), through the same code path a vouched page
+(`agent.page_reader`, `gpt-4o-mini`), through the same code path a vouched page
 takes in a sweep.
 
 ## The dataset
@@ -81,8 +82,19 @@ Each page is read on three days, because the failure depends on the day:
 
 ## Reading the results
 
-`summary.md` is the headline. `results.csv` is for you: one row per entry per
-reading day, semicolon-separated with a BOM so it opens in Excel as it is.
+Everything a run writes is in `results/`. The folder is git-ignored (owner,
+2026-12-11), so the files are on the machine that ran the study and not in the
+repository.
+
+**A run rewrites every file in `results/`.** A verdict typed into
+`owner_verdict` or `owner_notes` (`results.csv`), or into `your verdict`
+(`live_page_results.csv`), is lost on the next run. Copy the file before
+running again, or have the verdict written into `truth.csv`: that file is
+tracked, and no runner writes it.
+
+`results/summary.md` is the headline. `results/results.csv` is for you: one row
+per entry per reading day, semicolon-separated with a BOM so it opens in Excel
+as it is.
 
 - `true_date`, `still_to_come`, `music` - the truth, for that reading day.
 - `<approach>_date` - the date that approach gave the entry, empty if it did
@@ -98,9 +110,11 @@ reading day, semicolon-separated with a BOM so it opens in Excel as it is.
   - `not returned` - fine for a past or non-music entry, a miss otherwise.
 - Rows with no `n` and a title starting `[approach]` are drafts that match no
   entry on the page at all.
-- `owner_verdict`, `owner_notes` - empty, for you.
+- `owner_verdict`, `owner_notes` - empty, for you. See the note above before
+  you run the study again.
 
-`runs.json` keeps every draft of every call, so a row can be traced back.
+`results/runs.json` keeps every draft of every call, so a row can be traced
+back.
 
 ## Re-running
 
@@ -135,7 +149,7 @@ sweep's extractor rather than in anything about Ink Club.
    stale live page it invented "HIP HOP NIGHT" and "REGGAE PARTY".
 3. The extractor now cuts the text only where a line opens with a date, so
    every call sees whole entries and none is asked for "more"
-   (`agent/extraction.py`). The results in this folder are from that.
+   (`agent/page_reader.py`). The results in this folder are from that.
 
 So keep this folder as a regression check on the extractor, whatever is
 decided about Ink Club: its stale pages are exactly the case - everything

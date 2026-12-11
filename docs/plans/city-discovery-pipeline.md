@@ -12,7 +12,7 @@ Bergamo agenda that misses as little as possible, with the yield and the cost of
 of search measured. Bergamo (province) is the first city profile.
 
 ## What exists and what this adds
-- Today: `discovery.sweep_city` (one city, 5 Tavily queries + vouched `SEED_SOURCES`
+- Today: `sweep.sweep_city` (one city, 5 Tavily queries + vouched `SEED_SOURCES`
   pages) -> gpt-4o-mini extraction -> dedup -> `search_reports` -> auto-write. Sources
   are a Python dict, queries are code, nothing reads Instagram, no per-field review, no
   seen-post memory, no gold set, the search service is not traced.
@@ -58,8 +58,10 @@ of search measured. Bergamo (province) is the first city profile.
       failure modes. The 10 images are the first rows of the flyer dataset (metadata
       beside each).
 - [x] Fixtures (keys stripped, commenters and tagged users dropped) under
-      `services/search/tests/fixtures/spike/`; `scripts/spike.py` is the runner, its ledger
-      in `data/spike/ledger.json` (gitignored) enforces the caps.
+      `services/search/tests/fixtures/spike/`; `scripts/spike.py` was the runner, its ledger
+      in `data/spike/ledger.json` (gitignored) enforced the caps. On 2026-12-11 the runner
+      and the fixtures that no test reads were deleted, and the six that tests read moved
+      up to `services/search/tests/fixtures/` (`repo-structure.md`, Stage 5).
 - [x] Findings in Decisions below. Counters printed for every provider (`spike.py ledger`).
 - [x] GATE 1: table provider x kind of search x cost x quality x verdict. Passed 2026-11-10;
       the owner's answers are in Decisions.
@@ -85,7 +87,7 @@ of search measured. Bergamo (province) is the first city profile.
 - [x] 3. Run registry + tests. `agent/pipeline/runs.py`: `Run` is the registry row and the
       guard in one; one commit with step 2 (2026-11-10).
 - [x] 4. Stage 1 discovery runner (1a intense, 1b review) + source dedup + fixture tests.
-      `agent/pipeline/discover.py`, the `/discovery` router (`agent/pipeline/api.py`: a stage
+      `agent/pipeline/discover.py`, the `/discovery` router (`agent/pipeline/routes.py`: a stage
       is a 202 job row the caller polls), a Maps "website" that is an Instagram page becomes
       that channel (Zero Club) (2026-11-10).
 - [x] 5. Stage 2 source profiling -> chosen channels + tests. `agent/pipeline/profiling.py`:
@@ -127,7 +129,7 @@ of search measured. Bergamo (province) is the first city profile.
       plain-rule suggestions; one `discovery_runs` row (stage eval) per evaluation (2026-11-10).
 - [x] 10. Make targets (discovery-1a, discovery-1b, collect, eval); docs only if a command
       or env var changes. `make check`. `make discover [MODE=intense]`, `make profile-sources`,
-      `make collect`, `make pipeline-eval [DAYS=]` over `flows/discovery.py` (thin HTTP clients
+      `make collect`, `make pipeline-eval [DAYS=]` over `flows/city_discovery.py` (thin HTTP clients
       of the local gateway, also the Prefect flows); `serve.py` schedules `bergamo-collect`
       (Tue, Fri 09:00), `bergamo-discovery-review` (1st every second month) and
       `bergamo-evaluate-weekly` (Mon 08:00); the compose volume `./services/search/data`,
@@ -222,7 +224,7 @@ of search measured. Bergamo (province) is the first city profile.
       SEED_SOURCES, never the registry. Owner OK the same day.
 - [x] Stage 3b, web agendas (2026-11-10): `agent/pipeline/agendas.py` fetches every active
       source's `tavily_extract` page (Tavily extract, 1 credit per 5 pages, 60 pages a run),
-      reads it with the sweep's page extractor (`extraction.extract_events_from_page`,
+      reads it with the sweep's page extractor (`page_reader.extract_events_from_page`,
       vouched, gpt-4o-mini) and queues each draft through `extract.enqueue`, the writer
       the flyer stage now shares: past dropped, dedup rings, confidence, trusted gate. The
       page's town is kept only when it names a comune the city knows, else the source's.
@@ -544,7 +546,7 @@ of search measured. Bergamo (province) is the first city profile.
 | Tavily agenda sources | `learning.SEED_SOURCES` + `search_sources`, unchanged | The existing weekly extract keeps working; a registry row links by `domain`. |
 
 Existing code reused: `laiive_shared.drafts` (JSON -> `EventDraft`), `checks.check_draft`,
-`normalize`, `discovery.page_identity`, `graph.probe_duplicate` / `similar_event`,
+`normalize`, `sweep.page_identity`, `graph.probe_duplicate` / `similar_event`,
 `graph.write_event` -> `neo4j_writer`, the admin proxy `/api/admin/search/*`
 (`requireRole("admin")`), `frontend/src/admin/api/admin.ts` + `admin/ui.tsx`. Nothing in the dedup
 layer changes; the seen-posts table and a source dedup by handle/domain are the only additions.
@@ -906,7 +908,7 @@ four times the estimate; the owner decides between fewer sources and fewer flyer
   decision model with calibrated confidence) was looked at: early access, a new vendor and
   key, not now; a possible later gate for "is this post an event?".
 - 2026-11-10 (Phase 0 reading). The dedup layer today and its gaps, for the design:
-  - Ring 1, page identity: a `/en/` twin of a page is never read (`discovery.page_identity`).
+  - Ring 1, page identity: a `/en/` twin of a page is never read (`sweep.page_identity`).
   - Ring 2, intra-run: norm(name or first artist) + day + norm(city) is one event; the copy
     with a real venue wins. Ceiling: two different shows with one generic name on one day.
   - Ring 3, graph: `probe_duplicate` (same name_norm + same day + same venue_norm OR same

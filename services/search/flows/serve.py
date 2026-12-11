@@ -17,7 +17,7 @@ Same dual-import guard as city_sweep.py / backfill.py: Prefect (and a bare
 try:
     from flows.backfill import backfill
     from flows.city_sweep import BERGAMO_PROVINCE, city_sweep
-    from flows.discovery import (
+    from flows.city_discovery import (
         agendas_city,
         collect_city,
         discover_city,
@@ -26,7 +26,7 @@ try:
 except ImportError:
     from backfill import backfill  # type: ignore[no-redef]
     from city_sweep import BERGAMO_PROVINCE, city_sweep  # type: ignore[no-redef]
-    from discovery import (  # type: ignore[no-redef]
+    from city_discovery import (  # type: ignore[no-redef]
         agendas_city,
         collect_city,
         discover_city,

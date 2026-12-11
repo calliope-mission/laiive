@@ -33,7 +33,7 @@ next: owner blocks portale.arci.it and re-pins La Piazzetta (#251); Eppen datele
 - [ ] Eppen "carries almost no dates": page 2 on 3 of 4 fetches before; page 1 on
       2026-10-30 (sweeps 4 and 5). Decide retry or drop.
 
-Rejected designs are recorded in `services/search/agent/extraction.py`. Do not reuse them.
+Rejected designs are recorded in `services/search/agent/page_reader.py`. Do not reuse them.
 
 ## Sweeps of 2026-10-30 (all dry run, 8 Tavily credits each)
 - 1 (002fa7ba) and 2 (316846ce): Aura's write server dropped out of the container's
