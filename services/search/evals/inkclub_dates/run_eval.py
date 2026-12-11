@@ -16,7 +16,7 @@ import re
 from datetime import date
 from unittest.mock import patch
 
-from agent import extraction, preparse
+from agent import page_reader, preparse
 
 HERE = pathlib.Path(__file__).parent
 
@@ -112,10 +112,10 @@ def _run(text: str, hint: str, today: date) -> list[dict]:
             return today
 
     # The prompt's "Today is ...", for the length of this one extraction.
-    with patch.object(extraction, "date", _Today):
+    with patch.object(page_reader, "date", _Today):
         # As the sweep would read it if Ink Club were vouched for: its entries
         # open with their date, raw ("GIO 2club") and resolved alike.
-        drafts = extraction.extract_events_from_page(
+        drafts = page_reader.extract_events_from_page(
             text, url=URL, city="Bergamo", hint=hint, vouched=True, date_first=True
         )
     return [

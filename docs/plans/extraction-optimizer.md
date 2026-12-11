@@ -5,7 +5,7 @@ next: parse JSON-LD schema.org/Event before calling the LLM
 ---
 # Extraction optimizer (program phase 7)
 
-`services/search/agent/extraction.py` today: one prompt, truncation at `page_max_chars`,
+`services/search/agent/page_reader.py` today: one prompt, truncation at `page_max_chars`,
 fallback model only when the JSON fails to parse. In payoff order:
 
 - [ ] JSON-LD `schema.org/Event` parsing before the LLM (free and exact).

@@ -30,7 +30,7 @@ from laiive_shared import EventDraft
 from laiive_shared.normalize import norm, source_domain
 from loguru import logger
 
-from agent import extraction, tavily
+from agent import page_reader, tavily
 from agent.pipeline import agendas, extract, providers, registry, store
 from agent.pipeline import profile as profiles
 from agent.pipeline.profile import CityProfile, Term, handle_of
@@ -245,13 +245,13 @@ def discover_events(
             for hit in hits:
                 text = hit.raw_content or hit.content
                 # An undated page is no listing, and costs no model call.
-                if hit.url in read_urls or not extraction._dated(text):
+                if hit.url in read_urls or not page_reader._dated(text):
                     continue
                 read_urls.add(hit.url)
                 if not read_run.try_charge(units=1, usd=agendas.PAGE_USD_ESTIMATE):
                     break
                 pair["pages"] += 1
-                drafts = extraction.extract_events_from_page(
+                drafts = page_reader.extract_events_from_page(
                     text, url=hit.url, city=f"{place} ({profile.name})"
                 )
                 for draft in drafts:

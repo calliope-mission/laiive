@@ -118,7 +118,7 @@ class TestInTheWebStage:
             ],
         )
         monkeypatch.setattr(
-            agendas.extraction,
+            agendas.page_reader,
             "extract_events_from_page",
             lambda text, **kw: [
                 EventDraft(

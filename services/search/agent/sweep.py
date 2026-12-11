@@ -16,7 +16,7 @@ from laiive_shared.normalize import norm, source_domain
 from loguru import logger
 from pydantic import BaseModel
 
-from agent import browser, extraction, graph, learning, preparse, tavily
+from agent import browser, graph, learning, page_reader, preparse, tavily
 from config import settings
 
 # One phrasing reaches one kind of site, and the language of the phrasing picks
@@ -412,7 +412,7 @@ def sweep_city(city: str, max_pages: int | None = None) -> SweepResult:
                 logger.warning(f"{hit.url}: no date fits {unresolved}")
         if is_vouched and learning.day_headings(domain):
             text = preparse.stamp_day_headings(text, datetime.now().date())
-        found = extraction.extract_events_from_page(
+        found = page_reader.extract_events_from_page(
             text,
             url=hit.url,
             city=city,

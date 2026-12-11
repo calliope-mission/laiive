@@ -222,7 +222,7 @@ of search measured. Bergamo (province) is the first city profile.
       SEED_SOURCES, never the registry. Owner OK the same day.
 - [x] Stage 3b, web agendas (2026-11-10): `agent/pipeline/agendas.py` fetches every active
       source's `tavily_extract` page (Tavily extract, 1 credit per 5 pages, 60 pages a run),
-      reads it with the sweep's page extractor (`extraction.extract_events_from_page`,
+      reads it with the sweep's page extractor (`page_reader.extract_events_from_page`,
       vouched, gpt-4o-mini) and queues each draft through `extract.enqueue`, the writer
       the flyer stage now shares: past dropped, dedup rings, confidence, trusted gate. The
       page's town is kept only when it names a comune the city knows, else the source's.

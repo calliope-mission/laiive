@@ -21,7 +21,7 @@ from urllib.parse import urljoin, urlparse
 from laiive_shared.normalize import norm
 from loguru import logger
 
-from agent import extraction, learning, tavily
+from agent import learning, page_reader, tavily
 from agent.pipeline import profile as profiles
 from agent.pipeline import providers, registry
 from agent.pipeline.profile import Channel, CityProfile, own_domain
@@ -435,7 +435,7 @@ def _same_page(a: str, b: str) -> bool:
 
 
 def check_websites(urls: list[str], tavily_run: Run) -> dict[str, str | None]:
-    """For each site, the page that is a dated listing (extraction._dated,
+    """For each site, the page that is a dated listing (page_reader._dated,
     the gate every swept page passes), the agenda sub-page before the home
     page; None when none is. Tavily extract, basic, twenty pages a call."""
     if not urls:
@@ -453,7 +453,7 @@ def check_websites(urls: list[str], tavily_run: Run) -> dict[str, str | None]:
         hits = tavily.extract(batch)
         # Only successes are billed: give back what the failures did not cost.
         tavily_run.spend(units=tavily.extract_credits(len(hits)) - credits)
-        dated.extend(h.url for h in hits if extraction._dated(h.raw_content))
+        dated.extend(h.url for h in hits if page_reader._dated(h.raw_content))
     return {
         url: next(
             (page for page in found if any(_same_page(page, d) for d in dated)), None

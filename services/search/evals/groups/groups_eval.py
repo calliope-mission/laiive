@@ -16,7 +16,7 @@ import pathlib
 import sys
 from collections import Counter
 
-from agent.extraction import GROUP_PROMPT_VERSION, extract_events_from_page
+from agent.page_reader import GROUP_PROMPT_VERSION, extract_events_from_page
 
 HERE = pathlib.Path(__file__).parent
 TRUTH = json.loads((HERE / "truth.json").read_text(encoding="utf-8"))["pages"]

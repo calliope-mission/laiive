@@ -11,7 +11,7 @@ days:
   nothing is invented or moved into the future.
 
 Three ways of reading it, all with the production prompt - which since
-search-v2 spells out what counts as live music (agent/extraction.py):
+search-v2 spells out what counts as live music (agent/page_reader.py):
 
     llm        the page as fetched
     llm_hint   the page plus the best hint for its format

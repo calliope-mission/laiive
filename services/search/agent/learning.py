@@ -123,7 +123,7 @@ BLOCK_MAX_YIELD = 0.05
 # to titles (see its entry). `tail_chars` is for a page that keeps its
 # programme at the end, behind an archive (see Daste's). `date_first` says
 # the page's entries open with their date, which is what lets a long one be
-# read in chunks of whole entries (extraction._entry_chunks); it is said
+# read in chunks of whole entries (page_reader._entry_chunks); it is said
 # here and never guessed, because on a page that puts the title first a cut
 # at a date line parts every title from its date.
 #
@@ -359,7 +359,7 @@ SEED_SOURCES: dict[str, dict] = {
     # Songkick's Bergamo page (owner, 2026-10-30). Keyed "www." because
     # songkick.com is Marseille's entry, read another way: here Tavily's text
     # keeps every name and hall and no date at all, and the November page
-    # still passed extraction._dated on its two stray ones. The page states
+    # still passed page_reader._dated on its two stray ones. The page states
     # every show as schema.org data, server-side: 43 on 2026-10-30, the next
     # season, La Piazzetta's among them. The swept-city filter keeps the 34 in
     # Bergamo; Druso (Ranica) has its own source, Live Club (Trezzo) is out.
@@ -559,7 +559,7 @@ SEED_SOURCES: dict[str, dict] = {
     # the listing, so the writer refused all twelve of its rows).
     #
     # `hint` is a note for the extraction prompt about how this site writes
-    # its listings, the "Notes on this site" paragraph (extraction.EXTRACTION_PROMPT).
+    # its listings, the "Notes on this site" paragraph (page_reader.EXTRACTION_PROMPT).
     "hiroshimamonamour.org": {
         "cities": ["Torino"],
         # The season to next spring, about 85 nights on one page, each as

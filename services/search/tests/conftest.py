@@ -3,7 +3,7 @@
 Module-level clients that must be patched here (any NEW module with its own
 module-level client gets added to this list or tests hit the real API):
   agent.tavily._http       — Tavily search
-  agent.extraction._client — OpenAI extraction
+  agent.page_reader._client — OpenAI extraction
   agent.address_lookup._client — OpenAI venue-address lookup
   agent.reports._http      — Supabase PostgREST
   agent.stats._prefect     — Prefect Cloud (scheduler panel)
@@ -98,7 +98,7 @@ TAVILY_EXTRACT_PAYLOAD = {
         {
             "url": "https://www.dastebergamo.com/eventi/",
             # Dated, as a listing is: a vouched page with no dates in its
-            # text is not read at all (extraction._dated).
+            # text is not read at all (page_reader._dated).
             "raw_content": "DASTE eventi - Test Night at Test Venue, sab 19 set",
         }
     ],
@@ -162,7 +162,7 @@ def mock_openai():
     mock_client.embeddings.create.return_value = mock_embed
 
     with (
-        patch("agent.extraction._client", mock_client),
+        patch("agent.page_reader._client", mock_client),
         patch("agent.graph._openai", mock_client),
     ):
         yield mock_client

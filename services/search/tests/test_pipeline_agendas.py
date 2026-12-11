@@ -90,7 +90,7 @@ def world(mock_store_http, monkeypatch):
 
     monkeypatch.setattr(agendas.tavily, "extract", fake_extract)
     monkeypatch.setattr(
-        agendas.extraction,
+        agendas.page_reader,
         "extract_events_from_page",
         lambda text, **kw: [d.model_copy() for d in DRAFTS],
     )
@@ -161,7 +161,7 @@ class TestReadAgendas:
         self, world, mock_store_http, monkeypatch
     ):
         monkeypatch.setattr(
-            agendas.extraction,
+            agendas.page_reader,
             "extract_events_from_page",
             lambda text, **kw: [DRAFTS[0].model_copy(update={"city": "Milano"})],
         )

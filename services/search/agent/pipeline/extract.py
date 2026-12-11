@@ -30,7 +30,7 @@ from laiive_shared.neo4j_writer import parse_start_at
 from laiive_shared.normalize import norm
 from loguru import logger
 
-from agent import extraction, graph
+from agent import graph, page_reader
 from agent.pipeline import dataset, providers, registry, store
 from agent.pipeline.profile import CityProfile, handle_of
 from agent.pipeline.profile import load as load_profile
@@ -173,7 +173,7 @@ def read_caption(post: dict, run: Run) -> list[dict]:
         posted=f"{posted.isoformat()} ({posted.strftime('%A')})",
         text=text[:6000],
     )
-    response = extraction._client.chat.completions.create(
+    response = page_reader._client.chat.completions.create(
         model=settings.extraction_model,
         messages=[{"role": "user", "content": prompt}],
         temperature=0.0,

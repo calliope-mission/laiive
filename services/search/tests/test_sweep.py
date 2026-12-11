@@ -3,7 +3,7 @@
 import json
 from unittest.mock import MagicMock
 
-from agent import extraction, sweep
+from agent import page_reader, sweep
 from conftest import http_response
 
 
@@ -268,7 +268,7 @@ def test_extraction_falls_back_on_unparseable_reply(mock_openai):
     )
     mock_openai.chat.completions.create.side_effect = [garbage, good]
 
-    drafts = extraction.extract_events_from_page(
+    drafts = page_reader.extract_events_from_page(
         "Night on 2027-04-01", url="https://x.com", city="Berlin"
     )
     assert len(drafts) == 1
@@ -287,7 +287,7 @@ def test_extraction_empty_list_is_not_low_confidence(mock_openai):
     mock_openai.chat.completions.create.return_value = empty
     mock_openai.chat.completions.create.side_effect = None
 
-    drafts = extraction.extract_events_from_page(
+    drafts = page_reader.extract_events_from_page(
         "Night on 2027-04-01", url="https://x.com", city="Berlin"
     )
     assert drafts == []
@@ -353,7 +353,7 @@ def test_every_template_reaches_the_page_budget(mock_tavily, mock_openai):
                         "url": f"https://t{template_index}.example/{page}",
                         "title": "Agenda",
                         "content": "x",
-                        # Dated, or the page is not read (extraction._dated).
+                        # Dated, or the page is not read (page_reader._dated).
                         "raw_content": "x on 2027-04-01",
                         "score": 0.5,
                     }
@@ -480,7 +480,7 @@ def test_pages_with_events_reaches_the_query_ledger(mock_learning_http):
 
 
 def test_a_relative_ticket_link_is_made_absolute_against_its_page():
-    from agent.extraction import _ticket_link
+    from agent.page_reader import _ticket_link
 
     page = "https://auditori.girona.cat/ca/programacio.php"
     cases = {

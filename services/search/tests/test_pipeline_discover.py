@@ -263,7 +263,7 @@ class TestEvents:
 
         monkeypatch.setattr(discover.tavily, "search", search)
         monkeypatch.setattr(
-            discover.extraction,
+            discover.page_reader,
             "extract_events_from_page",
             lambda text, **kw: [
                 night(venue="Kraken", city="Alzano Lombardo", artists=["Verdena"]),
@@ -300,7 +300,7 @@ class TestEvents:
         )
         read = []
         monkeypatch.setattr(
-            discover.extraction,
+            discover.page_reader,
             "extract_events_from_page",
             lambda text, **kw: read.append(text) or [],
         )

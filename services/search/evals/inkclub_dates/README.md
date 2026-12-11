@@ -49,7 +49,7 @@ the site shows today.
 | `preparse_llm` | the page with every entry line rewritten by `agent/preparse.py` as `2026-07-02 (giovedì 2 luglio 2026) club`. The model still decides what is live music, what it is called and who plays. |
 
 All three use the production extractor, prompt and model
-(`agent.extraction`, `gpt-4o-mini`), through the same code path a vouched page
+(`agent.page_reader`, `gpt-4o-mini`), through the same code path a vouched page
 takes in a sweep.
 
 ## The dataset
@@ -135,7 +135,7 @@ sweep's extractor rather than in anything about Ink Club.
    stale live page it invented "HIP HOP NIGHT" and "REGGAE PARTY".
 3. The extractor now cuts the text only where a line opens with a date, so
    every call sees whole entries and none is asked for "more"
-   (`agent/extraction.py`). The results in this folder are from that.
+   (`agent/page_reader.py`). The results in this folder are from that.
 
 So keep this folder as a regression check on the extractor, whatever is
 decided about Ink Club: its stale pages are exactly the case - everything

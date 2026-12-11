@@ -5,7 +5,7 @@ from datetime import date, datetime
 from unittest.mock import MagicMock
 
 import conftest
-from agent import extraction, learning, sweep
+from agent import learning, page_reader, sweep
 from conftest import http_response
 
 
@@ -449,7 +449,7 @@ class TestVouchedPagesAreReadInWholeEntries:
     DASTE = {"url": "https://www.dastebergamo.com/eventi/", "raw_content": ARCHIVE}
 
     def test_the_text_is_cut_only_where_a_line_opens_with_a_date(self):
-        chunks = extraction._entry_chunks(self.LISTING)
+        chunks = page_reader._entry_chunks(self.LISTING)
         assert len(chunks) > 2
         # Nothing lost, nothing repeated: no overlap, so no entry is seen twice.
         assert "".join(chunks) == self.LISTING
@@ -470,16 +470,16 @@ class TestVouchedPagesAreReadInWholeEntries:
             + "\n"
             for day in range(1, 29)
         )
-        chunks = extraction._entry_chunks(rows)
+        chunks = page_reader._entry_chunks(rows)
         assert len(chunks) > 2
         assert all(chunk.startswith("Thu: Nov ") for chunk in chunks)
 
     def test_a_date_first_page_is_read_a_chunk_at_a_time(self, mock_openai):
-        chunks = extraction._entry_chunks(self.LISTING)
+        chunks = page_reader._entry_chunks(self.LISTING)
         mock_openai.chat.completions.create.side_effect = [
             _reply(_night(f"Night {i}")) for i in range(len(chunks))
         ]
-        drafts = extraction.extract_events_from_page(
+        drafts = page_reader.extract_events_from_page(
             self.LISTING,
             url="https://x.com",
             city="Bergamo",
@@ -502,23 +502,23 @@ class TestVouchedPagesAreReadInWholeEntries:
         title first, a cut at a date line parts every title from its date."""
 
         text = self.LISTING * 4
-        assert len(text) > extraction.PAGE_MAX_CHARS
-        extraction.extract_events_from_page(
+        assert len(text) > page_reader.PAGE_MAX_CHARS
+        page_reader.extract_events_from_page(
             text, url="https://x.com", city="Bergamo", vouched=True
         )
         prompts = _prompts(mock_openai)
         assert len(prompts) == 1
-        assert len(prompts[0]) < extraction.PAGE_MAX_CHARS + 4000
+        assert len(prompts[0]) < page_reader.PAGE_MAX_CHARS + 4000
 
     def test_a_page_costs_a_bounded_number_of_calls(self, mock_openai):
-        extraction.extract_events_from_page(
+        page_reader.extract_events_from_page(
             self.LISTING * 40,
             url="https://x.com",
             city="Bergamo",
             vouched=True,
             date_first=True,
         )
-        assert len(_prompts(mock_openai)) == extraction.AGENDA_MAX_CHUNKS
+        assert len(_prompts(mock_openai)) == page_reader.AGENDA_MAX_CHUNKS
 
     def test_a_page_with_its_programme_at_the_end_is_read_from_the_end(
         self, mock_learning_http, mock_tavily, mock_openai, monkeypatch
@@ -547,7 +547,7 @@ class TestVouchedPagesAreReadInWholeEntries:
         dated the titles Oct 1, Oct 2, Oct 3 down the list."""
 
         text = "Papa Roach – Rise Of The Roach / Fiorella Mannoia in concerto / " * 120
-        drafts = extraction.extract_events_from_page(
+        drafts = page_reader.extract_events_from_page(
             text, url="https://x.com", city="Bergamo", vouched=True, date_first=True
         )
         assert drafts == []
@@ -579,7 +579,7 @@ class TestVouchedPagesAreReadInWholeEntries:
             "3 de enero de 2027",
             "20 desembre",
         ):
-            assert extraction._dated(dated), dated
+            assert page_reader._dated(dated), dated
         # An hour is not a date, and nor is a year on its own.
         for undated in (
             "dalle 21.30",
@@ -589,10 +589,10 @@ class TestVouchedPagesAreReadInWholeEntries:
             "à 20h30",
             "entrée 10 euros",
         ):
-            assert not extraction._dated(undated), undated
+            assert not page_reader._dated(undated), undated
         # An inline image is length, not words: it must not dilute the dates.
         blob = "data:image/gif;base64," + "R0lGOD" * 2000
-        assert extraction._dated(f"![]({blob}) 15 Ott 2026 Jazz night")
+        assert page_reader._dated(f"![]({blob}) 15 Ott 2026 Jazz night")
 
     def test_a_searched_page_is_still_one_call_cut_at_the_cap(
         self, mock_learning_http, mock_tavily, mock_openai
@@ -816,8 +816,8 @@ def test_groups_and_stages_label_the_drafts_and_a_failed_call_changes_nothing(
     )
     client = Mock()
     client.chat.completions.create.return_value = reply
-    monkeypatch.setattr(extraction, "_client", client)
-    extraction.add_groups(drafts, "C2C Festival 2026", "https://clubtoclub.it/")
+    monkeypatch.setattr(page_reader, "_client", client)
+    page_reader.add_groups(drafts, "C2C Festival 2026", "https://clubtoclub.it/")
     assert drafts[0].group.model_dump() == {
         "name": "Club to Club",
         "kind": "festival",
@@ -828,7 +828,7 @@ def test_groups_and_stages_label_the_drafts_and_a_failed_call_changes_nothing(
     assert (drafts[1].group, drafts[1].stage) == (None, None)
 
     client.chat.completions.create.side_effect = RuntimeError("down")
-    assert extraction.add_groups([EventDraft(name="x")], "", "u")[0].group is None
+    assert page_reader.add_groups([EventDraft(name="x")], "", "u")[0].group is None
 
 
 def test_formats_label_the_drafts_and_a_failed_call_changes_nothing(monkeypatch):
@@ -846,13 +846,13 @@ def test_formats_label_the_drafts_and_a_failed_call_changes_nothing(monkeypatch)
     )
     client = Mock()
     client.chat.completions.create.return_value = reply
-    monkeypatch.setattr(extraction, "_client", client)
-    extraction.add_formats(drafts)
+    monkeypatch.setattr(page_reader, "_client", client)
+    page_reader.add_formats(drafts)
     assert (drafts[0].format, drafts[0].format_words) == ("tribute", "Tributo a")
     assert drafts[1].format is None
 
     client.chat.completions.create.side_effect = RuntimeError("down")
-    assert extraction.add_formats([EventDraft(name="x")])[0].format is None
+    assert page_reader.add_formats([EventDraft(name="x")])[0].format is None
 
 
 def test_a_draft_without_a_genre_gets_the_sure_guess(monkeypatch):
@@ -871,8 +871,8 @@ def test_a_draft_without_a_genre_gets_the_sure_guess(monkeypatch):
     )
     client = Mock()
     client.chat.completions.create.return_value = reply
-    monkeypatch.setattr(extraction, "_client", client)
-    extraction.add_genres(drafts, "https://example.com/")
+    monkeypatch.setattr(page_reader, "_client", client)
+    page_reader.add_genres(drafts, "https://example.com/")
     assert [d.genre for d in drafts] == ["jazz", "drum and bass"]
 
 
