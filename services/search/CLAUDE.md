@@ -31,7 +31,7 @@ Run from `services/search`: `config.py` reads the root `.env` as `../../.env`.
 - In the pipeline, code owns every date, radius and dedup decision. The models only read.
 - Every provider call of the pipeline happens inside a `runs.Run`. It is the run's row and the budget guard at once.
 - A stage answers 202 with a job row and runs in a background task: a plain `def`, never `async def` around blocking work.
-- A prompt sits beside its `*_PROMPT_VERSION` in `agent/page_reader.py`. Change the prompt, bump the version, run the evals.
+- A prompt sits beside its `*_PROMPT_VERSION`: two in `agent/page_reader.py`, one in `agent/pipeline/extract.py`. Change a prompt, bump its version. The two eval studies cover the page reader only: run them after a change there. No study covers the caption prompt of `pipeline/extract.py`.
 - A new city is a new file in `agent/cities/`, not new code.
 
 ## Traps
