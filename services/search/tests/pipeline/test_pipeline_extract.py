@@ -13,7 +13,7 @@ import pytest
 from agent.pipeline import city_profile, extract, runs
 from conftest import flyer_response, http_response
 
-FIXTURES = Path(__file__).parent / "fixtures" / "spike"
+FIXTURES = Path(__file__).parents[1] / "fixtures" / "spike"
 READS = {
     r["shortcode"]: r
     for r in json.loads((FIXTURES / "flyers_claude.json").read_text(encoding="utf-8"))

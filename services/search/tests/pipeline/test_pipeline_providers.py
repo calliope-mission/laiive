@@ -10,7 +10,7 @@ import pytest
 from agent.pipeline import providers
 from conftest import http_response
 
-FIXTURES = Path(__file__).parent / "fixtures" / "spike"
+FIXTURES = Path(__file__).parents[1] / "fixtures" / "spike"
 
 
 def fixture(name: str) -> dict:

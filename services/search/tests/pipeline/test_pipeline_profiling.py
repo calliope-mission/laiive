@@ -13,7 +13,7 @@ from agent.pipeline import city_profile, profiling, runs
 from agent.pipeline.city_profile import Channel
 from conftest import http_response
 
-FIXTURES = Path(__file__).parent / "fixtures" / "spike"
+FIXTURES = Path(__file__).parents[1] / "fixtures" / "spike"
 NOW = datetime(2026, 11, 10, 12, 0, tzinfo=UTC)
 client = TestClient(app)
 

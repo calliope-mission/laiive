@@ -13,7 +13,7 @@ from agent.api import app
 from agent.pipeline import collect, dataset
 from conftest import http_response
 
-FIXTURES = Path(__file__).parent / "fixtures" / "spike"
+FIXTURES = Path(__file__).parents[1] / "fixtures" / "spike"
 NOW = datetime(2026, 11, 10, 12, 0, tzinfo=UTC)
 JPEG = b"\xff\xd8\xff\xe0" + b"flyer-bytes"
 client = TestClient(app)
