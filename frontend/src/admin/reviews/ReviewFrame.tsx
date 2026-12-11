@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import type { Service } from "@/admin/reviews";
+import type { Service } from "@/admin/reviews/reviews";
 import { A } from "@/admin/strings";
 import { AdminButton, adminWhen, Empty } from "@/admin/ui";
 import { Badge, type Tone } from "@/components/ui/Badge";

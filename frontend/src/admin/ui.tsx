@@ -307,7 +307,7 @@ function Stacked({ children, under }: { children: React.ReactNode; under: string
 
 /**
  * The AI and Product tabs' "what to improve": each finding with where it
- * belongs (admin/metrics.ts writes them), or a plain all-clear.
+ * belongs (admin/tabs/metrics.ts writes them), or a plain all-clear.
  */
 export function Findings({
   title,

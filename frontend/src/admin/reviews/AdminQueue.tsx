@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useReports, type ReportSummary } from "@/admin/api/admin";
-import { AdminStats } from "@/admin/AdminStats";
-import { SWEEPS_WAITING } from "@/admin/reviews";
+import { AdminStats } from "@/admin/reviews/AdminStats";
+import { SWEEPS_WAITING } from "@/admin/reviews/reviews";
 import { A } from "@/admin/strings";
 import { AdminButton, adminWhen, Empty, PageHead, statusTone } from "@/admin/ui";
 import { Badge } from "@/components/ui/Badge";

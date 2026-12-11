@@ -1,4 +1,4 @@
-import type { View } from "@/api/chat";
+import type { View } from "@/chat/api/chat";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
 

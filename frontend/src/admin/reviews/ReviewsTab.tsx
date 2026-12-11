@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useHomework } from "@/admin/api/console";
-import { useReviewSets } from "@/admin/reviews";
+import { useReviewSets } from "@/admin/reviews/reviews";
 import { A } from "@/admin/strings";
 import { adminWhen, PageHead } from "@/admin/ui";
 import { Badge } from "@/components/ui/Badge";

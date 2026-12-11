@@ -1,7 +1,7 @@
 import type { EventCard } from "@shared/protocol";
-import { apiFetch } from "./client";
-import type { UserProfile } from "./profile";
-import { readProtocolStream, type ProtocolFrame } from "./sse";
+import { apiFetch } from "@/api/client";
+import type { UserProfile } from "@/api/profile";
+import { readProtocolStream, type ProtocolFrame } from "@/api/sse";
 
 export interface ChatMessage {
   role: "user" | "assistant";

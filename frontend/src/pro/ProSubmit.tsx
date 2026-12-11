@@ -2,11 +2,10 @@ import type { Correction, EventDraft, WalkState } from "@shared/protocol";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import type { ChatMessage } from "@/api/chat";
 import { ApiError } from "@/api/client";
 import { useMyOrgs } from "@/api/organizations";
-import { ingestFile } from "@/api/ingest";
-import { saveEvent, streamSubmission } from "@/pro/api/push";
+import { ingestFile } from "@/pro/api/ingest";
+import { saveEvent, streamSubmission, type SubmissionMessage } from "@/pro/api/push";
 import { Composer } from "@/components/Composer";
 import { EventForm } from "@/pro/EventForm";
 import { Icon } from "@/components/Icon";
@@ -33,7 +32,7 @@ const ACCEPTED =
 const STORAGE_KEY = "laiive-pro-submission";
 
 interface StoredSession {
-  messages: ChatMessage[];
+  messages: SubmissionMessage[];
   walk: WalkState | null;
   draft: EventDraft | null;
   missing: string[];
@@ -68,7 +67,7 @@ export default function ProSubmit() {
   const restored = useRef(loadSession()).current;
 
   const [input, setInput] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>(restored?.messages ?? []);
+  const [messages, setMessages] = useState<SubmissionMessage[]>(restored?.messages ?? []);
   const [walk, setWalk] = useState<WalkState | null>(restored?.walk ?? null);
   const [draft, setDraft] = useState<EventDraft | null>(restored?.draft ?? null);
   const [missing, setMissing] = useState<string[]>(restored?.missing ?? []);
@@ -145,7 +144,7 @@ export default function ProSubmit() {
    * refines only the current event.
    */
   const runTurn = async (
-    history: ChatMessage[],
+    history: SubmissionMessage[],
     walkEcho?: { drafts: EventDraft[]; cursor: number } | null,
   ) => {
     setMessages(history);
@@ -181,7 +180,7 @@ export default function ProSubmit() {
             // pass replace the user's message instead of appending the answer.
             const isFirstChunk = !started;
             started = true;
-            const turn: ChatMessage = { role: "assistant", content: answer };
+            const turn: SubmissionMessage = { role: "assistant", content: answer };
             setMessages((prev) =>
               isFirstChunk ? [...prev, turn] : [...prev.slice(0, -1), turn],
             );

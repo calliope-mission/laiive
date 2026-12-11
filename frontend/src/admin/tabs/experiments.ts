@@ -1,4 +1,4 @@
-import { flips, passRate } from "@/admin/metrics";
+import { flips, passRate } from "@/admin/tabs/metrics";
 import type { Experiment, ExperimentDetail, Manifest } from "@/admin/api/console";
 
 /**

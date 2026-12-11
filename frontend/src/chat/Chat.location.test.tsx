@@ -1,14 +1,14 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LookFurther, ShareLocation, widerKm } from "./Chat";
-import { rememberLocation, storedLocation } from "@/api/chat";
+import { rememberLocation, storedLocation } from "@/chat/api/chat";
 import { translations } from "@/i18n/translations";
 import { renderWith } from "@/test/renderWith";
 
 const en = translations.en;
 
-vi.mock("@/api/chat", async (original) => ({
-  ...(await original<typeof import("@/api/chat")>()),
+vi.mock("@/chat/api/chat", async (original) => ({
+  ...(await original<typeof import("@/chat/api/chat")>()),
   sendFeedback: vi.fn(),
 }));
 

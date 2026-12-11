@@ -8,7 +8,7 @@
  * dataset's label is the truth.
  */
 import type { BenchRun } from "@/admin/api/console";
-import { ratio } from "@/admin/metrics";
+import { ratio } from "@/admin/tabs/metrics";
 
 export type Role = BenchRun["role"];
 export const ROLES: Role[] = ["classifier", "query_builder", "composer"];

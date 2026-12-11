@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { apiFetch } from "./client";
+import { apiFetch } from "@/api/client";
 import { streamChat, type ChatMessage } from "./chat";
 
-vi.mock("./client", () => ({ apiFetch: vi.fn() }));
+vi.mock("@/api/client", () => ({ apiFetch: vi.fn() }));
 
 const frame = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 

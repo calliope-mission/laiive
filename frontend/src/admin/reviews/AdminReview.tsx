@@ -21,9 +21,9 @@ import {
   useUpdateSource,
   type SourceEdit,
 } from "@/admin/api/review";
-import { ReviewBox } from "@/admin/ReviewBox";
-import { unreviewed } from "@/admin/reviews";
-import { ColumnBody, ColumnFoot, ReviewFrame, usePosition, type RailEntry } from "@/admin/ReviewFrame";
+import { ReviewBox } from "@/admin/reviews/ReviewBox";
+import { unreviewed } from "@/admin/reviews/reviews";
+import { ColumnBody, ColumnFoot, ReviewFrame, usePosition, type RailEntry } from "@/admin/reviews/ReviewFrame";
 import { A } from "@/admin/strings";
 import { AdminButton, adminWhen, Empty, PageHead } from "@/admin/ui";
 import { Badge, type Tone } from "@/components/ui/Badge";

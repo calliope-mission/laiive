@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ReviewBox } from "./ReviewBox";
-import { A } from "./strings";
+import { A } from "@/admin/strings";
 
 const api = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock("@/api/client", () => ({
