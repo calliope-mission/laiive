@@ -248,7 +248,7 @@ def check_draft(
                     Doubt(
                         field="city",
                         question=(
-                            f"by “{draft.city}” did you mean " f"{hit.display_name}?"
+                            f"by “{draft.city}” did you mean {hit.display_name}?"
                         ),
                     )
                 )

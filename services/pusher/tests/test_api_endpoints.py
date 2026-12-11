@@ -625,9 +625,9 @@ class TestValidateEventDraft:
                 stop.set()
                 await watcher
 
-            assert (
-                max(gaps) < 0.15
-            ), f"the event loop stalled for {max(gaps):.2f}s during the write"
+            assert max(gaps) < 0.15, (
+                f"the event loop stalled for {max(gaps):.2f}s during the write"
+            )
 
         pusher_api._write_or_raise = slow_write
         try:

@@ -102,9 +102,9 @@ def test_recall_case(case, executor, frozen_graph):
     for hint in case.get("forbidden", []):
         assert hint not in got, f"{case['id']}: returned {hint}"
     if "within_km" in case:
-        assert (
-            outcome.within_km == case["within_km"]
-        ), f"{case['id']}: answered from the {outcome.within_km} km ring"
+        assert outcome.within_km == case["within_km"], (
+            f"{case['id']}: answered from the {outcome.within_km} km ring"
+        )
 
 
 def test_the_cancelled_and_past_events_are_unreachable(executor, frozen_graph):

@@ -327,9 +327,9 @@ class TestMerge:
         ]
         read = FlyerRead(data=READS["DfhdhChuLPS"]["extraction"])
         draft, record, doubts = extract.merge(entries, read, post, bergamo, NOW)
-        assert (
-            draft.start_at == "2026-11-14T16:00:00"
-        ), "the caption's word stands, flagged"
+        assert draft.start_at == "2026-11-14T16:00:00", (
+            "the caption's word stands, flagged"
+        )
         assert record["start_at"]["confidence"] == 0.3
         assert doubts and "2026-11-15" in doubts[0]
 
@@ -714,10 +714,12 @@ class TestReread:
         monkeypatch.setattr(
             providers,
             "instagram_bio_links",
-            lambda handles: asked.append(handles)
-            or (
-                {"bolgia.official": "https://linktr.ee/bolgia"},
-                {"usd": 0.005, "profiles": 1},
+            lambda handles: (
+                asked.append(handles)
+                or (
+                    {"bolgia.official": "https://linktr.ee/bolgia"},
+                    {"usd": 0.005, "profiles": 1},
+                )
             ),
         )
         # The model reads the caption as it did the first time: an invented "free".

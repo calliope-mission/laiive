@@ -52,15 +52,19 @@ repos:
   #######################################################################
   # 2. Ruff: lint *then* format, one pass, auto-fix on commit
   #######################################################################
-  # Held at 0.4.9 deliberately: the four services pin `ruff==0.4.9` in their
-  # pyproject so `uv run ruff check` and this hook agree. Bumping means
-  # four pyprojects, four relocks and whatever new rules fire — its own PR.
+  # The four services pin the same `ruff==0.17.6` in their pyproject, so
+  # `uv run ruff check` and this hook agree. Bumping means this rev, four
+  # pyprojects and four relocks: its own PR. What ruff checks is pinned too, in
+  # the root `ruff.toml`: its default rule set grew between 0.4.9 and 0.17, and
+  # a bump must not change the rules by itself.
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.4.9
+    rev: v0.17.6
     hooks:
       # Linter must run *before* the formatter when --fix is enabled
       # see Ruff docs on ordering
-      - id: ruff
+      # `ruff-check` is the linter's hook; the mirror keeps `ruff` only as a
+      # legacy alias of it.
+      - id: ruff-check
         args: [--fix, --exit-non-zero-on-fix, --show-fixes]
         files: "^services/(retriever|pusher|shared|search)/.*\\.py$"
       - id: ruff-format
