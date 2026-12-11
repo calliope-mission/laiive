@@ -82,15 +82,14 @@ Each page is read on three days, because the failure depends on the day:
 
 ## Reading the results
 
-Everything a run writes is in `results/`. The folder is git-ignored (owner,
-2026-12-11), so the files are on the machine that ran the study and not in the
-repository.
+Everything a run writes is in `results/`. The folder is tracked in git: what is
+there is the last run that was committed.
 
 **A run rewrites every file in `results/`.** A verdict typed into
 `owner_verdict` or `owner_notes` (`results.csv`), or into `your verdict`
-(`live_page_results.csv`), is lost on the next run. Copy the file before
-running again, or have the verdict written into `truth.csv`: that file is
-tracked, and no runner writes it.
+(`live_page_results.csv`), is overwritten by the next run. Commit the file
+before running again, so git keeps it, or have the verdict written into
+`truth.csv`: no runner writes that file.
 
 `results/summary.md` is the headline. `results/results.csv` is for you: one row
 per entry per reading day, semicolon-separated with a BOM so it opens in Excel

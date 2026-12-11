@@ -109,9 +109,6 @@ out/
 # not push data files
 data/
 */data/
-# nor what the runner of an eval study writes (owner, 2026-12-11): the inputs
-# and the truth of a study are tracked, its results/ folder is not
-services/*/evals/*/results/
 
 # cache files
 *_cache
