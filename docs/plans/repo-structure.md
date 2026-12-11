@@ -1,7 +1,7 @@
 ---
 status: active
 step: foundation
-next: Stage 6 (wrap-up) in a fresh session on chore/structure-6-wrapup, once Stage 5 is merged
+next: Stage 6 (wrap-up) in a fresh session on chore/structure-6-wrapup, once the follow-ups of Stage 5 are merged
 ---
 # Repository structure
 
@@ -18,7 +18,7 @@ The file lists below were written from file names only. They are starting guesse
 | 2 | Gateway | done | `chore/structure-2-gateway` | Done on 2026-12-09. Merged (PR #325) |
 | 3 | Retriever | done | `chore/structure-3-retriever` | Done on 2026-12-10. Merged (PR #327). Three follow-ups on `chore/structure-3-followups` |
 | 4 | Frontend | done | `chore/structure-4-frontend` | Done on 2026-12-11. Merged (PR #329). Four follow-ups on `chore/structure-4-followups` |
-| 5 | Search | done | `chore/structure-5-search` | Done on 2026-12-11 |
+| 5 | Search | done | `chore/structure-5-search` | Done on 2026-12-11. Merged (PR #334). Two follow-ups on `chore/structure-5-followups`, a third on `chore/ruff-update` |
 | 6 | Wrap-up | todo | `chore/structure-6-wrapup` | |
 
 Order: smallest and safest first. Search is last because it needs decisions, not only moves.
@@ -594,7 +594,7 @@ The five renames change import lines, comments and the paths that tests patch. N
 
 Recommendation: delete the two scripts and the twelve unread files. The six that tests read stay as plain fixtures in `tests/fixtures/`, with no `spike/` folder. Not an eval study: the flyer images are in the git-ignored `data/flyers/`, so a study would have no inputs in git.
 
-Not touched either way: the git-ignored `services/search/data/spike/` on the owner's disk (the ledger, the raw answers and eight scratch scripts).
+Not touched either way: the git-ignored `services/search/data/spike/` on the owner's disk (the ledger, the raw answers and fifteen scratch scripts).
 
 #### 4. The eval studies
 
@@ -633,7 +633,7 @@ Not touched either way: the git-ignored `services/search/data/spike/` on the own
 
 1. The five renames: all of them, as recommended.
 2. The spikes: keep none. Both scripts go, and so do the files in `tests/fixtures/spike/`, the six that tests read included. For those six the owner answered again the same day: see "The six files that tests read" below.
-3. The result files are git-ignored, and so is "any kind of data or data treatment of this kind".
+3. The result files are git-ignored, and so is "any kind of data or data treatment of this kind". The owner reversed this the same day, once the stage was merged: see the follow-ups below.
 4. The verdict columns stay. The study's README says that a run rewrites the file.
 5. `tests/pipeline/` for the sixteen, names kept.
 6. A short `evals/README.md`: yes.
@@ -693,6 +693,7 @@ The type check of search failed once in the gate with "Module has no attribute" 
 - The five pipeline modules that hold a `profile` variable keep importing the module as `profiles`, so only their import line changed. The tests used the bare name `profile` and now use `city_profile`.
 - "extraction" is still a setting (`extraction_model`), a column of the review row and plain prose. `extraction.previous` and `extraction.not_music`, in a docstring and in the pipeline plan, are keys of that column and keep their name.
 - The flows command prints `flows.city_discovery` as its program name. The five make targets keep their names. A `serve.py` that is already running holds the old entry points: it needs one restart after the merge.
+- The next three points on eval results held until the follow-ups below, which put the files back in git.
 - Eval results: one rule in the root `.gitignore`, `services/*/evals/*/results/`, not one ignore file per folder as in the retriever. It covers every study of every service, as the owner's answer asks, and a new study cannot forget it. The runners create the folder when it is missing.
 - "Any kind of data of this kind" is read as what a runner generates. The saved pages and the truth files stay in git: they are the study. The owner can widen this.
 - The six result files are on the owner's machine, in their new folders, and no longer in git. `inkclub-music-rule.md` points at the new path of the one it names and says that a run rewrites it.
@@ -700,9 +701,19 @@ The type check of search failed once in the gate with "Module has no attribute" 
 - `services/search/CLAUDE.md` is 48 lines. Every command of the folder in it was run from the folder on 2026-12-11. The make targets that start the service are named and were not run: starting the app marks every report still `running` as failed in Supabase, and the file says so.
 - The service README: its run and test commands work on this machine now, and its stale lines match the code (sweeps write by themselves since 2026-10-08, the backfill is weekly, today's deployment names, two routes that were missing from the list).
 - Open plans name the new paths: `city-discovery-pipeline.md`, `fix-event-dates.md`, `bergamo-sweep.md`, `extraction-optimizer.md`, `genres.md` and `inkclub-music-rule.md`. Finished plans keep the old ones, and so does the comment in the merged migration `20261110000037`.
-- The layout spec did not change: its trees already show this shape. The rule that eval results are git-ignored is in `.gitignore` and here, not in the spec. Stage 6 goes through the spec rule by rule and can add it.
+- The layout spec did not change: its trees already show this shape. The rule that eval results are git-ignored is in `.gitignore` and here, not in the spec. Stage 6 goes through the spec rule by rule and can add it. Not needed any more: the follow-ups below took the rule out.
 - The six fixture files moved and were not edited. `flyers_claude.json` still says `"prompt": "spike-v1"` ten times: it is the version of the prompt that made those ten reads, part of the record. Five test files read the six through one line each, `FIXTURES`, which lost its last folder.
 - Left as they are: `extract.reread_queue`, which nothing calls and whose tests pass; the git-ignored `data/spike/` on the owner's disk; the line of `services/.dockerignore` that names the spike's ledger, which is in that folder.
+
+#### Follow-ups done after the merge (owner, 2026-12-11, on `chore/structure-5-followups`)
+
+On reading the stage's report the owner asked for three things: the change to the type-check hook, the ruff pin updated with the edit hook pointed at it, and the eval results back in git.
+
+- [x] Each mypy hook checks its whole service on every run. The gate had failed twice that day with "Module has no attribute" on lines nobody had changed, and one push was lost to it. The cause is the cache. A commit checked only the files it touched, with the `agent` package unresolved, and the gate's full run then read what that run had left. It fails on demand: a full run, a run on five test files of search, a full run again. `.pre-commit-config.yaml` now gives each of the four hooks its folder as the argument, with `pass_filenames: false`, so every run checks the same files. `--exclude-gitignore` keeps the scan to what git sees: the fifteen scratch scripts in the git-ignored `services/search/data/spike/` stay out. `files:` still decides whether a hook runs at all.
+- [x] The eval results are tracked again. The owner reversed answer 3: "at the end is better not to git-ignore them, this git-ignore is giving many problems". The rule `services/*/evals/*/results/` is out of the root `.gitignore`. The six files are in git at their `results/` paths, byte for byte what git held before the stage. The two READMEs, the service's `CLAUDE.md`, three docstrings and `inkclub-music-rule.md` say so, and tell a reader to commit a verdict before the next run rewrites the file. The retriever's `runs/`, `bench/` and `optimizer/` folders keep their own ignore files: every eval run writes there, and the owner's answer was about the files of this stage.
+- [ ] The ruff pin is updated and the edit hook uses the pinned version. On its own branch, `chore/ruff-update`: `.pre-commit-config.yaml` says a ruff bump is its own PR.
+
+Checks: the three runs that failed before the hook change pass after it. Each hook checks exactly the tracked files of its service: retriever 79, pusher 18, shared 41, search 68. A warm run takes under a second. The six result files have the blob hashes they had at the commit before the stage moved them. 501 search tests pass, ruff is clean, and `openspec validate --all --strict` passes.
 
 ## Stage 6: Wrap-up
 
