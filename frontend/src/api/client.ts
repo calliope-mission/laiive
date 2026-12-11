@@ -1,5 +1,5 @@
 import { env } from "@/env";
-import { supabase } from "@/auth/supabase";
+import { supabase } from "@/lib/supabase";
 
 /** Everything the UI needs to react to a non-200 from the gateway. */
 export class ApiError extends Error {

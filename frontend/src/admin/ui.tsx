@@ -7,35 +7,14 @@
  */
 import { useSearchParams } from "react-router-dom";
 import { Icon } from "@/components/Icon";
+import { Badge, type Tone } from "@/components/ui/Badge";
 import { Label } from "@/components/ui/Label";
+import { Panel } from "@/components/ui/Panel";
 import { cn } from "@/lib/cn";
 
 // The small-caps Label that used to live here is now the app's one label, in
 // components/ui/Label.tsx — this surface just happens to be its biggest caller.
-
-const TONES = {
-  waiting: "border-status-review/45 bg-status-review/[0.12] text-status-review",
-  good: "border-status-published/45 bg-status-published/[0.12] text-status-published",
-  warn: "border-status-attention/45 bg-status-attention/[0.12] text-status-attention",
-  bad: "border-status-rejected/45 bg-status-rejected/[0.12] text-status-rejected",
-  quiet: "border-pro-border bg-pro-elevated text-pro-dim",
-} as const;
-
-export type Tone = keyof typeof TONES;
-
-export function Badge({ tone = "quiet", children }: { tone?: Tone; children: React.ReactNode }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex flex-none items-center rounded-full border px-2 py-[3px]",
-        "font-mono text-2xs uppercase leading-none tracking-[0.11em]",
-        TONES[tone],
-      )}
-    >
-      {children}
-    </span>
-  );
-}
+// Badge and Panel followed it to components/ui/: the promoter pages use them too.
 
 /** Report status → tone. Kept in one place so the queue and the detail agree. */
 export function statusTone(status: string): Tone {
@@ -57,19 +36,6 @@ export function adminWhen(iso: string | null | undefined, weekday = true): strin
     hour: "2-digit",
     minute: "2-digit",
   }).format(date);
-}
-
-export function Panel({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div
-      className={cn(
-        "rounded-[20px] border border-pro-border bg-pro-card",
-        className,
-      )}
-    >
-      {children}
-    </div>
-  );
 }
 
 export function AdminButton({

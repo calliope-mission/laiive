@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Problems } from "@/api/console";
+import type { Problems } from "@/admin/api/console";
 import { triage } from "./triage";
 
 const ok = { status: 200, body: { status: "ok", checks: { neo4j: "ok" } } };

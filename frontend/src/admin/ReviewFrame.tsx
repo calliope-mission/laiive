@@ -2,7 +2,9 @@ import { useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { Service } from "@/admin/reviews";
 import { A } from "@/admin/strings";
-import { AdminButton, adminWhen, Badge, Empty, Panel, type Tone } from "@/admin/ui";
+import { AdminButton, adminWhen, Empty } from "@/admin/ui";
+import { Badge, type Tone } from "@/components/ui/Badge";
+import { Panel } from "@/components/ui/Panel";
 import { Icon } from "@/components/Icon";
 import { cn } from "@/lib/cn";
 

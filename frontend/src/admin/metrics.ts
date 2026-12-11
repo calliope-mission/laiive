@@ -1,4 +1,4 @@
-import type { Ai, EvalRun, Pair, Percentiles, Product } from "@/api/console";
+import type { Ai, EvalRun, Pair, Percentiles, Product } from "@/admin/api/console";
 
 /**
  * The arithmetic the AI and Product tabs share, and their "what to improve"

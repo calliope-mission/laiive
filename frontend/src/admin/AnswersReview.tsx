@@ -6,8 +6,9 @@ import { ReviewBox } from "@/admin/ReviewBox";
 import { ANSWER_KINDS } from "@/admin/reviews";
 import { ColumnBody, ColumnFoot, ReviewFrame, usePosition } from "@/admin/ReviewFrame";
 import { A } from "@/admin/strings";
-import { AdminButton, adminWhen, Empty, Panel } from "@/admin/ui";
-import { useHomework, useSaveLabel, type HomeworkItem, type Label as Verdict } from "@/api/console";
+import { AdminButton, adminWhen, Empty } from "@/admin/ui";
+import { Panel } from "@/components/ui/Panel";
+import { useHomework, useSaveLabel, type HomeworkItem, type Label as Verdict } from "@/admin/api/console";
 import { Label } from "@/components/ui/Label";
 import { cn } from "@/lib/cn";
 

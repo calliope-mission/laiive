@@ -1,6 +1,6 @@
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
-import { useRecorder } from "@/audio/useRecorder";
+import { useRecorder } from "@/hooks/useRecorder";
 import { Icon } from "@/components/Icon";
 import { Button, type ButtonProps } from "@/components/ui/Button";
 import { useTranslation } from "@/i18n/useTranslation";

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import config from "../tailwind.config";
-import { cssToken } from "./lib/contrast";
+import { cssToken } from "@/test/contrast";
 
 /**
  * The scale is data, not logic, so this guards the one value in it that has a

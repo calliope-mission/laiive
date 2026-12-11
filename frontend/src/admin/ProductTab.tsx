@@ -17,7 +17,6 @@ import {
   Findings,
   Line,
   Pairs,
-  Panel,
   Rows,
   Section,
   Tile,
@@ -25,7 +24,8 @@ import {
   useDays,
   WindowSwitch,
 } from "@/admin/ui";
-import { useProduct, type GraphStats, type Product } from "@/api/console";
+import { Panel } from "@/components/ui/Panel";
+import { useProduct, type GraphStats, type Product } from "@/admin/api/console";
 import { genreFamily } from "@/lib/genreFamily";
 
 const P = A.console.product;

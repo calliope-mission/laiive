@@ -1,4 +1,4 @@
-import type { Problems, ServiceHealth } from "@/api/console";
+import type { Problems, ServiceHealth } from "@/admin/api/console";
 
 /**
  * The Problems tab's summary: fixed rules, in code, so the owner can read why

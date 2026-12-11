@@ -20,7 +20,7 @@ const auth = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/auth/AuthProvider", () => ({ useAuth: () => auth.state }));
+vi.mock("@/components/AuthProvider", () => ({ useAuth: () => auth.state }));
 
 const seats = vi.hoisted(() => ({ orgs: [] as { display_name: string }[] }));
 vi.mock("@/api/organizations", () => ({ useMyOrgs: () => ({ data: seats.orgs }) }));

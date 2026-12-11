@@ -11,7 +11,7 @@ const en = translations.en;
 const recorder = vi.hoisted(() => ({
   state: { isRecording: false, start: vi.fn(), stop: vi.fn() },
 }));
-vi.mock("@/audio/useRecorder", () => ({ useRecorder: () => recorder.state }));
+vi.mock("@/hooks/useRecorder", () => ({ useRecorder: () => recorder.state }));
 
 beforeEach(() => {
   recorder.state.isRecording = false;

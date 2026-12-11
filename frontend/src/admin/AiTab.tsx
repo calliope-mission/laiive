@@ -19,13 +19,11 @@ import { A } from "@/admin/strings";
 import {
   adminWhen,
   AdminButton,
-  Badge,
   Columns,
   Empty,
   Findings,
   Line,
   Pairs,
-  Panel,
   Rows,
   Section,
   Tile,
@@ -33,7 +31,9 @@ import {
   useDays,
   WindowSwitch,
 } from "@/admin/ui";
-import { useAi, type Ai, type Percentiles } from "@/api/console";
+import { Badge } from "@/components/ui/Badge";
+import { Panel } from "@/components/ui/Panel";
+import { useAi, type Ai, type Percentiles } from "@/admin/api/console";
 
 const T = A.console.ai;
 

@@ -132,7 +132,7 @@ export function EventCardView({
   language: string;
   saved?: boolean;
   /**
-   * Where the claim invitation points — auth/claimTarget computes it. Required
+   * Where the claim invitation points — lib/claimTarget computes it. Required
    * rather than defaulted: the card stays presentational (it never reads the
    * auth provider), and a surface that forgot it would silently send a
    * signed-in promoter to the sign-up form.

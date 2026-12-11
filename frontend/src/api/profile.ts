@@ -14,7 +14,7 @@
  * trail, quota coupling) is a change of implementation, not of call sites.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/auth/supabase";
+import { supabase } from "@/lib/supabase";
 import type { Language } from "@/i18n/translations";
 
 export interface Profile {

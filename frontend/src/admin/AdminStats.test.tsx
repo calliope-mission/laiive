@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminStats } from "./AdminStats";
 import { A } from "./strings";
-import type { SearchStats } from "@/api/admin";
+import type { SearchStats } from "@/admin/api/admin";
 import { renderWith } from "@/test/renderWith";
 
 const api = vi.hoisted(() => ({ fetch: vi.fn() }));

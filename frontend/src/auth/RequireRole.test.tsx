@@ -8,7 +8,7 @@ const auth = vi.hoisted(() => ({
   state: { user: null as unknown, role: "user", isLoading: false },
 }));
 
-vi.mock("@/auth/AuthProvider", () => ({ useAuth: () => auth.state }));
+vi.mock("@/components/AuthProvider", () => ({ useAuth: () => auth.state }));
 
 function renderGuard(minimum: "pro" | "admin" = "admin") {
   return renderWith(

@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Button } from "@/components/ui/Button";
-import { contrast, cssToken } from "@/lib/contrast";
+import { contrast, cssToken } from "@/test/contrast";
 import { Mark } from "./Mark";
 
 // Read off the disk, not imported: vitest hands a .css import back empty,

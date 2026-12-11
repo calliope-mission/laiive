@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useMyOrgs } from "@/api/organizations";
 import { useProfile } from "@/api/profile";
-import { useAuth } from "@/auth/AuthProvider";
+import { useAuth } from "@/components/AuthProvider";
 import { Avatar } from "@/components/Avatar";
 import { Icon, type IconName } from "@/components/Icon";
 import { useTranslation } from "@/i18n/useTranslation";

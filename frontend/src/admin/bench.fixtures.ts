@@ -1,4 +1,4 @@
-import type { BenchRun } from "@/api/console";
+import type { BenchRun } from "@/admin/api/console";
 
 /** A bench run with three composer cases; override what a test is about. */
 export function benchRun(over: Partial<BenchRun> = {}): BenchRun {

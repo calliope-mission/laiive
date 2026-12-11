@@ -17,8 +17,10 @@ import {
 } from "@/admin/bench";
 import { ms, pct } from "@/admin/metrics";
 import { A } from "@/admin/strings";
-import { AdminButton, Badge, Empty, Line, Panel, Rows, Section, Tile } from "@/admin/ui";
-import type { BenchRun } from "@/api/console";
+import { AdminButton, Empty, Line, Rows, Section, Tile } from "@/admin/ui";
+import { Badge } from "@/components/ui/Badge";
+import { Panel } from "@/components/ui/Panel";
+import type { BenchRun } from "@/admin/api/console";
 
 const T = A.console.bench;
 
