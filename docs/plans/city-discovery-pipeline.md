@@ -12,7 +12,7 @@ Bergamo agenda that misses as little as possible, with the yield and the cost of
 of search measured. Bergamo (province) is the first city profile.
 
 ## What exists and what this adds
-- Today: `discovery.sweep_city` (one city, 5 Tavily queries + vouched `SEED_SOURCES`
+- Today: `sweep.sweep_city` (one city, 5 Tavily queries + vouched `SEED_SOURCES`
   pages) -> gpt-4o-mini extraction -> dedup -> `search_reports` -> auto-write. Sources
   are a Python dict, queries are code, nothing reads Instagram, no per-field review, no
   seen-post memory, no gold set, the search service is not traced.
@@ -544,7 +544,7 @@ of search measured. Bergamo (province) is the first city profile.
 | Tavily agenda sources | `learning.SEED_SOURCES` + `search_sources`, unchanged | The existing weekly extract keeps working; a registry row links by `domain`. |
 
 Existing code reused: `laiive_shared.drafts` (JSON -> `EventDraft`), `checks.check_draft`,
-`normalize`, `discovery.page_identity`, `graph.probe_duplicate` / `similar_event`,
+`normalize`, `sweep.page_identity`, `graph.probe_duplicate` / `similar_event`,
 `graph.write_event` -> `neo4j_writer`, the admin proxy `/api/admin/search/*`
 (`requireRole("admin")`), `frontend/src/admin/api/admin.ts` + `admin/ui.tsx`. Nothing in the dedup
 layer changes; the seen-posts table and a source dedup by handle/domain are the only additions.
@@ -906,7 +906,7 @@ four times the estimate; the owner decides between fewer sources and fewer flyer
   decision model with calibrated confidence) was looked at: early access, a new vendor and
   key, not now; a possible later gate for "is this post an event?".
 - 2026-11-10 (Phase 0 reading). The dedup layer today and its gaps, for the design:
-  - Ring 1, page identity: a `/en/` twin of a page is never read (`discovery.page_identity`).
+  - Ring 1, page identity: a `/en/` twin of a page is never read (`sweep.page_identity`).
   - Ring 2, intra-run: norm(name or first artist) + day + norm(city) is one event; the copy
     with a real venue wins. Ceiling: two different shows with one generic name on one day.
   - Ring 3, graph: `probe_duplicate` (same name_norm + same day + same venue_norm OR same

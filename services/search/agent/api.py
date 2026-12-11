@@ -25,7 +25,8 @@ from laiive_shared.normalize import source_domain
 from loguru import logger
 from pydantic import BaseModel, Field
 
-from agent import discovery, graph, learning, reports, stats
+from agent import graph, learning, reports, stats
+from agent import sweep as city_sweep
 from agent.pipeline import api as pipeline_api
 from config import settings
 
@@ -87,7 +88,7 @@ def sweep(body: SweepRequest, background: BackgroundTasks):
 def _run_sweep(report_id: str, city: str, max_pages: int | None) -> None:
     # Plain def — BackgroundTasks runs it in the threadpool after the 202.
     try:
-        result = discovery.sweep_city(city, max_pages)
+        result = city_sweep.sweep_city(city, max_pages)
         reports.update_report(
             report_id,
             {

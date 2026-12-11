@@ -55,7 +55,7 @@ TORINO_PROVINCE = [
     "Venaria Reale",
 ]
 
-# Marseille is one city, not a province: `FOREIGN_CITIES` in discovery.py gives
+# Marseille is one city, not a province: `FOREIGN_CITIES` in agent/sweep.py gives
 # it the French phrasings and sources (2026-10-13), and its agendas already
 # carry the towns around it (Aix, La Ciotat...), which keep their own names.
 MARSEILLE = ["Marseille"]

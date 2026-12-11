@@ -5,7 +5,7 @@ from datetime import date, datetime
 from unittest.mock import MagicMock
 
 import conftest
-from agent import discovery, extraction, learning
+from agent import extraction, learning, sweep
 from conftest import http_response
 
 
@@ -185,15 +185,15 @@ class TestSteeringTheSweep:
     def test_a_fresh_database_sweeps_exactly_as_before(self, mock_learning_http):
         """Nothing learned yet is the normal first-run state, and it must not
         change what the sweep does."""
-        templates = discovery.plan_queries()
-        assert templates[:-1] == discovery.QUERY_TEMPLATES
+        templates = sweep.plan_queries()
+        assert templates[:-1] == sweep.QUERY_TEMPLATES
         # Nothing has run yet, so the trial slot takes the first in line.
-        assert templates[-1] == discovery.TRIAL_TEMPLATES[0]
+        assert templates[-1] == sweep.TRIAL_TEMPLATES[0]
 
     def test_one_slot_is_always_a_trial(self, mock_learning_http):
-        planned = discovery.plan_queries()
+        planned = sweep.plan_queries()
         assert len(planned) == 5
-        assert planned[-1] in discovery.TRIAL_TEMPLATES
+        assert planned[-1] in sweep.TRIAL_TEMPLATES
 
     def test_known_empty_domains_are_excluded_from_every_query(
         self, mock_learning_http, mock_tavily
@@ -202,7 +202,7 @@ class TestSteeringTheSweep:
             mock_learning_http,
             sources=[{"domain": "junk.example", "status": "blocked"}],
         )
-        discovery.sweep_city("Ivrea")
+        sweep.sweep_city("Ivrea")
         for call in mock_tavily.post.call_args_list:
             assert call.kwargs["json"]["exclude_domains"] == ["junk.example"]
 
@@ -217,7 +217,7 @@ class TestSteeringTheSweep:
                 {"domain": f"good{i}.example", "status": "trusted"} for i in range(3)
             ],
         )
-        discovery.sweep_city("Ivrea")
+        sweep.sweep_city("Ivrea")
         narrowed = [
             call
             for call in mock_tavily.post.call_args_list
@@ -236,7 +236,7 @@ class TestSteeringTheSweep:
             mock_learning_http,
             sources=[{"domain": "good.example", "status": "trusted"}],
         )
-        discovery.sweep_city("Ivrea")
+        sweep.sweep_city("Ivrea")
         assert not any(
             "include_domains" in call.kwargs["json"]
             for call in mock_tavily.post.call_args_list
@@ -248,7 +248,7 @@ class TestSteeringTheSweep:
         """The ranking is an optimisation for next time, never a dependency."""
         mock_learning_http.get.side_effect = RuntimeError("supabase down")
         mock_learning_http.post.side_effect = RuntimeError("supabase down")
-        result = discovery.sweep_city("Ivrea")
+        result = sweep.sweep_city("Ivrea")
         assert result.candidates
 
 
@@ -290,7 +290,7 @@ class TestSeedSources:
     ):
         """Three trusted domains is the threshold, and the seeds meet it on the
         first sweep of a fresh database."""
-        discovery.sweep_city("Bergamo")
+        sweep.sweep_city("Bergamo")
         narrowed = [
             call.kwargs["json"]
             for call in mock_tavily.post.call_args_list
@@ -326,7 +326,7 @@ class TestVouchedAgendas:
     ):
         """Search cannot read these pages -- restricted to the three domains it
         answered with 106-156 characters each. Extract returns the agenda."""
-        discovery.sweep_city("Bergamo")
+        sweep.sweep_city("Bergamo")
         extracts = [
             call.kwargs["json"]
             for call in mock_tavily.post.call_args_list
@@ -345,7 +345,7 @@ class TestVouchedAgendas:
         self, mock_learning_http, mock_tavily
     ):
         """Ivrea has no seeds, and the credit must not be spent on nothing."""
-        discovery.sweep_city("Ivrea")
+        sweep.sweep_city("Ivrea")
         assert not any(
             "extract" in call.args[0] for call in mock_tavily.post.call_args_list
         )
@@ -355,7 +355,7 @@ class TestVouchedAgendas:
         that should fall off the end. Nor does it use the budget up: Marseille's
         twenty-two vouched pages once left three searched pages read of eighty
         found, with the eight search credits already spent."""
-        discovery.sweep_city("Bergamo", max_pages=1)
+        sweep.sweep_city("Bergamo", max_pages=1)
         read = "".join(
             call.kwargs["messages"][0]["content"]
             for call in mock_openai.chat.completions.create.call_args_list
@@ -366,8 +366,8 @@ class TestVouchedAgendas:
     def test_the_extract_is_billed_in_the_report(self, mock_learning_http):
         """One credit per five successful extractions, on top of the five
         search slots -- and only for the cities that have a vouched agenda."""
-        bergamo = discovery.sweep_city("Bergamo")
-        ivrea = discovery.sweep_city("Ivrea")
+        bergamo = sweep.sweep_city("Bergamo")
+        ivrea = sweep.sweep_city("Ivrea")
         assert bergamo.stats["tavily_credits"] == 6
         assert ivrea.stats["tavily_credits"] == 5
 
@@ -529,7 +529,7 @@ class TestVouchedPagesAreReadInWholeEntries:
         monkeypatch.setitem(conftest.TAVILY_EXTRACT_PAYLOAD, "results", [self.DASTE])
         mock_tavily.post.return_value = http_response(payload={"results": []})
 
-        discovery.sweep_city("Bergamo")
+        sweep.sweep_city("Bergamo")
         daste = [p for p in _prompts(mock_openai) if "dastebergamo.com" in p]
         assert len(daste) == 1
         assert "IN-PROGRAMMA 19.09 | The Jazz Room" in daste[0]
@@ -610,7 +610,7 @@ class TestVouchedPagesAreReadInWholeEntries:
                 ]
             }
         )
-        discovery.sweep_city("Ivrea")
+        sweep.sweep_city("Ivrea")
         prompts = _prompts(mock_openai)
         assert len(prompts) == 1
         assert "IN-PROGRAMMA" not in prompts[0]
@@ -633,7 +633,7 @@ class TestVouchedPagesAreReadInWholeEntries:
                 ]
             }
         )
-        discovery.sweep_city("Bergamo")
+        sweep.sweep_city("Bergamo")
         daste = [p for p in _prompts(mock_openai) if "dastebergamo.com" in p]
         assert len(daste) == 1
         # What the /extract fake answers with for this URL, and only that.
@@ -647,7 +647,7 @@ class TestVouchedPagesAreReadInWholeEntries:
         town — and the model then dated every event "tomorrow". Advanced keeps
         them, at twice the price, so it is per source and not for everyone:
         it failed outright on Druso's old site, where basic worked."""
-        discovery.sweep_city("Bergamo")
+        sweep.sweep_city("Bergamo")
         asked = {
             call.kwargs["json"]["extract_depth"]: call.kwargs["json"]["urls"]
             for call in mock_tavily.post.call_args_list
@@ -673,7 +673,7 @@ class TestVouchedPagesAreReadInWholeEntries:
             [{"url": "https://www.inkclub.bergamo.it/calendario", "raw_content": page}],
         )
         mock_tavily.post.return_value = http_response(payload={"results": []})
-        discovery.sweep_city("Bergamo")
+        sweep.sweep_city("Bergamo")
         ink = [p for p in _prompts(mock_openai) if "inkclub.bergamo.it" in p]
         assert len(ink) == 1
         assert "(giovedì 2 luglio" in ink[0]
@@ -697,7 +697,7 @@ class TestVouchedPagesAreReadInWholeEntries:
             ],
         )
         # Five search slots, plus two credits for up to five advanced pages.
-        assert discovery.sweep_city("Bergamo").stats["tavily_credits"] == 7
+        assert sweep.sweep_city("Bergamo").stats["tavily_credits"] == 7
 
 
 class TestTrialSlotIntegrity:
@@ -788,7 +788,7 @@ def test_a_vouched_sources_note_reaches_the_prompt(
             }
         ],
     )
-    discovery.sweep_city("Torino")
+    sweep.sweep_city("Torino")
     prompts = [p for p in _prompts(mock_openai) if "guidatorino.com" in p]
     assert len(prompts) == 1
     assert "Notes on this site" in prompts[0]

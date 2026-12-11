@@ -3,12 +3,12 @@
 import json
 from unittest.mock import MagicMock
 
-from agent import discovery, extraction
+from agent import extraction, sweep
 from conftest import http_response
 
 
 def test_sweep_produces_new_candidate():
-    result = discovery.sweep_city("Berlin")
+    result = sweep.sweep_city("Berlin")
     assert result.stats["pages_searched"] == 1
     assert len(result.candidates) == 1
     candidate = result.candidates[0]
@@ -33,7 +33,7 @@ def test_sweep_skips_past_events(mock_openai):
         }
     )
     mock_openai.chat.completions.create.return_value.choices[0].message.content = past
-    result = discovery.sweep_city("Berlin")
+    result = sweep.sweep_city("Berlin")
     assert result.candidates == []
     assert result.stats["skipped_past"] == 1
 
@@ -42,7 +42,7 @@ def test_sweep_dedups_same_event_across_pages(mock_tavily):
     page = dict(mock_tavily.post.return_value.json.return_value["results"][0])
     second = dict(page, url="https://other.com/gigs")
     mock_tavily.post.return_value = http_response(payload={"results": [page, second]})
-    result = discovery.sweep_city("Berlin")
+    result = sweep.sweep_city("Berlin")
     assert result.stats["pages_searched"] == 2
     assert len(result.candidates) == 1
 
@@ -56,7 +56,7 @@ def test_a_language_twin_page_is_read_once(mock_tavily):
         payload={"results": [italian, english]}
     )
     # Berlin: no vouched agenda pages of its own to add to the count.
-    result = discovery.sweep_city("Berlin")
+    result = sweep.sweep_city("Berlin")
     assert result.stats["pages_searched"] == 1
 
 
@@ -79,7 +79,7 @@ def test_a_translated_page_is_read_in_the_local_language(mock_tavily, monkeypatc
         ]
 
     monkeypatch.setattr(tavily, "extract", extract)
-    result = discovery.sweep_city("Berlin")
+    result = sweep.sweep_city("Berlin")
     assert "https://www.visitbergamo.net/eventi" in asked
     assert {c.source_url for c in result.candidates} == {
         "https://www.visitbergamo.net/eventi"
@@ -93,10 +93,10 @@ def test_marseille_is_searched_in_french_and_teaches_the_store_nothing(
 
     recorded = []
     monkeypatch.setattr(learning, "record_queries", recorded.append)
-    discovery.sweep_city("Marseille")
+    sweep.sweep_city("Marseille")
     bodies = [c.kwargs["json"] for c in mock_tavily.post.call_args_list]
     searches = [b for b in bodies if "query" in b]
-    assert len(searches) == len(discovery.FRENCH_TEMPLATES)
+    assert len(searches) == len(sweep.FRENCH_TEMPLATES)
     assert all(b["country"] == "france" for b in searches)
     assert all("Marseille" in b["query"] for b in searches)
     assert recorded == []
@@ -109,20 +109,20 @@ def test_girona_is_searched_in_catalan_in_spain(mock_tavily, monkeypatch):
     from agent import learning
 
     now = datetime.now()
-    month_year = f"{discovery.CATALAN_MONTHS[now.month - 1]} {now.year}"
+    month_year = f"{sweep.CATALAN_MONTHS[now.month - 1]} {now.year}"
     recorded = []
     monkeypatch.setattr(learning, "record_queries", recorded.append)
     for city in ("Girona", "Banyoles"):
         mock_tavily.post.reset_mock()
-        discovery.sweep_city(city)
+        sweep.sweep_city(city)
         bodies = [c.kwargs["json"] for c in mock_tavily.post.call_args_list]
         searches = [b for b in bodies if "query" in b]
-        assert len(searches) == len(discovery.CATALAN_TEMPLATES)
+        assert len(searches) == len(sweep.CATALAN_TEMPLATES)
         assert all(b["country"] == "spain" for b in searches)
         assert all(city in b["query"] for b in searches)
         assert all(
             month_year in b["query"] or "{month_year}" not in t
-            for b, t in zip(searches, discovery.CATALAN_TEMPLATES, strict=True)
+            for b, t in zip(searches, sweep.CATALAN_TEMPLATES, strict=True)
         )
     assert recorded == []
 
@@ -139,7 +139,7 @@ def test_browser_sources_are_rendered_not_extracted(mock_tavily, mock_browser):
             "Fri, Oct 23 2027\nPast events\nOld Night",
         )
     ]
-    result = discovery.sweep_city("Marseille")
+    result = sweep.sweep_city("Marseille")
 
     (asked,), _ = mock_browser.call_args_list[0]
     assert shotgun in asked
@@ -163,16 +163,13 @@ def test_programme_between_headings_cuts_the_page():
 
 
 def test_local_page_leaves_the_sweep_language_and_plain_paths_alone():
-    assert (
-        discovery.local_page("https://x.net/en/eventi?p=2")
-        == "https://x.net/eventi?p=2"
-    )
-    assert discovery.local_page("https://x.net/it/eventi") is None
-    assert discovery.local_page("https://x.net/entertainment") is None
+    assert sweep.local_page("https://x.net/en/eventi?p=2") == "https://x.net/eventi?p=2"
+    assert sweep.local_page("https://x.net/it/eventi") is None
+    assert sweep.local_page("https://x.net/entertainment") is None
 
 
 def test_page_identity_only_drops_a_language_segment():
-    same = discovery.page_identity
+    same = sweep.page_identity
     assert same("https://www.x.net/en/eventi") == same("https://x.net/eventi/")
     assert same("https://x.net/entertainment") != same("https://x.net/tainment")
     assert same("https://x.net/eventi?page=2") != same("https://x.net/eventi?page=3")
@@ -205,7 +202,7 @@ def test_the_same_night_with_two_venue_spellings_is_one_candidate(mock_openai):
         }
     )
     mock_openai.chat.completions.create.return_value.choices[0].message.content = twins
-    result = discovery.sweep_city("Bergamo")
+    result = sweep.sweep_city("Bergamo")
     assert [c.draft.venue for c in result.candidates] == ["Teatro Donizetti"]
 
 
@@ -225,13 +222,13 @@ def test_sweep_fills_missing_city(mock_openai):
     mock_openai.chat.completions.create.return_value.choices[
         0
     ].message.content = no_city
-    result = discovery.sweep_city("Madrid")
+    result = sweep.sweep_city("Madrid")
     assert result.candidates[0].draft.city == "Madrid"
 
 
 def test_sweep_marks_exact_duplicate(mock_neo4j):
     mock_neo4j.fake_session.dedup_hit = {"uid": "abc", "name": "Test Night"}
-    result = discovery.sweep_city("Berlin")
+    result = sweep.sweep_city("Berlin")
     candidate = result.candidates[0]
     assert candidate.dedup_status == "exists"
     assert candidate.matched_uid == "abc"
@@ -243,7 +240,7 @@ def test_sweep_marks_vector_similar(mock_neo4j):
         "name": "Test Nite",
         "score": 0.95,
     }
-    result = discovery.sweep_city("Berlin")
+    result = sweep.sweep_city("Berlin")
     candidate = result.candidates[0]
     assert candidate.dedup_status == "similar"
     assert candidate.similarity == 0.95
@@ -299,7 +296,7 @@ def test_extraction_empty_list_is_not_low_confidence(mock_openai):
 
 def test_tavily_failure_yields_empty_sweep(mock_tavily):
     mock_tavily.post.side_effect = RuntimeError("boom")
-    result = discovery.sweep_city("Berlin")
+    result = sweep.sweep_city("Berlin")
     assert result.candidates == []
     assert result.stats["pages_searched"] == 0
 
@@ -311,25 +308,25 @@ def test_a_sweep_spends_one_tavily_credit_per_query_template(mock_tavily):
     bill: five templates over twenty towns is ~430 credits a month."""
     # Ivrea, because it has no vouched agenda: this is about the search
     # budget, and a city with seeds spends on extract as well.
-    discovery.sweep_city("Ivrea")
-    assert mock_tavily.post.call_count == discovery.QUERY_SLOTS == 5
+    sweep.sweep_city("Ivrea")
+    assert mock_tavily.post.call_count == sweep.QUERY_SLOTS == 5
 
 
 def test_the_sweep_reports_what_it_spent(mock_tavily):
-    result = discovery.sweep_city("Ivrea")
-    assert result.stats["tavily_credits"] == discovery.QUERY_SLOTS
+    result = sweep.sweep_city("Ivrea")
+    assert result.stats["tavily_credits"] == sweep.QUERY_SLOTS
 
 
 def test_max_pages_does_not_reduce_the_tavily_spend(mock_tavily):
     """It is applied after the calls, so it bounds the OpenAI extraction bill
     and nothing else. Easy to reach for as a cost control and wrong."""
-    discovery.sweep_city("Ivrea", max_pages=1)
-    assert mock_tavily.post.call_count == discovery.QUERY_SLOTS
+    sweep.sweep_city("Ivrea", max_pages=1)
+    assert mock_tavily.post.call_count == sweep.QUERY_SLOTS
 
 
 def test_the_search_is_biased_to_the_swept_country(mock_tavily):
     """Both provinces are Italian; the locale boost is free."""
-    discovery.sweep_city("Ivrea")
+    sweep.sweep_city("Ivrea")
     body = mock_tavily.post.call_args.kwargs["json"]
     assert body["country"] == "italy"
     # An empty domain filter must never be sent: an over-restricted query
@@ -366,7 +363,7 @@ def test_every_template_reaches_the_page_budget(mock_tavily, mock_openai):
         )
 
     mock_tavily.post.side_effect = three_hits_per_query
-    result = discovery.sweep_city("Ivrea", max_pages=3)
+    result = sweep.sweep_city("Ivrea", max_pages=3)
 
     assert result.stats["pages_searched"] == 3
     # Asserted on what was read, not on the candidates: the fake extractor
@@ -388,7 +385,7 @@ def test_query_yield_attributes_pages_with_events(mock_learning_http):
     beside it (confirmed against the live store). Display-only: the dashboard
     renders it, while promotion reads candidates_new alone — a page whose
     extraction found events now credits the template that surfaced it."""
-    discovery.sweep_city("Berlin")
+    sweep.sweep_city("Berlin")
     upserted = [
         call.kwargs.get("json")
         for call in mock_learning_http.post.call_args_list
@@ -407,7 +404,7 @@ def test_the_queries_are_italian_all_the_way_through(mock_tavily):
 
     from agent import preparse
 
-    discovery.sweep_city("Ivrea")
+    sweep.sweep_city("Ivrea")
     queries = [call.kwargs["json"]["query"] for call in mock_tavily.post.call_args_list]
     assert queries, "no query was issued"
     for query in queries:
@@ -459,7 +456,7 @@ def test_an_offset_bearing_start_at_is_compared_not_fatal(mock_openai):
         }
     )
     mock_openai.chat.completions.create.return_value.choices[0].message.content = aware
-    result = discovery.sweep_city("Berlin")
+    result = sweep.sweep_city("Berlin")
     # The aware past event is skipped like any other past event; the naive
     # future one survives — nothing aborts.
     assert result.stats["skipped_past"] == 1
@@ -470,7 +467,7 @@ def test_an_offset_bearing_start_at_is_compared_not_fatal(mock_openai):
 def test_pages_with_events_reaches_the_query_ledger(mock_learning_http):
     """The fold hardcoded 0, so the store's decayed counter zeroed forever
     while looking maintained."""
-    discovery.sweep_city("Berlin")
+    sweep.sweep_city("Berlin")
     queries = [
         row
         for call in mock_learning_http.post.call_args_list

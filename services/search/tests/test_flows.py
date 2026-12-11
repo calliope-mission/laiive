@@ -180,15 +180,15 @@ class TestProvinceCoverage:
         assert not set(city_sweep.SAN_FRANCISCO) & (bergamo | torino | marseille)
 
     def test_marseille_is_swept_in_french(self):
-        """The French phrasings come from discovery.FOREIGN_CITIES; a town on
+        """The French phrasings come from sweep.FOREIGN_CITIES; a town on
         the Marseille list that is not in there would be swept in Italian."""
-        from agent.discovery import FOREIGN_CITIES
+        from agent.sweep import FOREIGN_CITIES
 
         for town in city_sweep.MARSEILLE:
             assert FOREIGN_CITIES[town][1] == "fr"
 
     def test_san_francisco_is_swept_in_english(self):
-        from agent.discovery import FOREIGN_CITIES
+        from agent.sweep import FOREIGN_CITIES
 
         for town in city_sweep.SAN_FRANCISCO:
             assert FOREIGN_CITIES[town][1] == "en"
