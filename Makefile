@@ -160,7 +160,7 @@ evals-pusher:
 	-cd services/pusher && uv run --no-sync python -m agent.scripts.extraction_cases export
 	cd services/pusher && uv run --no-sync python -m pytest -v --timeout=120 -m integration tests/test_extraction_cases.py
 
-# The model bench (docs/plans/model-bench.md): each role's suites over the models in
+# The model bench (docs/plans/done/model-bench.md): each role's suites over the models in
 # services/retriever/evals/bench/models.toml, through OpenRouter (OPENROUTER_API_KEY in
 # the root .env, local only). Arguments are make variables, all optional:
 #   make bench ROLES=composer MODELS=vendor/a,vendor/b REPEATS=1 MAX_USD=0.25 TURNS=1
@@ -243,7 +243,7 @@ fly-deploy-%:
 fly-deploy-redis:
 	flyctl deploy . --config deploy/fly/redis.toml
 
-# Production models changed with no image build (docs/plans/model-bench.md
+# Production models changed with no image build (docs/plans/done/model-bench.md
 # step 10). TO=luna: every role on GPT-6 Luna, OpenAI only, so an Anthropic
 # outage too. TO=haiku: the classifier and clarifier stay on Claude Haiku 5.5;
 # since the composer moved to Luna (2026-11-11) that is the config.py defaults.

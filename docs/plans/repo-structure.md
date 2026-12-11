@@ -382,7 +382,7 @@ Checks: 743 tests collected and 489 passed with 75 skipped, as before; ruff and 
 - Two scripts are also library code: `tests/support/graph_fixture.py` imports `ops/setup_schema.py`, and `tests/support/eval_collector.py` reads `PRICES` from `evals/traces.py`. Stage 6 notes the same about the pusher.
 - `ops/backfill_genres.py` and `ops/genre_tree.py` take no `--help`. `backfill_genres` with an unknown argument starts a dry run against the graph the `.env` names.
 - `services/retriever/README.md` is an empty file. The service shape lists a README.
-- One old local branch still changes retriever files at their old paths: `fix/fires-group-aliases`. Its one commit is already in `develop` under another hash. The other, `docs/model-bench-done`, was dropped on 2026-12-11 (see Stage 4).
+- The two old local branches that changed retriever files at their old paths were dropped on 2026-12-11 (see Stage 4): `docs/model-bench-done` and `fix/fires-group-aliases`. The one commit of the second was already in `develop` under another hash.
 - Nothing offline tests `play` and `judge` in `tests/support/turns.py`: only the live turns suite and the optimizer run them.
 
 ## Stage 4: Frontend
@@ -487,10 +487,12 @@ Checks: typecheck passes; lint has the same one warning; 390 tests pass in 52 fi
 - [x] The two old branches that changed frontend files at their old paths are deleted, on `origin` and here.
   - `feat/type-scale-at-owner-size` held one commit (`db24d40`, 2026-09-16), pushed after its PR (#123) had merged: card text at 20, and the promoter and admin pages at 18 through a `--type-scale` multiplier. That work is not in `develop`, and no PR keeps the commit.
   - `docs/model-bench-done` held one commit (`ea3c4fe`, 2026-11-08), which its closed PR (#276) still keeps. It moved the model bench plan to `done/` and pointed the comments at the new place. `develop` has the move from another commit, but not the comments.
+- [x] The 17 comments that named `docs/plans/model-bench.md` name `docs/plans/done/model-bench.md`, in 15 files. An 18th is in the applied migration `20261107000035_model_bench_runs.sql` and keeps the old path: an applied migration is not rewritten.
+- [x] Six more old branches are deleted. `repo-cleanup.md` (Phase 2) lists them and what each held.
 
 #### Follow-ups (not done here)
 
-- 18 comments in 16 files still name `docs/plans/model-bench.md`; the plan is in `docs/plans/done/`. One of the 16 is an applied migration, which is not rewritten.
+- One old branch changes search files at the paths they have today: `fix/ink-club-dates`, on this machine only. It holds the finished fix for Ink Club's dates, which `develop` lacks. Stage 5 may move those files. The owner said to drop it with the six, and it is held back for a second word: `repo-cleanup.md` (Phase 2) says what it holds.
 
 ## Stage 5: Search
 

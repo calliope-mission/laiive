@@ -1,6 +1,6 @@
 /**
  * The model bench section's arithmetic, in the Experiments tab
- * (docs/plans/model-bench.md): the bench's runs,
+ * (docs/plans/done/model-bench.md): the bench's runs,
  * one per role, model and repeat, folded into one line per model. Nothing is
  * estimated: a number no run measured is null, and the tab shows "—".
  *

@@ -28,7 +28,7 @@ const FIELD =
   "w-full rounded-[14px] border border-pro-border bg-pro-elevated px-3 py-2 text-md text-pro-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pro-accent";
 
 /**
- * The model bench (docs/plans/model-bench.md), the Experiments tab's last
+ * The model bench (docs/plans/done/model-bench.md), the Experiments tab's last
  * section: for each LLM role, every model the bench tried, against the role's
  * production model. The runs come from `make bench`; the arithmetic is in
  * admin/tabs/bench.ts. No chart library: the scatter is a hand-drawn SVG, the bars

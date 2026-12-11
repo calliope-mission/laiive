@@ -38,12 +38,18 @@ deletes, so the owner ran them, on 2026-10-23.
 - [x] Two unmerged branches were still on `origin` and are deleted (owner, 2026-12-11):
       `feat/type-scale-at-owner-size`, whose local copy went on 2026-10-23, and
       `docs/model-bench-done`, with its local copy. `repo-structure.md` (Stage 4) says what each held.
-- [ ] Seven more old branches hold commits that are not in `develop` (found 2026-12-11); the
-      owner decides. Four are already in `develop` under other hashes: `feat/girona-sweep`,
+- [x] Six more old branches held commits that were not in `develop`, and are deleted (owner,
+      2026-12-11). Four were already in `develop` under other hashes: `feat/girona-sweep`,
       `fix/fires-group-aliases` and `test/known-gaps-2026-11-08` (local), and
-      `feat/promoter-onboarding-and-surface` (on `origin`). Three are not:
-      `docs/plan-retriever-deployed` (2 commits) and `fix/ink-club-dates` (5), both local, and
-      `fix/placeless-events` (5, on `origin`; its local copy went on 2026-10-23).
+      `feat/promoter-onboarding-and-surface` (on `origin`). `docs/plan-retriever-deployed`
+      (local) was the first two commits of `fix/ink-club-dates`, below. `fix/placeless-events`
+      (on `origin`, tip `7b81e8f`, five commits) was the first Girona sweep; the sweep that
+      merged later replaced it (`done/girona-sweep.md`), and its local copy went on 2026-10-23.
+- [ ] `fix/ink-club-dates` (local only, tip `d626556`, five commits): the owner said to drop it
+      with the six, and it is held back for a second word. It holds the finished fix for Ink
+      Club's dating gap (`9382f39`, search code and tests), which `develop` does not have and
+      which `fix-event-dates.md` lists as the first root cause to fix. It also holds plan notes
+      of 2026-10-23 and 2026-10-24 that the plan in `develop` lacks. It is on this machine only.
 
 ## Phase 3: docs and assets (branch `chore/repo-cleanup`)
 - [x] `prefect.yaml`: dead. `serve.py` does the scheduling; its deployment names are stale and its

@@ -1,4 +1,4 @@
-"""The sampling knobs a chat model takes, for every service (docs/plans/model-bench.md)."""
+"""The sampling knobs a chat model takes, for every service (docs/plans/done/model-bench.md)."""
 
 
 def sampling(effort: str, temperature: float) -> dict:
