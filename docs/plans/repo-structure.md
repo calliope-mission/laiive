@@ -1,7 +1,7 @@
 ---
 status: active
 step: foundation
-next: Stage 6 (wrap-up) in a fresh session on chore/structure-6-wrapup, once the follow-ups of Stage 5 are merged
+next: Stage 6 (wrap-up) in a fresh session on chore/structure-6-wrapup
 ---
 # Repository structure
 
@@ -18,7 +18,7 @@ The file lists below were written from file names only. They are starting guesse
 | 2 | Gateway | done | `chore/structure-2-gateway` | Done on 2026-12-09. Merged (PR #325) |
 | 3 | Retriever | done | `chore/structure-3-retriever` | Done on 2026-12-10. Merged (PR #327). Three follow-ups on `chore/structure-3-followups` |
 | 4 | Frontend | done | `chore/structure-4-frontend` | Done on 2026-12-11. Merged (PR #329). Four follow-ups on `chore/structure-4-followups` |
-| 5 | Search | done | `chore/structure-5-search` | Done on 2026-12-11. Merged (PR #334). Two follow-ups on `chore/structure-5-followups`, a third on `chore/ruff-update` |
+| 5 | Search | done | `chore/structure-5-search` | Done on 2026-12-11. Merged (PR #334), and so are its three follow-ups (PR #335, PR #336). The wider ruff rules are not taken (owner, 2026-12-12) |
 | 6 | Wrap-up | todo | `chore/structure-6-wrapup` | |
 
 Order: smallest and safest first. Search is last because it needs decisions, not only moves.
@@ -713,7 +713,7 @@ On reading the stage's report the owner asked for three things: the change to th
 - [x] The eval results are tracked again. The owner reversed answer 3: "at the end is better not to git-ignore them, this git-ignore is giving many problems". The rule `services/*/evals/*/results/` is out of the root `.gitignore`. The six files are in git at their `results/` paths, byte for byte what git held before the stage. The two READMEs, the service's `CLAUDE.md`, three docstrings and `inkclub-music-rule.md` say so, and tell a reader to commit a verdict before the next run rewrites the file. The retriever's `runs/`, `bench/` and `optimizer/` folders keep their own ignore files: every eval run writes there, and the owner's answer was about the files of this stage.
 - [x] The ruff pin is updated and the edit hook uses the pinned version. On its own branch, `chore/ruff-update`: `.pre-commit-config.yaml` says a ruff bump is its own PR.
    - The pin goes from 0.4.9 to 0.17.6 in the four pyprojects, their lock files and the hook's `rev`. 0.17.7 came out the day before, so the release before it was taken. In the lock files only ruff changed.
-   - What ruff checks is pinned too, in a new root `ruff.toml`. ruff's own default rule set grew between the two versions. With its defaults 0.17.6 flags 317 things in the four services, 189 of them auto-fixable: unsorted imports 111, a broad `except` 59, `Optional[X]` where `X | None` would do 32, `timezone.utc` 20, and smaller groups. The file selects the rules 0.4.9 ran by default (`E4`, `E7`, `E9`, `F`), so the update changes no rule, and under them ruff finds nothing. Open for the owner: whether to take more of the new rules, as a change of its own.
+   - What ruff checks is pinned too, in a new root `ruff.toml`. ruff's own default rule set grew between the two versions. With the `select` line gone 0.17.6 flags 317 things in the four services, 189 of them auto-fixable: unsorted imports 111, a broad `except` 59, `Optional[X]` where `X | None` would do 32, `timezone.utc` 20, and smaller groups. 56 of the import findings are not real: see "The wider ruff rules" below. The file selects the rules 0.4.9 ran by default (`E4`, `E7`, `E9`, `F`), so the update changes no rule, and under them ruff finds nothing. Whether to take more of the new rules was the owner's to decide, and the same section holds the answer.
    - The same file keeps ruff to Python files. 0.17 also formats the Python blocks of Markdown files by default, and the hooks never pass it those.
    - The new formatter changes five files, formatting only: `laiive_shared/checks.py` (two f-strings side by side become one) and four test files (an `assert` message or a lambda body wrapped the new way).
    - The linter's hook is now `ruff-check`. The mirror keeps `ruff` only as a legacy alias of it.
@@ -721,6 +721,19 @@ On reading the stage's report the owner asked for three things: the change to th
    - Checked: every hook passes over the tree; each service passes `ruff check` and `ruff format --check` from its folder; the edit hook formats a probe file in the new style from both spellings of its path, and ignores a service with no venv, a file outside `services/` and a file that is not Python; the 270 shared tests and the four reformatted test files pass.
 
 Checks: the three runs that failed before the hook change pass after it. Each hook checks exactly the tracked files of its service: retriever 79, pusher 18, shared 41, search 68. A warm run takes under a second. The six result files have the blob hashes they had at the commit before the stage moved them. 501 search tests pass, ruff is clean, and `openspec validate --all --strict` passes.
+
+#### The wider ruff rules: not taken (owner, 2026-12-12, on `chore/ruff-rules-decision`)
+
+The owner asked what taking them would mean, and chose to keep the rules the code was written under.
+
+- The count of 317 was too high. From the root `ruff.toml` ruff takes a service's own modules, `agent` for one, for outside libraries, and wants 111 import blocks re-sorted. With `src` set to the service's own folder it wants 55. That makes 261 findings in 101 of the 206 Python files, 133 of them auto-fixable. With all four service folders in one `src` list it wants 93, because `laiive_shared` then counts as every service's own code. Whoever widens the list settles `src` first. The comment in `ruff.toml` says so.
+- The 133 that fix themselves are style, and would rewrite 69 files: import order 55, a newer or shorter spelling of the same thing 68, a `noqa` note the wider set does not need 7, one test line 3. The other 128 need a person: a broad `except` 59, an unpacked name nobody reads 17, a list or dict set on a class 16, and smaller groups.
+- The 59 broad `except`, by the first line of each handler: 45 log the error and carry on, 8 count it or hand it back to the caller, 6 fall back without a word. Those six are three test helpers, one eval script, the graph health check of search, and the city lookup of `laiive_shared/checks.py`, whose comment says an outage must not block a submission. 25 other handlers already carry a `# noqa: BLE001` with its reason.
+- Of the 16 lists and dicts set on a class, 15 are in tests: twelve constants, and three lists that a fake fills on purpose. The one in product code is a constant.
+- None of it looked like a bug. The wider set would buy one look for all the code, at the price of a 69-file diff and a note on 59 handlers. Kept: `E4`, `E7`, `E9`, `F`.
+- One finding was worth fixing by itself. `tests/unit/test_traces_script.py` of the retriever wrote `\-` in a plain string. Python keeps an escape it does not know, so the test passed, but 3.13 warns about it. It is a raw string now.
+
+Checks: the test file compiles without a warning and its tests pass; ruff finds nothing under the kept rules and has nothing to reformat.
 
 ## Stage 6: Wrap-up
 
