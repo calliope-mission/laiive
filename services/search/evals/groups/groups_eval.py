@@ -8,7 +8,8 @@ Each page goes through the production path, extract_events_from_page, so the
 nights are the ones a sweep would find. Every night is scored against
 truth.json: ok, invented (a group where the truth allows none, or another
 one), missed (no group where the truth needs one). Stages and aliases are
-printed for reading, since no page here writes a stage. Writes summary.md.
+printed for reading, since no page here writes a stage. Writes
+results/summary.md (git-ignored).
 """
 
 import json
@@ -19,6 +20,7 @@ from collections import Counter
 from agent.page_reader import GROUP_PROMPT_VERSION, extract_events_from_page
 
 HERE = pathlib.Path(__file__).parent
+RESULTS = HERE / "results"
 TRUTH = json.loads((HERE / "truth.json").read_text(encoding="utf-8"))["pages"]
 
 
@@ -67,7 +69,8 @@ def main(runs: int) -> None:
         "",
         f"Total: ok {totals['ok']}, invented {totals['invented']}, missed {totals['missed']}",
     ]
-    (HERE / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    RESULTS.mkdir(exist_ok=True)
+    (RESULTS / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(lines[-1])
 
 
