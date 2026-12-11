@@ -77,7 +77,7 @@ def pytest_addoption(parser):
         default="",
         help="what the run is for, on its experiment row (make evals LABEL=...)",
     )
-    # The model bench (docs/plans/model-bench.md): agent.scripts.evals.model_bench
+    # The model bench (docs/plans/done/model-bench.md): agent.scripts.evals.model_bench
     # starts each run with this flag and a job file in BENCH_JOB.
     parser.addoption(
         "--bench",

@@ -367,7 +367,7 @@ export function useAi(days: number) {
 }
 
 /** One model bench run: a role, a model, a repeat (migration 35,
- * docs/plans/model-bench.md). Counts are per run; costs in dollars. */
+ * docs/plans/done/model-bench.md). Counts are per run; costs in dollars. */
 export interface BenchRun {
   ran_at: string;
   bench: string;
