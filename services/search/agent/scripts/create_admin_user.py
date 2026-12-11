@@ -3,7 +3,7 @@
 Owner-run (writes to Supabase):
 
     cd services/search
-    uv run --env-file ../../.env python scripts/create_admin_user.py \
+    uv run --env-file ../../.env python -m agent.scripts.create_admin_user \
         --email search-bot@laiive.internal
 
 Creates the user via the auth admin API (email pre-confirmed, generated

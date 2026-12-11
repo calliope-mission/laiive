@@ -36,7 +36,7 @@ image.
 Setup, in order:
 
 1. Provision the service account (writes to Supabase — owner runs it):
-   `uv run --env-file ../../.env python scripts/create_admin_user.py --email <email>`
+   `uv run --env-file ../../.env python -m agent.scripts.create_admin_user --email <email>`
 2. Either set env vars directly (`GATEWAY_URL`, `SUPABASE_ADMIN_EMAIL`,
    `SUPABASE_ADMIN_PASSWORD`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` — root
    `.env` already has all of these), or put the non-secret ones in Prefect
