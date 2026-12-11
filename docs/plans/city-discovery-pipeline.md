@@ -127,7 +127,7 @@ of search measured. Bergamo (province) is the first city profile.
       plain-rule suggestions; one `discovery_runs` row (stage eval) per evaluation (2026-11-10).
 - [x] 10. Make targets (discovery-1a, discovery-1b, collect, eval); docs only if a command
       or env var changes. `make check`. `make discover [MODE=intense]`, `make profile-sources`,
-      `make collect`, `make pipeline-eval [DAYS=]` over `flows/discovery.py` (thin HTTP clients
+      `make collect`, `make pipeline-eval [DAYS=]` over `flows/city_discovery.py` (thin HTTP clients
       of the local gateway, also the Prefect flows); `serve.py` schedules `bergamo-collect`
       (Tue, Fri 09:00), `bergamo-discovery-review` (1st every second month) and
       `bergamo-evaluate-weekly` (Mon 08:00); the compose volume `./services/search/data`,

@@ -4,7 +4,7 @@ city_sweep.py, and the hand-run entry the make targets call.
 A stage is started with one POST under /api/admin/search/discovery/, which
 answers 202 with a job row; the flow polls GET /discovery/runs/{id} until
 the job leaves "running" and keeps the summary as a markdown artifact. The
-evaluation is one GET. `python -m flows.discovery <stage> --city bergamo`
+evaluation is one GET. `python -m flows.city_discovery <stage> --city bergamo`
 runs the same calls without the Prefect runtime and prints the summary and
 the budget line per provider (docs/plans/city-discovery-pipeline.md).
 """
@@ -220,7 +220,7 @@ def evaluate_city(city: str = "bergamo", days: int = 7, week: bool = True) -> di
 
 def main(argv: list[str] | None = None) -> int:
     """The make targets: the same calls, no Prefect runtime, the summary printed."""
-    parser = argparse.ArgumentParser(prog="flows.discovery")
+    parser = argparse.ArgumentParser(prog="flows.city_discovery")
     parser.add_argument(
         "stage", choices=("discover", "profile", "collect", "agendas", "eval", "prune")
     )

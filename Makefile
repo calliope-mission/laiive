@@ -192,19 +192,19 @@ CITY ?= bergamo
 MODE ?= review
 DAYS ?= 7
 discover:
-	cd services/search && uv run --no-sync python -m flows.discovery discover --city $(CITY) --mode $(MODE)
+	cd services/search && uv run --no-sync python -m flows.city_discovery discover --city $(CITY) --mode $(MODE)
 
 profile-sources:
-	cd services/search && uv run --no-sync python -m flows.discovery profile --city $(CITY)
+	cd services/search && uv run --no-sync python -m flows.city_discovery profile --city $(CITY)
 
 collect:
-	cd services/search && uv run --no-sync python -m flows.discovery collect --city $(CITY)
+	cd services/search && uv run --no-sync python -m flows.city_discovery collect --city $(CITY)
 
 agendas:
-	cd services/search && uv run --no-sync python -m flows.discovery agendas --city $(CITY)
+	cd services/search && uv run --no-sync python -m flows.city_discovery agendas --city $(CITY)
 
 pipeline-eval:
-	cd services/search && uv run --no-sync python -m flows.discovery eval --city $(CITY) --days $(DAYS) --week
+	cd services/search && uv run --no-sync python -m flows.city_discovery eval --city $(CITY) --days $(DAYS) --week
 
 # --------------- release (see README.md, Releasing) ----------------------------------------------------
 # Run on main, after the release PR from develop has merged: cz reads the
