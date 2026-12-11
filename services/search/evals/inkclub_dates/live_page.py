@@ -22,7 +22,7 @@ Run from services/search:
     PYTHONPATH=. uv run --no-sync python evals/inkclub_dates/live_page.py
 
 About 20 small gpt-4o-mini calls. Writes results/live_page_results.csv (one
-row per entry) and results/live_page_summary.md (the folder is git-ignored).
+row per entry) and results/live_page_summary.md.
 """
 
 import csv

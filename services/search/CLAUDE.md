@@ -21,7 +21,7 @@ Run from `services/search`: `config.py` reads the root `.env` as `../../.env`.
 - `agent/pipeline/`: the city discovery pipeline. Six stages: `discover`, `profiling`, `collect`, `agendas`, `extract`, `evaluate`. Seven modules serve them: `city_profile` (what `agent/cities/<city>.json` holds), `registry`, `runs`, `review`, `dataset`, `providers`, `store`.
 - `agent/scripts/`: two owner-run scripts. No `ops/` folder before three scripts of that kind exist (`openspec/specs/repo-structure/spec.md`).
 - `flows/`: Prefect flows. They are HTTP clients of the gateway and import nothing from `agent/`. `serve.py` holds the schedules. `city_discovery.py` is also the command behind the make targets.
-- `evals/`: one folder per study, with its inputs, its truth, its runner and a git-ignored `results/`.
+- `evals/`: one folder per study, with its inputs, its truth, its runner and a `results/` folder for what the runner writes. All of it is tracked.
 - `tests/`: `conftest.py` and nine test files at the top, the sixteen pipeline tests in `tests/pipeline/`. `tests/fixtures/` holds six recorded provider answers that five of those read.
 - `data/`: the flyer dataset. Git-ignored, and mounted into the container.
 
@@ -44,5 +44,5 @@ Run from `services/search`: `config.py` reads the root `.env` as `../../.env`.
 - `tests/conftest.py` blanks `INTERNAL_API_KEY` and sets a dummy Tavily key before the app is imported.
 - An empty variable in the shell outranks the `.env` file. A hand-run script that needs `ANTHROPIC_API_KEY` loads the root `.env` with `override=True`; `config.py` says why.
 - A running `flows/serve.py` keeps the entry points it registered. Restart it after a flow file is renamed.
-- The eval runners need `PYTHONPATH=.`, and a run rewrites its `results/` folder.
+- The eval runners need `PYTHONPATH=.`, and a run rewrites its tracked `results/` folder. Read `git diff` afterwards, then commit or restore.
 - The image copies the whole folder without `tests/`, `evals/` and `data/`, installs no Prefect, and starts `agent.api:app`. `agent/api.py` keeps its place.

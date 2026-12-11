@@ -31,10 +31,11 @@ pages again.
 ## Results
 
 - A runner writes into the `results/` folder of its study, and nowhere else.
-- `results/` is git-ignored (owner, 2026-12-11). The files stay on the machine
-  that ran the study. The inputs and the truth are tracked.
-- A run rewrites every file in `results/`. `inkclub_dates/README.md` says what
-  that means for a verdict typed into one of them.
+- `results/` is tracked in git, like the inputs and the truth (owner,
+  2026-12-11). What is there is the last run that was committed.
+- A run rewrites every file in `results/`. Read `git diff` after a run, then
+  commit the new numbers or restore the old ones. `inkclub_dates/README.md` says
+  what a rewrite means for a verdict typed into one of the files.
 
 ## When to run
 

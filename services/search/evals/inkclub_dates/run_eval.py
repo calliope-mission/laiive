@@ -6,8 +6,8 @@ Run from services/search:
 
 36 extractions, about a hundred small gpt-4o-mini calls (a few cents); no
 Tavily, no graph, no store. Writes results/results.csv for a person to judge,
-results/summary.md for the headline and results/runs.json with every draft
-(the folder is git-ignored). README.md says what the columns mean.
+results/summary.md for the headline and results/runs.json with every draft.
+README.md says what the columns mean.
 """
 
 import csv

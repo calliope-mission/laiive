@@ -76,6 +76,17 @@ repos:
   # .mypy_cache the retriever's `agent` answered for search's, and a changed
   # search test failed with "agent has no attribute discovery" (2026-11-03).
   #
+  # Each hook checks its whole service on every run (`pass_filenames: false` and
+  # the folder as an argument), never the changed files alone. A commit used to
+  # check only what it touched, with `agent` unresolved, and left a cache in
+  # which a test's `from agent.pipeline import providers` had no link to that
+  # module. The gate's full run then failed with "Module has no attribute" on
+  # lines nobody had changed: twice on 2026-12-11, and on demand with a full
+  # run, a run on five test files, and a full run again. `--exclude-gitignore`
+  # keeps the scan to what git sees; without it the scratch scripts under the
+  # git-ignored `data/` folders are checked too. `files:` still decides whether
+  # the hook runs at all.
+  #
   # Held in the 1.x line: mypy 2.x is a major release and this is a lint gate on
   # every commit, not a migration project.
   - repo: https://github.com/pre-commit/mirrors-mypy
@@ -85,27 +96,31 @@ repos:
         alias: mypy-retriever
         name: mypy (retriever)
         additional_dependencies: ["types-requests"]
-        args: ["--ignore-missing-imports", "--no-strict-optional", "--cache-dir=.mypy_cache/retriever"]
+        args: ["--ignore-missing-imports", "--no-strict-optional", "--cache-dir=.mypy_cache/retriever", "--exclude-gitignore", "services/retriever"]
         files: "^services/retriever/.*\\.py$"
+        pass_filenames: false
       - id: mypy
         alias: mypy-pusher
         name: mypy (pusher)
         additional_dependencies: ["types-requests"]
-        args: ["--ignore-missing-imports", "--no-strict-optional", "--cache-dir=.mypy_cache/pusher"]
+        args: ["--ignore-missing-imports", "--no-strict-optional", "--cache-dir=.mypy_cache/pusher", "--exclude-gitignore", "services/pusher"]
         files: "^services/pusher/.*\\.py$"
+        pass_filenames: false
       - id: mypy
         alias: mypy-search
         name: mypy (search)
         additional_dependencies: ["types-requests"]
-        args: ["--ignore-missing-imports", "--no-strict-optional", "--cache-dir=.mypy_cache/search"]
+        args: ["--ignore-missing-imports", "--no-strict-optional", "--cache-dir=.mypy_cache/search", "--exclude-gitignore", "services/search"]
         files: "^services/search/.*\\.py$"
+        pass_filenames: false
       - id: mypy
         alias: mypy-shared
         name: mypy (shared)
         # types-redis: shared lazily imports redis in geocode_store
         additional_dependencies: ["types-requests", "types-redis"]
-        args: ["--ignore-missing-imports", "--no-strict-optional", "--cache-dir=.mypy_cache/shared"]
+        args: ["--ignore-missing-imports", "--no-strict-optional", "--cache-dir=.mypy_cache/shared", "--exclude-gitignore", "services/shared"]
         files: "^services/shared/.*\\.py$"
+        pass_filenames: false
 
   #######################################################################
   # 4. Security & supply-chain

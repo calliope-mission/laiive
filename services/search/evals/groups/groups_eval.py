@@ -9,7 +9,7 @@ nights are the ones a sweep would find. Every night is scored against
 truth.json: ok, invented (a group where the truth allows none, or another
 one), missed (no group where the truth needs one). Stages and aliases are
 printed for reading, since no page here writes a stage. Writes
-results/summary.md (git-ignored).
+results/summary.md.
 """
 
 import json
