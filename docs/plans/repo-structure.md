@@ -1,7 +1,7 @@
 ---
 status: active
 step: foundation
-next: the owner says what happens to the 41 tests that read the six spike files (Stage 5, "Open"); then Stage 6
+next: Stage 6 (wrap-up) in a fresh session on chore/structure-6-wrapup, once Stage 5 is merged
 ---
 # Repository structure
 
@@ -18,7 +18,7 @@ The file lists below were written from file names only. They are starting guesse
 | 2 | Gateway | done | `chore/structure-2-gateway` | Done on 2026-12-09. Merged (PR #325) |
 | 3 | Retriever | done | `chore/structure-3-retriever` | Done on 2026-12-10. Merged (PR #327). Three follow-ups on `chore/structure-3-followups` |
 | 4 | Frontend | done | `chore/structure-4-frontend` | Done on 2026-12-11. Merged (PR #329). Four follow-ups on `chore/structure-4-followups` |
-| 5 | Search | active | `chore/structure-5-search` | Moved and checked on 2026-12-11. One point is open: the six spike files that 41 tests read |
+| 5 | Search | done | `chore/structure-5-search` | Done on 2026-12-11 |
 | 6 | Wrap-up | todo | `chore/structure-6-wrapup` | |
 
 Order: smallest and safest first. Search is last because it needs decisions, not only moves.
@@ -512,9 +512,9 @@ All four are answered in "Stage 5 report" below.
 Then, after my answers:
 
 - [x] 1. Move `scripts/` into `agent/scripts/`, and update how each script is run.
-- [ ] 2. Delete finished spikes and their fixtures, or turn them into an eval study, as I decided.
+- [x] 2. Delete finished spikes and their fixtures, or turn them into an eval study, as I decided.
    - [x] The two scripts and the twelve files that nothing reads are deleted.
-   - [ ] The six files that 41 tests read: the owner says what happens to those tests ("Open" in the results below).
+   - [x] The six files that 41 tests read stay as plain fixtures, with no `spike/` folder (the owner's second answer, in the results below).
 - [x] 3. In each eval study, move generated files into `results/` and update the runner's output paths.
 - [x] 4. Check that flow entry points referenced by string still resolve.
 - [x] 5. Propose, but do not do without approval, grouping the `test_pipeline_*` tests in `tests/pipeline/`. Approved, and done.
@@ -632,20 +632,22 @@ Not touched either way: the git-ignored `services/search/data/spike/` on the own
 #### The owner's answers
 
 1. The five renames: all of them, as recommended.
-2. The spikes: keep none. Both scripts go, and so do the files in `tests/fixtures/spike/`, the six that tests read included.
+2. The spikes: keep none. Both scripts go, and so do the files in `tests/fixtures/spike/`, the six that tests read included. For those six the owner answered again the same day: see "The six files that tests read" below.
 3. The result files are git-ignored, and so is "any kind of data or data treatment of this kind".
 4. The verdict columns stay. The study's README says that a run rewrites the file.
 5. `tests/pipeline/` for the sixteen, names kept.
 6. A short `evals/README.md`: yes.
 
-#### Open
+#### The six files that tests read
 
-Answer 2 leaves one thing to decide. 41 of the 501 tests read the six files: 6 in collect, 5 in discover, 23 in extract, 4 in profiling, 3 in providers. They are the main tests of the pipeline: the collect stage, the Maps search and its fence, the channel checks, and the merge of caption and poster. The six files are still in `tests/fixtures/spike/`, and nothing else of the spike is left. The owner is asked to choose:
+Answer 2 left one thing to decide. 41 of the 501 tests read the six files: 6 in collect, 5 in discover, 23 in extract, 4 in profiling, 3 in providers. They are the main tests of the pipeline: the collect stage, the Maps search and its fence, the channel checks, and the merge of caption and poster. The report had named the five test files, not the 41 tests. So the owner was asked again, with the count and four ways out:
 
-- (a) the six files go, and only the rows and fields those tests read stay, as small sample files. All 501 tests stay.
+- (a) the six files go, and only the fields the code reads stay, as small sample files. All 501 tests stay. A first count put that at about half the bytes.
 - (b) the six files and the 41 tests go.
 - (c) the six files stay as they are, under a path with no "spike" in it.
 - (d) the six files leave git and stay on this machine. The 41 tests run here, and are skipped where the files are missing.
+
+The owner chose (c) on 2026-12-11. The six files are in `tests/fixtures/`, one level up, not edited. `tests/fixtures/spike/` no longer exists, and no path or comment of the service says "spike".
 
 #### What moved
 
@@ -660,10 +662,11 @@ All paths are under `services/search/`.
 | `agent/pipeline/api.py` | `agent/pipeline/routes.py` |
 | `scripts/create_admin_user.py`, `scripts/recheck_venue.py` | `agent/scripts/` |
 | the sixteen `tests/test_pipeline_*.py` | `tests/pipeline/`, names kept |
+| the six files of `tests/fixtures/spike/` that tests read | `tests/fixtures/`, as they are |
 | `evals/groups/summary.md` | `evals/groups/results/`, out of git |
 | `evals/inkclub_dates/results.csv`, `runs.json`, `summary.md`, `live_page_results.csv`, `live_page_summary.md` | `evals/inkclub_dates/results/`, out of git |
 
-Deleted: `scripts/spike.py`, `scripts/spike_baseline.py` and twelve files of `tests/fixtures/spike/`. `scripts/` no longer exists. New: `agent/scripts/__init__.py`, `evals/README.md` and `CLAUDE.md`.
+Deleted: `scripts/spike.py`, `scripts/spike_baseline.py` and twelve files of `tests/fixtures/spike/`. `scripts/` and `tests/fixtures/spike/` no longer exist. New: `agent/scripts/__init__.py`, `evals/README.md` and `CLAUDE.md`.
 
 #### Checks
 
@@ -678,7 +681,7 @@ Deleted: `scripts/spike.py`, `scripts/spike_baseline.py` and twelve files of `te
 | eval runners | not run | on a copy of each study, with the model call stubbed: the three runners write their six files into `results/`, and nothing beside the inputs. No real run: no prompt or model changed |
 | lint | | `ruff check` and `ruff format --check` are clean |
 | image build | passes (Stage 0) | passes. Inside the image, offline and with dummy keys, the app imports with the same 24 operations and both scripts import. It holds no `tests/`, `evals/`, `data/` or `scripts/` |
-| `make check` | | passes, run as its four parts: the hooks over the tree, the Node checks, every unit suite (shared 270, retriever 489, pusher 107, search 501, gateway 147, frontend 390) and the graph tier (78) |
+| `make check` | | passes, run by hand as its four parts and again in the pre-push hook: the hooks over the tree, the Node checks, every unit suite (shared 270, retriever 489, pusher 107, search 501, gateway 147, frontend 390) and the graph tier (78) |
 | `openspec validate --all --strict` | | passes |
 
 The type check of search failed once in the gate with "Module has no attribute" on files that had not changed. That was its cache, stale after the renames: with `.mypy_cache/search` removed it passes.
@@ -698,6 +701,7 @@ The type check of search failed once in the gate with "Module has no attribute" 
 - The service README: its run and test commands work on this machine now, and its stale lines match the code (sweeps write by themselves since 2026-10-08, the backfill is weekly, today's deployment names, two routes that were missing from the list).
 - Open plans name the new paths: `city-discovery-pipeline.md`, `fix-event-dates.md`, `bergamo-sweep.md`, `extraction-optimizer.md`, `genres.md` and `inkclub-music-rule.md`. Finished plans keep the old ones, and so does the comment in the merged migration `20261110000037`.
 - The layout spec did not change: its trees already show this shape. The rule that eval results are git-ignored is in `.gitignore` and here, not in the spec. Stage 6 goes through the spec rule by rule and can add it.
+- The six fixture files moved and were not edited. `flyers_claude.json` still says `"prompt": "spike-v1"` ten times: it is the version of the prompt that made those ten reads, part of the record. Five test files read the six through one line each, `FIXTURES`, which lost its last folder.
 - Left as they are: `extract.reread_queue`, which nothing calls and whose tests pass; the git-ignored `data/spike/` on the owner's disk; the line of `services/.dockerignore` that names the spike's ledger, which is in that folder.
 
 ## Stage 6: Wrap-up
