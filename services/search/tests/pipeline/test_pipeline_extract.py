@@ -1,4 +1,4 @@
-"""Stage 4 over the ten real Phase 1 reads (fixtures/spike/flyers_claude.json):
+"""Stage 4 over the ten real Phase 1 reads (fixtures/flyers_claude.json):
 caption first, the poster for what it lacks, every date and town decided in
 code, the review row that comes out, and the trusted gate."""
 
@@ -13,7 +13,7 @@ import pytest
 from agent.pipeline import city_profile, extract, runs
 from conftest import flyer_response, http_response
 
-FIXTURES = Path(__file__).parents[1] / "fixtures" / "spike"
+FIXTURES = Path(__file__).parents[1] / "fixtures"
 READS = {
     r["shortcode"]: r
     for r in json.loads((FIXTURES / "flyers_claude.json").read_text(encoding="utf-8"))

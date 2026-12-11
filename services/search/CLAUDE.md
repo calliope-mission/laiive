@@ -22,7 +22,7 @@ Run from `services/search`: `config.py` reads the root `.env` as `../../.env`.
 - `agent/scripts/`: two owner-run scripts. No `ops/` folder before three scripts of that kind exist (`openspec/specs/repo-structure/spec.md`).
 - `flows/`: Prefect flows. They are HTTP clients of the gateway and import nothing from `agent/`. `serve.py` holds the schedules. `city_discovery.py` is also the command behind the make targets.
 - `evals/`: one folder per study, with its inputs, its truth, its runner and a git-ignored `results/`.
-- `tests/`: `conftest.py` and nine test files at the top, the sixteen pipeline tests in `tests/pipeline/`.
+- `tests/`: `conftest.py` and nine test files at the top, the sixteen pipeline tests in `tests/pipeline/`. `tests/fixtures/` holds six recorded provider answers that five of those read.
 - `data/`: the flyer dataset. Git-ignored, and mounted into the container.
 
 ## Conventions

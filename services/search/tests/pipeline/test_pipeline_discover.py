@@ -14,7 +14,7 @@ from agent.pipeline import city_profile, discover, runs
 from agent.tavily import SearchHit
 from conftest import http_response
 
-FIXTURES = Path(__file__).parents[1] / "fixtures" / "spike"
+FIXTURES = Path(__file__).parents[1] / "fixtures"
 client = TestClient(app)
 
 
