@@ -55,6 +55,10 @@ Stage 2 (2026-12-09). No requirement changes. One overview edit, applied by hand
 
 - Gateway shape tree: `scripts/` goes. The gateway's one script, a hand-run live check, is deleted with the owner's OK, so the folder no longer exists. "Scripts live in agent/scripts" still says where a gateway script goes when there is one.
 
+Stage 4 (2026-12-11). No requirement changes. One overview edit, applied by hand:
+
+- Frontend shape tree: four comment lines say what the code decided. `chat/` no longer lists the composer, the event cards and audio: the promoter's submit page uses the composer and the microphone, and the saved page uses the event card, so they are shared. `api/` is "shared calls only: the client, streaming, and calls two features make", which is what "Feature files stay in the feature" already says of a file two features use. `admin/` and `pro/` show their own API calls in an `api/` sub-folder.
+
 ## Capabilities
 
 ### New Capabilities
@@ -67,4 +71,4 @@ None.
 
 ## Impact
 
-Stage 0 changed no code. Stage 1 moved the design files and the media, and one frontend import. Stage 2 moved the gateway's six route modules into `src/routes/`. Later stages of the plan are checked against the reworded rules: Stage 3 (the retriever's entry point and its output folders), Stage 5 (search's entry points, scripts and test grouping) and Stage 6 (the rule-by-rule pass).
+Stage 0 changed no code. Stage 1 moved the design files and the media, and one frontend import. Stage 2 moved the gateway's six route modules into `src/routes/`. Stage 3 grouped the retriever's steps, scripts and tests in folders. Stage 4 moved 62 frontend files into five feature folders and the shared folders. Three stages are checked against the reworded rules: Stage 3 (the retriever's entry point and its output folders), Stage 5 (search's entry points, scripts and test grouping) and Stage 6 (the rule-by-rule pass).

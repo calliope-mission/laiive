@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
-import { useHomework } from "@/api/console";
+import { useHomework } from "@/admin/api/console";
 import { useReviewSets } from "@/admin/reviews";
 import { A } from "@/admin/strings";
-import { adminWhen, Badge, PageHead, Panel } from "@/admin/ui";
+import { adminWhen, PageHead } from "@/admin/ui";
+import { Badge } from "@/components/ui/Badge";
+import { Panel } from "@/components/ui/Panel";
 import { Label } from "@/components/ui/Label";
 
 const R = A.reviews;

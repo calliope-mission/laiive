@@ -30,7 +30,7 @@ Owner's ask, 2026-10-27, three parts:
   Supabase's own mailer sends auth mails only. `laiive.com` mail lives at
   `mx.buzondecorreo.com` (docs/deploy.md §4b): the apex MX must not move.
 - `profiles.ui_language` defaults to `en` and is written only when the person picks a
-  language in settings (`frontend/src/i18n/useLanguagePreference.ts`). A Spanish pro
+  language in settings (`frontend/src/account/useLanguagePreference.ts`). A Spanish pro
   who never opened settings has `en` in the row while seeing Spanish.
 - The gateway holds the service key (`services/gateway/src/supabaseAdmin.ts`, PostgREST
   only). The email of a user comes from the auth admin API,
@@ -43,7 +43,7 @@ Owner's ask, 2026-10-27, three parts:
 - Tooling on this machine, no new dependency: Playwright Chromium runs in
   `services/search` (`page.pdf` makes a vector PDF of an HTML page); `uvx segno` makes
   a QR as SVG without touching any pyproject; Python's `zipfile` makes the packs.
-- Pro pages: `frontend/src/pages/ProOrg.tsx` is the shell to copy (header
+- Pro pages: `frontend/src/pro/ProOrg.tsx` is the shell to copy (header
   `bg-pro-chrome`, `Mark`, `UserMenu`); the promoter block of
   `frontend/src/components/UserMenu.tsx` is where the menu item goes; every string
   through `translations.ts` (en/es/it/ca/fr).
@@ -73,7 +73,7 @@ Owner's ask, 2026-10-27, three parts:
   five packs and decoding every QR: 176 per pack, all `https://laiive.com`; the only
   PDFs without one are the lips stickers, die-cuts, cut lines and the lips sheet, as
   the README says. The zips are committed (an exception in the large-file hook).
-- [x] 2. `/pro/print` (`frontend/src/pages/ProPrint.tsx`): the pack's own collection
+- [x] 2. `/pro/print` (`frontend/src/pro/ProPrint.tsx`): the pack's own collection
   image (`preview-<lang>.webp`, `preview/posters/00-collection.png` scaled to 1600 px,
   about 110 KB), one button "download the kit · ES" for the UI language, the other four
   as small links, a line on what is inside. Menu item "print kit" in the promoter block

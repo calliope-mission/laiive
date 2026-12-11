@@ -113,7 +113,7 @@
     --control: 0 12% 9%;            /* #1A1414  round composer controls */
     --rule: 0 14% 11%;              /* #221A1A  header / composer separators */
 
-    /* the question chip's edge: EDGE in pages/Chat.tsx
+    /* the question chip's edge: EDGE in chat/Chat.tsx
        a card's price: --muted-foreground at text-xs, no badge */
 
     /* ---- promoter (pro) · same warmth, pop removed ---- */

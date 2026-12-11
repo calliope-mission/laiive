@@ -2,18 +2,18 @@ import { A } from "@/admin/strings";
 import {
   adminWhen,
   AdminButton,
-  Badge,
   Columns,
   Empty,
   Line,
-  Panel,
   Rows,
   Section,
   Tile,
   useDays,
   WindowSwitch,
 } from "@/admin/ui";
-import { useUsage, type Usage } from "@/api/console";
+import { Badge } from "@/components/ui/Badge";
+import { Panel } from "@/components/ui/Panel";
+import { useUsage, type Usage } from "@/admin/api/console";
 
 const U = A.console.usage;
 

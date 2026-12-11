@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiFetch } from "./client";
 
 vi.mock("@/env", () => ({ env: { apiUrl: "http://gateway.test" } }));
-vi.mock("@/auth/supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: () => Promise.resolve({ data: { session: null } }) } },
 }));
 

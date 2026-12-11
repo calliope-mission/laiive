@@ -2,7 +2,7 @@
  * Test data for the AI and Product tabs: a quiet window where nothing trips a
  * rule. Tests copy it and change the one thing they are about.
  */
-import type { Ai, EvalRun, Product } from "@/api/console";
+import type { Ai, EvalRun, Product } from "@/admin/api/console";
 
 const pair = (now: number, prev: number) => ({ now, prev });
 const flat = { p50: 1200, p95: 3000, p99: 4000 };

@@ -1,6 +1,8 @@
 import { A } from "@/admin/strings";
-import { adminWhen, Badge, Columns, Empty, Panel, Tile, type Tone } from "@/admin/ui";
-import { useStats, type SchedulerDeployment, type SearchStats } from "@/api/admin";
+import { adminWhen, Columns, Empty, Tile } from "@/admin/ui";
+import { Badge, type Tone } from "@/components/ui/Badge";
+import { Panel } from "@/components/ui/Panel";
+import { useStats, type SchedulerDeployment, type SearchStats } from "@/admin/api/admin";
 import { Icon } from "@/components/Icon";
 import { Label } from "@/components/ui/Label";
 import { cn } from "@/lib/cn";

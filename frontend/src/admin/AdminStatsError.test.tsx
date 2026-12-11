@@ -9,7 +9,7 @@ import { renderWith } from "@/test/renderWith";
 // the library's own handlers attach, so the failing-network case is pinned
 // here at the hook boundary instead. Its own file because vi.mock is
 // file-scoped and every other AdminStats spec needs the real hook.
-vi.mock("@/api/admin", () => ({
+vi.mock("@/admin/api/admin", () => ({
   useStats: () => ({ isLoading: false, isError: true, data: undefined }),
 }));
 

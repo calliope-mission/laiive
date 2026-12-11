@@ -7,7 +7,7 @@
  * A known gap counts as a miss, as on the AI tab (decision 2026-10-29): the
  * dataset's label is the truth.
  */
-import type { BenchRun } from "@/api/console";
+import type { BenchRun } from "@/admin/api/console";
 import { ratio } from "@/admin/metrics";
 
 export type Role = BenchRun["role"];

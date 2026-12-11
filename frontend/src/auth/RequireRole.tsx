@@ -1,6 +1,6 @@
 import { Navigate, useLocation } from "react-router-dom";
-import { useAuth } from "@/auth/AuthProvider";
-import type { UserRole } from "@/auth/supabase";
+import { useAuth } from "@/components/AuthProvider";
+import type { UserRole } from "@/lib/supabase";
 
 /** user < pro < admin — the same order the gateway's requireRole uses. */
 const ROLES: readonly UserRole[] = ["user", "pro", "admin"];

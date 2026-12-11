@@ -5,14 +5,16 @@ import { toast } from "sonner";
 import { ReviewBox } from "@/admin/ReviewBox";
 import { ColumnBody, ColumnFoot, ReviewFrame, usePosition, type RailEntry } from "@/admin/ReviewFrame";
 import { A } from "@/admin/strings";
-import { AdminButton, adminWhen, Badge, Empty, Panel, type Tone } from "@/admin/ui";
+import { AdminButton, adminWhen, Empty } from "@/admin/ui";
+import { Badge, type Tone } from "@/components/ui/Badge";
+import { Panel } from "@/components/ui/Panel";
 import {
   useAddExtractionCase,
   useExtractionCases,
   useSaveExtractionLabel,
   type ExtractionCase,
   type ExtractionExpect,
-} from "@/api/console";
+} from "@/admin/api/console";
 import { Label } from "@/components/ui/Label";
 import { cn } from "@/lib/cn";
 

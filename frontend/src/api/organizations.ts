@@ -21,7 +21,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ArtistHit, VenueHit } from "@shared/protocol";
 import { apiFetch } from "./client";
 import { fetchEventsByUid } from "./savedEvents";
-import { supabase } from "@/auth/supabase";
+import { supabase } from "@/lib/supabase";
 
 export type OrgKind = "venue" | "artist" | "promoter" | "agency";
 export type OrgRole = "owner" | "admin" | "member";

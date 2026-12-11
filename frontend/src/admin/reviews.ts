@@ -4,9 +4,9 @@
  * is one more entry here and one more route under /admin/reviews.
  */
 import type { DiscoverySource } from "@shared/protocol";
-import { useReports } from "@/api/admin";
-import { useExtractionCases, useHomework, type HomeworkItem } from "@/api/console";
-import { useCities, useReviewItems, useSources } from "@/api/review";
+import { useReports } from "@/admin/api/admin";
+import { useExtractionCases, useHomework, type HomeworkItem } from "@/admin/api/console";
+import { useCities, useReviewItems, useSources } from "@/admin/api/review";
 import { A } from "@/admin/strings";
 
 export type Service = "retriever" | "search" | "publisher";

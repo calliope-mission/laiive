@@ -15,20 +15,20 @@ import { A } from "@/admin/strings";
 import {
   AdminButton,
   adminWhen,
-  Badge,
   Empty,
   Line,
-  Panel,
   Section,
   useDays,
   WindowSwitch,
 } from "@/admin/ui";
+import { Badge } from "@/components/ui/Badge";
+import { Panel } from "@/components/ui/Panel";
 import {
   useExperiment,
   useExperiments,
   type Experiment,
   type Experiments,
-} from "@/api/console";
+} from "@/admin/api/console";
 
 const T = A.console.experiments;
 const SUB = "font-mono text-2xs uppercase tracking-[0.11em] text-pro-dim";

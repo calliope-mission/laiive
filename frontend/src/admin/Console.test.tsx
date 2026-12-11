@@ -11,8 +11,8 @@ import { ProblemsTab } from "./ProblemsTab";
 import { ReviewsTab } from "./ReviewsTab";
 import { A } from "./strings";
 import { UsageTab } from "./UsageTab";
-import type { Homework, Problems, Usage } from "@/api/console";
-import AdminConsole from "@/pages/AdminConsole";
+import type { Homework, Problems, Usage } from "@/admin/api/console";
+import AdminConsole from "@/admin/AdminConsole";
 import { renderWith } from "@/test/renderWith";
 
 const api = vi.hoisted(() => ({ fetch: vi.fn() }));

@@ -1,5 +1,5 @@
 import { flips, passRate } from "@/admin/metrics";
-import type { Experiment, ExperimentDetail, Manifest } from "@/api/console";
+import type { Experiment, ExperimentDetail, Manifest } from "@/admin/api/console";
 
 /**
  * The Experiments tab's arithmetic (X4 of docs/plans/evals-and-monitoring.md):

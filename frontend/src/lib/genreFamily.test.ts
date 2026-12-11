@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { GENRE_FAMILIES, familyColor, genreFamily } from "./genreFamily";
-import { contrast, cssToken } from "./contrast";
+import { contrast, cssToken } from "@/test/contrast";
 
 describe("genreFamily", () => {
   it("the first genre the table knows decides", () => {

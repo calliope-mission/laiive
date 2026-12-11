@@ -5,7 +5,7 @@ import type {
   Experiments,
   Manifest,
   SuiteSums,
-} from "@/api/console";
+} from "@/admin/api/console";
 import { bench } from "./bench.fixtures";
 
 const role = (model: string, prompt = "a") => ({

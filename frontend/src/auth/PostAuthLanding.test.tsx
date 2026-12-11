@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/auth/AuthProvider", () => ({ useAuth: () => mocks.auth }));
+vi.mock("@/components/AuthProvider", () => ({ useAuth: () => mocks.auth }));
 
 beforeEach(() => {
   mocks.auth = { user: { id: "user-1", email: "promoter@example.com" }, isLoading: false };

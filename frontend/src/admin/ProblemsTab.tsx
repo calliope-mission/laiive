@@ -4,16 +4,16 @@ import { triage } from "@/admin/triage";
 import {
   adminWhen,
   AdminButton,
-  Badge,
   Empty,
   Line,
-  Panel,
   Rows,
   Section,
   useDays,
   WindowSwitch,
 } from "@/admin/ui";
-import { useProblems, type Problems, type ServiceHealth } from "@/api/console";
+import { Badge } from "@/components/ui/Badge";
+import { Panel } from "@/components/ui/Panel";
+import { useProblems, type Problems, type ServiceHealth } from "@/admin/api/console";
 
 const P = A.console.problems;
 const FLY = ["laiive-gateway", "laiive-retriever", "laiive-pusher"];
