@@ -35,6 +35,15 @@ deletes, so the owner ran them, on 2026-10-23.
       (5 commits, the Girona sweep and its reports). Already gone on 2026-10-23.
 - [x] Delete the merged branches on `origin`: none left on 2026-10-23 (GitHub deletes a merged
       PR's branch); `legacy/pre-refactor` stays as an archive.
+- [x] Two unmerged branches were still on `origin` and are deleted (owner, 2026-12-11):
+      `feat/type-scale-at-owner-size`, whose local copy went on 2026-10-23, and
+      `docs/model-bench-done`, with its local copy. `repo-structure.md` (Stage 4) says what each held.
+- [ ] Seven more old branches hold commits that are not in `develop` (found 2026-12-11); the
+      owner decides. Four are already in `develop` under other hashes: `feat/girona-sweep`,
+      `fix/fires-group-aliases` and `test/known-gaps-2026-11-08` (local), and
+      `feat/promoter-onboarding-and-surface` (on `origin`). Three are not:
+      `docs/plan-retriever-deployed` (2 commits) and `fix/ink-club-dates` (5), both local, and
+      `fix/placeless-events` (5, on `origin`; its local copy went on 2026-10-23).
 
 ## Phase 3: docs and assets (branch `chore/repo-cleanup`)
 - [x] `prefect.yaml`: dead. `serve.py` does the scheduling; its deployment names are stale and its

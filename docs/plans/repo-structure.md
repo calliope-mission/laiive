@@ -382,7 +382,7 @@ Checks: 743 tests collected and 489 passed with 75 skipped, as before; ruff and 
 - Two scripts are also library code: `tests/support/graph_fixture.py` imports `ops/setup_schema.py`, and `tests/support/eval_collector.py` reads `PRICES` from `evals/traces.py`. Stage 6 notes the same about the pusher.
 - `ops/backfill_genres.py` and `ops/genre_tree.py` take no `--help`. `backfill_genres` with an unknown argument starts a dry run against the graph the `.env` names.
 - `services/retriever/README.md` is an empty file. The service shape lists a README.
-- Two old local branches still change retriever files at their old paths: `docs/model-bench-done` and `fix/fires-group-aliases`. `repo-cleanup.md` lists the unmerged branches to drop.
+- One old local branch still changes retriever files at their old paths: `fix/fires-group-aliases`. Its one commit is already in `develop` under another hash. The other, `docs/model-bench-done`, was dropped on 2026-12-11 (see Stage 4).
 - Nothing offline tests `play` and `judge` in `tests/support/turns.py`: only the live turns suite and the optimizer run them.
 
 ## Stage 4: Frontend
@@ -482,9 +482,15 @@ The owner answered the four follow-ups one by one: move it; fix or delete the th
 
 Checks: typecheck passes; lint has the same one warning; 390 tests pass in 52 files, as before; the build passes with 227 modules (one more, `chat/api/transcribe.ts`) and the same CSS output byte for byte. No import crosses from one feature into another, or between `admin/tabs/` and `admin/reviews/`. Every quoted path names a file, and every sub-folder holds at least three. `src/typeScale.test.ts` is now the one test named for no file, as Stage 0 found. A script moved 38 files and rewrote 66 quoted paths.
 
+#### Old branches dropped (owner, 2026-12-11)
+
+- [x] The two old branches that changed frontend files at their old paths are deleted, on `origin` and here.
+  - `feat/type-scale-at-owner-size` held one commit (`db24d40`, 2026-09-16), pushed after its PR (#123) had merged: card text at 20, and the promoter and admin pages at 18 through a `--type-scale` multiplier. That work is not in `develop`, and no PR keeps the commit.
+  - `docs/model-bench-done` held one commit (`ea3c4fe`, 2026-11-08), which its closed PR (#276) still keeps. It moved the model bench plan to `done/` and pointed the comments at the new place. `develop` has the move from another commit, but not the comments.
+
 #### Follow-ups (not done here)
 
-- Two old branches change frontend files at their old paths: `origin/feat/type-scale-at-owner-size` (2026-09-16) and `docs/model-bench-done` (2026-11-08). `repo-cleanup.md` lists the unmerged branches to drop.
+- 18 comments in 16 files still name `docs/plans/model-bench.md`; the plan is in `docs/plans/done/`. One of the 16 is an applied migration, which is not rewritten.
 
 ## Stage 5: Search
 
