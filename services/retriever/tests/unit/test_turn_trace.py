@@ -154,9 +154,9 @@ def test_every_stage_is_a_child_of_the_one_turn_span(spans, pipe):
     }
     for span in stages:
         assert span.parent is not None, f"{span.name} has no parent"
-        assert (
-            span.parent.span_id == turn.context.span_id
-        ), f"{span.name} is not a child of the turn"
+        assert span.parent.span_id == turn.context.span_id, (
+            f"{span.name} is not a child of the turn"
+        )
 
 
 def test_a_doubt_adds_the_clarify_stage_and_its_reading(spans, pipe):

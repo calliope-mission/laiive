@@ -1,0 +1,18 @@
+# One ruff config for the four Python services (retriever, pusher, search,
+# shared). ruff finds it from inside any of them: none has a [tool.ruff] table.
+#
+# The version is pinned in each service's pyproject.toml and in
+# .pre-commit-config.yaml. This file pins what that version checks.
+target-version = "py313"
+# Python files only, as before the bump. ruff 0.17 also formats the Python
+# blocks of Markdown files by default; the hooks pass it `.py` files only, so
+# `ruff format .` in a service would touch files the gate never looks at.
+include = ["*.py", "*.pyi", "**/pyproject.toml"]
+
+[lint]
+# The rules ruff 0.4.9 ran by default, which are the rules this code was
+# written under. ruff's own default set has grown since: import order, broad
+# excepts, pyupgrade and more. On 2026-12-11, ruff 0.17.6 with its own defaults
+# flagged 317 things in the four services, 189 of them auto-fixable. Widening
+# this list is a decision of its own, with its own diff.
+select = ["E4", "E7", "E9", "F"]
