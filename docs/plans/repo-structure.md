@@ -489,10 +489,7 @@ Checks: typecheck passes; lint has the same one warning; 390 tests pass in 52 fi
   - `docs/model-bench-done` held one commit (`ea3c4fe`, 2026-11-08), which its closed PR (#276) still keeps. It moved the model bench plan to `done/` and pointed the comments at the new place. `develop` has the move from another commit, but not the comments.
 - [x] The 17 comments that named `docs/plans/model-bench.md` name `docs/plans/done/model-bench.md`, in 15 files. An 18th is in the applied migration `20261107000035_model_bench_runs.sql` and keeps the old path: an applied migration is not rewritten.
 - [x] Six more old branches are deleted. `repo-cleanup.md` (Phase 2) lists them and what each held.
-
-#### Follow-ups (not done here)
-
-- One old branch changes search files at the paths they have today: `fix/ink-club-dates`, on this machine only. It holds the finished fix for Ink Club's dates, which `develop` lacks. Stage 5 may move those files. The owner said to drop it with the six, and it is held back for a second word: `repo-cleanup.md` (Phase 2) says what it holds.
+- [x] A seventh, `fix/ink-club-dates`, was held back at first because it held an unmerged fix, and is deleted too on the owner's second word. Outside `develop`, `origin` and this machine now hold only the archive `experiment/k3s`, so no old branch changes a file at an old path.
 
 ## Stage 5: Search
 

@@ -45,11 +45,12 @@ deletes, so the owner ran them, on 2026-10-23.
       (local) was the first two commits of `fix/ink-club-dates`, below. `fix/placeless-events`
       (on `origin`, tip `7b81e8f`, five commits) was the first Girona sweep; the sweep that
       merged later replaced it (`done/girona-sweep.md`), and its local copy went on 2026-10-23.
-- [ ] `fix/ink-club-dates` (local only, tip `d626556`, five commits): the owner said to drop it
-      with the six, and it is held back for a second word. It holds the finished fix for Ink
+- [x] `fix/ink-club-dates` (local only, tip `d626556`, five commits) is deleted too (owner,
+      2026-12-11). It was held back for a second word, because it held the finished fix for Ink
       Club's dating gap (`9382f39`, search code and tests), which `develop` does not have and
-      which `fix-event-dates.md` lists as the first root cause to fix. It also holds plan notes
-      of 2026-10-23 and 2026-10-24 that the plan in `develop` lacks. It is on this machine only.
+      which `fix-event-dates.md` lists as the first root cause to fix, and plan notes of
+      2026-10-23 and 2026-10-24 that the plan in `develop` lacks. The owner said to drop it
+      knowing that. It was never on `origin`, so that fix has to be written again.
 
 ## Phase 3: docs and assets (branch `chore/repo-cleanup`)
 - [x] `prefect.yaml`: dead. `serve.py` does the scheduling; its deployment names are stale and its
