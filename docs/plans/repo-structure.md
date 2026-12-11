@@ -1,7 +1,7 @@
 ---
 status: active
 step: foundation
-next: the owner answers the six questions of the Stage 5 report; nothing in search moves before that
+next: Stage 5, the moves the owner approved on 2026-12-11; the owner still says what happens to the 41 tests that read the spike files
 ---
 # Repository structure
 
@@ -18,7 +18,7 @@ The file lists below were written from file names only. They are starting guesse
 | 2 | Gateway | done | `chore/structure-2-gateway` | Done on 2026-12-09. Merged (PR #325) |
 | 3 | Retriever | done | `chore/structure-3-retriever` | Done on 2026-12-10. Merged (PR #327). Three follow-ups on `chore/structure-3-followups` |
 | 4 | Frontend | done | `chore/structure-4-frontend` | Done on 2026-12-11. Merged (PR #329). Four follow-ups on `chore/structure-4-followups` |
-| 5 | Search | active | `chore/structure-5-search` | The read-only report is written (2026-12-11). Waiting for the owner's answers |
+| 5 | Search | active | `chore/structure-5-search` | The report is written and answered (2026-12-11). The moves are under way |
 | 6 | Wrap-up | todo | `chore/structure-6-wrapup` | |
 
 Order: smallest and safest first. Search is last because it needs decisions, not only moves.
@@ -624,6 +624,19 @@ Not touched either way: the git-ignored `services/search/data/spike/` on the own
 4. The verdict columns in the two result files: leave them, or drop them from the runners so no verdict is ever typed into a file that a run rewrites?
 5. Tests: `tests/pipeline/` for the sixteen, names kept?
 6. `evals/README.md`: a short one (the two studies, how to run each, what a run costs)?
+
+### Stage 5 results (2026-12-11)
+
+#### The owner's answers
+
+1. The five renames: all of them, as recommended.
+2. The spikes: keep none. Both scripts go, and so do the files in `tests/fixtures/spike/`, the six that tests read included.
+3. The result files are git-ignored, and so is "any kind of data or data treatment of this kind".
+4. The verdict columns stay. The study's README says that a run rewrites the file.
+5. `tests/pipeline/` for the sixteen, names kept.
+6. A short `evals/README.md`: yes.
+
+Open after answer 2: 41 of the 501 tests read the six files (6 in collect, 5 in discover, 23 in extract, 4 in profiling, 3 in providers). The owner is asked what happens to them: the rows and fields they read stay as small samples, or the 41 tests go, or the six files stay under a path with no "spike" in it.
 
 ## Stage 6: Wrap-up
 
