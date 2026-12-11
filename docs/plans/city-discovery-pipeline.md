@@ -117,7 +117,7 @@ of search measured. Bergamo (province) is the first city profile.
       `agent/pipeline/review.py` + `/discovery/review/*` routes (approve writes one event
       through `graph.write_event`, the click is the OK; reject with a reason; missed rows;
       source status and trusted edits), types in `services/shared/ts/protocol.ts`,
-      `frontend/src/admin/api/review.ts`, `admin/AdminReview.tsx` at `/admin/review` (Queue, Runs,
+      `frontend/src/admin/api/review.ts`, `admin/reviews/AdminReview.tsx` at `/admin/review` (Queue, Runs,
       Sources tabs), strings in `admin/strings.ts`. The gateway needs no change: the
       admin-only `/api/admin/search/*` proxy already covers `/discovery/*` (2026-11-10).
 - [x] 9. Gold set + evaluation command + weekly improvement summary + tests. The gold set is
@@ -752,7 +752,7 @@ so a sleeping laptop runs it at wake): `make collect CITY=bergamo` Tuesday and F
 like `make evals`. No GitHub schedule, ever.
 
 ### Review UI (admin console)
-- Route `/admin/review`, page `frontend/src/admin/AdminReview.tsx`, client
+- Route `/admin/review`, page `frontend/src/admin/reviews/AdminReview.tsx`, client
   `frontend/src/admin/api/review.ts` over the existing admin-only proxy `/api/admin/search/review/*`
   (local gateway + local search, like `/admin/sweeps`). Types in `services/shared/ts/protocol.ts`
   (`ReviewItem`, `FieldDecision`, `DiscoveryRun`, `DiscoverySource`).

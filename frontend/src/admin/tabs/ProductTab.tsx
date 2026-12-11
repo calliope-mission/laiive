@@ -8,7 +8,7 @@ import {
   ratio,
   rates,
   retention,
-} from "@/admin/metrics";
+} from "@/admin/tabs/metrics";
 import { A } from "@/admin/strings";
 import {
   AdminButton,

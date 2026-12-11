@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { BenchSection } from "@/admin/BenchSection";
-import { dollars } from "@/admin/bench";
+import { BenchSection } from "@/admin/tabs/BenchSection";
+import { dollars } from "@/admin/tabs/bench";
 import {
   bands,
   firstAt,
@@ -9,8 +9,8 @@ import {
   suiteNames,
   timeline,
   type Column,
-} from "@/admin/experiments";
-import { ms, passRate, pct } from "@/admin/metrics";
+} from "@/admin/tabs/experiments";
+import { ms, passRate, pct } from "@/admin/tabs/metrics";
 import { A } from "@/admin/strings";
 import {
   AdminButton,
@@ -37,7 +37,7 @@ const SUB = "font-mono text-2xs uppercase tracking-[0.11em] text-pro-dim";
  * Every `make evals` run as an experiment (X4 of
  * docs/plans/evals-and-monitoring.md): a suite's pass rate over time with the
  * setup changes marked, the runs to pick two from, the compare of those two,
- * and the model bench. The arithmetic is in admin/experiments.ts.
+ * and the model bench. The arithmetic is in admin/tabs/experiments.ts.
  */
 export function ExperimentsTab() {
   const [days, setDays] = useDays();

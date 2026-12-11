@@ -108,8 +108,8 @@ Rules: Route handlers live in routes · Sub-folders start at three files, which 
 ```text
 frontend/src/
 ├── App.tsx  main.tsx  env.ts  index.css
-├── chat/          # the chat page, its map, genre chips and list/map switch
-├── admin/         # admin console: pages, tabs, metrics, reviews; its own API calls in api/
+├── chat/          # the chat page, its map, genre chips and list/map switch; its own API calls in api/
+├── admin/         # admin console: the shell, the number tabs in tabs/, the review screens in reviews/; its own API calls in api/
 ├── pro/           # promoter and organisation pages and components; its own API calls in api/
 ├── auth/          # sign-in, callback, invitations, role checks
 ├── account/       # account and saved events

@@ -3,7 +3,7 @@ import { Map as MapLibre, Marker, setWorkerUrl, type ExpressionSpecification } f
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
-import type { UserLocation } from "@/api/chat";
+import type { UserLocation } from "@/chat/api/chat";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
 import { formatDayMonth, formatTime } from "@/lib/eventText";

@@ -17,7 +17,7 @@ The file lists below were written from file names only. They are starting guesse
 | 1 | Top-level housekeeping, `design/` and `assets/` | done | `chore/structure-1-housekeeping` | Done on 2026-12-09. Merged (PR #324) |
 | 2 | Gateway | done | `chore/structure-2-gateway` | Done on 2026-12-09. Merged (PR #325) |
 | 3 | Retriever | done | `chore/structure-3-retriever` | Done on 2026-12-10. Merged (PR #327). Three follow-ups on `chore/structure-3-followups` |
-| 4 | Frontend | done | `chore/structure-4-frontend` | Done on 2026-12-11 |
+| 4 | Frontend | done | `chore/structure-4-frontend` | Done on 2026-12-11. Merged (PR #329). Four follow-ups on `chore/structure-4-followups` |
 | 5 | Search | todo | `chore/structure-5-search` | |
 | 6 | Wrap-up | todo | `chore/structure-6-wrapup` | |
 
@@ -471,12 +471,19 @@ Baseline taken on 2026-12-11 at `d761bba`, before the first move.
 - The layout spec: no requirement changed. Four comment lines of its frontend tree were edited by hand, as the change's proposal lists: `chat/` no longer names the composer, the event cards and audio; `api/` is "shared calls only"; `admin/` and `pro/` show their `api/` sub-folder.
 - `frontend/CLAUDE.md` is 37 lines. Every command in it was run from `frontend/` on 2026-12-11.
 
+#### Follow-ups done after the merge (owner, 2026-12-11, on `chore/structure-4-followups`)
+
+The owner answered the four follow-ups one by one: move it; fix or delete the three tests; organize the folder; fix or delete the README line.
+
+- [x] `api/chat.ts` and its test are in `chat/api/`. No type had to become shared: the promoter's submit page only ever used `role` and `content`, so `pro/api/push.ts` declares its own `SubmissionMessage` and the chat keeps `ChatMessage` whole. `api/ingest.ts` is split the same way: `transcribe` is `chat/api/transcribe.ts`, and `ingestFile` with its types is `pro/api/ingest.ts`. `transcribe` is a file of its own, not a line of `chat.ts`: two chat tests replace that whole module with a stub. With it `chat/api/` holds three files, which is where a sub-folder starts. `chat/chat.ts` was not an option: beside `Chat.tsx`, on Windows an import of `@/chat/Chat` would find `chat.ts` first.
+- [x] The three tests are named for their file. None of the files they test had moved or been renamed, and all three test live code, so none is deleted. `admin/Console.test.tsx` is `admin/AdminConsole.test.tsx`. `admin/AdminStatsError.test.tsx` is `admin/reviews/AdminStats.error.test.tsx`; it keeps a file of its own because it replaces a module that the other test of `AdminStats` needs real. `pro/normalizeTicketUrl.test.ts` is `pro/EventForm.ticketUrl.test.ts`.
+- [x] `admin/` has two sub-folders, split where the shell already splits its pages: the tabs that read in a column, and the reviews that take the whole width. `tabs/` (17 files): the Usage, AI, Experiments, Product and Problems tabs, `BenchSection`, and the maths, fixtures and tests of `bench`, `experiments`, `metrics` and `triage`. `reviews/` (16 files): `ReviewsTab`, the list of sets `reviews.ts`, `ReviewFrame`, `ReviewBox`, the answers, extraction and discovery reviews, and the sweep reports (`AdminQueue`, `AdminReport`, `AdminStats`). At the top: the shell `AdminConsole.tsx` and its test, `strings.ts` and `ui.tsx`. `api/` is as it was. Neither sub-folder imports the other. The Reviews tab is in `reviews/`, not `tabs/`: with the list of sets beside it, only the shell and `App.tsx` read into `reviews/` from outside. No file is renamed.
+- [x] The "Run" part of `frontend/README.md` is needed: the app shows errors without the stack, and `env.ts` sends a reader to that file. Its hand-typed `uv run uvicorn` line is gone: the part now names the Makefile targets, which hold the working command. A comment in the Makefile said the local gateway defaults to 8010; the line under it sets 8020, and the comment now says so.
+
+Checks: typecheck passes; lint has the same one warning; 390 tests pass in 52 files, as before; the build passes with 227 modules (one more, `chat/api/transcribe.ts`) and the same CSS output byte for byte. No import crosses from one feature into another, or between `admin/tabs/` and `admin/reviews/`. Every quoted path names a file, and every sub-folder holds at least three. `src/typeScale.test.ts` is now the one test named for no file, as Stage 0 found. A script moved 38 files and rewrote 66 quoted paths.
+
 #### Follow-ups (not done here)
 
-- `api/chat.ts` is the chat's, shared for one type: with `ChatMessage` in a shared file it could move to `chat/`. `api/ingest.ts` holds one call of the chat and one of the promoter pages, and could be split the same way. No rule is broken by leaving them.
-- Three tests sit in the right folder under a name that matches no file: `admin/AdminStatsError.test.tsx` (the error state of `AdminStats.tsx`), `admin/Console.test.tsx` (`AdminConsole.tsx` and its tabs) and `pro/normalizeTicketUrl.test.ts` (a function of `EventForm.tsx`). `src/typeScale.test.ts` stays at the top, as Stage 0 found.
-- `admin/` holds 37 files in one flat folder, plus `admin/api/`.
-- The "Run" part of `frontend/README.md` still gives `uv run uvicorn`, which the root `CLAUDE.md` says fails on this machine.
 - Two old branches change frontend files at their old paths: `origin/feat/type-scale-at-owner-size` (2026-09-16) and `docs/model-bench-done` (2026-11-08). `repo-cleanup.md` lists the unmerged branches to drop.
 
 ## Stage 5: Search

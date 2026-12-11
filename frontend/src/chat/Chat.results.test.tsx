@@ -7,7 +7,7 @@ import { renderWith } from "@/test/renderWith";
 
 const en = translations.en;
 
-vi.mock("@/api/chat", () => ({ sendFeedback: vi.fn() }));
+vi.mock("@/chat/api/chat", () => ({ sendFeedback: vi.fn() }));
 
 const cards = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ uid: `e${i}`, name: `Gig ${i}` }) as EventCard);

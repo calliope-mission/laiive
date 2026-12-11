@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
-import { useReviewSets } from "@/admin/reviews";
+import { useReviewSets } from "@/admin/reviews/reviews";
 import { A } from "@/admin/strings";
 import { Panel } from "@/components/ui/Panel";
 import { Icon } from "@/components/Icon";

@@ -14,8 +14,8 @@ import {
   type Filters,
   type ModelStat,
   type Role,
-} from "@/admin/bench";
-import { ms, pct } from "@/admin/metrics";
+} from "@/admin/tabs/bench";
+import { ms, pct } from "@/admin/tabs/metrics";
 import { A } from "@/admin/strings";
 import { AdminButton, Empty, Line, Rows, Section, Tile } from "@/admin/ui";
 import { Badge } from "@/components/ui/Badge";
@@ -31,7 +31,7 @@ const FIELD =
  * The model bench (docs/plans/model-bench.md), the Experiments tab's last
  * section: for each LLM role, every model the bench tried, against the role's
  * production model. The runs come from `make bench`; the arithmetic is in
- * admin/bench.ts. No chart library: the scatter is a hand-drawn SVG, the bars
+ * admin/tabs/bench.ts. No chart library: the scatter is a hand-drawn SVG, the bars
  * are the console's `Rows`.
  */
 export function BenchSection({ runs }: { runs: BenchRun[] }) {

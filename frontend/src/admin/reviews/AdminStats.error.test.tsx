@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AdminStats } from "./AdminStats";
-import { A } from "./strings";
+import { A } from "@/admin/strings";
 import { renderWith } from "@/test/renderWith";
 
 // The error branch, with the hook mocked whole: driving a real rejected fetch

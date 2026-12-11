@@ -1,7 +1,12 @@
 import type { EventDraft, FormExtracted, WalkState } from "@shared/protocol";
 import { apiFetch } from "@/api/client";
 import { readProtocolStream } from "@/api/sse";
-import type { ChatMessage } from "@/api/chat";
+
+/** One turn of the submission chat. The pusher reads who spoke and the words, nothing else. */
+export interface SubmissionMessage {
+  role: "user" | "assistant";
+  content: string;
+}
 
 export interface SubmissionHandlers {
   onStatus?: (state: string) => void;
@@ -34,7 +39,7 @@ export interface WalkEcho {
  * `walk` on every following turn so it can refine just the current event.
  */
 export async function streamSubmission(
-  messages: ChatMessage[],
+  messages: SubmissionMessage[],
   options: {
     signal?: AbortSignal;
     handlers?: SubmissionHandlers;

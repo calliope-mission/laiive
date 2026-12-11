@@ -14,7 +14,7 @@ import {
   tagRate,
   usd,
   type Suite,
-} from "@/admin/metrics";
+} from "@/admin/tabs/metrics";
 import { A } from "@/admin/strings";
 import {
   adminWhen,

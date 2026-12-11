@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ExtractionReview, fromExpect, parse, toExpect } from "./ExtractionReview";
-import { A } from "./strings";
+import { A } from "@/admin/strings";
 import type { ExtractionCase } from "@/admin/api/console";
 import { renderWith } from "@/test/renderWith";
 

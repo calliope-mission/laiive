@@ -7,7 +7,7 @@ import { renderWith } from "@/test/renderWith";
 const en = translations.en;
 
 const api = vi.hoisted(() => ({ sendFeedback: vi.fn(() => Promise.resolve()) }));
-vi.mock("@/api/chat", () => ({ sendFeedback: api.sendFeedback }));
+vi.mock("@/chat/api/chat", () => ({ sendFeedback: api.sendFeedback }));
 
 describe("TurnFeedback", () => {
   it("posts the down on click — before any reason — then the reason as a second post", async () => {

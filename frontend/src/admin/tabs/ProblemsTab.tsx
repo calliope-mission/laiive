@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { A } from "@/admin/strings";
-import { triage } from "@/admin/triage";
+import { triage } from "@/admin/tabs/triage";
 import {
   adminWhen,
   AdminButton,
