@@ -19,7 +19,7 @@ from datetime import UTC, date, datetime, timedelta
 from loguru import logger
 
 from agent.pipeline import dataset, extract
-from agent.pipeline import profile as profiles
+from agent.pipeline import city_profile as profiles
 from agent.pipeline import providers, registry, store
 from agent.pipeline.runs import Run
 

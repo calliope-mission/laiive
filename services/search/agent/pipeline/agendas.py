@@ -22,7 +22,7 @@ from loguru import logger
 
 from agent import page_reader, tavily
 from agent.pipeline import extract
-from agent.pipeline import profile as profiles
+from agent.pipeline import city_profile as profiles
 from agent.pipeline import registry
 from agent.pipeline.runs import Run
 

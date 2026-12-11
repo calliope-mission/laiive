@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from laiive_shared import EventDraft
 
 from agent.api import app
-from agent.pipeline import discover, profile, runs
+from agent.pipeline import city_profile, discover, runs
 from agent.tavily import SearchHit
 from conftest import http_response
 
@@ -24,7 +24,7 @@ def fixture(name: str) -> dict:
 
 @pytest.fixture
 def bergamo():
-    return profile.load("bergamo")
+    return city_profile.load("bergamo")
 
 
 @pytest.fixture

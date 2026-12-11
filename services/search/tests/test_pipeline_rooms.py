@@ -83,9 +83,9 @@ class TestInTheFlyerStage:
 
 @pytest.fixture
 def bergamo_profile():
-    from agent.pipeline import profile
+    from agent.pipeline import city_profile
 
-    return profile.load("bergamo")
+    return city_profile.load("bergamo")
 
 
 class TestInTheWebStage:

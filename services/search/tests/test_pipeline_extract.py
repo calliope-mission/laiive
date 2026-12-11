@@ -10,7 +10,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from agent.pipeline import extract, profile, runs
+from agent.pipeline import city_profile, extract, runs
 from conftest import flyer_response, http_response
 
 FIXTURES = Path(__file__).parent / "fixtures" / "spike"
@@ -85,7 +85,7 @@ def caption_says(mock_openai, events):
 
 @pytest.fixture
 def bergamo():
-    return profile.load("bergamo")
+    return city_profile.load("bergamo")
 
 
 @pytest.fixture(autouse=True)

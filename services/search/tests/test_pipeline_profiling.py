@@ -9,8 +9,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from agent.api import app
-from agent.pipeline import profile, profiling, runs
-from agent.pipeline.profile import Channel
+from agent.pipeline import city_profile, profiling, runs
+from agent.pipeline.city_profile import Channel
 from conftest import http_response
 
 FIXTURES = Path(__file__).parent / "fixtures" / "spike"
@@ -24,7 +24,7 @@ def fixture(name: str) -> dict:
 
 @pytest.fixture
 def bergamo():
-    return profile.load("bergamo")
+    return city_profile.load("bergamo")
 
 
 @pytest.fixture

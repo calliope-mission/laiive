@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 import pytest
 
 from agent.pipeline import profiling, runs
-from agent.pipeline.profile import Channel
+from agent.pipeline.city_profile import Channel
 from agent.tavily import SearchHit
 from conftest import http_response
 

@@ -7,7 +7,7 @@ from datetime import datetime
 import pytest
 from laiive_shared import EventDraft
 
-from agent.pipeline import agendas, extract, profile
+from agent.pipeline import agendas, city_profile, extract
 from agent.tavily import SearchHit
 from conftest import http_response
 
@@ -16,7 +16,7 @@ NOW = datetime(2026, 11, 10, 12, 0)
 
 @pytest.fixture
 def bergamo():
-    return profile.load("bergamo")
+    return city_profile.load("bergamo")
 
 
 def verdict(bergamo, kind=None, **fields):

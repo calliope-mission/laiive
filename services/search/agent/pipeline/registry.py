@@ -2,7 +2,7 @@
 
 The sweep's ranking columns (status, the decayed counters, cities) belong to
 learning.py and are never written here; the registry's own columns (migration
-37) are. A row is keyed as profile.source_key says, once, when it is made.
+37) are. A row is keyed as city_profile.source_key says, once, when it is made.
 """
 
 import difflib
@@ -12,7 +12,7 @@ from laiive_shared.normalize import norm
 from loguru import logger
 
 from agent.pipeline import store
-from agent.pipeline.profile import Channel, CityProfile, Seed, source_key
+from agent.pipeline.city_profile import Channel, CityProfile, Seed, source_key
 
 TABLE = "search_sources"
 COLUMNS = (

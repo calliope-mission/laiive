@@ -32,8 +32,8 @@ from loguru import logger
 
 from agent import page_reader, tavily
 from agent.pipeline import agendas, extract, providers, registry, store
-from agent.pipeline import profile as profiles
-from agent.pipeline.profile import CityProfile, Term, handle_of
+from agent.pipeline import city_profile as profiles
+from agent.pipeline.city_profile import CityProfile, Term, handle_of
 from agent.pipeline.runs import TABLE, Run
 
 KIND = "venue_discovery"

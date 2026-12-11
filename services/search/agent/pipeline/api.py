@@ -20,7 +20,7 @@ from agent.pipeline import collect as collect_stage
 from agent.pipeline import discover as discover_stage
 from agent.pipeline import evaluate
 from agent.pipeline import extract as extract_stage
-from agent.pipeline import profile as profiles
+from agent.pipeline import city_profile as profiles
 from agent.pipeline import profiling, registry, review, runs
 
 router = APIRouter(prefix="/discovery")

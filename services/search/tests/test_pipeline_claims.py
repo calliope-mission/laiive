@@ -7,7 +7,7 @@ from datetime import date, datetime
 
 import pytest
 
-from agent.pipeline import extract, profile
+from agent.pipeline import city_profile, extract
 
 POSTED = date(2026, 11, 10)
 NOW = datetime(2026, 11, 10, 12, 0)
@@ -49,7 +49,7 @@ class TestResolveClaim:
 
 class TestInTheMerge:
     def test_the_claim_corrects_the_model_and_no_doubt_is_raised(self):
-        bergamo = profile.load("bergamo")
+        bergamo = city_profile.load("bergamo")
         post = {
             "source_id": "capogiro-joy-club-curno",
             "source_name": "CaPoGiRo",
@@ -76,7 +76,7 @@ class TestInTheMerge:
         assert doubts == []
 
     def test_a_claim_no_date_fits_stays_a_doubt(self):
-        bergamo = profile.load("bergamo")
+        bergamo = city_profile.load("bergamo")
         post = {
             "source_id": "x",
             "source_name": "X",

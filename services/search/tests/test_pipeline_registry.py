@@ -1,7 +1,7 @@
 """The source registry on search_sources: seeds in once, candidates deduped
 by name and town, the owner's edits never overwritten."""
 
-from agent.pipeline import profile, registry
+from agent.pipeline import city_profile, registry
 from conftest import http_response
 
 
@@ -35,7 +35,7 @@ class TestSameSource:
 
 class TestSeed:
     def test_seeds_land_with_their_keys(self, mock_store_http):
-        bergamo = profile.load("bergamo")
+        bergamo = city_profile.load("bergamo")
         result = registry.seed(bergamo)
         rows = posted(mock_store_http)
         assert result == {"added": len(bergamo.seeds), "kept": 0}
@@ -50,7 +50,7 @@ class TestSeed:
         assert "pages" not in by_key["dastebergamo.com"]
 
     def test_an_existing_row_is_kept(self, mock_store_http):
-        bergamo = profile.load("bergamo")
+        bergamo = city_profile.load("bergamo")
         mock_store_http.get.return_value = http_response(
             200,
             [{"domain": "instagram.com/bolgia.official", "registry_status": "dropped"}],
@@ -64,7 +64,7 @@ class TestSeed:
     def test_a_sweep_row_without_registry_columns_is_filled(self, mock_store_http):
         """dastebergamo.com exists from the Tavily sweeps with registry_status
         null: the seed fills the registry columns of that very row."""
-        bergamo = profile.load("bergamo")
+        bergamo = city_profile.load("bergamo")
         mock_store_http.get.return_value = http_response(
             200, [{"domain": "dastebergamo.com", "registry_status": None}]
         )
@@ -74,7 +74,7 @@ class TestSeed:
 
 class TestAddCandidates:
     def test_known_places_are_skipped_and_new_ones_keyed(self, mock_store_http):
-        bergamo = profile.load("bergamo")
+        bergamo = city_profile.load("bergamo")
         mock_store_http.get.return_value = http_response(
             200,
             [
@@ -112,12 +112,12 @@ class TestAddCandidates:
         assert rows["nuovo-posto-bergamo"]["registry_status"] == "candidate"
 
     def test_nothing_found_writes_nothing(self, mock_store_http):
-        bergamo = profile.load("bergamo")
+        bergamo = city_profile.load("bergamo")
         assert registry.add_candidates(bergamo, [], None)["new"] == 0
         assert posted(mock_store_http) == []
 
     def test_dropped_categories_never_become_rows(self, mock_store_http):
-        bergamo = profile.load("bergamo")
+        bergamo = city_profile.load("bergamo")
         found = [
             {
                 "name": "Comune di Dalmine",
@@ -140,7 +140,7 @@ class TestPrune:
     def test_only_untouched_discovered_candidates_in_dropped_categories(
         self, mock_store_http
     ):
-        bergamo = profile.load("bergamo")
+        bergamo = city_profile.load("bergamo")
         mock_store_http.get.return_value = http_response(
             200,
             [

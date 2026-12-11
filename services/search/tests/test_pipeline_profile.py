@@ -3,18 +3,18 @@ the key rule have to hold, because every provider result goes through them."""
 
 import pytest
 
-from agent.pipeline import profile
+from agent.pipeline import city_profile
 
 
 @pytest.fixture(scope="module")
-def bergamo() -> profile.CityProfile:
-    return profile.load("bergamo")
+def bergamo() -> city_profile.CityProfile:
+    return city_profile.load("bergamo")
 
 
 class TestBergamoFile:
     def test_loads_and_is_listed(self, bergamo):
         assert bergamo.id == "bergamo"
-        assert "bergamo" in profile.available()
+        assert "bergamo" in city_profile.available()
 
     def test_comuni_are_clean(self, bergamo):
         assert bergamo.comuni[0] == "Bergamo"
@@ -32,7 +32,7 @@ class TestBergamoFile:
 
     def test_seed_keys_are_unique(self, bergamo):
         keys = [
-            profile.source_key(
+            city_profile.source_key(
                 s.name,
                 s.town,
                 website=s.domain,
@@ -51,7 +51,7 @@ class TestBergamoFile:
 
     def test_unknown_city_names_the_known_ones(self):
         with pytest.raises(ValueError, match="bergamo"):
-            profile.load("atlantis")
+            city_profile.load("atlantis")
 
 
 class TestFence:
@@ -216,15 +216,15 @@ class TestCategoryTier:
 
 class TestSourceKey:
     def test_own_website_is_the_key(self):
-        assert profile.source_key(
+        assert city_profile.source_key(
             "Bobadilla", "Dalmine", website="https://www.bobadilla.it/"
         ) == ("bobadilla.it")
-        assert profile.source_key("Daste", "Bergamo", website="dastebergamo.com") == (
-            "dastebergamo.com"
-        )
+        assert city_profile.source_key(
+            "Daste", "Bergamo", website="dastebergamo.com"
+        ) == ("dastebergamo.com")
 
     def test_a_platform_page_is_never_the_key(self):
-        key = profile.source_key(
+        key = city_profile.source_key(
             "Zero Club",
             "Bergamo",
             website="https://site.fourvenues.com/en/zero-club",
@@ -234,30 +234,33 @@ class TestSourceKey:
 
     def test_facebook_then_slug(self):
         assert (
-            profile.source_key(
+            city_profile.source_key(
                 "Punto di Fuga Motociclette",
                 "Bergamo",
                 facebook="https://www.facebook.com/PDFMOTOCICLETTE",
             )
             == "facebook.com/pdfmotociclette"
         )
-        assert profile.source_key("Discoteca Scaccomatto", "Predore") == (
+        assert city_profile.source_key("Discoteca Scaccomatto", "Predore") == (
             "discoteca-scaccomatto-predore"
         )
-        assert profile.source_key("Kendà Sound System", "Bergamo") == (
+        assert city_profile.source_key("Kendà Sound System", "Bergamo") == (
             "kenda-sound-system-bergamo"
         )
 
     def test_own_domain_drops_platforms_and_www(self):
         assert (
-            profile.own_domain("https://www.bobadilla.it/discoteca") == "bobadilla.it"
+            city_profile.own_domain("https://www.bobadilla.it/discoteca")
+            == "bobadilla.it"
         )
-        assert profile.own_domain("https://linktr.ee/bolgia") == ""
-        assert profile.own_domain("https://www.instagram.com/bolgia.official/") == ""
-        assert profile.own_domain("") == ""
+        assert city_profile.own_domain("https://linktr.ee/bolgia") == ""
+        assert (
+            city_profile.own_domain("https://www.instagram.com/bolgia.official/") == ""
+        )
+        assert city_profile.own_domain("") == ""
 
     def test_handle_of(self):
-        assert profile.handle_of("https://www.instagram.com/Bolgia.Official/") == (
+        assert city_profile.handle_of("https://www.instagram.com/Bolgia.Official/") == (
             "bolgia.official"
         )
-        assert profile.handle_of("@kendasoundsystem") == "kendasoundsystem"
+        assert city_profile.handle_of("@kendasoundsystem") == "kendasoundsystem"

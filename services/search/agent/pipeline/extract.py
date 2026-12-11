@@ -32,8 +32,8 @@ from loguru import logger
 
 from agent import graph, page_reader
 from agent.pipeline import dataset, providers, registry, store
-from agent.pipeline.profile import CityProfile, handle_of
-from agent.pipeline.profile import load as load_profile
+from agent.pipeline.city_profile import CityProfile, handle_of
+from agent.pipeline.city_profile import load as load_profile
 from agent.pipeline.runs import Run
 from config import settings
 

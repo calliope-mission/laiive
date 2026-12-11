@@ -4,12 +4,12 @@ handle as it came: a wedding photographer, a bar in Taormina, the town hall."""
 
 import pytest
 
-from agent.pipeline import profile, profiling
+from agent.pipeline import city_profile, profiling
 
 
 @pytest.fixture
 def bergamo():
-    return profile.load("bergamo")
+    return city_profile.load("bergamo")
 
 
 class TestHandleMatches:

@@ -22,9 +22,9 @@ from laiive_shared.normalize import norm
 from loguru import logger
 
 from agent import learning, page_reader, tavily
-from agent.pipeline import profile as profiles
+from agent.pipeline import city_profile as profiles
 from agent.pipeline import providers, registry
-from agent.pipeline.profile import Channel, CityProfile, own_domain
+from agent.pipeline.city_profile import Channel, CityProfile, own_domain
 from agent.pipeline.runs import Run
 
 KIND = "source_probe"
