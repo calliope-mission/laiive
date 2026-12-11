@@ -62,7 +62,7 @@ start-frontend:
 
 # The whole chat stack in one terminal: retriever :8002, gateway :8020,
 # frontend :8081. Pusher is not part of it - `make start-pusher` separately
-# for the pro flow. The local gateway defaults to 8010, not 8000: VaiVia's
+# for the pro flow. The local gateway defaults to 8020, not 8000: VaiVia's
 # uvicorn owns :8000 on this box and stays. The gateway reads GATEWAY_PORT
 # from the env, and start-frontend exports the matching VITE_API_URL, which
 # beats frontend/.env. Deploys are untouched (fly.toml sets its own

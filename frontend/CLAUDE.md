@@ -12,7 +12,8 @@ Run from `frontend`.
 
 ## Layout
 
-- Five feature folders under `src/`: `chat/`, `admin/`, `pro/`, `auth/`, `account/`. Each holds its pages, its components and its tests. The API calls only one feature makes are in `admin/api/` and `pro/api/`.
+- Five feature folders under `src/`: `chat/`, `admin/`, `pro/`, `auth/`, `account/`. Each holds its pages, its components and its tests. The API calls only one feature makes are in that feature's `api/` folder: `chat/api/`, `admin/api/`, `pro/api/`.
+- `admin/` has two more folders, and neither imports the other. `tabs/` holds the number tabs (usage, AI, experiments, product, problems) with their maths and fixtures. `reviews/` holds the Reviews tab, the list of review sets (`reviews.ts`) and every review screen, the sweep reports included. The shell (`AdminConsole.tsx`), `strings.ts` and `ui.tsx` stay at the top.
 - Shared folders: `components/` (the primitives in `ui/`), `api/` (the gateway client, the stream parser and every call two features make), `lib/`, `hooks/`, `i18n/`, `styles/`.
 - `test/`: helpers only. `setup.ts` runs before every test, `renderWith.tsx` wraps a screen in the three providers, `contrast.ts` is the contrast maths and the token reader that three tests share.
 - Top of `src/`: `App.tsx` holds every route and is the one file that imports from every feature. Beside it `main.tsx`, `env.ts` and `index.css`.
@@ -20,7 +21,7 @@ Run from `frontend`.
 ## Conventions
 
 - A file used by one feature lives in that feature. When a second feature needs it, it moves to a shared folder. A feature never imports another feature (`openspec/specs/repo-structure/spec.md`).
-- A test sits beside the file it tests: `Chat.tsx`, `Chat.header.test.tsx`.
+- A test sits beside the file it tests and starts with its name: `GenreChips.tsx`, `GenreChips.test.tsx`. When one file has several tests, a word in the middle tells them apart: `Chat.header.test.tsx`, `Chat.map.test.tsx`.
 - `@/` is `src/`. `@shared/protocol` is the wire types and `@evals/` is the retriever's `evals/` folder: the two folders outside `frontend/` that the build reads.
 - Every string a reader sees goes through `i18n/translations.ts`, in five languages. The admin console is the exception: English only, in `admin/strings.ts`.
 - A call to the backend goes through `apiFetch` in `api/client.ts`, which adds the session token. Supabase is called directly only where a database policy already decides who may read or write: sign-in, a person's own rows, an organisation's rows, image uploads.
@@ -34,4 +35,4 @@ Run from `frontend`.
 - `env.ts` throws at start when a `VITE_*` key is missing. The tests get fake values from `vitest.config.ts`. The app needs `frontend/.env`, a copy of `.env.example`.
 - `chat/MapView.tsx` is loaded on demand, because the map library is about 1 MB. A test that opens the map replaces the module.
 - `tailwind.config.ts` replaces Tailwind's type scale with its own: `text-md` exists, a stock size outside the list does not. Keep the t-shirt names: `tailwind-merge` reads any other `text-<word>` as a colour and drops it.
-- Two files sit in `api/` for one name each. `api/chat.ts` is the chat's, but the promoter pages read its `ChatMessage` type. `api/ingest.ts` holds one call of the chat (`transcribe`) and one of the promoter pages (`ingestFile`).
+- The chat and the promoter's submit page each have their own message type: `ChatMessage` in `chat/api/chat.ts`, `SubmissionMessage` in `pro/api/push.ts`. They look alike, and neither feature may import the other's.

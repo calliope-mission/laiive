@@ -11,9 +11,10 @@ npm install
 npm run dev      # http://localhost:8081  (8080 is taken by EnterpriseDB here)
 ```
 
-Needs the stack up: gateway :8000, retriever :8002, pusher :8003
-(`make start-gateway`, and `uv run uvicorn agent.api:app --port 800{2,3}` from
-inside each service directory).
+Needs the stack up: the gateway, the retriever and, for the promoter pages, the
+pusher. From the repository root: `make start-gateway`, `make start-retriever`,
+`make start-pusher`. `make dev` starts the first two and this app in one
+terminal, with `VITE_API_URL` set to the gateway's port.
 
 ```sh
 npm run typecheck   # both tsconfig projects — plain `tsc --noEmit` is a no-op here

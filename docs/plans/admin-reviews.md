@@ -23,7 +23,7 @@ text, and clear design, maybe 2 columns)."
   pipeline errors and no events mixed in one queue (`admin_homework`, 20 items), one
   card with the verdict form under the conversation.
 - The search reviews are separate pages with their own headers and back links:
-  `/admin/review` (`admin/AdminReview.tsx`: queue, runs, sources) and `/admin/sweeps` with
+  `/admin/review` (`admin/reviews/AdminReview.tsx`: queue, runs, sources) and `/admin/sweeps` with
   `/admin/reports/:id`. The console only links to sweeps ("sweeps waiting").
 - Events review: the field table (field, value, from, sure, three buttons) shares a
   1,152 px page with the item list and the flyer, so the value column is a few words wide.
@@ -74,7 +74,7 @@ text, and clear design, maybe 2 columns)."
       two variables too (`--size-secondary`, `--size-tiny`, unset in the app so nothing
       else moves), and the shell sets all four. Frontend tests 376 passed.
 - [x] 3. Reviews: the inbox, the route and its redirect, the sets list. Tests.
-      `/admin/reviews` lists the sets (`admin/reviews.ts`); the sidebar shows the sum of
+      `/admin/reviews` lists the sets (`admin/reviews/reviews.ts`); the sidebar shows the sum of
       what waits. The old addresses redirect: `/admin/homework`, `/admin/sweeps`,
       `/admin/reports/:id`, `/admin/review`. The sweep reports live at
       `/admin/reviews/sweeps`.
@@ -101,7 +101,7 @@ And to avoid this, in the writing boxes (for comments and other texts, not for e
 names) I would like to write in Spanish; then if the set is in another language, the
 system will suggest a translation and I will approve or edit."
 
-- [x] 7. Spanish in the boxes. `admin/ReviewBox.tsx`: a writing box of a review (the
+- [x] 7. Spanish in the boxes. `admin/reviews/ReviewBox.tsx`: a writing box of a review (the
       answers' "what should it have said" and note, the events' field comments, the missed
       event's note) asks for its text in the set's language when the owner leaves the box,
       and shows the answer under it with "Use it" and "Keep mine"; nothing is replaced on
@@ -117,7 +117,7 @@ system will suggest a translation and I will approve or edit."
       row per case, the input, what the pusher read, the owner's label. Gateway
       `GET /api/admin/console/extraction` (each file by its public URL) and
       `POST /api/admin/console/extraction/:id` (the label, who and when). Frontend
-      `admin/ExtractionReview.tsx` at `/admin/reviews/extraction`, the publisher's row in
+      `admin/reviews/ExtractionReview.tsx` at `/admin/reviews/extraction`, the publisher's row in
       the Reviews inbox (waiting = unlabelled): left the input (a flyer shown, a voice note
       played, a document opened, the text as the pusher read it), right each extracted
       field pinned ok or changed, the count of events, a note (a ReviewBox); a saved label
