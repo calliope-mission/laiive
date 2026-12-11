@@ -58,8 +58,9 @@ of search measured. Bergamo (province) is the first city profile.
       failure modes. The 10 images are the first rows of the flyer dataset (metadata
       beside each).
 - [x] Fixtures (keys stripped, commenters and tagged users dropped) under
-      `services/search/tests/fixtures/spike/`; `scripts/spike.py` is the runner, its ledger
-      in `data/spike/ledger.json` (gitignored) enforces the caps.
+      `services/search/tests/fixtures/spike/`; `scripts/spike.py` was the runner, its ledger
+      in `data/spike/ledger.json` (gitignored) enforced the caps. The runner and the
+      fixtures that no test reads were deleted on 2026-12-11 (`repo-structure.md`, Stage 5).
 - [x] Findings in Decisions below. Counters printed for every provider (`spike.py ledger`).
 - [x] GATE 1: table provider x kind of search x cost x quality x verdict. Passed 2026-11-10;
       the owner's answers are in Decisions.

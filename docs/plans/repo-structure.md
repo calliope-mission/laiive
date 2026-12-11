@@ -1,7 +1,7 @@
 ---
 status: active
 step: foundation
-next: Stage 5, the moves the owner approved on 2026-12-11; the owner still says what happens to the 41 tests that read the spike files
+next: the owner says what happens to the 41 tests that read the six spike files (Stage 5, "Open"); then Stage 6
 ---
 # Repository structure
 
@@ -18,7 +18,7 @@ The file lists below were written from file names only. They are starting guesse
 | 2 | Gateway | done | `chore/structure-2-gateway` | Done on 2026-12-09. Merged (PR #325) |
 | 3 | Retriever | done | `chore/structure-3-retriever` | Done on 2026-12-10. Merged (PR #327). Three follow-ups on `chore/structure-3-followups` |
 | 4 | Frontend | done | `chore/structure-4-frontend` | Done on 2026-12-11. Merged (PR #329). Four follow-ups on `chore/structure-4-followups` |
-| 5 | Search | active | `chore/structure-5-search` | The report is written and answered (2026-12-11). The moves are under way |
+| 5 | Search | active | `chore/structure-5-search` | Moved and checked on 2026-12-11. One point is open: the six spike files that 41 tests read |
 | 6 | Wrap-up | todo | `chore/structure-6-wrapup` | |
 
 Order: smallest and safest first. Search is last because it needs decisions, not only moves.
@@ -511,12 +511,14 @@ All four are answered in "Stage 5 report" below.
 
 Then, after my answers:
 
-- [ ] 1. Move `scripts/` into `agent/scripts/`, and update how each script is run.
+- [x] 1. Move `scripts/` into `agent/scripts/`, and update how each script is run.
 - [ ] 2. Delete finished spikes and their fixtures, or turn them into an eval study, as I decided.
-- [ ] 3. In each eval study, move generated files into `results/` and update the runner's output paths.
-- [ ] 4. Check that flow entry points referenced by string still resolve.
-- [ ] 5. Propose, but do not do without approval, grouping the `test_pipeline_*` tests in `tests/pipeline/`.
-- [ ] 6. Write `services/search/CLAUDE.md`.
+   - [x] The two scripts and the twelve files that nothing reads are deleted.
+   - [ ] The six files that 41 tests read: the owner says what happens to those tests ("Open" in the results below).
+- [x] 3. In each eval study, move generated files into `results/` and update the runner's output paths.
+- [x] 4. Check that flow entry points referenced by string still resolve.
+- [x] 5. Propose, but do not do without approval, grouping the `test_pipeline_*` tests in `tests/pipeline/`. Approved, and done.
+- [x] 6. Write `services/search/CLAUDE.md`.
 
 Done when: the same tests pass as in the baseline, the Docker build passes, each flow and script still imports, and each eval runner writes to `results/`.
 
@@ -636,7 +638,67 @@ Not touched either way: the git-ignored `services/search/data/spike/` on the own
 5. `tests/pipeline/` for the sixteen, names kept.
 6. A short `evals/README.md`: yes.
 
-Open after answer 2: 41 of the 501 tests read the six files (6 in collect, 5 in discover, 23 in extract, 4 in profiling, 3 in providers). The owner is asked what happens to them: the rows and fields they read stay as small samples, or the 41 tests go, or the six files stay under a path with no "spike" in it.
+#### Open
+
+Answer 2 leaves one thing to decide. 41 of the 501 tests read the six files: 6 in collect, 5 in discover, 23 in extract, 4 in profiling, 3 in providers. They are the main tests of the pipeline: the collect stage, the Maps search and its fence, the channel checks, and the merge of caption and poster. The six files are still in `tests/fixtures/spike/`, and nothing else of the spike is left. The owner is asked to choose:
+
+- (a) the six files go, and only the rows and fields those tests read stay, as small sample files. All 501 tests stay.
+- (b) the six files and the 41 tests go.
+- (c) the six files stay as they are, under a path with no "spike" in it.
+- (d) the six files leave git and stay on this machine. The 41 tests run here, and are skipped where the files are missing.
+
+#### What moved
+
+All paths are under `services/search/`.
+
+| From | To |
+|---|---|
+| `agent/discovery.py`, `tests/test_discovery.py` | `agent/sweep.py`, `tests/test_sweep.py` |
+| `flows/discovery.py`, `tests/test_flows_discovery.py` | `flows/city_discovery.py`, `tests/test_flows_city_discovery.py` |
+| `agent/extraction.py` | `agent/page_reader.py` |
+| `agent/pipeline/profile.py` | `agent/pipeline/city_profile.py` |
+| `agent/pipeline/api.py` | `agent/pipeline/routes.py` |
+| `scripts/create_admin_user.py`, `scripts/recheck_venue.py` | `agent/scripts/` |
+| the sixteen `tests/test_pipeline_*.py` | `tests/pipeline/`, names kept |
+| `evals/groups/summary.md` | `evals/groups/results/`, out of git |
+| `evals/inkclub_dates/results.csv`, `runs.json`, `summary.md`, `live_page_results.csv`, `live_page_summary.md` | `evals/inkclub_dates/results/`, out of git |
+
+Deleted: `scripts/spike.py`, `scripts/spike_baseline.py` and twelve files of `tests/fixtures/spike/`. `scripts/` no longer exists. New: `agent/scripts/__init__.py`, `evals/README.md` and `CLAUDE.md`.
+
+#### Checks
+
+"Before" is the baseline of the report above.
+
+| Check | Before | After |
+|---|---|---|
+| tests | 501 passed in 25 files | 501 passed in 25 files. The same 501 test ids, once the three new paths are applied |
+| app | 24 operations on 23 paths | the same list, line for line |
+| flows | six modules import; `python -m flows.discovery --help` prints | six modules import, as a package and as scripts; `python -m flows.city_discovery --help` prints; each of the seven flows builds its deployment and loads back from the entry-point string Prefect would store |
+| scripts | `create_admin_user.py --help` prints; `recheck_venue.py` with no name prints its text and exits 2 | the same two results from `python -m agent.scripts.<name>` |
+| eval runners | not run | on a copy of each study, with the model call stubbed: the three runners write their six files into `results/`, and nothing beside the inputs. No real run: no prompt or model changed |
+| lint | | `ruff check` and `ruff format --check` are clean |
+| image build | passes (Stage 0) | passes. Inside the image, offline and with dummy keys, the app imports with the same 24 operations and both scripts import. It holds no `tests/`, `evals/`, `data/` or `scripts/` |
+| `make check` | | passes, run as its four parts: the hooks over the tree, the Node checks, every unit suite (shared 270, retriever 489, pusher 107, search 501, gateway 147, frontend 390) and the graph tier (78) |
+| `openspec validate --all --strict` | | passes |
+
+The type check of search failed once in the gate with "Module has no attribute" on files that had not changed. That was its cache, stale after the renames: with `.mypy_cache/search` removed it passes.
+
+#### Decisions
+
+- The renames change import lines, comments, the paths that tests patch and two test file names. No prompt, route, table, setting, flow name or deployment name changed.
+- `agent/api.py` imports the sweep as `city_sweep`. Its route handler is itself named `sweep`, so the bare name would be taken. The pipeline's router is imported as `pipeline_routes`.
+- The five pipeline modules that hold a `profile` variable keep importing the module as `profiles`, so only their import line changed. The tests used the bare name `profile` and now use `city_profile`.
+- "extraction" is still a setting (`extraction_model`), a column of the review row and plain prose. `extraction.previous` and `extraction.not_music`, in a docstring and in the pipeline plan, are keys of that column and keep their name.
+- The flows command prints `flows.city_discovery` as its program name. The five make targets keep their names. A `serve.py` that is already running holds the old entry points: it needs one restart after the merge.
+- Eval results: one rule in the root `.gitignore`, `services/*/evals/*/results/`, not one ignore file per folder as in the retriever. It covers every study of every service, as the owner's answer asks, and a new study cannot forget it. The runners create the folder when it is missing.
+- "Any kind of data of this kind" is read as what a runner generates. The saved pages and the truth files stay in git: they are the study. The owner can widen this.
+- The six result files are on the owner's machine, in their new folders, and no longer in git. `inkclub-music-rule.md` points at the new path of the one it names and says that a run rewrites it.
+- `tests/pipeline/` has no `__init__.py`, like `tests/`. The tests still import their helpers with `from conftest import ...`. `test_pipeline_profile.py` keeps its name and tests `city_profile.py`.
+- `services/search/CLAUDE.md` is 48 lines. Every command of the folder in it was run from the folder on 2026-12-11. The make targets that start the service are named and were not run: starting the app marks every report still `running` as failed in Supabase, and the file says so.
+- The service README: its run and test commands work on this machine now, and its stale lines match the code (sweeps write by themselves since 2026-10-08, the backfill is weekly, today's deployment names, two routes that were missing from the list).
+- Open plans name the new paths: `city-discovery-pipeline.md`, `fix-event-dates.md`, `bergamo-sweep.md`, `extraction-optimizer.md`, `genres.md` and `inkclub-music-rule.md`. Finished plans keep the old ones, and so does the comment in the merged migration `20261110000037`.
+- The layout spec did not change: its trees already show this shape. The rule that eval results are git-ignored is in `.gitignore` and here, not in the spec. Stage 6 goes through the spec rule by rule and can add it.
+- Left as they are: `extract.reread_queue`, which nothing calls and whose tests pass; the git-ignored `data/spike/` on the owner's disk; the line of `services/.dockerignore` that names the spike's ledger, which is in that folder.
 
 ## Stage 6: Wrap-up
 
