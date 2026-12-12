@@ -56,8 +56,10 @@ What laiive promises its users, and holds itself to:
   model writes the words around the cards, never the cards themselves.
 - **You see where it came from.** An event a promoter published is marked as theirs. An event
   found on the web is marked as web-sourced, with its source, and the organiser can claim it.
-- **A human approves every write.** No AI output enters the event graph on its own — a promoter
-  confirms their draft, an admin approves what the web sweep found.
+- **Two sources, two levels of trust.** Events come from promoters and from web searches. What a
+  promoter publishes, from a pro account, has an owner who answers for it, and a person always
+  confirms it before it enters the event graph. What a web search finds is checked by code and
+  AI as well as we can, with no person in between, and it can still hold mistakes.
 - **Small rooms first.** Ranking never favours those who pay. There is no paid placement.
 - **Minimal data.** Your browser carries the conversation; the server keeps no chat thread. We
   log each question and answer to measure quality, keep what your account needs, and sell
@@ -73,8 +75,8 @@ What the code actually enforces today:
 | Model-written database queries | Two locks: a regex guard rejects anything but reads, and the query runs in a read-only session | `retriever/agent/tools/safety_guard.py`, `clients/neo4j_client.py` |
 | Prompt injection and harmful asks | Injection check and a moderation call before any model sees the message | `retriever/agent/pipeline.py` |
 | Invented events | Common questions run as fixed, parameterised queries; the composer never lists events — cards come from the graph | `retriever/agent/stages/router.py`, `composer.py` |
-| AI writing to the graph unchecked | One write path for the whole system, gated by a human action; duplicates are rejected | `shared/laiive_shared/neo4j_writer.py` |
-| Web data taken on trust | Web sweeps are dry runs until an admin approves each report | `services/search` |
+| AI writing to the graph unchecked | One write path for the whole system; duplicates are rejected. A promoter's event is written only when the promoter confirms the form. A web sweep writes on its own (next row) | `shared/laiive_shared/neo4j_writer.py` |
+| Mistakes in web data | A sweep writes only the events its duplicate check marks as new, each marked as web-sourced with the page it was read from. Every run leaves a report. One setting puts sweeps back to dry runs that wait for an admin's approval | `services/search` |
 | Unauthorised access | Signed login tokens with the role inside, per-role rate limits, and an internal key so no service is reachable except through the gateway | `services/gateway` |
 | Silent regressions | Labelled eval cases for the safety guard and query shapes run locally (`make check`, `make evals`); a duplicate-detection set is under review | `retriever/evals`, `pusher/evals` |
 | Opaque behaviour | Every model call in every service can be traced (Arize Phoenix) | `shared/laiive_shared/tracing.py` |
@@ -148,24 +150,28 @@ conversation, not a batch upload.
 ```mermaid
 flowchart LR
   T([schedule or admin]) --> SW[web sweep<br/>Tavily] --> X[extract + dedup<br/>agent]
-  X --> D[dry-run report] --> H{admin reviews<br/>human}
-  H -->|approve| W[shared writer] --> G[(graph)]
-  H -->|dismiss| Z[discarded]
+  X -->|new| W[shared writer] --> G[(graph)]
+  X -->|known or too similar| Z[left out]
+  X --> D[report<br/>for the admin]
   classDef agent fill:#FF2AA0,color:#0C0A0A,stroke:#0C0A0A
   classDef human fill:#FFB100,color:#0C0A0A,stroke:#0C0A0A
   class X agent
-  class T,H human
+  class T human
 ```
+
+A sweep writes the events its duplicate check marks as new. Nobody approves them first, so they
+can hold mistakes. Each run leaves a report. One setting, `SEARCH_SWEEP_AUTO_WRITE=false`, puts
+sweeps back to dry runs that wait for an admin's approval.
 
 ### Stack
 
 | Part | What | Port |
 | --- | --- | --- |
-| `frontend/` | Vite + React + Tailwind. Chat is the app. Four languages (en/es/it/ca), voice input | — |
+| `frontend/` | Vite + React + Tailwind. Chat is the app. Five languages (en/es/it/ca/fr), voice input | — |
 | `services/gateway` | Fastify + TypeScript. The only public surface | 8000 |
 | `services/retriever` | FastAPI. Reads the graph, streams answers | 8002 |
 | `services/pusher` | FastAPI. Turns promoter input into drafts, publishes on confirmation | 8003 |
-| `services/search` | FastAPI + Prefect. Web sweeps into dry-run reports | 8004 |
+| `services/search` | FastAPI + Prefect. Web sweeps: writes the new events, keeps a report of each run | 8004 |
 | `services/shared` | `laiive-shared`: the typed stream protocol (with its TypeScript mirror) and the single graph write path | — |
 
 Data lives in a Neo4j (Aura) graph of events, artists, venues, cities and genres. Accounts and
