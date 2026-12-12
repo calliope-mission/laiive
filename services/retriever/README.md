@@ -8,9 +8,11 @@ A turn runs six steps, one module each in `agent/stages/`: classifier, resolver,
 clarifier, router, executor, composer. A model turns the question into
 constraints. Code checks the names in it, picks the query and runs it. A model
 writes the answer. The event cards come from the graph, never from a model.
-Two smaller model calls sit in between: the clarifier, for a name that code
-cannot settle, and the query builder, for a rare kind of question. A query that
-a model wrote passes a guard and runs read-only.
+Four more model calls sit around these: a moderation call before the
+classifier, beside an injection check in code; the clarifier, for a name that
+code cannot settle; the query builder, for a rare kind of question; and the
+embedding of the question, for the search by meaning. A query that a model
+wrote passes a guard and runs read-only.
 
 Endpoints: `POST /chat/stream` (the chat, as a stream of server-sent events) ·
 `GET /events` (cards by uid) · `GET /venues`, `GET /artists` (by name or uid) ·
