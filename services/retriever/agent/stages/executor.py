@@ -121,7 +121,7 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
         # tag is also matched as a genre: events swept before formats existed
         # carry it as one. A concert is not filtered on: most never say so.
         # A night of a festival group is a festival night, whatever its own
-        # format says (plans/event-groups-and-scenarios.md).
+        # format says (docs/plans/done/event-groups-and-scenarios.md).
         where.append(
             "(e.format = $format OR "
             "EXISTS { MATCH (e)-[:HAS_GENRE]->(:Genre {slug: $format}) } OR "
@@ -918,7 +918,7 @@ class Executor:
 
     def home_location(self, home_place: str) -> dict | None:
         """The user's home place as the location nobody shared (owner,
-        2026-10-18, plans/user-places.md): the same shape the chat sends,
+        2026-10-18, docs/plans/done/user-places.md): the same shape the chat sends,
         marked so the notes say whose place it is."""
         try:
             point = self.point_of(home_place)
@@ -991,7 +991,7 @@ class Executor:
         rock in Torino this week; 3 next week", never a blind suggestion). A
         ring is only widened when the user pinned one: left alone, the rings
         already reach the cap before an answer comes back thin. The user's own
-        places and liked genres are counted too (plans/user-places.md), so the
+        places and liked genres are counted too (docs/plans/done/user-places.md), so the
         reply can say "nothing in Bergamo; 4 in Torino".
         """
         cap = settings.location_radius_steps[-1]

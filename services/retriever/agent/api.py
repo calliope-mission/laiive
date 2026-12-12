@@ -156,7 +156,7 @@ class ChatRequestSSE(BaseModel):
     # the pipeline keeps strings only, capped (pipeline.shown_uids).
     shown: Optional[List[str]] = None
     # The user's home place, usual places and likes, as the account page saved
-    # them (plans/user-places.md). Client input: classifier.profile_from caps
+    # them (docs/plans/done/user-places.md). Client input: classifier.profile_from caps
     # and validates it.
     profile: Optional[dict] = None
 

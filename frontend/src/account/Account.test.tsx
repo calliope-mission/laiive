@@ -70,7 +70,7 @@ describe("/account and the promoter", () => {
   });
 
   it("shows the places the chat keeps in mind and saves them as lists", async () => {
-    // plans/user-places.md: typed with commas, stored as arrays; a genre as
+    // docs/plans/done/user-places.md: typed with commas, stored as arrays; a genre as
     // the chat names it, a town as typed, five places at most.
     renderFrom();
     expect(screen.getByLabelText(en.account.homePlace)).toHaveValue("Bergamo");

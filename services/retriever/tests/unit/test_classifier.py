@@ -88,7 +88,7 @@ class TestTodayInjection:
 
 
 class TestProfile:
-    """The user's places and likes (plans/user-places.md): client input, so
+    """The user's places and likes (docs/plans/done/user-places.md): client input, so
     validated and capped, and context for the model, never a filter."""
 
     def test_it_is_capped_trimmed_and_read_as_slugs(self):

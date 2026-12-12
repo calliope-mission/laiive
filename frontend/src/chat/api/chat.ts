@@ -57,7 +57,7 @@ export async function streamChat(
   options: {
     location?: UserLocation | null;
     /** The signed-in user's places and likes, read by the retriever; null when
-     * signed out or the row has not loaded yet (plans/user-places.md). */
+     * signed out or the row has not loaded yet (docs/plans/done/user-places.md). */
     profile?: UserProfile | null;
     signal?: AbortSignal;
     handlers?: StreamHandlers;

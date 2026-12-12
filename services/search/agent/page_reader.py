@@ -345,7 +345,7 @@ def add_formats(drafts: list[EventDraft]) -> list[EventDraft]:
 
 
 # The festival a page's nights belong to, and the stage each is on
-# (plans/event-groups-and-scenarios.md, step 3b). Its own call after the
+# (docs/plans/done/event-groups-and-scenarios.md, step 3b). Its own call after the
 # extraction, like the formats and for the same reason: it labels nights
 # already found, so it cannot lose one.
 GROUP_PROMPT_VERSION = "groups-v1"

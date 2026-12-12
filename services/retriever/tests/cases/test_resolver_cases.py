@@ -72,7 +72,7 @@ def test_a_venue_in_another_city_is_not_offered(resolver):
 
 def test_a_festival_filed_as_a_venue_is_the_group(resolver):
     """The classifier puts 'Club to Club' in `venue` after "at"; the graph
-    holds it as an EventGroup (plans/event-groups-and-scenarios.md)."""
+    holds it as an EventGroup (docs/plans/done/event-groups-and-scenarios.md)."""
     q, notes = read(resolver, city="Torino", venue="Club to Club")
     assert (q.venue, q.group) == (None, "Club to Club")
     assert notes == [

@@ -11,7 +11,7 @@ matches is a note too, so the reply says that rather than "nothing found".
 
 A bare venue name the model filed as the city ("the hiroshima tonight",
 "all'Hiroshima") is read against the venues first, before Nominatim turns it
-into Hiroshima, Japan (plans/name-clarifier.md, owner 2026-10-18).
+into Hiroshima, Japan (docs/plans/done/name-clarifier.md, owner 2026-10-18).
 """
 
 import difflib
@@ -116,7 +116,7 @@ class Resolver:
     def resolve(self, c: Classification, places: Profile | None = None) -> list[str]:
         """Correct the names in place; return the notes the reply needs.
         `places` is the user's profile: its towns rank first when a name could
-        be in several (plans/user-places.md)."""
+        be in several (docs/plans/done/user-places.md)."""
         notes: list[str] = []
         towns = {norm(p) for p in places.places} if places else set()
         for q in c.sub_queries:
@@ -140,7 +140,7 @@ class Resolver:
                 # own city is left to the graph: a scoped search would miss a
                 # venue the graph holds twice under two towns (plans/dedup.md).
                 venue, city, how = self._venue_as_place(q.city, towns)
-                # (the user's own towns were read first, plans/user-places.md)
+                # (the user's own towns were read first, docs/plans/done/user-places.md)
                 # A misspelling counts only when no real place has that name.
                 if venue and (how != "close" or not self._local_name(q.city)):
                     notes.append(

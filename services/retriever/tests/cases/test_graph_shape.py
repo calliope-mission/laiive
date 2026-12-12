@@ -1,5 +1,5 @@
 """What the writer leaves in the frozen graph for groups and scenarios
-(plans/event-groups-and-scenarios.md, step 1)."""
+(docs/plans/done/event-groups-and-scenarios.md, step 1)."""
 
 import pytest
 

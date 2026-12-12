@@ -86,7 +86,7 @@ def known_context(
     """Place, day and hour, which the composer must always know (owner,
     2026-10-10). Without it "do you have my location?" got a guess. The home
     place that stood in for a location, and the genres the user likes, are
-    said too (plans/user-places.md), so a suggestion can lean on them."""
+    said too (docs/plans/done/user-places.md), so a suggestion can lean on them."""
     now = now_in(timezone)
     if location and location.get("home"):
         place = f"not shared; their home place, {location['city']}, stands in for it"
@@ -319,7 +319,7 @@ class Pipeline:
         if not location and places and places.home_place:
             # Nobody shared a position: the home place stands in for it, so
             # "what's on tonight?" runs there instead of asking where (owner,
-            # 2026-10-18, plans/user-places.md). A shared position wins.
+            # 2026-10-18, docs/plans/done/user-places.md). A shared position wins.
             location = self.executor.home_location(places.home_place)
         if settings.enable_moderation:
             with stage(tracer, turn, "moderate"):

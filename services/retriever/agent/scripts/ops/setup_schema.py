@@ -20,7 +20,7 @@ constraints = [
     "CREATE CONSTRAINT venue_uid  IF NOT EXISTS FOR (v:Venue)  REQUIRE v.uid IS UNIQUE",
     "CREATE CONSTRAINT genre_slug IF NOT EXISTS FOR (g:Genre)  REQUIRE g.slug IS UNIQUE",
     # Scenario is the place node, beside Venue while the readers move over;
-    # an EventGroup is one per name and home city (plans/event-groups-and-scenarios.md)
+    # an EventGroup is one per name and home city (docs/plans/done/event-groups-and-scenarios.md)
     "CREATE CONSTRAINT scenario_uid IF NOT EXISTS FOR (s:Scenario) REQUIRE s.uid IS UNIQUE",
     "CREATE CONSTRAINT group_uid    IF NOT EXISTS FOR (g:EventGroup) REQUIRE g.uid IS UNIQUE",
     "CREATE CONSTRAINT group_key    IF NOT EXISTS FOR (g:EventGroup) "

@@ -146,7 +146,7 @@ class TestCity:
 
 
 class TestVenueAsPlace:
-    """A bare venue name the model filed as the city (plans/name-clarifier.md)."""
+    """A bare venue name the model filed as the city (docs/plans/done/name-clarifier.md)."""
 
     def test_the_venue_is_read_before_nominatim_is_asked(self):
         """Live, 2026-10-18: "the hiroshima tonight" searched Hiroshima, Japan."""
@@ -162,7 +162,7 @@ class TestVenueAsPlace:
         geocoder.geocode.assert_not_called()
 
     def test_the_users_own_towns_are_read_first(self):
-        """plans/user-places.md: two venues of one name, the user's town wins."""
+        """docs/plans/done/user-places.md: two venues of one name, the user's town wins."""
         neo4j = graph()
         rows = [
             {"name": "Teatro Sociale", "city": "Como"},

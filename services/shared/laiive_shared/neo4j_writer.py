@@ -1132,7 +1132,7 @@ def update_event(
                 "new": ", ".join([new_name, *new_aliases]),
             }
             # A group an edit brings into existence says so; nobody owns it
-            # yet (claiming a group is later, plans/event-groups-and-scenarios.md).
+            # yet (claiming a group is later, docs/plans/done/event-groups-and-scenarios.md).
             params.update(_group_params(group), source="owner_edit", owner_id=None)
             group_clause = (
                 """

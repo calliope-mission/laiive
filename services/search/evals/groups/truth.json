@@ -1,5 +1,5 @@
 {
-  "notes": "Read by hand off pages/*.txt on 2026-10-20 (plans/event-groups-and-scenarios.md, step 3c). For every night extraction finds, `default` is the groups it may carry; a rule whose `match` is in the night's name (lowercase) replaces it. A list holding null means no group is also right: an arguable series (T!LT, Underdog) or a one-night 'fest' is not counted as an invention either way. Names are compared lowercase.",
+  "notes": "Read by hand off pages/*.txt on 2026-10-20 (docs/plans/done/event-groups-and-scenarios.md, step 3c). For every night extraction finds, `default` is the groups it may carry; a rule whose `match` is in the night's name (lowercase) replaces it. A list holding null means no group is also right: an arguable series (T!LT, Underdog) or a one-night 'fest' is not counted as an invention either way. Names are compared lowercase.",
   "pages": {
     "c2c": {
       "url": "https://clubtoclub.it/event/c2c-festival-2026/",

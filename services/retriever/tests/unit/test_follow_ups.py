@@ -90,7 +90,7 @@ HOME = {"latitude": 45.69, "longitude": 9.67, "city": "Bergamo", "home": True}
 
 
 def test_the_home_place_stands_in_for_a_location_nobody_shared():
-    """plans/user-places.md: "what's on tonight?" runs from home, not "where?"."""
+    """docs/plans/done/user-places.md: "what's on tonight?" runs from home, not "where?"."""
     pipeline = _pipeline(search(near_me=True), Outcome([card("e1")]))
     pipeline.executor.home_location.return_value = HOME
     result = TurnResult()
