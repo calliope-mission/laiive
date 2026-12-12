@@ -18,5 +18,5 @@ streaming in `composer.compose_stream` (fake-streaming regressed twice).
       `services/pusher/tests/conftest.py` too).
 - [ ] `python -m evals.run --suite x --models a,b`; pick role models from a cost/quality table.
       2026-11-11: the model bench (`done/model-bench.md`) did the second half: `make bench`
-      over `evals/bench/models.toml`, and the role models were picked from it (2026-11-07,
+      over `evals/models.toml`, and the role models were picked from it (2026-11-07,
       composer moved to Luna 2026-11-11). The CLI waits for `llm.py`.

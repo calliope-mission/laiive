@@ -7,7 +7,7 @@ many models through OpenRouter, a few repeats each. Run from services/retriever:
     uv run --no-sync python -m agent.scripts.evals.model_bench post [--dir path] [--dry-run]
 
 `make bench` wraps both around the frozen graph. The models are in
-evals/bench/models.toml. One pytest per (role, model, repeat): that role's
+evals/models.toml. One pytest per (role, model, repeat): that role's
 *_MODEL is the slug and the other two are removed from the run's environment,
 so they come from .env or config.py as in any eval run. Not `make evals`: the
 Makefile's `-include .env` beats an environment variable of the same name.
@@ -32,7 +32,7 @@ from agent.scripts.evals import eval_runs
 
 RETRIEVER = Path(__file__).resolve().parents[3]
 BENCH_DIR = RETRIEVER / "evals" / "bench"
-MODELS_FILE = BENCH_DIR / "models.toml"
+MODELS_FILE = RETRIEVER / "evals" / "models.toml"
 CATALOG_URL = "https://openrouter.ai/api/v1/models"
 TIMEOUT_S = 180
 
