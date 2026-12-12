@@ -30,7 +30,9 @@
       "Read(**/*.woff2)",
       "Read(**/*.ttf)",
       "Read(**/*.pdf)",
-      "Read(./docs/pm-log.jsonl)"
+      "Read(./docs/pm-log.jsonl)",
+      "Bash(git push*laiive*)",
+      "PowerShell(git push*laiive*)"
     ],
     "ask": [
       "Bash(*agent.scripts.*)",
