@@ -9,7 +9,7 @@
 
 Before December 2026 nothing said where a file goes. The frontend kept its files by kind (`pages/`, `components/`, `api/`), so one feature was spread over three folders. The retriever's steps, scripts and tests each sat flat in one folder. The gateway's route modules sat beside its plumbing. Search held modules with near-names and two finished spikes. Brand and design files were at the top level. Each session placed a new file by guess.
 
-On 2026-12-07 the owner wrote a first draft of the rules, and it became the layout spec. The plan then checked the spec against the code and moved the code to it in six stages, from 2026-12-08 to 2026-12-12.
+On 2026-12-07 the owner wrote a first draft of the rules, and it became the layout spec. The plan then checked the spec against the code and moved the code to it, stage by stage, from 2026-12-08 to 2026-12-12.
 
 ## Decision
 
@@ -21,7 +21,7 @@ The choices that shaped it:
 - **The frontend is sorted by feature.** A file that one feature uses lives in that feature, and a file that two use is shared. A change to one feature stays in one folder, and an import from one feature into another shows as a broken rule.
 - **A Python service has one shape.** `agent/` with `api.py` in a fixed place, scripts under `agent/scripts/`, then `evals/` and `tests/`. The images copy the whole folder and start `agent.api:app`, so a move inside a service changes no Dockerfile.
 - **The gateway keeps handlers apart from plumbing.** Route modules are in `src/routes/`.
-- **Folders are earned.** A sub-folder starts at three files, test sub-folders above twenty test files, and a folder with nothing to hold is not created. The first target trees were written from file names, and the code disagreed with them in every stage.
+- **Folders are earned.** A sub-folder starts at three files, test sub-folders above twenty test files, and a folder with nothing to hold is not created. The first target trees were written from file names, and the code disagreed with several of their guesses.
 - **The wire protocol is code.** Two sides and a parity test, no schema folder.
 - **Specs, plans and decisions are three things.** A spec says what must hold, a plan tracks the work, this folder says why. The shape of `docs/` and `openspec/` is the owner's document of 2026-12-09.
 - **The harness is at the root.** Settings and hooks are read from where a session starts.
