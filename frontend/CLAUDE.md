@@ -23,7 +23,7 @@ Run from `frontend`.
 - A file used by one feature lives in that feature. When a second feature needs it, it moves to a shared folder. A feature never imports another feature (`openspec/specs/repo-structure/spec.md`).
 - A test sits beside the file it tests and starts with its name: `GenreChips.tsx`, `GenreChips.test.tsx`. When one file has several tests, a word in the middle tells them apart: `Chat.header.test.tsx`, `Chat.map.test.tsx`.
 - `@/` is `src/`. `@shared/protocol` is the wire types and `@evals/` is the retriever's `evals/` folder: the two folders outside `frontend/` that the build reads.
-- Every string a reader sees goes through `i18n/translations.ts`, in five languages. The admin console is the exception: English only, in `admin/strings.ts`.
+- Every string a reader sees goes through `i18n/translations.ts`, in five languages: en, es, it, ca, fr. The admin console is the exception: English only, in `admin/strings.ts`.
 - A call to the backend goes through `apiFetch` in `api/client.ts`, which adds the session token. Supabase is called directly only where a database policy already decides who may read or write: sign-in, a person's own rows, an organisation's rows, image uploads.
 - An icon is `<Icon name="...">`: a reference into the sprite `components/icons.svg`, which `IconSprite` puts in the page once, in `App.tsx`.
 

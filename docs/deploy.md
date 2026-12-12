@@ -195,6 +195,9 @@ pass and the edit button vanish from `laiive.com`.
 After this, a merge into `develop` reaches `develop.laiive.pages.dev` only,
 and `laiive.com` moves when a release does.
 
+Checked 2026-09-29: `develop.laiive.pages.dev` is a preview alias, and
+production is not built from `develop`.
+
 ## 4b. laiive.com as the custom domain
 
 The domain was registered through **Piensa Solutions** (`ns21`/`ns22.piensasolutions.com`)
