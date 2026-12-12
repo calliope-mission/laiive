@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: foundation
-next: Stage 6 (wrap-up) in a fresh session on chore/structure-6-wrapup
+next: none
 ---
 # Repository structure
 
@@ -19,7 +19,7 @@ The file lists below were written from file names only. They are starting guesse
 | 3 | Retriever | done | `chore/structure-3-retriever` | Done on 2026-12-10. Merged (PR #327). Three follow-ups on `chore/structure-3-followups` |
 | 4 | Frontend | done | `chore/structure-4-frontend` | Done on 2026-12-11. Merged (PR #329). Four follow-ups on `chore/structure-4-followups` |
 | 5 | Search | done | `chore/structure-5-search` | Done on 2026-12-11. Merged (PR #334), and so are its three follow-ups (PR #335, PR #336). The wider ruff rules are not taken (owner, 2026-12-12) |
-| 6 | Wrap-up | todo | `chore/structure-6-wrapup` | |
+| 6 | Wrap-up | done | `chore/structure-6-wrapup` | Done on 2026-12-12. The plan closes in the same pull request |
 
 Order: smallest and safest first. Search is last because it needs decisions, not only moves.
 
@@ -737,16 +737,177 @@ Checks: the test file compiles without a warning and its tests pass; ruff finds 
 
 ## Stage 6: Wrap-up
 
-- [ ] 1. Write `services/pusher/CLAUDE.md` and `services/shared/CLAUDE.md`. Pusher keeps its flat layout.
-- [ ] 2. Slim the root `CLAUDE.md`: keep the map, the install and Makefile commands, the repo-wide rules and pointers to the component files and to `openspec/specs/repo-structure/spec.md`. Show me where every removed line went.
-- [ ] 3. Check every path in `.claude/skills/`, `.claude/hooks/`, `.claude/settings.json`, the Makefile and the READMEs.
-- [ ] 4. Add `docs/adr/0001-repo-structure.md` recording the layout and each exception made along the way.
+- [x] 1. Write `services/pusher/CLAUDE.md` and `services/shared/CLAUDE.md`. Pusher keeps its flat layout.
+- [x] 2. Slim the root `CLAUDE.md`: keep the map, the install and Makefile commands, the repo-wide rules and pointers to the component files and to `openspec/specs/repo-structure/spec.md`. Show me where every removed line went.
+- [x] 3. Check every path in `.claude/skills/`, `.claude/hooks/`, `.claude/settings.json`, the Makefile and the READMEs.
+- [x] 4. Add `docs/adr/0001-repo-structure.md` recording the layout and each exception made along the way.
    If the layout spec itself had to change during the stages, check that each change went through an OpenSpec change.
-- [ ] 5. Go through `openspec/specs/repo-structure/spec.md` rule by rule and mark each `pass`, `fail` or `deferred`, with the reason.
-- [ ] 6. Close this plan the way the workflow requires.
+- [x] 5. Go through `openspec/specs/repo-structure/spec.md` rule by rule and mark each `pass`, `fail` or `deferred`, with the reason.
+- [x] 6. Close this plan the way the workflow requires.
 
 Found in Stage 0: `services/pusher/__init__.py` is an empty file at the service root, and the other services have none. The pusher's `api.py` imports `agent/scripts/extraction_cases.py`, so that script is also library code.
 
 Follow-ups to raise as separate plans, not part of this one: continuous integration (there are no workflows under `.github/`), the three services all naming their package `agent`, and writing `docs/design/tokens.json` in DTCG format from the values the app uses and making the frontend read it (owner, 2026-12-08 and 2026-12-09).
 
-Note on the first one: `CLAUDE.md` (Decisions, 2026-10-17) says no GitHub Actions and never to propose a workflow. The owner decides whether it stays on this list.
+Note on the first one: `CLAUDE.md` (Decisions, 2026-10-17) says no GitHub Actions and never to propose a workflow. The owner decides whether it stays on this list. It stays (owner, 2026-12-12): that decision blocks it until the owner changes it.
+
+### Stage 6 results (2026-12-12)
+
+#### The owner's answers
+
+1. Four things turned up outside the listed steps, and all four are fixed here: the pusher's empty `__init__.py` is deleted, the model list of the bench leaves the output folder, the stale plan links in code are fixed, and a push to the `laiive` remote is blocked.
+2. The plan closes in this pull request, and its OpenSpec change is archived with it.
+3. One pull request. It carries the two commits of `chore/ruff-rules-decision`, which was pushed and never had a pull request of its own.
+4. Continuous integration stays on the follow-up list, behind the decision of 2026-10-17.
+
+#### 1. The two new files
+
+- `services/pusher/CLAUDE.md` is 45 lines and `services/shared/CLAUDE.md` is 40, in the four parts the other component files have: commands, layout, conventions, traps.
+- The commands of both were run from their folder for this stage: the test suite and one test file, `ruff check` and `ruff format --check`, and for the pusher the dev server, which answers `/livez`, and the script's `--help`. Named and not run: `make evals-pusher`, which calls a model, reads Supabase and rewrites the dataset file, and the script's `seed`, `add` and `export`, which the owner runs.
+- The pusher keeps its flat layout: five modules and one script in `agent/`, six test files in `tests/`. A folder for the steps would hold fewer than three modules.
+- The empty `services/pusher/__init__.py` is deleted (answer 1). With it pytest took `services/` as the root of the tests. They were named `pusher.tests.*`, and two test files that import a helper by its `tests.` name loaded `conftest.py` and `test_conversation.py` a second time. Without it each loads once. The 107 tests and the type check pass both ways.
+
+#### 2. The root `CLAUDE.md`: where every removed line went
+
+113 lines are 97.
+
+| Removed from the root | Where it is now |
+|---|---|
+| The retriever's steps in the map: "classifier -> router -> executor -> composer, tied by `pipeline.py`" | `services/retriever/CLAUDE.md`, Layout, with all six steps in their true order. The root line was two steps short. The root keeps the role and the entry, `agent/pipeline.py` |
+| Search in the map: "Tavily sweeps into dry-run reports" | Replaced in place by what search does today: sweeps and the city discovery pipeline. Sweeps have written by themselves since 2026-10-08; the switch that brings the dry run back is in `services/search/CLAUDE.md`, Conventions |
+| "Run: `uv run --no-sync python -m uvicorn ...` (bare `uv run uvicorn` fails here)" | Each service's `CLAUDE.md`, Commands, as its whole dev-server line. The root keeps the general form, `uv run --no-sync python -m <tool>`, and the warning |
+| "Vite: `npx vite --port 8081 --strictPort`" | `frontend/CLAUDE.md`, Commands: `npm run dev`. The port and its strictness are in `vite.config.ts` |
+| "Test: `uv run --no-sync python -m pytest -q` (retriever adds `-m "not integration"`)" | Each service's `CLAUDE.md`, Commands |
+| "`--timeout=120` near an LLM" | `services/retriever/CLAUDE.md`, Commands, as a new sentence. The pusher's live target already carries the flag in the Makefile |
+| "Gateway and frontend: `npm test`", "Frontend: `npm run typecheck`" | `services/gateway/CLAUDE.md` and `frontend/CLAUDE.md`, Commands |
+| "A new module-level API client must be patched in `services/pusher/tests/conftest.py`." | `services/pusher/CLAUDE.md`, Conventions. Search has the same rule in its own file |
+| Sweeps write their new candidates as soon as they finish; `SEARCH_SWEEP_AUTO_WRITE=false` (three lines) | `services/search/CLAUDE.md`, Conventions. The last sentence of that entry, "Ownership decides who may edit, never who may create", stays in the root |
+| Vitrolles and `geocode_city`; an event in the wrong town is hidden, never re-pinned (eight lines) | `services/shared/CLAUDE.md`, Traps, as two entries |
+| "The search service never goes to Fly: it always runs in a local Docker (2026-10-13)" | The root's map line for search, with the date, and `services/search/CLAUDE.md`, Commands |
+| "Its image carries headless Chromium for browser-only sources; give the container about 1 GB" | `services/search/CLAUDE.md`, Commands |
+| "UI in en/es/it/ca/fr; every string through `translations.ts`" | `frontend/CLAUDE.md`, Conventions: the line was there, and now names the five languages. "Chat-only, no crawlable pages yet" stays in the root |
+| "Cloudflare Pages: `develop.laiive.pages.dev` is a preview alias; production is not built from `develop` (checked 2026-09-29)" | `docs/deploy.md`, section 4, as a sentence under the Pages steps |
+| "Tag `legacy-main-2026-08-19` is wrong (six commits short of the old main); owner to delete it." | Dropped, not moved. The tag no longer exists, here or on `origin`: 29 tags, none of that name |
+| The names in an ask are checked in code first, then one small model call (five lines) | `services/retriever/CLAUDE.md`, Conventions, with its two paths written from the service's folder |
+
+Added to the root: the `frontend` line of the map, a sentence that sends a reader to the component's `CLAUDE.md`, the pointer to the layout spec, and the line that says where a decision goes. `make check` has a line of its own. Everything else is as it was: the rules, git, the roadmap and plans, micro changes, the tracking files, the decisions that cross components (the budget, the Aura pause, tracing, no GitHub Actions) and how to write a final response.
+
+#### 3. Paths
+
+Checked: every path in the ten skills, the three hook scripts, `.claude/settings.json`, the Makefile and the thirteen READMEs. Every hook and settings path resolves.
+
+Fixed:
+
+- Makefile: two comments named plans that are in `done/`, and one said `fly.toml` where the file is `deploy/fly/gateway.toml`. A fourth follows the model list to its new place.
+- `services/retriever/evals/README.md`: two plan paths now say `done/`.
+- `services/shared/README.md`: its pointers named files of `docs/refactor/`, which no longer exists. They name `docs/plans/done/foundation-refactor.md` (D10, D12) and the new `CLAUDE.md`.
+- `services/search/README.md`: "(handoff.md, 2026-08-17)" named a file that does not exist. The date stays.
+- `.claude/skills/run-stack/SKILL.md`: it called `frontend/.env` committed config. That file is git-ignored, a copy of `frontend/.env.example`. Its step 7 ended in half a sentence about a setting that was removed on 2026-09-25 (`46aed03`). The step now warns that starting search marks every running report as failed, which the search `CLAUDE.md` already says.
+- Outside the listed files (answer 1): 26 full paths to plans that are in `done/`, in 23 files. 25 are comment lines in 22 code files of the frontend, the gateway and the retriever. One is the `notes` line of the turns dataset, which is outside the dataset's fingerprint: the hash is the same before and after.
+
+Found on the way: `.claude/hooks/ruff_on_edit.py` is committed, and the line that registers it is in the git-ignored `.claude/settings.local.json`. So only this machine runs it.
+
+Left as they are:
+
+- 43 comment lines and 92 lines inside eval datasets name a finished plan by the short form `plans/<name>.md`. That form was never a path from the root. The dataset lines are `source` notes inside the cases, and the cases are fingerprinted into every eval run.
+- The root `README.md` says in three places that web sweeps wait for an admin's approval. Since 2026-10-08 they write by themselves. It is the product's own statement of its controls, so the owner rewords it.
+- `services/retriever/README.md` is empty and `services/pusher/README.md` is one line from August.
+- Merged migrations and finished plans keep their old paths.
+
+#### 4. The decision record
+
+- `docs/adr/0001-repo-structure.md` holds the decision and its reasons, four exceptions, three rules that wait, ten readings and eight things considered and not taken.
+- Every edit of the spec went through the change. The spec was first committed in `fe7bfd6`. Seven later commits edited it (`3ca3925`, `c9d4cee`, `2b92f74`, `931098c`, `eed5583`, `a06f3ec`, `de879fa`), and each one edited `openspec/changes/repo-structure/` too.
+
+#### 5. The rules, one by one
+
+Checked on 2026-12-12, on the branch of this stage. `pass`: nothing known breaks the rule, or what does is an exception in the decision record. `deferred`: not met yet, by the owner's decision. `fail`: something breaks it and nobody has decided to accept that.
+
+| # | Rule | Mark | Reason |
+|---|---|---|---|
+| 1 | New top-level directories need a decision record | pass | Every top-level folder is in the spec's tree. The one new top-level file, `ruff.toml`, is tool config and joins that line of the tree |
+| 2 | Directories hold real content | pass | `contracts/`, `packages/`, `infra/` and a top-level `tests/` do not exist. `openspec/changes/archive/` held only a placeholder until this stage put the archived change in it |
+| 3 | Sub-folders start at three files | pass | Every folder the stages created holds three files or more; the smallest, `chat/api/` and `admin/api/`, hold three. A folder with fewer is older than the spec, laid out by a tool, or named by another rule: a reading in the decision record |
+| 4 | Dependencies point one way | pass | No import goes against the direction. The frontend's two reads outside its folder are a reading in the decision record. The calls at run time back to the gateway are an open question of the spec |
+| 5 | Services do not import each other | pass | None does. The one script that did, a spike of search, went in Stage 5 |
+| 6 | Shared is a library | pass | No Dockerfile and no Fly config |
+| 7 | The gateway never calls a model | pass | No provider SDK in its manifest. It proxies speech to text to the retriever |
+| 8 | Model calls live in agent packages | pass | Every client is built inside an `agent/` package: three places in the pusher, four in search, `llm_utils.py` and two ops scripts in the retriever. The four shared calls take the caller's client |
+| 9 | One entry point into the agent logic | pass | The chat route enters through `Pipeline.run_turn`. `api.py` reads `stages/executor.py` for the lookups only, which the rule allows |
+| 10 | Scripts live in agent/scripts | pass | Twelve scripts in the retriever under `ops/` and `evals/`, two in search and one in the pusher directly in `agent/scripts/`. The gateway has none |
+| 11 | No near-duplicate module names | pass | Search's pairs were renamed in Stage 5. `clarifier.py` and `classifier.py` are two steps: a reading in the decision record |
+| 12 | Spikes do not stay | pass | No tracked file or folder is named for a spike |
+| 13 | Route handlers live in routes | pass, one exception | Six route modules are in `src/routes/`. `/healthz` in `server.ts` and the proxied groups in `proxy.ts` stay at the top |
+| 14 | Feature files stay in the feature | pass | No file in a shared folder is reached by one feature only: the import graph of Stage 4, run again |
+| 15 | Frontend tests sit beside their file | pass, one exception | 51 of the 52 test files sit beside their file. `typeScale.test.ts` tests a file outside `src/` |
+| 16 | Features do not import each other | pass | No import crosses from one feature folder into another |
+| 17 | Both protocol sides change together | pass | The parity test passes (18 tests) and is in the gate. Neither side changed in the six stages |
+| 18 | Model-calling services have evals | pass | The retriever, the pusher and search each have `evals/`. Shared is a library: its four calls run inside those services |
+| 19 | Prompt and model changes run the evals | pass | Not put to the test: no prompt, model or tool definition changed in the six stages. The prompts that no eval covers are named in the `CLAUDE.md` of the pusher and of search |
+| 20 | Generated output has its own folder | pass | Fixed in this stage: `models.toml`, an input, sat in the retriever's `evals/bench/` and is now `evals/models.toml`. Search's runners write into `results/` since Stage 5 |
+| 21 | Service tests live in their component | pass | All five are under `services/<name>/tests/` |
+| 22 | Test sub-folders start above twenty files | pass, one exception | The retriever's 33 files are in `unit/`, `cases/` and `support/`. Search has 25: sixteen in `tests/pipeline/` and nine at the top. The pusher (6), the gateway (11) and shared (19) are flat |
+| 23 | A spec-changing plan has one change | pass | This plan and the change `repo-structure`. No other open plan changes a committed spec |
+| 24 | The change is archived with the plan | pass | The commit that moves this file archives the change |
+| 25 | Specs change only through changes | pass | Seven commits edited the spec after it was first written, each together with the change |
+| 26 | History is not edited | pass | No file in `docs/plans/done/` changed since the rule was written on 2026-12-07. Stale paths were fixed in live files only |
+| 27 | Structural decisions are recorded | pass | From this stage: `docs/adr/0001-repo-structure.md`. Until now the exceptions were in this plan only |
+| 28 | How-to documents live in docs | pass | `docs/deploy.md` and `docs/dev-box.md` |
+| 29 | CLAUDE.md files stay short and distinct | pass, one exception | Seven files, from 36 to 97 lines. Each line that left the root is in one place. Commands that cost money or write to a live system are named and not run |
+| 30 | Guidance uses the mechanism that fits | fail | Two of the three "never" lines that a rule can express are deny rules: reading `.history/` and the pm log, and, from this stage, a push to the `laiive` remote. Tag deletion and force-push are still a `CLAUDE.md` line only |
+| 31 | The harness lives at the root | pass | One `.claude/` and one `.mcp.json`, at the root |
+| 32 | No secrets in harness files | pass | `.mcp.json` holds a URL and no key. `settings.json` holds rules and two hook commands |
+| 33 | Development agents and product agents stay apart | pass | There is no `.claude/agents/`. The product's agents are in the services' `agent/` packages |
+| 34 | OpenSpec's generated files stay put | pass | The seven `openspec` skills are where the tool wrote them |
+| 35 | Design holds text only | pass, one sentence deferred | The five files directly in `docs/design/` are text. "The one place a colour is defined" waits with rule 37: the app carries its own copy |
+| 36 | Assets hold media only | pass | Media only, and nothing in the build reads the folder |
+| 37 | Token files are source files | deferred | Nothing reads the token files and `tokens.json` does not exist. A plan of its own (owner, 2026-12-08 and 2026-12-09) |
+| 38 | Large files are not committed as they are | pass | Seven tracked files are over 500 KB, and the three exclusions that were there cover them all. No exclusion was added and the limit is as it was |
+| 39 | The frontend spec links to design | deferred | There is no `frontend` spec yet. `docs/plans/specs.md` writes it |
+| 40 | One Fly config per deployed service | pass | `gateway.toml`, `pusher.toml`, `retriever.toml`, `redis.toml` and the secrets script. Search is not deployed |
+| 41 | Merged migrations are never edited | pass | No migration changed since the rule was written |
+
+38 pass, four of them with one exception each and one with a sentence that waits. 2 are deferred. 1 fails.
+
+#### 6. Closing
+
+- Three hand edits of the spec, listed in the change's proposal: the purpose (the date of this check, and where its record is), the top-level tree (`ruff.toml` joins the tool config line) and the sources (this plan's new path, and the decision record). No requirement changed in this stage.
+- The change is archived as `openspec/changes/archive/2026-12-12-repo-structure/`. The folder is moved by hand, as the archive skill says: the spec was brought in step after every stage, so there is nothing left to merge. Checked before the move: the 40 reworded rules read the same in the delta and in the spec, the four removed ones are gone, and the renamed one has its new name. The change has no `design.md` and no `tasks.md`, by the rule in `openspec/README.md`.
+- This file moves to `docs/plans/done/`. `docs/plans/specs.md` and the spec name its new path.
+- The owner runs `/roadmap`.
+
+#### Checks
+
+| Check | Result |
+|---|---|
+| pusher | 107 passed and 8 deselected, with and without the root `__init__.py`; ruff is clean |
+| shared | 270 passed; the parity test, 18 passed; ruff is clean |
+| retriever | 489 passed and 75 skipped, as before; the 16 bench tests pass with the model list in its new place; ruff is clean |
+| the deny rule | A command that starts with `git push` and names `laiive` is refused in the session. An ordinary push command is not |
+| the dataset's fingerprint | `datasets/turns/test_cases.json` has the same hash before and after the notes edit |
+| `openspec validate --all --strict` | passes, before and after the change is archived |
+| `make check` | passes in the pre-push hook: the hooks over the tree, the Node checks, every unit suite and the graph tier |
+
+#### Decisions
+
+- A `pass` covers an exception that the decision record holds. The table says which rows have one.
+- The model list is `services/retriever/evals/models.toml`, beside the datasets and the scorer. `evals/bench/` holds run folders and its ignore file only.
+- The deny rule is two lines, one per shell, with the pattern `git push*laiive*`. It catches a command that starts with `git push` and names the remote. It does not catch `git -C <folder> push laiive`: a pattern for that form would also refuse a commit whose message holds both words. The `CLAUDE.md` line stays as the rule.
+- Only a full path `docs/plans/<name>.md` counts as a stale link, because it used to resolve. No file inside `evals/datasets/` was touched but the one `notes` line.
+- The root `CLAUDE.md` keeps the decisions that cross components and sends each other one to the component it is about. One line is dropped: the tag it named no longer exists.
+- `services/retriever/CLAUDE.md` said every model client is built in `llm_utils.py`. Two ops scripts build their own, and the line says so now.
+- The two commits of `chore/ruff-rules-decision` come in with this pull request (answer 3). Its branch on `origin` is left over after the merge; deleting it is the owner's command.
+
+#### Open when the plan closed
+
+None of these is part of this plan. Each is the owner's to decide.
+
+- Rule 30: tag deletion and force-push are a `CLAUDE.md` line, not deny rules.
+- The format-on-edit hook is registered in the local settings file only.
+- The gateway: `auth.ts` reads `TRACES_PATH` from a route module, and `routes/orgs.ts` holds five route groups in 922 lines. Both were listed in Stage 2.
+- The READMEs: the retriever's is empty, the pusher's is one line from August, and the root's three lines on sweeps are out of date.
+- 43 comment lines name a finished plan by its short form.
+- Two `.gitkeep` files, in `openspec/specs/` and `openspec/changes/archive/`, sit beside real content.
+- `services/shared/tests/` holds 19 test files. Past twenty, rule 22 asks for sub-folders.
+- An empty folder `services/shared/scripts/` is on the owner's disk. It was never in git.
+- The three follow-up plans named above.
