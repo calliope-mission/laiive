@@ -1,5 +1,5 @@
 """What a `make evals` run measured, written down by code: the manifest of its
-row in Supabase `experiment_runs` (X2 of docs/plans/evals-and-monitoring.md).
+row in Supabase `experiment_runs` (X2 of docs/plans/done/evals-and-monitoring.md).
 
 Same `setup_hash`, same arm: the same commit, prompts, models, datasets and
 retrieval settings. A prompt or a dataset carries a version and a hash both:

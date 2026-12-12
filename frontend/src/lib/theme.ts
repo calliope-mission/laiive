@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 /**
  * The reader's appearance: light, dark, or whatever the phone is set to
- * (owner, 2026-10-28; docs/plans/light-mode.md). Kept in this browser only, so
+ * (owner, 2026-10-28; docs/plans/done/light-mode.md). Kept in this browser only, so
  * it works signed out and needs no schema. Dark until they choose: the brand
  * stays dark-first.
  *

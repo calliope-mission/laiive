@@ -29,7 +29,7 @@ service or the graph directly. `city_sweep` (weekly, one task per city, a
 markdown artifact per run) and `backfill` (weekly).
 
 **Scheduling runs via `flows/serve.py`**, not `prefect deploy` — the scheduling
-rethink (handoff.md, 2026-08-17): a managed work pool has no private networking
+rethink (2026-08-17): a managed work pool has no private networking
 and needed a public gateway URL plus a `github-laiive-pat` Secret block, neither
 of which exist pre-deploy. `serve()` registers the deployments' cron schedules
 with Prefect Cloud and then blocks in this process, executing runs locally

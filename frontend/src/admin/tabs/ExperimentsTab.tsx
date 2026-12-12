@@ -35,7 +35,7 @@ const SUB = "font-mono text-2xs uppercase tracking-[0.11em] text-pro-dim";
 
 /**
  * Every `make evals` run as an experiment (X4 of
- * docs/plans/evals-and-monitoring.md): a suite's pass rate over time with the
+ * docs/plans/done/evals-and-monitoring.md): a suite's pass rate over time with the
  * setup changes marked, the runs to pick two from, the compare of those two,
  * and the model bench. The arithmetic is in admin/tabs/experiments.ts.
  */

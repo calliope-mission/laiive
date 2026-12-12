@@ -150,7 +150,7 @@
 
   /* Light, "A + acid map" (owner, 2026-10-29): the consumer side from
      docs/design/laiive-theme-tokens.css, the promoter side derived in the
-     warm style of the first round (docs/plans/light-mode.md). Pink and lime
+     warm style of the first round (docs/plans/done/light-mode.md). Pink and lime
      fills stay; pink as text darkens to #C8006E (#FF24A4 is 3.1:1 on white). */
   :root[data-theme="light"] {
     color-scheme: light;

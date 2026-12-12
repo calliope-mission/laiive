@@ -2,7 +2,7 @@ import { flips, passRate } from "@/admin/tabs/metrics";
 import type { Experiment, ExperimentDetail, Manifest } from "@/admin/api/console";
 
 /**
- * The Experiments tab's arithmetic (X4 of docs/plans/evals-and-monitoring.md):
+ * The Experiments tab's arithmetic (X4 of docs/plans/done/evals-and-monitoring.md):
  * a suite's timeline, where one column is one setup (its repeats stacked), the
  * marks where the setup changed from the column before, the bands of the
  * suite's dataset; and the compare of two experiments.

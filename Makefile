@@ -26,7 +26,7 @@ phoenix:
 
 # Production traces, kept by the gateway in Supabase, into this Phoenix as
 # prod-laiive-*; then Phoenix's daily costs back to the admin console. By hand,
-# like evals (docs/plans/production-tracing.md). Run `make phoenix` first.
+# like evals (docs/plans/done/production-tracing.md). Run `make phoenix` first.
 traces:
 	cd services/retriever && uv run --no-sync python -m agent.scripts.evals.traces
 
@@ -65,8 +65,8 @@ start-frontend:
 # for the pro flow. The local gateway defaults to 8020, not 8000: VaiVia's
 # uvicorn owns :8000 on this box and stays. The gateway reads GATEWAY_PORT
 # from the env, and start-frontend exports the matching VITE_API_URL, which
-# beats frontend/.env. Deploys are untouched (fly.toml sets its own
-# port).
+# beats frontend/.env. Deploys are untouched (deploy/fly/gateway.toml sets
+# its own port).
 export GATEWAY_PORT ?= 8020
 dev:
 	$(MAKE) -j3 start-retriever start-gateway start-frontend
@@ -142,7 +142,7 @@ check-graph: test-graph-up
 # run it with the model in the environment (COMPOSER_MODEL=... make evals),
 # three times: one run is noise. `--eval-runs` writes one row per suite to evals/runs/, and
 # the second line posts it to Supabase `eval_runs` for the admin console's AI
-# tab (docs/plans/admin-metrics.md). The `-` keeps going on a red run so the
+# tab (docs/plans/done/admin-metrics.md). The `-` keeps going on a red run so the
 # container still comes down; read the summary at the end. Each run is one
 # experiment (`experiment_runs`, its setup written down by tests/support/manifest.py);
 # `make evals LABEL=<slug>` says what it was for. A missing label blocks nothing.
@@ -161,7 +161,7 @@ evals-pusher:
 	cd services/pusher && uv run --no-sync python -m pytest -v --timeout=120 -m integration tests/test_extraction_cases.py
 
 # The model bench (docs/plans/done/model-bench.md): each role's suites over the models in
-# services/retriever/evals/bench/models.toml, through OpenRouter (OPENROUTER_API_KEY in
+# services/retriever/evals/models.toml, through OpenRouter (OPENROUTER_API_KEY in
 # the root .env, local only). Arguments are make variables, all optional:
 #   make bench ROLES=composer MODELS=vendor/a,vendor/b REPEATS=1 MAX_USD=0.25 TURNS=1
 #   make bench DRY=1     the plan and the preflight, no paid call

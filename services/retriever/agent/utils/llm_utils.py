@@ -20,7 +20,7 @@ MAX_RETRIES = 3
 # json_object's Claude twin. A forced call of this tool is always a JSON object,
 # never prose: on "perfetto!!" Haiku 5.5 answered an Italian sentence 22 times in
 # 30 classifications, and the retry then ran a search
-# (docs/plans/evals-and-monitoring.md E6).
+# (docs/plans/done/evals-and-monitoring.md E6).
 # Not structured outputs: they want every field of every object listed, and the
 # classifier's schema is "too complex" for them (2026-11-11). One named field:
 # with none, Haiku sometimes wrapped the answer in a made-up key

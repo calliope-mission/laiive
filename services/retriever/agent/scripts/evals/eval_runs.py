@@ -4,7 +4,7 @@
 row per suite, and <stamp>.experiment.json, their parent row in
 `experiment_runs` (tests/support/manifest.py). This posts the parent first, then the
 suites, and prints the summary the admin console's AI tab will show
-(docs/plans/admin-metrics.md). Both files stay on disk, so a refused post can be
+(docs/plans/done/admin-metrics.md). Both files stay on disk, so a refused post can be
 tried again; the parent's second post is skipped. Run from services/retriever:
 
     uv run --no-sync python -m agent.scripts.evals.eval_runs [--file path] [--dry-run]

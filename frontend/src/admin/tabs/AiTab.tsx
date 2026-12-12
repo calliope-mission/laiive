@@ -45,7 +45,7 @@ const Sub = ({ children }: { children: React.ReactNode }) => (
 const LINK = "self-start text-sm text-pro-accent underline underline-offset-2 hover:opacity-80";
 
 /**
- * AI engineering metrics (docs/plans/admin-metrics.md): how well the
+ * AI engineering metrics (docs/plans/done/admin-metrics.md): how well the
  * retriever and the publisher do their jobs, how reliable and costly they
  * are, and what the labeled eval runs say. Accuracy comes only from labeled
  * cases; live rates are labelled proxies; what nothing measures yet says so.

@@ -37,7 +37,7 @@ const Sub = ({ children }: { children: React.ReactNode }) => (
 const LINK = "self-start text-sm text-pro-accent underline underline-offset-2 hover:opacity-80";
 
 /**
- * Product analytics (docs/plans/admin-metrics.md): who comes and comes back,
+ * Product analytics (docs/plans/done/admin-metrics.md): who comes and comes back,
  * whether they find a night, how the conversation feels, and whether
  * promoters keep the supply up. People are signed-in users until the browser
  * carries an anonymous id (phase 2); what nothing measures says so.

@@ -9,7 +9,7 @@ export const TRACES_PATH = "/api/otlp/v1/traces";
 const MAX_BATCH_BYTES = 8 * 1024 * 1024;
 
 /**
- * The production trace inbox (docs/plans/production-tracing.md).
+ * The production trace inbox (docs/plans/done/production-tracing.md).
  *
  * The retriever and pusher post OTLP here exactly as they would to Phoenix:
  * PHOENIX_COLLECTOR_ENDPOINT is this URL and PHOENIX_API_KEY is the internal

@@ -41,7 +41,7 @@ harness to invoke: the twelve cases are loaded by pytest, from
   name as filed, the nearest names with their kind and town) and the fields a reader
   expects afterwards; the notes are checked by rule (a settled doubt drops the resolver's
   "no venue called X" line, an unsettled one keeps it). No graph is read. Plan:
-  `docs/plans/name-clarifier.md` (2026-10-19).
+  `docs/plans/done/name-clarifier.md` (2026-10-19).
 
 - `datasets/answer_quality/test_cases.json` — twelve replies for `agent/stages/composer.py`, over the
   ten situations its prompt names (results, refinement, empty, ambiguous, smalltalk,
@@ -68,7 +68,7 @@ harness to invoke: the twelve cases are loaded by pytest, from
   `known_gap`, xfailed); `vector_cases.json` holds six for the vector leg, two of them a
   named festival; `embeddings.json` holds the frozen vectors that make the vector leg free
   to run. Venue spelling has its own graph-tier file, `tests/cases/test_resolver_cases.py`.
-  Plan: `docs/plans/venue-artist-evals.md` (2026-10-18).
+  Plan: `docs/plans/done/venue-artist-evals.md` (2026-10-18).
 
   **Why a container and not a mock.** Everything above `self.neo4j.execute_read(...)` is
   pure Python and `tests/unit/test_executor.py` covers it. Below that line is the database, and a

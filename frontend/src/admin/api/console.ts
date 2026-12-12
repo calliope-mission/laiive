@@ -1,6 +1,6 @@
 /**
  * The admin console's reads and its one write, all through the gateway's
- * /api/admin/console routes (docs/plans/admin-console.md). One call per tab:
+ * /api/admin/console routes (docs/plans/done/admin-console.md). One call per tab:
  * the rate limit is per user across /api/*, so nothing here refetches on an
  * interval.
  *

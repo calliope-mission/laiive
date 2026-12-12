@@ -3,7 +3,7 @@
 `pytest --eval-runs` (the hooks in conftest.py) feeds a `Collector` with every
 case's outcome and writes `evals/runs/<stamp>.json` at the end;
 `agent.scripts.evals.eval_runs` posts that file into Supabase `eval_runs`, which the
-admin console's AI tab reads (docs/plans/admin-metrics.md). The accuracy
+admin console's AI tab reads (docs/plans/done/admin-metrics.md). The accuracy
 numbers on that tab come from here and only from here: labeled cases, never
 live traffic.
 
@@ -377,7 +377,7 @@ def elapsed(started: float) -> int:
 
 def trace(collector: Collector, endpoint: str, api_key: str = "") -> bool:
     """`make evals` into the laptop's Phoenix as project laiive-evals (T1 of
-    docs/plans/evals-and-monitoring.md), each case's spans stamped (T2). Probed
+    docs/plans/done/evals-and-monitoring.md), each case's spans stamped (T2). Probed
     first: a Phoenix that is down leaves the run untraced, so the exporter never
     retries into its end."""
     import httpx
