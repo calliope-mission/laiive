@@ -16,7 +16,15 @@ Same dual-import guard as city_sweep.py / backfill.py: Prefect (and a bare
 
 try:
     from flows.backfill import backfill
-    from flows.city_sweep import BERGAMO_PROVINCE, city_sweep
+    from flows.city_sweep import (
+        BERGAMO_PROVINCE,
+        GIRONA,
+        LONDON,
+        MARSEILLE,
+        SAN_FRANCISCO,
+        TORINO_PROVINCE,
+        city_sweep,
+    )
     from flows.city_discovery import (
         agendas_city,
         collect_city,
@@ -25,7 +33,15 @@ try:
     )
 except ImportError:
     from backfill import backfill  # type: ignore[no-redef]
-    from city_sweep import BERGAMO_PROVINCE, city_sweep  # type: ignore[no-redef]
+    from city_sweep import (  # type: ignore[no-redef]
+        BERGAMO_PROVINCE,
+        GIRONA,
+        LONDON,
+        MARSEILLE,
+        SAN_FRANCISCO,
+        TORINO_PROVINCE,
+        city_sweep,
+    )
     from city_discovery import (  # type: ignore[no-redef]
         agendas_city,
         collect_city,
@@ -36,17 +52,37 @@ except ImportError:
 from prefect import serve
 from prefect.schedules import Cron
 
+# The weekly calendar of the city sweeps: deployment, its list, its hour on
+# Wednesday (Europe/Madrid). One deployment a list rather than one sweep of
+# all: the flow runs its cities one after the other at minutes each, so every
+# list gets its own history and its own retry. Three hours apart, so two only
+# share Tavily, OpenAI and the search container if a run overruns.
+#
+# The cities came back on 2026-12-13 (owner; docs/plans/scheduler.md), after a
+# month of Bergamo alone: Torino, Marseille and San Francisco under the names
+# their deployments had, London and Girona for the first time. A city joins or
+# leaves as one line here and in DEFAULT_CITIES; tests/test_flows.py holds the
+# two together.
+WEEKLY_SWEEPS = [
+    ("bergamo-province-weekly", BERGAMO_PROVINCE, 4),
+    ("torino-province-weekly", TORINO_PROVINCE, 7),
+    ("marseille-weekly", MARSEILLE, 10),
+    ("san-francisco-weekly", SAN_FRANCISCO, 13),
+    ("london-weekly", LONDON, 16),
+    ("girona-weekly", GIRONA, 19),
+]
+
 if __name__ == "__main__":
     serve(
-        # Bergamo only (owner, 2026-11-12: "we will focus on bergamo by now"):
-        # the Torino, Marseille and San Francisco sweeps spend no Tavily credits
-        # until they come back here. The weekly backfill (Mon 04:30) is the other
-        # Tavily spender, one search per venue it cannot geocode.
-        city_sweep.to_deployment(
-            name="bergamo-province-weekly",
-            parameters={"cities": BERGAMO_PROVINCE},
-            schedule=Cron("0 4 * * 3", timezone="Europe/Madrid"),
+        *(
+            city_sweep.to_deployment(
+                name=name,
+                parameters={"cities": cities},
+                schedule=Cron(f"0 {hour} * * 3", timezone="Europe/Madrid"),
+            )
+            for name, cities, hour in WEEKLY_SWEEPS
         ),
+        # The other Tavily spender: one search per venue it cannot geocode.
         backfill.to_deployment(
             name="backfill-weekly",
             schedule=Cron("30 4 * * 1", timezone="Europe/Madrid"),
