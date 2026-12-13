@@ -88,9 +88,10 @@ at entry still misses near-identical events. Both are on the roadmap.
 
 ## How it works
 
-Four services and one shared contract. Only the gateway is public; the three Python services sit
-on the internal network. Legend: <b>agent</b> = an AI model acts, <b>human</b> = a person decides,
-<b>graph</b> = the event database (Neo4j).
+Four services and one shared contract. Only the gateway is public; the retriever and the pusher
+sit on the internal network behind it, and search runs on-premise, on our own machine. Legend:
+<b>agent</b> = an AI model acts, <b>human</b> = a person decides, <b>graph</b> = the event
+database (Neo4j).
 
 ```mermaid
 flowchart LR
@@ -175,7 +176,9 @@ sweeps back to dry runs that wait for an admin's approval.
 | `services/shared` | `laiive-shared`: the typed stream protocol (with its TypeScript mirror) and the single graph write path | — |
 
 Data lives in a Neo4j (Aura) graph of events, artists, venues, cities and genres. Accounts and
-roles live in Supabase. Services run on Fly.io, the app on Cloudflare Pages.
+roles live in Supabase. The gateway, the retriever and the pusher run on Fly.io, the app on
+Cloudflare Pages. Search is an on-premise service: it runs in Docker on our own machine, behind
+a local gateway (`make search-up`), and writes to the same graph.
 
 ---
 
