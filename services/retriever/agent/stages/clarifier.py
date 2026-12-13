@@ -6,7 +6,7 @@ name the graph holds as both an act and a venue, a name it holds under
 neither, a town it does not know and Nominatim does not either. It sees the
 conversation, the search as read so far and the nearest names the graph
 holds, and answers with the one field to set and a line for the reply
-(owner, 2026-10-18, plans/name-clarifier.md). A turn code already resolved
+(owner, 2026-10-18, docs/plans/done/name-clarifier.md). A turn code already resolved
 never pays for it.
 """
 

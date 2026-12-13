@@ -62,7 +62,7 @@ class EventCard(BaseModel):
     # listing did not say.
     format: str | None = None
     # The festival, celebration or convention the night is part of, by name
-    # (plans/event-groups-and-scenarios.md). None for a night of its own.
+    # (docs/plans/done/event-groups-and-scenarios.md). None for a night of its own.
     group: str | None = None
 
 

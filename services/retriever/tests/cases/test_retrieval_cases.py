@@ -167,7 +167,7 @@ def test_a_thin_day_at_a_venue_is_counted_over_the_days_around_it(executor):
 
 
 def test_a_thin_answer_at_home_counts_the_usual_places(executor):
-    """plans/user-places.md: a Bergamo user who usually goes to Torino and
+    """docs/plans/done/user-places.md: a Bergamo user who usually goes to Torino and
     Girona hears "nothing at Druso; N in Torino, M in Girona". The counts are
     the fixture's upcoming events in each town, read off its rows."""
 
@@ -208,7 +208,7 @@ def test_the_corpus_covers_both_legs():
     assert legs == {"template", "nearby"}, legs
     assert len(CASES) == 30
     gaps = [case["id"] for case in CASES if case.get("known_gap")]
-    # venue-after-midnight closed with plans/start-before.md (2026-10-18).
+    # venue-after-midnight closed with docs/plans/done/start-before.md (2026-10-18).
     assert gaps == [], gaps
 
 

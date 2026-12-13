@@ -8,7 +8,7 @@ Run from `services/search`: `config.py` reads the root `.env` as `../../.env`.
 
 - Tests: `uv run --no-sync python -m pytest -q`. One file: add `tests/pipeline/test_pipeline_runs.py`. No test reaches a network: `tests/conftest.py` replaces every client.
 - Lint: `uv run --no-sync ruff check .` and `uv run --no-sync ruff format --check .`.
-- The service runs in a local Docker, never on Fly: `make search-up` at the root builds it and starts it behind a local gateway. Read the first trap before you start it.
+- The service runs in a local Docker, never on Fly (owner, 2026-10-13): `make search-up` at the root builds it and starts it behind a local gateway. Its image carries headless Chromium for browser-only sources; give the container about 1 GB. Read the first trap before you start it.
 - A pipeline stage by hand, with `make search-up` running: the root targets `make discover`, `make profile-sources`, `make collect`, `make agendas` and `make pipeline-eval`. Each runs `uv run --no-sync python -m flows.city_discovery <stage>`; `--help` lists the stages.
 - A script runs as a module: `uv run --no-sync python -m agent.scripts.recheck_venue "<venue>"`. Both scripts write to a live system (Aura, Supabase), so the owner runs them. With no argument, `recheck_venue` only prints what it does.
 - The evals call a model. `evals/README.md` has the commands and what a run costs.
@@ -27,6 +27,7 @@ Run from `services/search`: `config.py` reads the root `.env` as `../../.env`.
 
 ## Conventions
 
+- Sweeps write their "new" candidates to the graph as soon as they finish (2026-10-08); the dedup marks and the writer's probe guard against duplicates. `SEARCH_SWEEP_AUTO_WRITE=false` puts them back to dry-run with human approve.
 - A new module-level client (HTTP, OpenAI, Anthropic, Neo4j) is patched in `tests/conftest.py` and added to the list at its top. Without that the tests call the real service.
 - In the pipeline, code owns every date, radius and dedup decision. The models only read.
 - Every provider call of the pipeline happens inside a `runs.Run`. It is the run's row and the budget guard at once.

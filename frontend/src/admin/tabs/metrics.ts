@@ -2,7 +2,7 @@ import type { Ai, EvalRun, Pair, Percentiles, Product } from "@/admin/api/consol
 
 /**
  * The arithmetic the AI and Product tabs share, and their "what to improve"
- * rules (docs/plans/admin-metrics.md). Fixed rules in code, the triage.ts
+ * rules (docs/plans/done/admin-metrics.md). Fixed rules in code, the triage.ts
  * way: every line names the number, the window and where the fix belongs, so
  * the owner can check it rather than trust it. No model call.
  */

@@ -1,8 +1,8 @@
 # Repository Structure Specification
 
 ## Purpose
-This spec says where each kind of file lives in the repository and how the repository may grow, so that every session places and finds files the same way. It states the target layout; `docs/plans/repo-structure.md` tracks how far the code complies with it.
-Last verified: 2026-12-08 against ae08137, in Stage 0 of the repository-structure plan.
+This spec says where each kind of file lives in the repository and how the repository may grow, so that every session places and finds files the same way. It states the target layout. `docs/plans/done/repo-structure.md` holds the check of the code against it, rule by rule, and `docs/adr/0001-repo-structure.md` holds the reasons and the exceptions.
+Last verified: 2026-12-12 against 02c8171, in Stage 6 of the repository-structure plan.
 
 ## Overview
 
@@ -17,7 +17,7 @@ How to read this spec: the overview is for people. Each part shows a folder tree
 ├── Makefile                  # single interface for dev, test, lint
 ├── docker-compose*.yml
 ├── .env.example
-├── .cz.toml  .pre-commit-config.yaml  .secrets.baseline  .sqlfluff   # tool config, with the git dotfiles
+├── .cz.toml  .pre-commit-config.yaml  .secrets.baseline  .sqlfluff  ruff.toml   # tool config, with the git dotfiles
 ├── .claude/                  # Claude Code harness: settings.json, hooks/, skills/
 ├── .mcp.json
 ├── .github/                  # the pull request template only, no workflows
@@ -533,6 +533,7 @@ Database changes SHALL be new files in `supabase/migrations/`. A migration that 
 
 ## Sources
 - The owner's first draft of these rules (2026-12-07), which this spec replaced, and the owner's review of that day
-- The owner's answers of 2026-12-08 and 2026-12-09 in `docs/plans/repo-structure.md`, which holds the evidence from the code
+- The owner's answers of 2026-12-08 to 2026-12-12 in `docs/plans/done/repo-structure.md`, which holds the evidence from the code
+- `docs/adr/0001-repo-structure.md`: the reasons, the exceptions and how a rule is read where its text leaves room
 - The owner's document "Repository Layout: Docs, Specs and Changes" of 2026-12-09: the shape of `docs/` and `openspec/`
 - `openspec/README.md`

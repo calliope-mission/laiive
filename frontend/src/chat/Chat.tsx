@@ -56,7 +56,7 @@ export default function Chat() {
     composing: t.chat.statusWriting,
   };
   const { user, role } = useAuth();
-  // The places and likes the chat keeps in mind (plans/user-places.md); sent
+  // The places and likes the chat keeps in mind (docs/plans/done/user-places.md); sent
   // with every message, nothing until the row has loaded.
   const { data: profile } = useProfile(user?.id);
 

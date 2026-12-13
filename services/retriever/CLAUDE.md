@@ -11,19 +11,20 @@ Run from `services/retriever`: `config.py` reads the root `.env` as `../../.env`
 - Graph tier: `uv run --no-sync python -m pytest -q -m "graph and not integration"`. It needs the frozen graph (`make test-graph-up` at the root) and skips without it.
 - Lint: `uv run --no-sync ruff check .` and `uv run --no-sync ruff format --check .`.
 - A script runs as a module: `uv run --no-sync python -m agent.scripts.evals.model_bench --list`.
-- The live evals cost money and run from the root: `make evals`, `make bench`. `evals/README.md` explains them.
+- The live evals cost money and run from the root: `make evals`, `make bench`. `evals/README.md` explains them. A run that calls a model adds `--timeout=120`.
 
 ## Layout
 
 - `agent/api.py`: the HTTP surface. `/chat/stream` enters through `Pipeline.run_turn` in `agent/pipeline.py`, the one entry of a chat turn. The lookups (`/events`, `/venues`, `/artists`) read `stages/executor.py` directly.
 - `agent/stages/`: one module per step. A turn runs classifier, resolver, clarifier, router, executor, composer, in that order.
-- `agent/tools/`: the Cypher query builder and the safety guard. `agent/clients/`: the read-only Neo4j client. `agent/utils/llm_utils.py`: where every model client is built.
+- `agent/tools/`: the Cypher query builder and the safety guard. `agent/clients/`: the read-only Neo4j client. `agent/utils/llm_utils.py`: where the model clients of a turn are built. Two ops scripts, `backfill_genres.py` and `genre_tree.py`, build their own.
 - `agent/scripts/ops/`: scripts that read or change the live graph (schema, backfills, the genre tree, the census). `agent/scripts/evals/`: eval runs, the model bench, the prompt optimizers, the feedback read, traces, the frozen embeddings.
-- `evals/`: the datasets, the scorer (`checks.py`) and the generated output (`runs/`, `bench/`, `optimizer/`, git-ignored).
+- `evals/`: the datasets, the scorer (`checks.py`), the model list the bench reads (`models.toml`) and the generated output (`runs/`, `bench/`, `optimizer/`, git-ignored).
 - `tests/unit/`: tests of single modules. `tests/cases/`: driven by `evals/datasets/`, directly or through the frozen graph. `tests/support/`: helpers that are not tests. `tests/conftest.py` stays at the top.
 
 ## Conventions
 
+- The names in an ask (city, venue, artist) are checked against the graph in code first (`agent/stages/resolver.py`, difflib + Nominatim, 2026-10-14). Only a doubt code cannot settle (a name the graph holds as both an act and a venue, or under neither; a town nobody knows) goes to one small model call, `agent/stages/clarifier.py` (owner, 2026-10-18). Code owns every radius and date; the model only names things.
 - A new test goes in `unit/` unless it reads `evals/datasets/`.
 - A prompt sits beside its `*_PROMPT_VERSION`. Change the prompt, bump the version, run the evals.
 - A new eval suite is named in up to three places: `SUITES` in `tests/support/eval_collector.py`, the `evals` target in the root Makefile, and `ROLES` in `agent/scripts/evals/model_bench.py` if the bench should run it.

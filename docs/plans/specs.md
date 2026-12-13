@@ -59,7 +59,7 @@ Note: the layout spec states the target layout. The repository-structure plan tr
 
 ### Decisions (owner, 2026-12-09)
 
-The owner's document "Repository Layout: Docs, Specs and Changes" replaces two of the conventions above. Applied in Stage 1 of `docs/plans/repo-structure.md`.
+The owner's document "Repository Layout: Docs, Specs and Changes" replaces two of the conventions above. Applied in Stage 1 of `docs/plans/done/repo-structure.md`.
 
 - Spec names are flat, one folder per domain. The `prd/`, `system/` and `stack/` groups are dropped, and `system/repo-structure` is now `repo-structure`. Steps 3 to 9 keep their content under the flat names.
 - The product direction is a plain document, `docs/prd.md`, not the spec `prd/overview`. Step 1 writes it. The capability specs of step 2 sit directly in `openspec/specs/`.

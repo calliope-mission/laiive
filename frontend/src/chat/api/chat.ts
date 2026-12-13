@@ -57,7 +57,7 @@ export async function streamChat(
   options: {
     location?: UserLocation | null;
     /** The signed-in user's places and likes, read by the retriever; null when
-     * signed out or the row has not loaded yet (plans/user-places.md). */
+     * signed out or the row has not loaded yet (docs/plans/done/user-places.md). */
     profile?: UserProfile | null;
     signal?: AbortSignal;
     handlers?: StreamHandlers;
@@ -200,7 +200,7 @@ const mintSession = (): string | null =>
   typeof crypto?.randomUUID === "function" ? crypto.randomUUID() : null;
 
 /**
- * The conversation's id (docs/plans/evals-and-monitoring.md, "Session id"): a
+ * The conversation's id (docs/plans/done/evals-and-monitoring.md, "Session id"): a
  * random uuid, minted on the first message and kept beside `laiive-chat`, so it
  * lives exactly as long as the conversation: a reload keeps it, closing the tab
  * ends it. It joins the turns of one chat in the logs and the traces; no IP, no

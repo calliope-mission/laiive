@@ -172,7 +172,7 @@ class Constraints(BaseModel):
     artist: Optional[str] = None
     venue: Optional[str] = None
     # A named festival, celebration or convention: an EventGroup in the graph
-    # (plans/event-groups-and-scenarios.md). Not a place: its nights say where.
+    # (docs/plans/done/event-groups-and-scenarios.md). Not a place: its nights say where.
     group: Optional[str] = None
     venue_type: Optional[str] = None
     # Named by the model, turned into date_from/date_to by resolve_when().
@@ -203,7 +203,7 @@ class Constraints(BaseModel):
     # search leaves out.
     exclude_uids: list[str] = []
     # Set by the resolver only: a name the graph could not settle, with the
-    # nearest names it holds, for the clarifier (plans/name-clarifier.md).
+    # nearest names it holds, for the clarifier (docs/plans/done/name-clarifier.md).
     doubts: list[dict] = []
 
     @field_validator("near_me", "needs_custom_cypher", "others", mode="before")
@@ -309,7 +309,7 @@ INTERESTS_MAX = 10
 
 
 class Profile(BaseModel):
-    """The places and likes the chat keeps in mind (plans/user-places.md,
+    """The places and likes the chat keeps in mind (docs/plans/done/user-places.md,
     owner 2026-10-18): where the user is at home, the towns they often ask
     about, the genres they like.
 
@@ -810,7 +810,7 @@ def drop_repeated(
     has a new one, unless the message adds a place ("also"); inside a leg the
     repeated places go next to a new one: the graph says where a venue is,
     and a new city is a search of that city (owner, 2026-10-18,
-    plans/name-clarifier.md).
+    docs/plans/done/name-clarifier.md).
     """
     if c.moment != "refinement" or not previous:
         return c
@@ -863,7 +863,7 @@ def drop_unasked(
     Live, prompt v13 (2026-10-19): "what's on tonight?" with home Bergamo came
     back as city Bergamo 3 of 3, once with the liked techno as the genre. With
     a location shared from Torino that searches the wrong town. The profile is
-    context, never a filter (plans/user-places.md); code reads the message, as
+    context, never a filter (docs/plans/done/user-places.md); code reads the message, as
     `numbered_radius` does for a radius. A place counts as asked when the user
     typed it, said "my places", or asked for it in the previous search: "techno
     this weekend" then "and next week?" still asks for techno.

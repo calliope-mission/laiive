@@ -63,6 +63,12 @@ Stage 4 follow-ups (2026-12-11). No requirement changes. One overview edit, appl
 
 - Frontend shape tree: two comment lines. `chat/` shows its own API calls in an `api/` sub-folder, like `admin/` and `pro/`. `admin/` names its two new sub-folders: the number tabs in `tabs/`, the review screens in `reviews/`.
 
+Stage 6 (2026-12-12). No requirement changes. Three edits outside the requirements, applied by hand:
+
+- Purpose: the "Last verified" line names the rule-by-rule check of 2026-12-12. The plan is finished, so the sentence about it says where the record of that check is, and names the decision record.
+- Top level tree: `ruff.toml` joins the line of tool config files. The ruff update of Stage 5's follow-ups added the file.
+- Sources: the plan is named at its place in `docs/plans/done/`, and `docs/adr/0001-repo-structure.md` comes in.
+
 ## Capabilities
 
 ### New Capabilities
@@ -75,4 +81,4 @@ None.
 
 ## Impact
 
-Stage 0 changed no code. Stage 1 moved the design files and the media, and one frontend import. Stage 2 moved the gateway's six route modules into `src/routes/`. Stage 3 grouped the retriever's steps, scripts and tests in folders. Stage 4 moved 62 frontend files into five feature folders and the shared folders, and its follow-ups moved 38 more inside them. Stage 5 renamed five modules of search, moved its two scripts into `agent/scripts/` and its sixteen pipeline tests into `tests/pipeline/`, deleted its two spike scripts and the spike folder of its test fixtures (the six files that tests read stay, one level up), and moved what its eval runners write into `results/` folders. Three stages are checked against the reworded rules: Stage 3 (the retriever's entry point and its output folders), Stage 5 (search's entry points, scripts and test grouping) and Stage 6 (the rule-by-rule pass).
+Stage 0 changed no code. Stage 1 moved the design files and the media, and one frontend import. Stage 2 moved the gateway's six route modules into `src/routes/`. Stage 3 grouped the retriever's steps, scripts and tests in folders. Stage 4 moved 62 frontend files into five feature folders and the shared folders, and its follow-ups moved 38 more inside them. Stage 5 renamed five modules of search, moved its two scripts into `agent/scripts/` and its sixteen pipeline tests into `tests/pipeline/`, deleted its two spike scripts and the spike folder of its test fixtures (the six files that tests read stay, one level up), and moved what its eval runners write into `results/` folders. Stage 6 wrote the last two component files and the decision record, deleted the pusher's empty root `__init__.py` and moved the model list of the retriever's bench out of its output folder. Three stages are checked against the reworded rules: Stage 3 (the retriever's entry point and its output folders), Stage 5 (search's entry points, scripts and test grouping) and Stage 6 (the rule-by-rule pass).

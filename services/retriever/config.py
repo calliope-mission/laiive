@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     # Models per role, picked off the model bench (owner, 2026-11-07,
     # docs/plans/done/model-bench.md step 9): fast classifier, correctness-critical
     # Cypher long tail, tone-critical composer. The composer moved from Terra to
-    # Luna (owner, 2026-11-11): E3 of docs/plans/evals-and-monitoring.md found
+    # Luna (owner, 2026-11-11): E3 of docs/plans/done/evals-and-monitoring.md found
     # them level, 38% cheaper a run. The containers carry no root .env
     # and no *_MODEL Fly secret (docs/deploy.md 2), so these literals ARE production.
     # Neither OpenAI model has a dated snapshot yet; pin one when it does, since

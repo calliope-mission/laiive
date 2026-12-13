@@ -180,7 +180,7 @@ export default function Account() {
             />
           </div>
 
-          {/* The places the chat keeps in mind (plans/user-places.md): a home
+          {/* The places the chat keeps in mind (docs/plans/done/user-places.md): a home
               place to search from, the towns often asked about, the genres
               liked. Lists are typed with commas; the retriever reads names. */}
           <div className="flex flex-col gap-3">

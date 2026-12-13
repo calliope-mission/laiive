@@ -3,18 +3,20 @@
 ## Project
 - What it is: laiive, a chat that answers "what can I do tonight?" for live music, over a Neo4j graph.
 - Stack: Python services (FastAPI, uv), Fastify + TS gateway, Vite + React SPA, Neo4j Aura, Supabase, Redis. Fly.io + Cloudflare Pages.
-- Main folders:
+- Main folders. Each has its own `CLAUDE.md` with its commands, conventions and traps: read it before working there.
+  - `frontend` (8081, the web app: chat, admin console, promoter and account pages).
   - `services/gateway` (port 8000, the only public surface: Supabase JWT auth, rate limits, injects `X-User-Id`/`X-User-Role`/`X-Internal-Key`).
-  - `services/retriever` (8002, reads the graph: classifier -> router -> executor -> composer, tied by `pipeline.py`).
-  - `services/pusher` (8003, writes events via `/validate-event`). `services/search` (8004, Tavily sweeps into dry-run reports).
+  - `services/retriever` (8002, reads the graph to answer a chat turn, through `agent/pipeline.py`).
+  - `services/pusher` (8003, writes events via `/validate-event`). `services/search` (8004, sweeps and the city discovery pipeline; it runs in a local Docker only, never on Fly: owner, 2026-10-13).
   - `services/shared`: the contract. SSE protocol + TS mirror `ts/protocol.ts` (never redeclare in the frontend) and `neo4j_writer.py`, the only graph write path.
+- Where each kind of file goes and how the repository may grow: `openspec/specs/repo-structure/spec.md`. Read it before adding a folder.
 - Root `.env` only, loaded as `../../.env`, so run Python from inside `services/<svc>`. Deploy runbook: `docs/deploy.md`.
 
 ## Commands
 - Install: `cd services/<svc> && uv sync` / `cd frontend && npm install`
-- Run: `uv run --no-sync python -m uvicorn ...` (bare `uv run uvicorn` fails here). Vite: `npx vite --port 8081 --strictPort`.
-- Test: `uv run --no-sync python -m pytest -q` (retriever adds `-m "not integration"`; `--timeout=120` near an LLM). Gateway and frontend: `npm test`. `make check` is the whole gate (hooks over the tree, typecheck, lint, build, every unit suite, the graph tier); the pre-push hook runs it, run it by hand before a PR.
-- Lint/format: pre-commit (ruff, ruff-format, commitizen). Frontend: `npm run typecheck`.
+- Run, test and lint one component: the commands are in its `CLAUDE.md`. Python tools run as `uv run --no-sync python -m <tool>` (bare `uv run uvicorn` and `uv run pytest` fail here).
+- `make check` is the whole gate (hooks over the tree, typecheck, lint, build, every unit suite, the graph tier); the pre-push hook runs it, run it by hand before a PR.
+- Lint/format: pre-commit (ruff, ruff-format, commitizen).
 - Machine gotchas (ports, uv, DNS, commits): `docs/dev-box.md`. Read it when a command fails strangely.
 
 ## Rules
@@ -24,7 +26,6 @@
 - Propose a plan before implementing. Explain tradeoffs when there is a real design choice.
   Micro changes skip this (see "Micro changes").
 - Never `async def` around blocking work in anything that yields SSE frames.
-- A new module-level API client must be patched in `services/pusher/tests/conftest.py`.
 - Never read `.history/` or `docs/pm-log.jsonl`.
 - Supabase writes and tag deletion or force-push: hand me the command. Aura writes need my OK.
 
@@ -68,29 +69,10 @@
   2026-11-18 every chat answered "graph unavailable" until the owner pressed Resume. The
   retriever reads `RETURN 1` every 6 hours (`agent/api.py`, owner 2026-11-18) so the pause
   never comes from idleness again; if it pauses now, the retriever itself was down.
-- Sweeps write their "new" candidates to the graph as soon as they finish (2026-10-08); the dedup
-  marks and the writer's probe guard against duplicates. `SEARCH_SWEEP_AUTO_WRITE=false` puts them
-  back to dry-run with human approve. Ownership decides who may edit, never who may create.
-- Vitrolles sits in the Hautes-Alpes in the graph (found 2026-11-20): `geocode_city` takes
-  Nominatim's first settlement answer, and for "Vitrolles" that is the village (05110), not the
-  town by Marseille (13127), so the City node, its four venues and seven events are 150 km out
-  and every venue answer there is refused as too far. Left for now (owner, 2026-11-20). The fix:
-  prefer a city or town over a village or hamlet among the settlement answers, under a new cache
-  key, then one repair sweep. An event whose venue is in another town than its city is hidden
-  (`status: cancelled`), never re-pinned: the writer refuses such a pin by design (three Torino
-  rows of the 2026-11-19 approve, owner 2026-11-20).
-- The search service never goes to Fly: it always runs in a local Docker (2026-10-13). Its
-  image carries headless Chromium for browser-only sources; give the container about 1 GB.
-- Chat-only, no crawlable pages yet. UI in en/es/it/ca/fr; every string through `translations.ts`.
-- Cloudflare Pages: `develop.laiive.pages.dev` is a preview alias; production is not built from `develop` (checked 2026-09-29).
-- Tag `legacy-main-2026-08-19` is wrong (six commits short of the old main); owner to delete it.
+- Ownership decides who may edit, never who may create.
+- Chat-only, no crawlable pages yet.
 - The pmctl project tracker is retired (2026-10-04). `docs/pm-log.jsonl` is history only.
 - Archive branches, never build on them: `legacy/pre-refactor`, `experiment/k3s`.
-- The names in an ask (city, venue, artist) are checked against the graph in code first
-  (`retriever/agent/stages/resolver.py`, difflib + Nominatim, 2026-10-14). Only a doubt code cannot
-  settle (a name the graph holds as both an act and a venue, or under neither; a town nobody
-  knows) goes to one small model call, `retriever/agent/stages/clarifier.py` (owner, 2026-10-18).
-  Code owns every radius and date; the model only names things.
 - Production is traced (owner, 2026-10-28; replaces "traces stay local" of 2026-10-16). The
   retriever and pusher post OTLP to the gateway's inbox (`/api/otlp/v1/traces`, internal key),
   which keeps it in Supabase `trace_batches`; `make traces` replays it into the laptop's Phoenix
@@ -105,6 +87,8 @@
   runs here: pre-commit on commit, commitizen on the message, `make check` on push and before a PR.
   Never propose a workflow, a schedule or a repo secret.
 - Earlier decisions (D1-D19): `docs/plans/done/foundation-refactor.md`.
+- A decision about one component is in that component's `CLAUDE.md`. A structural decision, or an
+  exception to the layout spec, is a numbered file in `docs/adr/`.
 
 ## How to write final responses
 - Plain English. Short sentences. Bullet points.

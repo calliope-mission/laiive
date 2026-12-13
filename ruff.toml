@@ -12,7 +12,14 @@ include = ["*.py", "*.pyi", "**/pyproject.toml"]
 [lint]
 # The rules ruff 0.4.9 ran by default, which are the rules this code was
 # written under. ruff's own default set has grown since: import order, broad
-# excepts, pyupgrade and more. On 2026-12-11, ruff 0.17.6 with its own defaults
-# flagged 317 things in the four services, 189 of them auto-fixable. Widening
-# this list is a decision of its own, with its own diff.
+# excepts, pyupgrade and more. The owner kept this list (2026-12-12): ruff
+# 0.17.6 with its own rules flagged 261 things in the four services, 133 of
+# them auto-fixable, and none looked like a bug.
+#
+# Deleting the line below shows 317, not 261. From this folder ruff takes a
+# service's own modules, `agent` for one, for outside libraries, and wants 111
+# import blocks re-sorted. With `src` set to the service's own folder it wants
+# 55; with all four folders in one `src` list, 93, because `laiive_shared` then
+# counts as every service's own code. Whoever widens the list settles `src`
+# first.
 select = ["E4", "E7", "E9", "F"]

@@ -11,7 +11,7 @@ import { familyColor, genreFamily } from "@/lib/genreFamily";
 import { boundsOf, nightsAt, placeable, stackIndex } from "@/chat/mapFeatures";
 import { useTheme } from "@/lib/theme";
 
-/** OpenFreeMap's dark style: no key, free for commercial use, no SLA (docs/plans/map-mode.md). */
+/** OpenFreeMap's dark style: no key, free for commercial use, no SLA (docs/plans/done/map-mode.md). */
 const STYLE = "https://tiles.openfreemap.org/styles/dark";
 // The basemap's colours are the --map-* tokens in index.css, read at repaint:
 // a canvas cannot use a CSS variable itself. Dark is the spec's warm black

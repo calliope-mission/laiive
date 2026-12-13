@@ -4,7 +4,7 @@ Every other suite tests one stage with the others held still. This one runs
 `Pipeline.run_turn` as the API does (classify, resolve, route, execute,
 compose) and judges what the person would get: which events came back, and
 whether the reply keeps the composer's rules. It is the number that moves when
-a model or a prompt changes (docs/plans/evals-and-monitoring.md).
+a model or a prompt changes (docs/plans/done/evals-and-monitoring.md).
 
 Live models, frozen everything else: the graph is the throwaway Neo4j the
 retrieval suite seeds, and the geocoder is the fixture's, so a place resolves

@@ -122,7 +122,7 @@ export interface Translations {
     becamePromoter: string;
     profileSaved: string;
     saveFailed: string;
-    /** The places the chat keeps in mind (plans/user-places.md). */
+    /** The places the chat keeps in mind (docs/plans/done/user-places.md). */
     places: string;
     homePlace: string;
     homePlacePlaceholder: string;

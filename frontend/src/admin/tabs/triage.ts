@@ -2,7 +2,7 @@ import type { Problems, ServiceHealth } from "@/admin/api/console";
 
 /**
  * The Problems tab's summary: fixed rules, in code, so the owner can read why
- * something is on top (docs/plans/admin-console.md, Tab 2).
+ * something is on top (docs/plans/done/admin-console.md, Tab 2).
  *
  * Urgent: something is broken for users right now. Important: something to
  * read this week. Every line says what and how many.

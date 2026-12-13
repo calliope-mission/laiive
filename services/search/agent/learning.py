@@ -391,7 +391,7 @@ SEED_SOURCES: dict[str, dict] = {
         ),
         "agenda": ["https://19hz.info/eventlisting_BayArea.php"],
     },
-    # Marseille, a one-off feed for 19-25 October 2026 (plans/marseille-sweep.md).
+    # Marseille, a one-off feed for 19-25 October 2026 (docs/plans/done/marseille-sweep.md).
     # Read through WebFetch on 2026-10-13, which summarises: the date formats
     # quoted here were seen, the rest is to be checked against the dry run.
     # Advanced, as for Eppen: at basic, Fest and La Friche came back without
@@ -549,7 +549,7 @@ SEED_SOURCES: dict[str, dict] = {
     # Torino, which had no vouched source until 2026-10-15 (11 events in the
     # next fortnight against Bergamo's 31). Found by a search for the city's
     # agendas and live venues, then each page read through Tavily extract
-    # (plans/sweep-sources.md): these keep their dates at basic depth. Left
+    # (docs/plans/done/sweep-sources.md): these keep their dates at basic depth. Left
     # out: torinotoday.it and zero.eu (the listing never reaches the text,
     # not even in a browser), magazzinosulpo.com (a shop-style listing that
     # shows last month first and whose next pages come back empty),

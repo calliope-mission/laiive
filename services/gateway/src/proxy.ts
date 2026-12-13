@@ -5,7 +5,7 @@ import type { GatewayConfig } from "./config.js";
 import { requireRole } from "./auth.js";
 
 /**
- * The chat's session id (docs/plans/evals-and-monitoring.md, "Session id"): one
+ * The chat's session id (docs/plans/done/evals-and-monitoring.md, "Session id"): one
  * conversation, a uuid v4 the browser mints. Client input, so it is kept only in
  * exactly that shape; anything else (a second copy, a longer string, another
  * uuid version) is dropped without an error, never a 4xx. A label that joins the

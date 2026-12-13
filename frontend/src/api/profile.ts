@@ -21,7 +21,7 @@ export interface Profile {
   id: string;
   display_name: string | null;
   ui_language: Language;
-  /** The places the chat keeps in mind (plans/user-places.md): where the user
+  /** The places the chat keeps in mind (docs/plans/done/user-places.md): where the user
    * is at home, the towns they often search, the genres they like. Names and
    * slugs as typed; the retriever reads them. */
   home_place: string | null;

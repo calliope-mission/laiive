@@ -802,7 +802,7 @@ class TestAroundAPlace:
         assert neo4j.execute_read.call_count == 2  # template, City lookup
 
     def test_a_home_place_is_the_location_nobody_shared(self):
-        """plans/user-places.md: the graph's centre first, marked as home."""
+        """docs/plans/done/user-places.md: the graph's centre first, marked as home."""
         centre = [{"lat": 45.6983, "lng": 9.6773}]
         ex, _ = self.executor([centre], place=None)
         assert ex.home_location("Bergamo") == {
@@ -840,7 +840,7 @@ class TestAlternatives:
     HERE = {"latitude": 45.07, "longitude": 7.69}
 
     def test_the_users_places_and_likes_are_counted_by_name(self):
-        """plans/user-places.md: "nothing in Bergamo; 4 in Torino, 2 in Girona"."""
+        """docs/plans/done/user-places.md: "nothing in Bergamo; 4 in Torino, 2 in Girona"."""
         neo4j = Mock()
         neo4j.execute_read.side_effect = [
             [{"n": 1}],

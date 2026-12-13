@@ -59,7 +59,7 @@ def frozen_graph():
 #
 # `--eval-runs` records every eval case's outcome and writes one row per suite
 # to evals/runs/<stamp>.json at the end; agent.scripts.evals.eval_runs posts that to
-# Supabase for the admin console's AI tab (docs/plans/admin-metrics.md). Off by
+# Supabase for the admin console's AI tab (docs/plans/done/admin-metrics.md). Off by
 # default, so `make check` writes nothing.
 from tests.support import eval_collector as _eval_runs  # noqa: E402
 

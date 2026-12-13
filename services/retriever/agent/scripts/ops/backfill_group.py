@@ -1,6 +1,6 @@
 """Put existing nights in a festival group, through the writer's own edit path.
 
-For rows written before groups existed (plans/event-groups-and-scenarios.md,
+For rows written before groups existed (docs/plans/done/event-groups-and-scenarios.md,
 step 3f). It goes through `neo4j_writer.update_event`, the same validation and
 Cypher an owner's edit uses; the edit audit in Supabase is not written, so the
 plan records what ran. Writes to whatever NEO4J_URI points at: Aura, from the

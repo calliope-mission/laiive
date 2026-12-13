@@ -1,6 +1,6 @@
 """Pull production traces into the local Phoenix, then send its costs back.
 
-`make traces` (docs/plans/production-tracing.md). Production posts OTLP to the
+`make traces` (docs/plans/done/production-tracing.md). Production posts OTLP to the
 gateway, which keeps each batch untouched in Supabase `trace_batches`. This
 replays every batch into the Phoenix on this machine under `prod-<project>`,
 so production and local runs stay apart, deletes what Phoenix took, and

@@ -84,7 +84,7 @@ def test_the_known_gaps_are_counted_and_explained():
     closed the two from the 2026-10-10 feedback. Pinned so that xfailing a case
     is a decision somebody makes here rather than a quiet way to go green."""
     gaps = [case["id"] for case in CASES if case.get("known_gap")]
-    # 2026-10-18: the venue/artist/festival set (plans/venue-artist-evals.md)
+    # 2026-10-18: the venue/artist/festival set (docs/plans/done/venue-artist-evals.md)
     # pre-registered twenty, each red in repeated live runs with its label kept.
     # Lines: a bare venue name read as a city, the previous place re-emitted
     # next to a new one, an unknown artist name dropped, and a named festival
@@ -95,12 +95,12 @@ def test_the_known_gaps_are_counted_and_explained():
     # (plans/done/start-before.md); each case three green runs in a row. The
     # four "previous place re-emitted" cases closed on 2026-10-19 with the
     # repeated place dropped in code, and the three dropped artist names plus
-    # "Hiroshima or Blah Blah" with prompt v12 (plans/name-clarifier.md). The
+    # "Hiroshima or Blah Blah" with prompt v12 (docs/plans/done/name-clarifier.md). The
     # elided article stays: its fix is the resolver's, which this set never runs.
     # The four festival cases closed on 2026-10-20 with the `group` field of
-    # prompt v14, three green runs each (plans/event-groups-and-scenarios.md).
+    # prompt v14, three green runs each (docs/plans/done/event-groups-and-scenarios.md).
     # 2026-11-08 (owner): two readings of Claude Haiku 5.5, steady since the
-    # bench, labels kept (plans/evals-and-monitoring.md).
+    # bench, labels kept (docs/plans/done/evals-and-monitoring.md).
     # 2026-11-11 (owner, E3 of that plan): the terse "jazz near me" and the
     # elided article closed, green in all 7 runs on Haiku 5.5 and prompt v15;
     # "le mie città" opened, a fourth leg in 2 of 6.
@@ -126,7 +126,7 @@ def test_classifier_case(case):
         now=datetime.fromisoformat(case["now"]).replace(tzinfo=ZoneInfo(TIMEZONE))
         if "now" in case
         else None,
-        # The user's places and likes, as the chat sends them (plans/user-places.md).
+        # The user's places and likes, as the chat sends them (docs/plans/done/user-places.md).
         profile=profile_from(case.get("profile")),
     )
 

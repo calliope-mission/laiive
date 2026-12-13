@@ -82,5 +82,5 @@ def test_only_the_missing_prices_are_added():
     added = add_prices(client)
     assert added == [name for name in PRICES if name != "gpt-6-luna"]
     haiku = created[0]
-    assert haiku["namePattern"] == "^claude\-haiku\-5\-5$"
+    assert haiku["namePattern"] == r"^claude\-haiku\-5\-5$"
     assert [c["costPerMillionTokens"] for c in haiku["costs"]] == [0.10, 0.50]

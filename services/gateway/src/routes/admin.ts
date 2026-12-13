@@ -17,8 +17,8 @@ function windowDays(query: unknown): number {
 }
 
 /**
- * The admin console: one call per tab (docs/plans/admin-console.md; the AI
- * and Product tabs, docs/plans/admin-metrics.md).
+ * The admin console: one call per tab (docs/plans/done/admin-console.md; the AI
+ * and Product tabs, docs/plans/done/admin-metrics.md).
  *
  * The counting is in Postgres (migration 33's admin_* functions); this file
  * only adds what the database cannot see, the graph and the services' health,
@@ -67,7 +67,7 @@ export function registerAdmin(app: FastifyInstance, config: GatewayConfig): void
   );
 
   // Experiments: every eval run in the window with its setup and suite rows,
-  // and the model bench's runs (migration 38, docs/plans/evals-and-monitoring.md).
+  // and the model bench's runs (migration 38, docs/plans/done/evals-and-monitoring.md).
   // The tab does the arithmetic; nothing to fold in.
   app.get("/api/admin/console/experiments", admin, async (request) =>
     db.rpc("admin_experiments", { p_days: windowDays(request.query) }),
