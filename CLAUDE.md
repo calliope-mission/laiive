@@ -61,7 +61,8 @@
 
 ## Tracking files
 - The only tracking files are: this file, `docs/ROADMAP.md`, and `docs/plans/`.
-- Do not create handoff, status, summary, audit, or report files. Put that information in the plan or in "Decisions" below.
+- Do not create handoff, status, or summary files. Put that information in the plan or in "Decisions" below.
+- Audit and report files go in `job-reports/` only, one folder per job (the agentic audit is `job-reports/agentic-audit/`). Git ignores that folder.
 
 ## Decisions
 - Budget $30-50/month all-in: Aura Free (auto-pauses), Supabase free, mini-first models.

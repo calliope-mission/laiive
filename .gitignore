@@ -138,6 +138,9 @@ node_modules/
 audit-report*.json
 audit-baseline.json
 
+# Reports a job or skill produces, kept on the owner's disk only (owner, 2026-12-14)
+/job-reports/
+
 # The walkthrough source. The cut that actually ships is copied to
 # frontend/public/pro-walkthrough.mp4; keeping both in git stores it twice.
 docs/design/assets/*.mp4
