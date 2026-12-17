@@ -1,7 +1,7 @@
 ---
-status: todo
+status: active
 step: urgent-product-fix
-next: step 1, measure first: whisper-1 price, recording size and length on the span, a month of counts, a make evals baseline
+next: step 1, the Phoenix half of the read and the eval baseline; both need Docker, then the owner's make traces and make evals
 ---
 # Chat and voice limits
 
@@ -16,15 +16,15 @@ test. No step writes to Aura or Supabase.
 
 ## Steps
 - [ ] 1. Measure before changing.
-  - Price voice: `whisper-1` in `PRICES` (`services/retriever/agent/scripts/evals/traces.py:107`),
-    so the console stops counting voice as $0. The `/transcribe` route puts the recording's bytes
-    and seconds on its span (Whisper's `verbose_json` reply carries the seconds). Test: a unit test
-    of the route with a mock client checks both attributes.
-  - One read of a month of production data, through `make traces` and `eval_records`: messages
-    per request (`laiive.history_turns`), request body sizes (`conversation_logs.payload`),
-    sub-queries per ask (`eval_records.asked`), the `llm_cypher` share of plans
-    (`laiive.plan_kinds`) and whether those turns had cards, the slowest 1% of each model call
-    and graph read, anonymous turns and recordings per day. Write the numbers under Findings.
+  - Done 2026-12-18: voice is priced. `laiive_shared.speech.transcribe` opens a span with the
+    recording's bytes and seconds and counts each started second as one prompt token; `whisper-1`
+    costs $100 a million of them in `PRICES`, which is $0.006 a minute. The default reply already
+    carries the seconds (a real call: `UsageDuration(seconds=2.0, type='duration')`), so the call
+    is unchanged. The function is shared, so the pusher's voice notes are priced too. Test:
+    `test_puts_size_and_billed_seconds_on_its_span` in `services/shared/tests/test_speech.py`.
+  - Half done 2026-12-18: the Supabase half of a month's read, under Findings. Left, from Phoenix
+    after `make traces`: recordings per day and their length, the slowest 1% of each model call
+    and graph read, and `laiive.plan_kinds` to confirm the Cypher count.
   - `make evals LABEL=chat-limits-baseline` on today's code. Write the pass counts under
     Findings; steps 2 to 7 compare against them.
 - [ ] 2. Chat size. The gateway refuses a `/api/chat/stream` body over about 100 KiB with a 413
@@ -59,7 +59,10 @@ test. No step writes to Aura or Supabase.
 - [ ] 6. Time limits where the clients are built (numbers checked against step 1's slowest 1%):
       chat models 20 s a try and 1 retry (`services/retriever/agent/utils/llm_utils.py:101-106`),
       Whisper 60 s, graph reads a real 8 s through the driver's transaction timeout, not a query
-      parameter (`services/retriever/agent/clients/neo4j_client.py:47, 73`). `llm.py`
+      parameter (`services/retriever/agent/clients/neo4j_client.py:47, 73`). That timeout stops a
+      slow query on the server, not a graph the driver cannot reach: while Aura was paused, each
+      turn waited 66 to 101 s (Findings). So the driver's connection and retry limits get a number
+      too. `llm.py`
       (`model-routing.md`) keeps them. Test: unit tests that each client carries its limit and
       that a read passes a real timeout; the graph tier green.
 - [ ] 7. Three small fixes. The request accepts only `user` and `assistant` roles
@@ -74,6 +77,23 @@ test. No step writes to Aura or Supabase.
       `services/retriever` (`agentic-architecture.md`, "How a session runs", point 8).
 
 ## Findings
+
+- 2026-12-18, read-only from Supabase: the month 2026-11-17 to 2026-12-17 of `conversation_logs`
+  and `eval_records`.
+  - Traffic: 61 chat requests on 9 days, 40 from the admin account and 21 anonymous. The busiest
+    day had 25 turns (2026-11-18); anonymous turns peaked at 10 a day; one session made at most 9
+    turns in a day. Step 4's starting guess of 1,000 anonymous turns a day is 100 times the peak.
+  - Size: a chat body is at most 3,639 bytes (99% under 2,632) and holds at most 17 messages
+    (99% under 15); none has more than 20. The longest message is 172 characters. The 100 KiB
+    limit and the last-20 window (step 2) cut nothing a visitor sent.
+  - Sub-queries: 61 asks had one, one had two. A cap of 4 (step 5) cuts nothing.
+  - Model-written Cypher: none of the month's 54 queries lacks a `$` parameter, and the query
+    builder's queries run without parameters (`agent/tools/query_builder.py`), so the path did not
+    run once. The retirement's condition in `retrieval-accuracy.md` holds; `laiive.plan_kinds`
+    in Phoenix is the second check.
+  - Turn time, without errors: 4.2 s for half the turns, 7.5 s at 90%, 16.4 s at 99%, slowest
+    62 s (2026-11-19, 11 cards). The 6 turns with errors are all "Failed to DNS resolve address"
+    on 2026-11-18, while Aura was paused, and each took 66 to 101 s.
 
 ## Decisions
 - Owner, 2026-12-17: the decisions and their costs are in `agentic-architecture.md`,
