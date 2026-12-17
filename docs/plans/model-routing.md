@@ -9,7 +9,9 @@ New `services/shared/laiive_shared/llm.py`: one call surface over OpenAI, Anthro
 OpenRouter. It resolves roles (`classifier`, `cypher`, `composer`, `extraction`,
 `language_detect`, `judge`, `embeddings`) to provider-prefixed model ids, with retries,
 fallback on provider outage, per-call cost and Phoenix tracing. It must keep real token
-streaming in `composer.compose_stream` (fake-streaming regressed twice).
+streaming in `composer.compose_stream` (fake-streaming regressed twice). It keeps the time
+limits `chat-and-voice-limits.md` step 6 sets where the clients are built today (owner,
+2026-12-17: 20 s a try and 1 retry for chat models, 60 s for Whisper).
 
 ## Steps
 - [ ] Build `llm.py`.

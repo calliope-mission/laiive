@@ -146,6 +146,8 @@ phase takes the cuts that change no behaviour, about 550 lines. The rest come af
   else called the route. The gateway has no `scripts/` folder now.
 - `GET /api/claims` (~-100): `pro-account.md`'s "later" list names it.
 - `get_schema` to `STATIC_SCHEMA` (~-95) and `flexible_rows_to_cards` (~-60): run the Cypher evals.
+  Superseded 2026-12-17: both go with the model-written Cypher path (`retrieval-accuracy.md`;
+  owner, `agentic-architecture.md` session 1).
 - The compose override's three idle dev shells (~-94).
 - `Chat.tsx` `send()`, pro voice through `transcribe()`, `<details>` toggles (~-31).
 - `dompurify`, `pytest-timeout`, `ENABLE_MODERATION`, the search reports' `city` filter, the
