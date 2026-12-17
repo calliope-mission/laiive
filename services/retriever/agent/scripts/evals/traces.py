@@ -104,12 +104,15 @@ def pull(supabase: httpx.Client, phoenix: httpx.Client) -> tuple[int, int]:
 # per-case cost reads this table too (tests/support/eval_collector.py, E4), so two more
 # follow at OpenAI's list price: the evals' language detector (Phoenix has it,
 # so add_prices skips it) and the embedder (Phoenix lacks it and gains it).
+# whisper-1 costs $0.006 a minute; laiive_shared.speech counts each second of a
+# recording as one prompt token, so $100 a million "tokens" is that price.
 PRICES = {
     "claude-haiku-5-5": (0.10, 0.50),
     "gpt-6-luna": (0.10, 0.50),
     "gpt-6.1-terra": (1.00, 5.00),
     "gpt-4o-mini-2024-07-18": (0.15, 0.60),
     "text-embedding-3-small": (0.02, 0.0),
+    "whisper-1": (100.0, 0.0),
 }
 MODELS = "{ generativeModels(first: 1000) { edges { node { name } } } }"
 CREATE_MODEL = """mutation ($input: CreateModelMutationInput!) {

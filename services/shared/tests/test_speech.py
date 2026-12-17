@@ -5,9 +5,11 @@ caller and a metered Whisper bill — they are checked before the API call, not
 after it.
 """
 
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
+from laiive_shared import speech
 from laiive_shared.speech import (
     MAX_AUDIO_BYTES,
     AudioTooLarge,
@@ -62,3 +64,30 @@ class TestTranscribe:
         with pytest.raises(AudioTooLarge):
             transcribe(client, b"x" * (MAX_AUDIO_BYTES + 1), "audio.webm", "whisper-1")
         client.audio.transcriptions.create.assert_not_called()
+
+    def test_puts_size_and_billed_seconds_on_its_span(self, monkeypatch):
+        # whisper-1 answers with seconds, not tokens (a real reply of
+        # 2026-12-18: UsageDuration(seconds=2.0, type='duration')). Each started
+        # second becomes one prompt token for the whisper-1 price in PRICES.
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+        from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
+            InMemorySpanExporter,
+        )
+
+        exporter = InMemorySpanExporter()
+        provider = TracerProvider()
+        provider.add_span_processor(SimpleSpanProcessor(exporter))
+        monkeypatch.setattr(speech, "tracer", provider.get_tracer("test"))
+        client = fake_client()
+        client.audio.transcriptions.create.return_value.usage = SimpleNamespace(
+            type="duration", seconds=8.2
+        )
+
+        transcribe(client, b"audio-bytes", "audio.webm", "whisper-1")
+
+        (span,) = exporter.get_finished_spans()
+        assert span.attributes["llm.model_name"] == "whisper-1"
+        assert span.attributes["laiive.audio.bytes"] == len(b"audio-bytes")
+        assert span.attributes["laiive.audio.seconds"] == 8.2
+        assert span.attributes["llm.token_count.prompt"] == 9
