@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from laiive_shared import DEFAULT_LANGUAGE, DETECTION_RULE, normalize_language
 from laiive_shared.normalize import genre_slug, norm
 from loguru import logger
-from pydantic import BaseModel, ValidationError, field_validator
+from pydantic import BaseModel, PrivateAttr, ValidationError, field_validator
 
 from config import settings
 
@@ -262,6 +262,12 @@ class Constraints(BaseModel):
         )
 
 
+# Each search costs graph reads, and a vibe or a long-tail one a model call, so
+# the ask cannot set how many run (docs/plans/chat-and-voice-limits.md, step 5;
+# owner, 2026-12-17). Of 62 production asks none had more than two.
+MAX_SUB_QUERIES = 4
+
+
 class Classification(BaseModel):
     # No "nearby": route() reads near_me, so a separate type was a value
     # nothing used. A model that still says it means an event search.
@@ -274,6 +280,9 @@ class Classification(BaseModel):
     # Constraint names this turn removes, so the merge does not put them back.
     cleared: list[str] = []
     clarification: Optional[str] = None
+    # The searches cap_searches left out, as the reply may name them. Private:
+    # the model's JSON cannot set it.
+    _left_out: list[str] = PrivateAttr(default_factory=list)
 
     @field_validator("query_type", mode="before")
     @classmethod
@@ -1058,6 +1067,34 @@ AROUND_WORDS = re.compile(
 )
 
 
+def cap_searches(c: Classification) -> Classification:
+    """Keep the first MAX_SUB_QUERIES searches, in the order they were asked."""
+    dropped = c.sub_queries[MAX_SUB_QUERIES:]
+    if dropped:
+        c.sub_queries = c.sub_queries[:MAX_SUB_QUERIES]
+        c._left_out = [_search_name(q) for q in dropped]
+        logger.warning(f"{len(dropped)} searches over the cap left out")
+    return c
+
+
+def _search_name(q: Constraints) -> str:
+    """A few words for a search: what tells it apart from its neighbours."""
+    named = (q.genre, q.artist, q.group, q.venue, q.city, q.country_code)
+    words = " ".join(v for v in named if v) or q.free_text or q.query_text or "one more"
+    return words[:60]
+
+
+def left_out_note(c: Classification) -> str | None:
+    """What the reply is told about the searches that did not run."""
+    if not c._left_out:
+        return None
+    names = ", ".join(c._left_out[:MAX_SUB_QUERIES])
+    return (
+        f"too many searches in one message: only the first {MAX_SUB_QUERIES} ran, "
+        f"not {names}; say so and invite the user to ask for the rest next"
+    )
+
+
 def asked_back(history: list[dict] | None) -> bool:
     """Whether the chat's last line was a question of its own: the clarification
     ("Which city are you in?") or an offer ("Shall I look further?")."""
@@ -1231,6 +1268,8 @@ class Classifier:
                 c = drop_repeated(c, previous or [], user_message)
                 c = merge_previous(c, previous or [])
                 c = resolve_distance(c, previous or [], user_message)
+                # Before the rules: a search that will not run asks nothing.
+                c = cap_searches(c)
                 return enforce(
                     c,
                     has_history=bool(history),

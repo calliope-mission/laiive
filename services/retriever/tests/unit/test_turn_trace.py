@@ -18,7 +18,7 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from agent import pipeline as pipeline_module
-from agent.stages.classifier import Classification, Constraints
+from agent.stages.classifier import Classification, Constraints, cap_searches
 from agent.stages.executor import Outcome
 from agent.pipeline import Pipeline, TurnResult
 from laiive_shared.protocol import EventsResult, MessageDelta
@@ -171,6 +171,33 @@ def test_a_doubt_adds_the_clarify_stage_and_its_reading(spans, pipe):
     assert "Forge" in named["clarify"].attributes["laiive.doubts"]
     assert result.notes[0] == FakeClarifier.READ
     assert DoubtingResolver.NOTE not in result.notes
+
+
+def test_the_reply_is_told_about_the_searches_left_out(pipe):
+    """Six asked: four run, and the note reaches the composer."""
+
+    class Greedy:
+        def classify(self, *args, **kwargs):
+            c = Classification(
+                query_type="event_search",
+                moment="first_query",
+                sub_queries=[Constraints(city=t) for t in "abcdef"],
+            )
+            return cap_searches(c)
+
+    searched = []
+    execute = pipe.executor.execute
+
+    def counting(plan, *args):
+        searched.append(plan.constraints.city)
+        return execute(plan, *args)
+
+    pipe.classifier = Greedy()
+    pipe.executor.execute = counting
+    result = TurnResult()
+    list(pipe.run_turn("a, b, c, d, e and f", result=result))
+    assert searched == list("abcd")
+    assert "not e, f;" in result.notes[0]
 
 
 def test_the_turn_span_carries_the_request_id_and_the_answer(spans, pipe):

@@ -18,6 +18,12 @@ from ..utils.llm_utils import get_openai_client, sampling
 
 COMPOSER_PROMPT_VERSION = "v6"
 
+# The prompt asks for two sentences and the longest production reply was 52
+# tokens; this stops the one that runs on, mid-sentence if it must
+# (docs/plans/chat-and-voice-limits.md, step 5). Reasoning tokens count too, so
+# a COMPOSER_REASONING other than "none" needs a higher number.
+MAX_REPLY_TOKENS = 300
+
 COMPOSER_SYSTEM_PROMPT = """You are the voice of a live music events assistant: light, a bit jazzy, warm. Never neutral-robotic, never slangy, never trying too hard. Short sentences.
 
 The search already happened. You receive the situation and the found events as
@@ -126,6 +132,7 @@ class Composer:
                 **sampling(
                     settings.composer_reasoning, settings.llm_temperature_composer
                 ),
+                max_completion_tokens=MAX_REPLY_TOKENS,
                 stream=True,
                 # Without it a streamed call reports no tokens, and Phoenix (so the
                 # console's daily_costs) prices the composer at $0. The usage comes

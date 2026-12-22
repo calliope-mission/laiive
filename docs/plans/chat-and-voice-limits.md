@@ -1,7 +1,7 @@
 ---
 status: active
 step: urgent-product-fix
-next: step 5, the loop caps (4 sub-queries, 3 clarifier calls, a 300-token reply)
+next: step 6, the time limits where the clients are built
 ---
 # Chat and voice limits
 
@@ -86,11 +86,21 @@ test. No step writes to Aura or Supabase.
     code; to confirm after the deploy with two networks.
   - Checked against a real Redis: two gateways share one count, and the key expires after two
     days.
-- [ ] 5. Loop caps (numbers from step 1): at most 4 sub-queries per ask, the rest dropped with a
+- [x] 5. Loop caps. Done 2026-12-22 (numbers from step 1): at most 4 sub-queries per ask, the rest dropped with a
       retrieval note the reply reads; at most 3 clarifier calls per turn; a composer reply of at
       most 300 tokens (`max_completion_tokens`). Test: unit tests (the classifier keeps 4 of 6, the
       clarifier stops at 3, the composer sends the cap); the classifier, clarifier and composer
       suites against the baseline.
+  - As built: `MAX_SUB_QUERIES` in `stages/classifier.py` (cut before the "where are you?" rule,
+    so a dropped search asks nothing), `MAX_CALLS` in `stages/clarifier.py` (a failed call
+    counts), `MAX_REPLY_TOKENS` in `stages/composer.py`. The note names the searches left out and
+    the reply invites asking for them next. No prompt changed.
+  - The 300 tokens include reasoning: a `COMPOSER_REASONING` other than "none" needs a higher
+    number, and so does a bench of such a model.
+  - Live, 2026-12-22, one run each: classifier 110 passed and 1 known gap (baseline the same),
+    clarifier 8 of 8, composer 17 of 17 old cases (baseline 16 of 17). New composer case
+    `searches-left-out-are-said`: its first run failed on the case's own rules, not the reply;
+    fixed, then 3 of 3.
 - [ ] 6. Time limits where the clients are built (numbers checked against step 1's slowest 1%):
       chat models 20 s a try and 1 retry (`services/retriever/agent/utils/llm_utils.py:101-106`),
       Whisper 60 s, graph reads a real 8 s through the driver's transaction timeout, not a query

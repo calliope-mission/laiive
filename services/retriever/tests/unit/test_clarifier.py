@@ -149,3 +149,27 @@ class TestClarify:
         assert (
             c.sub_queries[0].venue == "Molotov club" and c.sub_queries[0].doubts == []
         )
+
+    def test_it_stops_at_three_calls_a_turn(self):
+        """Over two searches, and a failed call counts: it was paid for."""
+        m = client({"kind": "venue", "name": "Le Molotov"})
+        answer = m.chat.completions.create.return_value
+        m.chat.completions.create.side_effect = [Exception("down"), answer, answer]
+        c = Classification(
+            query_type="event_search",
+            moment="first_query",
+            sub_queries=[
+                Constraints(venue="Molotov club", doubts=[NONE, NONE]),
+                Constraints(venue="Molotov club", doubts=[NONE]),
+                Constraints(venue="Molotov club", doubts=[NONE]),
+            ],
+        )
+        notes = Clarifier(m).clarify("x", None, c, [NONE["note"]] * 4)
+        assert m.chat.completions.create.call_count == 3
+        assert [q.venue for q in c.sub_queries] == [
+            "Le Molotov",
+            "Le Molotov",
+            "Molotov club",
+        ]
+        assert notes.count(NONE["note"]) == 2
+        assert all(q.doubts == [] for q in c.sub_queries)

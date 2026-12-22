@@ -30,6 +30,7 @@ from .stages.classifier import (
     Classifier,
     Constraints,
     Profile,
+    left_out_note,
     now_in,
     previous_searches,
     profile_from,
@@ -356,6 +357,9 @@ class Pipeline:
                         ),
                     }
                 )
+            left_out = left_out_note(result.classification)
+            if left_out:
+                result.notes.append(left_out)
             if result.classification.sub_queries:
                 with stage(tracer, turn, "resolve") as span:
                     read = self.resolver.resolve(result.classification, places)
