@@ -146,7 +146,10 @@ phase takes the cuts that change no behaviour, about 550 lines. The rest come af
   else called the route. The gateway has no `scripts/` folder now.
 - `GET /api/claims` (~-100): `pro-account.md`'s "later" list names it.
 - `get_schema` to `STATIC_SCHEMA` (~-95) and `flexible_rows_to_cards` (~-60): run the Cypher evals.
-- The compose override's three idle dev shells (~-94).
+- Done 2026-12-15 (owner's OK that day): the compose override's three idle dev shells, with the
+  gateway's relaxed wait and their three venv volumes (-93). Nothing had used them since
+  2026-10-14. `make up-dev` now runs `docker-compose.yml`'s production stand-in plus Phoenix, and
+  `make search-up` dropped its `-f`.
 - `Chat.tsx` `send()`, pro voice through `transcribe()`, `<details>` toggles (~-31).
 - `dompurify`, `pytest-timeout`, `ENABLE_MODERATION`, the search reports' `city` filter, the
   prompt-version constants nothing records, `*_NEO4J_MAX_POOL_SIZE`.
@@ -162,6 +165,10 @@ phase takes the cuts that change no behaviour, about 550 lines. The rest come af
 - The Supabase REST helpers copied four times (`_url`, `_headers`) and `_embed_texts` twice: worth
   moving into `shared` one day, but that is a refactor, not a cleanup.
 - Brand-pack PNG variants in `docs/design/assets/`: the brand kit, kept.
+- The root's tool files, checked one by one on 2026-12-15 (owner's question): `.pre-commit-config.yaml`,
+  `.secrets.baseline`, `.sqlfluff`, `.cz.toml`, `CHANGELOG.md`, `.gitattributes`, `.mcp.json`, the
+  compose files, `deploy/fly/` and `supabase/` are each used, where the layout spec puts them.
+  `.agents/skills/` is OpenSpec's own copy of its skills, which `openspec update` reads.
 
 ## Decisions
 - Owner, 2026-10-20: step `foundation`. Delete the eval explainers and the `explain-doc` skill,
@@ -186,3 +193,11 @@ phase takes the cuts that change no behaviour, about 550 lines. The rest come af
 - 2026-10-21: `LiveAccent` went although `frontend-tweaks.md` records the wrapper as the owner's
   call (2026-10-07): the phase 6 list named it and the owner approved the list. The rendered class
   is unchanged; restoring it means reverting the LiveAccent and Mark files of the frontend commit.
+- Owner, 2026-12-15: the compose override's idle shells go (option B of two). Nothing used them,
+  `make up-dev` started a gateway with nothing behind it, and it swapped a running search for an
+  idle shell. The real stack it starts now reads the root `.env`, so a publish through it writes
+  to production, as the natively run stack already does.
+- Owner, 2026-12-15: the Playwright tool's output is kept, in `.mcps/playwright/`, on this machine
+  only: a local-scope copy of the tool's server with `--output-dir`, `.mcps/` in
+  `.git/info/exclude`, and its reads denied in `.claude/settings.local.json`. The tracked
+  `.playwright-mcp/` rules stay for the default setup (a worktree, another machine).
