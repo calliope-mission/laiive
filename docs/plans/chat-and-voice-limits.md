@@ -1,7 +1,7 @@
 ---
 status: active
 step: urgent-product-fix
-next: step 2, the chat size limit and the 20-message window
+next: step 3, the voice limits (60 s recorder, content-length, first 90 s)
 ---
 # Chat and voice limits
 
@@ -27,13 +27,19 @@ test. No step writes to Aura or Supabase.
     yet. That read moves to step 4.
   - Done 2026-12-22: `make evals LABEL=chat-limits-baseline`, counts under Findings; steps 2 to
     7 compare against them.
-- [ ] 2. Chat size. The gateway refuses a `/api/chat/stream` body over about 100 KiB with a 413
+- [x] 2. Chat size. Done 2026-12-22. The gateway refuses a `/api/chat/stream` body over about 100 KiB with a 413
       (number from step 1; 20 full messages must fit). The other routes keep Fastify's default,
       so the trace inbox and publish are untouched. The page sends only its last 20 messages
       (`frontend/src/chat/api/chat.ts:76`); `previous` and `shown` still come from the whole list.
       Test: gateway tests (an oversize chat body gets 413, a large trace batch still passes); a
       frontend test (25 messages post 20); the turn suite with a 20-message window against the
       baseline.
+  - As built: the limit is 100 KiB (`CHAT_MAX_BYTES`, `services/gateway/src/proxy.ts`), for a
+    body with no declared length too. A cut that lands on an answer drops that answer, so the
+    models always read a conversation that opens with a question: 19 or 20 messages go.
+  - The turn suite was not run: the window is in the page, the suite plays the retriever
+    directly, and its longest case sends 3 messages. It would have measured nothing new. How
+    answers hold up past 20 messages is unmeasured; no real conversation got there.
 - [ ] 3. Voice. The recorder stops at 60 s (`frontend/src/hooks/useRecorder.ts`). The gateway
       refuses a POST to an upload route with no `content-length`
       (`services/gateway/src/server.ts:117-126`), so a chunked upload is no longer read whole into

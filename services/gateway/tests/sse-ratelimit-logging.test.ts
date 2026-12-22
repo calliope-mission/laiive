@@ -50,6 +50,39 @@ describe("sse pass-through", () => {
   });
 });
 
+describe("the chat body limit", () => {
+  const listen = async () => {
+    app = await buildServer(
+      testConfig({ supabaseUrl: supabase.url, retrieverUrl: retriever.url }),
+    );
+    await app.listen({ host: "127.0.0.1", port: 0 });
+    return `http://127.0.0.1:${(app.server.address() as { port: number }).port}/api/chat/stream`;
+  };
+  const turn = (content: string, count = 20) =>
+    JSON.stringify({ messages: Array.from({ length: count }, () => ({ role: "user", content })) });
+  const headers = { "content-type": "application/json" };
+
+  it("lets twenty full messages through", async () => {
+    const res = await fetch(await listen(), { method: "POST", headers, body: turn("è".repeat(2000)) });
+    expect(res.status).toBe(200);
+    await res.text();
+  });
+
+  it("refuses a bigger one, also when its length is not declared", async () => {
+    const url = await listen();
+    const body = turn("a".repeat(2000), 60);
+    expect((await fetch(url, { method: "POST", headers, body })).status).toBe(413);
+
+    const chunked = await fetch(url, {
+      method: "POST",
+      headers,
+      body: new Blob([body]).stream(),
+      duplex: "half",
+    } as RequestInit);
+    expect(chunked.status).toBe(413);
+  });
+});
+
 describe("CHAT_DISABLED", () => {
   it("answers chat with the maintenance note, never the retriever, and leaves reads alone", async () => {
     app = await buildServer(
