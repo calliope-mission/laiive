@@ -21,6 +21,7 @@ from laiive_shared import (
     setup_tracing,
     sse_frame,
     transcribe,
+    validate_audio,
 )
 from loguru import logger
 from pydantic import BaseModel
@@ -40,6 +41,7 @@ from .stages.executor import (
     rows_to_cards,
 )
 from .pipeline import Pipeline, TurnResult
+from .utils.audio import first_seconds
 from .utils.llm_utils import get_openai_client
 
 
@@ -395,20 +397,24 @@ async def transcribe_audio(file: UploadFile = File(...)):
 
     Public on purpose: anonymous users get voice too (D7), so the gateway's
     anonymous per-IP quota is the only thing standing between this and a metered
-    Whisper bill — hence the size cap in laiive_shared.speech, checked before
-    the API call. The transcript goes back to the client, which sends it as an
+    Whisper bill — hence the size cap in laiive_shared.speech and the cut to the
+    first 90 seconds (utils/audio.py), both before the API call. The transcript goes back to the client, which sends it as an
     ordinary chat message; there is no separate voice path through the pipeline.
     """
     audio_bytes = await file.read()
     filename = file.filename or "audio.webm"
-    try:
-        text = await run_in_threadpool(
-            transcribe,
+
+    def cut_and_transcribe() -> str:
+        validate_audio(audio_bytes, filename)
+        return transcribe(
             get_openai_client(),
-            audio_bytes,
-            filename,
+            first_seconds(audio_bytes),
+            "recording.wav",
             settings.whisper_model,
         )
+
+    try:
+        text = await run_in_threadpool(cut_and_transcribe)
     except AudioTooLarge as e:
         raise HTTPException(413, str(e)) from e
     except (UnsupportedAudioFormat, ValueError) as e:

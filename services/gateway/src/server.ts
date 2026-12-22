@@ -108,16 +108,19 @@ export async function buildServer(config: GatewayConfig): Promise<FastifyInstanc
 
   // Upload routes are proxied as raw streams, which means Fastify's body limit
   // never sees them. Reject oversized bodies on the declared length before any
-  // of it reaches Whisper or the vision model.
-  const UPLOAD_ROUTES = [
-    /^\/api\/transcribe(\/|$)/,
-    /^\/api\/push\/ingest(\/|$)/,
-    /^\/api\/admin\/push\/extraction-cases(\/|$)/,
-  ];
+  // of it reaches Whisper or the vision model, and a body that declares none:
+  // the services read an upload whole into memory. Matched on the route the
+  // router chose, not on the URL, which a query string changes.
+  const UPLOAD_ROUTES =
+    /^\/api\/(transcribe|push\/ingest|admin\/push\/extraction-cases)(\/|$)/;
   app.addHook("onRequest", async (request, reply) => {
     if (request.method !== "POST") return;
-    if (!UPLOAD_ROUTES.some((route) => route.test(request.url))) return;
-    const declared = Number(request.headers["content-length"] ?? 0);
+    if (!UPLOAD_ROUTES.test(request.routeOptions.url ?? "")) return;
+    const length = request.headers["content-length"];
+    if (length === undefined) {
+      return reply.code(411).send({ error: "upload must declare its length" });
+    }
+    const declared = Number(length);
     if (declared > config.uploadMaxBytes) {
       return reply
         .code(413)

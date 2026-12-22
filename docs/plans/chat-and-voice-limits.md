@@ -1,7 +1,7 @@
 ---
 status: active
 step: urgent-product-fix
-next: step 3, the voice limits (60 s recorder, content-length, first 90 s)
+next: step 4, the daily ceilings in the gateway
 ---
 # Chat and voice limits
 
@@ -40,7 +40,7 @@ test. No step writes to Aura or Supabase.
   - The turn suite was not run: the window is in the page, the suite plays the retriever
     directly, and its longest case sends 3 messages. It would have measured nothing new. How
     answers hold up past 20 messages is unmeasured; no real conversation got there.
-- [ ] 3. Voice. The recorder stops at 60 s (`frontend/src/hooks/useRecorder.ts`). The gateway
+- [x] 3. Voice. Done 2026-12-22. The recorder stops at 60 s (`frontend/src/hooks/useRecorder.ts`). The gateway
       refuses a POST to an upload route with no `content-length`
       (`services/gateway/src/server.ts:117-126`), so a chunked upload is no longer read whole into
       the retriever's 512 MB. The retriever keeps only the first 90 s of a recording, with ffmpeg,
@@ -49,6 +49,17 @@ test. No step writes to Aura or Supabase.
       question. Test: a unit test that a three-minute recording reaches the mock client as 90 s
       (it skips where ffmpeg is missing); a gateway test for the missing length; one real call on
       the built image.
+  - As built: the 60 s stop is in `MicButton.tsx`, and only the chat sets it, because the
+    promoter's page shares the recorder and its voice notes are session 2's. At 60 s the text is
+    handed over as if the mic had been tapped.
+  - The gateway answers 411 on the three upload routes. It now matches the route, not the URL:
+    `/api/transcribe?x=1` went around the old size check. After the deploy, try one voice
+    message: the edge in front of the gateway has to keep `content-length`.
+  - The cut is `agent/utils/audio.py`: decoded to 16 kHz mono WAV and counted in samples, with a
+    list of the formats ffmpeg may open. No ffmpeg, no paid call (502). One hour of audio in
+    3.3 MB was cut in 0.3 s. The image grows by about 450 MB.
+  - Real call on the built image, 2026-12-22: 180 s of webm in, `UsageDuration(seconds=90.0)`
+    billed.
 - [ ] 4. Daily ceilings in the gateway, counted in Redis per calendar day: one total for all
       anonymous chat turns, one for anonymous recordings, and the same two per signed-in account.
       Numbers from step 1 (starting guess: 1,000 anonymous turns and 100 anonymous recordings a
@@ -128,6 +139,9 @@ test. No step writes to Aura or Supabase.
     `eval_runs.py` now refuses a run that is already stored.
 
 ## Decisions
+- Owner, 2026-12-22: the daily ceilings of step 4 are 1,000 chat turns and 100 recordings for all
+  anonymous visitors together, 200 turns and 50 recordings for one signed-in account. The
+  recordings numbers are looked at again once production counts them.
 - Owner, 2026-12-17: the decisions and their costs are in `agentic-architecture.md`,
   "Session 1". This plan holds the money caps, the time limits and the small fixes. The Cypher
   retirement and the failed-search wording are in `retrieval-accuracy.md`.

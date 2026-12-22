@@ -82,8 +82,10 @@
   (a container left on the `.env` default posts to its own localhost and its spans vanish).
   The retriever's `LANGFUSE_*` Fly secrets are leftovers from before Phoenix.
 - No GitHub Actions (2026-10-17): the Free plan's 2,000 minutes went in two weeks of October on a
-  private repo and the owner does not pay GitHub. The workflows, the rulesets (a paid feature on a
-  private Free repo, they never applied) and the dependency-graph auto-submission are gone. The gate
+  private repo and the owner does not pay GitHub. The workflows and the dependency-graph
+  auto-submission are gone. The rulesets on `develop` and `main` do apply (seen 2026-12-22): PR only,
+  no delete, no force-push. They must require no status check: nothing runs one, so every PR would
+  block. The gate
   runs here: pre-commit on commit, commitizen on the message, `make check` on push and before a PR.
   Never propose a workflow, a schedule or a repo secret.
 - Earlier decisions (D1-D19): `docs/plans/done/foundation-refactor.md`.

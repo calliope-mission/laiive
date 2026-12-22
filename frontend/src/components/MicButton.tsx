@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRecorder } from "@/hooks/useRecorder";
 import { Icon } from "@/components/Icon";
 import { Button, type ButtonProps } from "@/components/ui/Button";
@@ -24,6 +24,7 @@ export function MicButton({
   disabled,
   variant,
   onRecordingChange,
+  maxSeconds,
 }: {
   onTranscript: (text: string) => void;
   transcribe: (recording: Blob) => Promise<string>;
@@ -31,6 +32,8 @@ export function MicButton({
   variant: ButtonProps["variant"];
   /** The composer draws the meter in its field; this is how it hears about it. */
   onRecordingChange?: (recording: boolean) => void;
+  /** A recording this long ends by itself, as if the mic had been tapped. */
+  maxSeconds?: number;
 }) {
   const { t } = useTranslation();
   const { isRecording, start, stop } = useRecorder();
@@ -51,7 +54,10 @@ export function MicButton({
       }
       return;
     }
+    await finish();
+  };
 
+  const finish = async () => {
     setBusy(true);
     try {
       const text = await transcribe(await stop());
@@ -63,6 +69,17 @@ export function MicButton({
       setBusy(false);
     }
   };
+
+  // The timer outlives the render that set it: read the callbacks of the last one.
+  const latestFinish = useRef(finish);
+  useEffect(() => {
+    latestFinish.current = finish;
+  });
+  useEffect(() => {
+    if (!isRecording || !maxSeconds) return;
+    const timer = setTimeout(() => void latestFinish.current(), maxSeconds * 1000);
+    return () => clearTimeout(timer);
+  }, [isRecording, maxSeconds]);
 
   return (
     <Button

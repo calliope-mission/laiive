@@ -32,6 +32,7 @@ Run from `services/retriever`: `config.py` reads the root `.env` as `../../.env`
 
 ## Traps
 
+- `/transcribe` needs `ffmpeg` on the PATH and answers 502 without it, on purpose: no cut, no paid call. The image has it, the dev box does not, so `tests/unit/test_audio.py` skips here and local voice input needs an install or the container.
 - Importing `agent.api` must never need Neo4j: the pipeline is built on first use (`get_pipeline`). The import does start the Aura keep-alive thread, which sleeps six hours before its first read.
 - `tests/conftest.py` blanks `INTERNAL_API_KEY`, the Supabase keys and Phoenix before the app is imported. Without that every request is a 403 and tests write real rows.
 - Moved files find the service root by counting folders: `Path(__file__).resolve().parents[2]` under `tests/*/`, `parents[3]` under `agent/scripts/*/`. A file that moves needs its number changed.
