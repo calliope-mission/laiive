@@ -139,6 +139,9 @@ test. No step writes to Aura or Supabase.
     `eval_runs.py` now refuses a run that is already stored.
 
 ## Decisions
+- Owner, 2026-12-22: the daily ceilings of step 4 are 1,000 chat turns and 100 recordings for all
+  anonymous visitors together, 200 turns and 50 recordings for one signed-in account. The
+  recordings numbers are looked at again once production counts them.
 - Owner, 2026-12-17: the decisions and their costs are in `agentic-architecture.md`,
   "Session 1". This plan holds the money caps, the time limits and the small fixes. The Cypher
   retirement and the failed-search wording are in `retrieval-accuracy.md`.
