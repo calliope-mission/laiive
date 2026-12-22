@@ -11,8 +11,7 @@ pusher sleeps between writes; the other three are always on).
 (`make search-up`), never on Fly — owner's decision, 2026-10-13 (CLAUDE.md).
 The deployed gateway has no `SEARCH_URL`, so its `/api/admin/search` proxy
 answers 502; admin search and the Prefect flows go through the local gateway
-that `make search-up` starts next to it. A bare `docker compose up search`
-reads `docker-compose.override.yml` and starts an idle dev shell instead.
+that `make search-up` starts next to it.
 
 ## 0. Prerequisites (one-time)
 

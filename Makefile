@@ -18,8 +18,8 @@ up-dev:
 down:
 	docker compose down
 
-# The trace collector alone — the rest of the dev compose is idle shells, so
-# `up-dev` is the wrong tool when all you want is somewhere for spans to land.
+# The trace collector alone: `up-dev` builds and starts the whole stack, which
+# is a lot when all you want is somewhere for spans to land.
 phoenix:
 	docker compose up -d phoenix
 	@echo "Phoenix UI: http://localhost:6006"
@@ -32,10 +32,9 @@ traces:
 
 # The real search service (it never goes to Fly) plus a local gateway in front
 # of it, which is what serve.py's flows call (GATEWAY_URL=http://127.0.0.1:8000).
-# `-f` skips docker-compose.override.yml, whose search is an idle dev shell.
 # The gateway's admin search routes need no retriever or pusher, hence --no-deps.
 search-up:
-	docker compose -f docker-compose.yml up -d --build --no-deps --wait redis search gateway
+	docker compose up -d --build --no-deps --wait redis search gateway
 
 # --------------- local service starters (gateway :8000 is the only public surface) ---------------
 # `uv run uvicorn` fails on some machines ("Failed to canonicalize script path");

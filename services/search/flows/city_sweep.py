@@ -24,30 +24,21 @@ except ImportError:
 # take a city name: "Bergamo" finds the comune, not the province, and no
 # phrasing of a province name reliably surfaces the agenda of a town inside it.
 #
-# These are not every comune — Bergamo province alone has 243, almost all of
-# which would burn two Tavily queries to find nothing. They are the towns that
-# actually programme live music: the provincial capital, the larger centres,
-# and the lake and mountain towns whose summer seasons are the reason to sweep
-# a province rather than just its capital.
-BERGAMO_PROVINCE = [
-    "Bergamo",
-    "Treviglio",
-    "Seriate",
-    "Dalmine",
-    "Romano di Lombardia",
-    "Albino",
-    "Caravaggio",
-    "Alzano Lombardo",
-    "Clusone",
-    "Sarnico",
-]
+# A town is on a list while its sweep pays for itself (owner, 2026-12-13, after
+# every town was swept by hand; docs/plans/scheduler.md holds the counts).
+# Bergamo's nine towns cost 45 Tavily credits for four events, their pages
+# being mostly Rome's, Milan's and tour dates, so the list is the city alone:
+# L'Eco di Bergamo's page, in the city's own sweep, already carries the
+# province's concerts. The list keeps its name for the `bergamo-province-weekly`
+# deployment and its run history. A town comes back as a name here; the lake
+# and mountain towns (Sarnico, Clusone) were listed for their summer seasons.
+BERGAMO_PROVINCE = ["Bergamo"]
 
+# Torino keeps the five towns whose own halls and town pages fed that day's
+# sweeps: 42 events for 29 credits between them. Moncalieri, Rivoli, Collegno
+# and Nichelino gave eight for 23 and are out.
 TORINO_PROVINCE = [
     "Torino",
-    "Moncalieri",
-    "Rivoli",
-    "Collegno",
-    "Nichelino",
     "Settimo Torinese",
     "Chieri",
     "Pinerolo",
@@ -64,14 +55,23 @@ MARSEILLE = ["Marseille"]
 # phrasings in FOREIGN_CITIES, the agendas carry Oakland and Berkeley by name.
 SAN_FRANCISCO = ["San Francisco"]
 
-# Bergamo, Torino, Marseille and San Francisco are the whole discovery surface, deliberately:
-# the two provinces are the ones the owner can walk into and check, and a source
-# list that learns from yield (flows feeding search_domains) is only worth
-# trusting where someone can tell a real local listing from a well-formed
-# aggregator page. Marseille joined the calendar on 2026-10-14 after a hand-run
-# sweep, San Francisco on 2026-11-05. Madrid, Barcelona, Berlin and Girona are no
-# longer swept; their events stay.
-DEFAULT_CITIES = BERGAMO_PROVINCE + TORINO_PROVINCE + MARSEILLE + SAN_FRANCISCO
+# London and Girona were hand runs until 2026-12-13 (owner). FOREIGN_CITIES gives
+# them the English and the Catalan phrasings. Banyoles shares Girona's and stays
+# a hand run.
+LONDON = ["London"]
+GIRONA = ["Girona"]
+
+# These six lists are the whole weekly calendar, deliberately (WEEKLY_SWEEPS in
+# flows/serve.py gives each its slot): the two provinces are the ones the owner
+# can walk into and check, and a source list that learns from yield (flows
+# feeding search_domains) is only worth trusting where someone can tell a real
+# local listing from a well-formed aggregator page. Marseille joined the
+# calendar on 2026-10-14 after a hand-run sweep, San Francisco on 2026-11-05,
+# London and Girona on 2026-12-13. Madrid, Barcelona and Berlin are no longer
+# swept; their events stay.
+DEFAULT_CITIES = (
+    BERGAMO_PROVINCE + TORINO_PROVINCE + MARSEILLE + SAN_FRANCISCO + LONDON + GIRONA
+)
 
 # /sweep answers 202 in well under a minute; the sweep itself (2-6 min live)
 # runs in the service's background and lands on the report we then poll.

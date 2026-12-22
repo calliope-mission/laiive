@@ -57,9 +57,12 @@ Setup, in order:
 'backfill/backfill-nightly'` from a second shell created a Cloud flow run that
 the local `serve()` process picked up, executed against the local gateway, and
 completed in ~7s — the whole point of the rethink, proven end to end. Those
-were the names of that day. Today `serve.py` registers `bergamo-province-weekly`
-(Wednesday 04:00) and `backfill-weekly` (Monday 04:30), Europe/Madrid, and the
-four schedules of the city discovery pipeline listed below.
+were the names of that day. Today `serve.py` registers six city sweeps on
+Wednesday, three hours apart from 04:00 (`bergamo-province-weekly`,
+`torino-province-weekly`, `marseille-weekly`, `san-francisco-weekly`,
+`london-weekly`, `girona-weekly`: the `WEEKLY_SWEEPS` table) and `backfill-weekly`
+(Monday 04:30), Europe/Madrid, and the four schedules of the city discovery
+pipeline listed below.
 
 Ad hoc local run without touching schedules: `uv run --env-file ../../.env`
 with the same env vars, then `python flows/city_sweep.py` directly.

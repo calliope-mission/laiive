@@ -189,7 +189,7 @@ command runs from inside a service directory. All of them read the single root `
 `.env.example`), resolved relative to where you run them.
 
 ```bash
-make up-dev            # whole stack in Docker: gateway, retriever, pusher, search, redis
+make up-dev            # whole stack in Docker: gateway, retriever, pusher, search, redis, phoenix
 make down
 
 make start-gateway     # :8000, the only surface the app uses
