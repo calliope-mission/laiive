@@ -1,7 +1,7 @@
 ---
 status: active
 step: urgent-product-fix
-next: step 1, the Phoenix half of the read and the eval baseline; both need Docker, then the owner's make traces and make evals
+next: step 2, the chat size limit and the 20-message window
 ---
 # Chat and voice limits
 
@@ -15,18 +15,18 @@ Measuring comes first: every number marked "from step 1" is set from it. Each st
 test. No step writes to Aura or Supabase.
 
 ## Steps
-- [ ] 1. Measure before changing.
+- [x] 1. Measure before changing. Done 2026-12-22.
   - Done 2026-12-18: voice is priced. `laiive_shared.speech.transcribe` opens a span with the
     recording's bytes and seconds and counts each started second as one prompt token; `whisper-1`
     costs $100 a million of them in `PRICES`, which is $0.006 a minute. The default reply already
     carries the seconds (a real call: `UsageDuration(seconds=2.0, type='duration')`), so the call
     is unchanged. The function is shared, so the pusher's voice notes are priced too. Test:
     `test_puts_size_and_billed_seconds_on_its_span` in `services/shared/tests/test_speech.py`.
-  - Half done 2026-12-18: the Supabase half of a month's read, under Findings. Left, from Phoenix
-    after `make traces`: recordings per day and their length, the slowest 1% of each model call
-    and graph read, and `laiive.plan_kinds` to confirm the Cypher count.
-  - `make evals LABEL=chat-limits-baseline` on today's code. Write the pass counts under
-    Findings; steps 2 to 7 compare against them.
+  - Done: a month's read from Supabase (2026-12-18) and Phoenix (2026-12-22), under Findings.
+    Recordings per day and their length are not in it: production does not run the voice span
+    yet. That read moves to step 4.
+  - Done 2026-12-22: `make evals LABEL=chat-limits-baseline`, counts under Findings; steps 2 to
+    7 compare against them.
 - [ ] 2. Chat size. The gateway refuses a `/api/chat/stream` body over about 100 KiB with a 413
       (number from step 1; 20 full messages must fit). The other routes keep Fastify's default,
       so the trace inbox and publish are untouched. The page sends only its last 20 messages
@@ -46,7 +46,7 @@ test. No step writes to Aura or Supabase.
 - [ ] 4. Daily ceilings in the gateway, counted in Redis per calendar day: one total for all
       anonymous chat turns, one for anonymous recordings, and the same two per signed-in account.
       Numbers from step 1 (starting guess: 1,000 anonymous turns and 100 anonymous recordings a
-      day). Past a ceiling, an anonymous visitor reads "sign in to keep going" and an account
+      day). The recordings number stays a guess until the voice span is deployed and read. Past a ceiling, an anonymous visitor reads "sign in to keep going" and an account
       "back tomorrow", in the five languages. Redis down means no counting, as today; the prepaid
       balances are the last stop. Test: gateway tests (the next anonymous turn past the total is
       refused, a signed-in turn still passes, a new day starts at zero); a frontend test for the
@@ -94,6 +94,31 @@ test. No step writes to Aura or Supabase.
   - Turn time, without errors: 4.2 s for half the turns, 7.5 s at 90%, 16.4 s at 99%, slowest
     62 s (2026-11-19, 11 cards). The 6 turns with errors are all "Failed to DNS resolve address"
     on 2026-11-18, while Aura was paused, and each took 66 to 101 s.
+
+- 2026-12-22, Phoenix after `make traces`: 248 production turns, 2026-10-29 to 2026-12-22.
+  - Recordings: none visible. The voice span is on this branch, not deployed.
+  - Model calls since 2026-11-17, without 2026-11-18 (48 turns), slowest: moderation 1.8 s,
+    classifier 2.8 s, composer 6.5 s, embedding 2.2 s. One composer stage took 13.5 s
+    (2026-12-13). Over all 248 turns no model call passed 6.6 s, so 20 s a try (step 6) cuts
+    nothing seen.
+  - Graph: the execute stage's slowest was 2.6 s in that window. The resolve stage took 15 to 59 s
+    in 17 turns outside 2026-11-18, the last on 2026-11-19, and the execute stage after it was
+    fast. It reads the graph and may call Nominatim; which of the two waited is not known. Step 6
+    has to find out, or its limits may miss it.
+  - Nine turns lasted 115 to 1,106 s on paper with no reply composed: their last stage ended
+    within 37 s and the turn stayed open. Probably visitors who left. Not a slow call.
+  - Loop caps: `laiive.plan_kinds` holds at most 2 plans and never Cypher, which confirms the
+    Supabase count. The clarifier ran in 2 turns, one call each. The longest composer reply with
+    a token count is 52 tokens (the older gpt-4o replies carry none). The caps of 4, 3 and 300
+    (step 5) cut nothing seen.
+- 2026-12-22, the eval baseline, experiment `20261222T092914Z`, $0.08: answer_quality 16 passed 1
+  failed; clarifier 8; classifier 110 and 1 known gap; query_generation 5; resolver 29; retrieval
+  30; retrieval_vector 6; safety 7; turns 25 passed, 1 failed, 6 known gaps.
+  - Both failures (`other-ones-get-different-ones`, `everything-in-bergamo`) are the language
+    detector reading a plainly English reply as Italian. Not a chat fault. One run is noise: read
+    a later red against the reply, not only the count.
+  - A first try the same day crashed on import (the four `.venv`s still pointed at the repo's old
+    folder; `uv sync` fixed it) and `make evals` then posted the 2026-11-17 run a second time.
 
 ## Decisions
 - Owner, 2026-12-17: the decisions and their costs are in `agentic-architecture.md`,
