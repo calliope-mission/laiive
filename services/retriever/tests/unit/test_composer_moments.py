@@ -81,6 +81,7 @@ class TestComposeStream:
         deltas, call = self._compose()
         assert deltas == ["Three ", "jazz ", "nights."]
         assert call["stream"] is True
+        assert call["max_completion_tokens"] == 300
         # The tokens reach the trace, so the composer is not priced at $0.
         assert call["stream_options"] == {"include_usage": True}
 

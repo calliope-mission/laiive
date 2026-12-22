@@ -39,6 +39,11 @@ Rules:
 - `note`: one short line for the reply, in English, saying how the name was read ("read 'Molotov club' as Le Molotov"); empty for "unknown".
 JSON only. No prose."""
 
+# One model call per doubt, and a message can hold any number of odd names
+# (docs/plans/chat-and-voice-limits.md, step 5). Past it a name stays as typed,
+# with the resolver's note. In production a turn has needed one at most.
+MAX_CALLS = 3
+
 KINDS = ("venue", "artist", "city", "free_text")
 
 
@@ -63,8 +68,13 @@ class Clarifier:
         they stand after: a settled doubt's "no venue called X" note goes and
         the line saying how the name was read takes its place."""
         notes = list(notes)
+        calls = 0
         for q in c.sub_queries:
             for doubt in q.doubts:
+                if calls == MAX_CALLS:
+                    logger.warning(f"Clarifier cap: {doubt['asked']!r} stays as typed")
+                    continue
+                calls += 1
                 try:
                     decision = self._ask(user_message, history, q, doubt)
                 except Exception as e:  # noqa: BLE001 - a doubt never fails the turn

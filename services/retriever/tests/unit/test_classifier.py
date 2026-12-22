@@ -1,6 +1,7 @@
 """Classifier unit tests — the LLM call is mocked; what is pinned is the
 resolution of "today", which is not the model's job and must not drift."""
 
+import json
 from datetime import datetime, timedelta, timezone as utc_timezone
 from unittest.mock import Mock
 from zoneinfo import ZoneInfo
@@ -13,6 +14,7 @@ from agent.stages.classifier import (
     drop_repeated,
     drop_unasked,
     enforce,
+    left_out_note,
     venue_name_is_not_a_filter,
     merge_previous,
     now_in,
@@ -1255,3 +1257,37 @@ class TestDistance:
         # pipeline sets it after the search.
         copied = resolve_distance(self._turn(None, found_within_km=3.0), got)
         assert copied.sub_queries[0].found_within_km is None
+
+
+class TestSearchCap:
+    def _classify(self, *searches, **fields):
+        body = {
+            "query_type": "event_search",
+            "moment": "first_query",
+            "sub_queries": list(searches),
+            **fields,
+        }
+        client = Mock()
+        client.chat.completions.create.return_value = Mock(
+            choices=[Mock(message=Mock(content=json.dumps(body)))]
+        )
+        return Classifier(client).classify("jazz in all of these")
+
+    def test_it_keeps_the_first_four_of_six_and_names_the_rest(self):
+        towns = ["Bergamo", "Torino", "Milano", "Madrid", "Girona", "Lleida"]
+        c = self._classify(*({"city": t, "genre": "jazz"} for t in towns))
+        assert [q.city for q in c.sub_queries] == towns[:4]
+        note = left_out_note(c)
+        assert "only the first 4 ran, not jazz Girona, jazz Lleida;" in note
+
+    def test_four_are_left_alone_and_the_model_cannot_set_the_note(self):
+        c = self._classify(
+            *({"city": t} for t in "abcd"), _left_out=["x"], left_out=["x"]
+        )
+        assert len(c.sub_queries) == 4
+        assert left_out_note(c) is None
+
+    def test_a_search_that_will_not_run_asks_nothing(self):
+        """A fifth one near an unshared position made the whole turn a question."""
+        c = self._classify(*({"city": t} for t in "abcd"), {"near_me": True})
+        assert c.moment == "first_query" and c.clarification is None
