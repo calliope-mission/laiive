@@ -119,6 +119,7 @@ test. No step writes to Aura or Supabase.
     a later red against the reply, not only the count.
   - A first try the same day crashed on import (the four `.venv`s still pointed at the repo's old
     folder; `uv sync` fixed it) and `make evals` then posted the 2026-11-17 run a second time.
+    `eval_runs.py` now refuses a run that is already stored.
 
 ## Decisions
 - Owner, 2026-12-17: the decisions and their costs are in `agentic-architecture.md`,
