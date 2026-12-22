@@ -2,6 +2,7 @@ import type { IncomingHttpHeaders } from "node:http";
 import httpProxy, { type FastifyHttpProxyOptions } from "@fastify/http-proxy";
 import type { FastifyInstance } from "fastify";
 import type { GatewayConfig } from "./config.js";
+import type { DailyCeiling } from "./daily.js";
 import { requireRole } from "./auth.js";
 
 /**
@@ -26,7 +27,11 @@ export function sessionIdOf(headers: IncomingHttpHeaders): string | undefined {
  */
 export const CHAT_MAX_BYTES = 100 * 1024;
 
-export function registerProxies(app: FastifyInstance, config: GatewayConfig): void {
+export function registerProxies(
+  app: FastifyInstance,
+  config: GatewayConfig,
+  daily: DailyCeiling,
+): void {
   /**
    * The services trust identity headers because they are unreachable except
    * through the gateway — and, when INTERNAL_API_KEY is set, because they check.
@@ -67,6 +72,7 @@ export function registerProxies(app: FastifyInstance, config: GatewayConfig): vo
     scope.addHook("onRoute", (route) => {
       route.bodyLimit = CHAT_MAX_BYTES;
     });
+    scope.addHook("preHandler", daily("chat"));
     scope.register(httpProxy, {
       upstream: config.retrieverUrl,
       prefix: "/api/chat",
@@ -78,12 +84,16 @@ export function registerProxies(app: FastifyInstance, config: GatewayConfig): vo
 
   // /api/transcribe → retriever /transcribe — anonymous allowed: voice input is
   // public (D7). Multipart audio streams through unparsed, and the anonymous
-  // per-IP quota is what bounds the Whisper spend (the service also caps size).
-  app.register(httpProxy, {
-    upstream: config.retrieverUrl,
-    prefix: "/api/transcribe",
-    rewritePrefix: "/transcribe",
-    replyOptions,
+  // per-IP quota and the daily ceiling bound the Whisper spend (the service also
+  // caps size and seconds).
+  app.register(async (scope) => {
+    scope.addHook("preHandler", daily("voice"));
+    scope.register(httpProxy, {
+      upstream: config.retrieverUrl,
+      prefix: "/api/transcribe",
+      rewritePrefix: "/transcribe",
+      replyOptions,
+    });
   });
 
   // /api/events → retriever /events — anonymous allowed, read only.

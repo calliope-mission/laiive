@@ -4,8 +4,10 @@ import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance } from "fastify";
 import { Redis } from "ioredis";
 import { registerAdmin } from "./routes/admin.js";
+import { callerAddress } from "./address.js";
 import { registerAuth } from "./auth.js";
 import type { GatewayConfig } from "./config.js";
+import { createDailyCeiling } from "./daily.js";
 import { registerFeedback } from "./routes/feedback.js";
 import { registerEdits } from "./routes/edits.js";
 import { registerOrgs } from "./routes/orgs.js";
@@ -36,7 +38,8 @@ export async function buildServer(config: GatewayConfig): Promise<FastifyInstanc
     // SSE responses must not idle out mid-stream while the composer thinks
     connectionTimeout: 0,
     requestTimeout: 0,
-    // One hop — Traefik. Without this, `request.ip` is the ingress pod's address
+    // One hop, for an ingress that appends the caller last. Fly does not: there
+    // the quotas read `callerAddress` (address.ts). Without this, `request.ip` is the ingress pod's address
     // and every anonymous user on earth shares a single rate-limit bucket. Not
     // `true`: that would trust a client-supplied X-Forwarded-For chain of any
     // length, which is a rate-limit bypass. Requires the ingress to preserve the
@@ -87,7 +90,7 @@ export async function buildServer(config: GatewayConfig): Promise<FastifyInstanc
       if (request.user.role === "pro") return config.rateLimitProMax;
       return config.rateLimitUserMax;
     },
-    keyGenerator: (request) => request.user?.id ?? request.ip,
+    keyGenerator: (request) => request.user?.id ?? callerAddress(request, config),
     // The trace inbox is a service posting batches, gated on the internal key:
     // a quota there would drop production traces, not slow a person down.
     allowList: (request) => PROBE_PATHS.has(request.url) || request.url === TRACES_PATH,
@@ -186,7 +189,7 @@ export async function buildServer(config: GatewayConfig): Promise<FastifyInstanc
   registerTraces(app, config);
   registerOrgs(app, config);
   registerEdits(app, config);
-  registerProxies(app, config);
+  registerProxies(app, config, createDailyCeiling(config, redis));
   registerConversationLogging(app, config);
   registerWelcome(app, config);
 

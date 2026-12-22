@@ -41,6 +41,8 @@ export interface Translations {
     statusWriting: string;
     rateLimited: string;
     rateLimitedAnon: string; // markdown, links to /auth
+    dailyLimit: string;
+    dailyLimitAnon: string; // markdown, links to /auth
     sessionExpired: string; // markdown, links to /auth
     /** The line above a card that arrived by a shared link (laiive.com/?event=<uid>). */
     shared: string;
@@ -401,6 +403,9 @@ export interface Translations {
     denied: string;
     nothing: string;
     failed: string;
+    /** Plain text, shown in a toast. */
+    dailyLimit: string;
+    dailyLimitAnon: string;
   };
   notFound: {
     back: string;
@@ -454,6 +459,8 @@ export const translations: Record<Language, Translations> = {
       statusWriting: "writing…",
       rateLimited: "You are sending requests a little fast — give it a minute.",
       rateLimitedAnon: "That's the free quota for now. [Sign in →](/auth) for a higher limit.",
+      dailyLimit: "That's all for today. Come back tomorrow.",
+      dailyLimitAnon: "That's all the free questions for today. [Sign in →](/auth) to keep going.",
       sessionExpired: "Your session expired. [Sign in again →](/auth)",
       shared: "Someone sent you this night.",
       genericError: "Something went wrong.",
@@ -781,6 +788,8 @@ export const translations: Record<Language, Translations> = {
       denied: "Microphone permission denied",
       nothing: "Nothing came through — say it again",
       failed: "Transcription failed",
+      dailyLimit: "That's all the recordings for today. You can still type.",
+      dailyLimitAnon: "That's all the free recordings for today. Sign in to keep going, or type.",
     },
     notFound: {
       back: "back to the chat →",
@@ -826,6 +835,8 @@ export const translations: Record<Language, Translations> = {
       statusWriting: "escribiendo…",
       rateLimited: "Estás enviando mensajes muy rápido — dale un minuto.",
       rateLimitedAnon: "Ese es el límite gratuito por ahora. [Inicia sesión →](/auth) para un límite mayor.",
+      dailyLimit: "Eso es todo por hoy. Vuelve mañana.",
+      dailyLimitAnon: "Se acabaron las preguntas gratuitas de hoy. [Inicia sesión →](/auth) para seguir.",
       sessionExpired: "Tu sesión ha caducado. [Vuelve a iniciar sesión →](/auth)",
       shared: "Te han enviado este evento.",
       genericError: "Algo ha ido mal.",
@@ -1155,6 +1166,8 @@ export const translations: Record<Language, Translations> = {
       denied: "Sin permiso de micrófono",
       nothing: "No llegó nada — dilo otra vez",
       failed: "No se pudo transcribir",
+      dailyLimit: "No quedan más grabaciones por hoy. Aún puedes escribir.",
+      dailyLimitAnon: "Se acabaron las grabaciones gratuitas de hoy. Inicia sesión para seguir, o escribe.",
     },
     notFound: {
       back: "volver al chat →",
@@ -1200,6 +1213,8 @@ export const translations: Record<Language, Translations> = {
       statusWriting: "scrivo…",
       rateLimited: "Stai inviando richieste un po' troppo in fretta — aspetta un minuto.",
       rateLimitedAnon: "Questo è il limite gratuito per ora. [Accedi →](/auth) per un limite più alto.",
+      dailyLimit: "Per oggi è tutto. Torna domani.",
+      dailyLimitAnon: "Le domande gratuite di oggi sono finite. [Accedi →](/auth) per continuare.",
       sessionExpired: "La tua sessione è scaduta. [Accedi di nuovo →](/auth)",
       shared: "Ti hanno mandato questa serata.",
       genericError: "Qualcosa è andato storto.",
@@ -1529,6 +1544,8 @@ export const translations: Record<Language, Translations> = {
       denied: "Permesso microfono negato",
       nothing: "Non è arrivato nulla — dillo di nuovo",
       failed: "Trascrizione non riuscita",
+      dailyLimit: "Le registrazioni di oggi sono finite. Puoi ancora scrivere.",
+      dailyLimitAnon: "Le registrazioni gratuite di oggi sono finite. Accedi per continuare, o scrivi.",
     },
     notFound: {
       back: "torna alla chat →",
@@ -1574,6 +1591,8 @@ export const translations: Record<Language, Translations> = {
       statusWriting: "escrivint…",
       rateLimited: "Estàs enviant missatges molt ràpid — espera un minut.",
       rateLimitedAnon: "Aquest és el límit gratuït per ara. [Inicia sessió →](/auth) per a un límit més alt.",
+      dailyLimit: "Això és tot per avui. Torna demà.",
+      dailyLimitAnon: "S'han acabat les preguntes gratuïtes d'avui. [Inicia sessió →](/auth) per continuar.",
       sessionExpired: "La teva sessió ha caducat. [Torna a iniciar sessió →](/auth)",
       shared: "T'han enviat aquest esdeveniment.",
       genericError: "Alguna cosa ha anat malament.",
@@ -1903,6 +1922,8 @@ export const translations: Record<Language, Translations> = {
       denied: "Sense permís de micròfon",
       nothing: "No ha arribat res — digues-ho una altra vegada",
       failed: "No s'ha pogut transcriure",
+      dailyLimit: "No queden més gravacions per avui. Encara pots escriure.",
+      dailyLimitAnon: "S'han acabat les gravacions gratuïtes d'avui. Inicia sessió per continuar, o escriu.",
     },
     notFound: {
       back: "torna al xat →",
@@ -1948,6 +1969,8 @@ export const translations: Record<Language, Translations> = {
       statusWriting: "j'écris…",
       rateLimited: "Tu envoies des messages un peu vite — attends une minute.",
       rateLimitedAnon: "C'est la limite gratuite pour l'instant. [Connecte-toi →](/auth) pour une limite plus haute.",
+      dailyLimit: "C'est tout pour aujourd'hui. Reviens demain.",
+      dailyLimitAnon: "Les questions gratuites du jour sont épuisées. [Connecte-toi →](/auth) pour continuer.",
       sessionExpired: "Ta session a expiré. [Reconnecte-toi →](/auth)",
       shared: "Quelqu'un t'a envoyé cette soirée.",
       genericError: "Quelque chose s'est mal passé.",
@@ -2277,6 +2300,8 @@ export const translations: Record<Language, Translations> = {
       denied: "Pas d'accès au micro",
       nothing: "Rien n'est arrivé — redis-le",
       failed: "Transcription impossible",
+      dailyLimit: "Plus d'enregistrements pour aujourd'hui. Tu peux encore écrire.",
+      dailyLimitAnon: "Les enregistrements gratuits du jour sont épuisés. Connecte-toi pour continuer, ou écris.",
     },
     notFound: {
       back: "retour au chat →",

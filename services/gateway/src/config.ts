@@ -22,6 +22,14 @@ export interface GatewayConfig {
   rateLimitUserMax: number;
   rateLimitProMax: number;
   rateLimitAdminMax: number;
+  /** Running on Fly, whose proxy names the caller in Fly-Client-IP. */
+  onFly: boolean;
+  dailyChatAnonMax: number;
+  dailyChatAddressMax: number;
+  dailyChatAccountMax: number;
+  dailyVoiceAnonMax: number;
+  dailyVoiceAddressMax: number;
+  dailyVoiceAccountMax: number;
   uploadMaxBytes: number;
   conversationLogging: boolean;
   resendUrl: string;
@@ -93,6 +101,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): GatewayConfig 
     // dashboard plus a sweep's own 15s polling. One flat number starved both.
     rateLimitProMax: Number(env.RATE_LIMIT_PRO_MAX ?? 120),
     rateLimitAdminMax: Number(env.RATE_LIMIT_ADMIN_MAX ?? 240),
+    // Fly sets FLY_APP_NAME in every machine.
+    onFly: Boolean(env.FLY_APP_NAME),
+    // Paid turns and recordings a day (daily.ts): all anonymous visitors
+    // together, one anonymous address, and each account.
+    dailyChatAnonMax: Number(env.DAILY_CHAT_ANON_MAX ?? 1000),
+    dailyChatAddressMax: Number(env.DAILY_CHAT_ADDRESS_MAX ?? 100),
+    dailyChatAccountMax: Number(env.DAILY_CHAT_ACCOUNT_MAX ?? 200),
+    dailyVoiceAnonMax: Number(env.DAILY_VOICE_ANON_MAX ?? 100),
+    dailyVoiceAddressMax: Number(env.DAILY_VOICE_ADDRESS_MAX ?? 10),
+    dailyVoiceAccountMax: Number(env.DAILY_VOICE_ACCOUNT_MAX ?? 50),
     // Uploads stream straight through to the services, so this header check is
     // the only thing that stops a large body from reaching a metered API.
     uploadMaxBytes: Number(env.UPLOAD_MAX_BYTES ?? 10 * 1024 * 1024),

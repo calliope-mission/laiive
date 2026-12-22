@@ -56,7 +56,8 @@ describe("the promoter door, by email", () => {
 
     expect(mocks.signUp).toHaveBeenCalledWith("promoter@example.com", "hunter2hunter2", undefined);
     expect(await screen.findByText("pro area")).toBeInTheDocument();
-  });
+    // The first render of the file: 1 s alone, over 5 s once on a busy machine.
+  }, 15_000);
 
   it("keeps the intent waiting when a confirmation mail comes first", async () => {
     mocks.signUp.mockResolvedValue({ signedIn: false, userId: null });

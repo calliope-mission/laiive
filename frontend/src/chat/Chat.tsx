@@ -324,6 +324,13 @@ export default function Chat() {
   };
 
   const handleFailure = (error: unknown) => {
+    if (isDailyLimit(error)) {
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: user ? t.chat.dailyLimit : t.chat.dailyLimitAnon },
+      ]);
+      return;
+    }
     if (error instanceof ApiError && error.status === 429) {
       setMessages((prev) => [
         ...prev,
@@ -591,7 +598,15 @@ export default function Chat() {
           isStreaming={isStreaming}
           accent="consumer"
           placeholder={t.chat.placeholder}
-          transcribe={transcribeRecording}
+          transcribe={async (recording) => {
+            try {
+              return await transcribeRecording(recording);
+            } catch (error) {
+              // The mic shows the message of whatever it catches.
+              if (!isDailyLimit(error)) throw error;
+              throw new Error(user ? t.voice.dailyLimit : t.voice.dailyLimitAnon);
+            }
+          }}
           // Voice is paid by the second; the retriever keeps the first 90.
           maxRecordingSeconds={60}
           onTranscript={(text) =>
@@ -602,6 +617,10 @@ export default function Chat() {
     </div>
   );
 }
+
+/** The day's ceiling, not the per-minute quota: waiting a minute does not help. */
+const isDailyLimit = (error: unknown): boolean =>
+  error instanceof ApiError && error.code === "daily_limit";
 
 /** Cards shown a page at a time; the retriever sends up to 50 at once. */
 const RESULTS_PAGE = 10;

@@ -41,3 +41,16 @@ describe("apiFetch and the content-type header", () => {
     expect(sentHeaders().has("content-type")).toBe(false);
   });
 });
+
+describe("a refusal", () => {
+  it("carries the gateway's message and its code", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ code: "daily_limit", message: "back tomorrow" }), { status: 429 }),
+    );
+    await expect(apiFetch("/api/chat/stream", { method: "POST", body: "{}" })).rejects.toMatchObject({
+      status: 429,
+      code: "daily_limit",
+      message: "back tomorrow",
+    });
+  });
+});
