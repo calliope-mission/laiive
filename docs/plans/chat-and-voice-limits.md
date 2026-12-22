@@ -74,8 +74,8 @@ test. No step writes to Aura or Supabase.
     code `daily_limit`; a request refused earlier (size, per-minute quota) is not counted.
   - Not counted: the promoter's chat and voice notes (session 2), and a turn in the moment a
     gateway has started but not reached Redis.
-  - One address gets a share of the anonymous total: 100 turns and 10 recordings a day (owner
-    asked for a fix on 2026-12-22; the two numbers are a proposal). It is counted first, so its
+  - One address gets a share of the anonymous total: 100 turns and 10 recordings a day (owner,
+    2026-12-22). It is counted first, so its
     refused requests take nothing from the total. Emptying the day now takes ten addresses. Cost
     of it: people behind one address (a bar's wifi, some mobile networks) share that share.
     Redis holds a keyed hash of the address, never the address. The gateway logs "daily ceiling
@@ -158,7 +158,8 @@ test. No step writes to Aura or Supabase.
 
 ## Decisions
 - Owner, 2026-12-22: the daily ceilings of step 4 are 1,000 chat turns and 100 recordings for all
-  anonymous visitors together, 200 turns and 50 recordings for one signed-in account. The
+  anonymous visitors together, 200 turns and 50 recordings for one signed-in account, and
+  100 turns and 10 recordings for one anonymous address. The
   recordings numbers are looked at again once production counts them.
 - Owner, 2026-12-17: the decisions and their costs are in `agentic-architecture.md`,
   "Session 1". This plan holds the money caps, the time limits and the small fixes. The Cypher
