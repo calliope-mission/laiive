@@ -69,15 +69,21 @@ test. No step writes to Aura or Supabase.
       refused, a signed-in turn still passes, a new day starts at zero); a frontend test for the
       two messages.
   - As built: `services/gateway/src/daily.ts`, the owner's numbers as defaults, each with an
-    environment variable (`DAILY_CHAT_ANON_MAX` and three more, `.env.example`). The day is UTC,
-    so it turns at 1:00 in Madrid in winter and 2:00 in summer. The refusal is a 429 with the
+    environment variable (`DAILY_CHAT_ANON_MAX` and five more, `.env.example`). The day turns at
+    midnight in Madrid, which is Italy's midnight too. The refusal is a 429 with the
     code `daily_limit`; a request refused earlier (size, per-minute quota) is not counted.
   - Not counted: the promoter's chat and voice notes (session 2), and a turn in the moment a
     gateway has started but not reached Redis.
-  - Known cost, accepted on 2026-12-17: the anonymous total is shared, and at 10 requests a
-    minute one address can use up the 100 recordings in 10 minutes and the 1,000 turns in under
-    two hours. Then every visitor is asked to sign in until the next day. The gateway logs
-    "daily ceiling reached" once per day and bucket.
+  - One address gets a share of the anonymous total: 100 turns and 10 recordings a day (owner
+    asked for a fix on 2026-12-22; the two numbers are a proposal). It is counted first, so its
+    refused requests take nothing from the total. Emptying the day now takes ten addresses. Cost
+    of it: people behind one address (a bar's wifi, some mobile networks) share that share.
+    Redis holds a keyed hash of the address, never the address. The gateway logs "daily ceiling
+    reached" once per day and bucket.
+  - Found on the way: on Fly `request.ip` was Fly's own address, the last one in
+    `X-Forwarded-For`, so all anonymous visitors shared one per-minute quota of 10. Both quotas
+    now read `Fly-Client-IP` (`services/gateway/src/address.ts`). Read from Fly's headers and our
+    code; to confirm after the deploy with two networks.
   - Checked against a real Redis: two gateways share one count, and the key expires after two
     days.
 - [ ] 5. Loop caps (numbers from step 1): at most 4 sub-queries per ask, the rest dropped with a

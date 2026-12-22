@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { GatewayConfig } from "../src/config.js";
+import { network } from "../src/address.js";
 import { buildServer } from "../src/server.js";
 import { startSupabaseStub, startUpstreamStub, testConfig } from "./helpers.js";
 
@@ -58,6 +59,51 @@ describe("the daily ceilings", () => {
     expect((await app.inject({ method: "GET", url: "/api/events?uids=e1" })).statusCode).toBe(200);
   });
 
+  it("stops one address at its share, and leaves the total to the others", async () => {
+    await start({ dailyChatAddressMax: 1, dailyChatAnonMax: 2 });
+    expect((await turn({}, "10.0.0.1")).statusCode).toBe(200);
+    for (let i = 0; i < 3; i++) {
+      expect((await turn({}, "10.0.0.1")).json()).toMatchObject({ code: "daily_limit" });
+    }
+    // The three refusals took nothing from the total of 2.
+    expect((await turn({}, "10.0.0.2")).statusCode).toBe(200);
+    expect((await turn({}, "10.0.0.3")).statusCode).toBe(429);
+    expect((await turn(await bearer("u1"), "10.0.0.1")).statusCode).toBe(200);
+  });
+
+  it("stops one address at its share of recordings", async () => {
+    await start({ dailyVoiceAddressMax: 1 });
+    expect((await recording()).statusCode).toBe(200);
+    expect((await recording()).statusCode).toBe(429);
+  });
+
+  it("tells visitors apart behind Fly, for the day and for the minute", async () => {
+    // What Fly sends: its own address last, the same one for everybody.
+    const fly = (ip: string) => ({ "fly-client-ip": ip, "x-forwarded-for": `${ip}, 198.51.100.1` });
+    for (const limit of [{ dailyChatAddressMax: 1 }, { rateLimitAnonMax: 1 }]) {
+      await start({ onFly: true, ...limit });
+      expect((await turn(fly("203.0.113.7"))).statusCode).toBe(200);
+      expect((await turn(fly("203.0.113.7"))).statusCode).toBe(429);
+      expect((await turn(fly("203.0.113.8"))).statusCode).toBe(200);
+      await app.close();
+    }
+  });
+
+  it("does not believe Fly's header anywhere else", async () => {
+    await start({ dailyChatAddressMax: 1 });
+    expect((await turn({ "fly-client-ip": "203.0.113.7" })).statusCode).toBe(200);
+    expect((await turn({ "fly-client-ip": "203.0.113.8" })).statusCode).toBe(429);
+  });
+
+  it("counts an IPv6 connection as one address", () => {
+    expect(network("2001:db8:1:2:3:4:5:6")).toBe("2001:db8:1:2::/64");
+    expect(network("2001:0db8:1:2::9")).toBe("2001:db8:1:2::/64");
+    expect(network("2001:db8::9")).toBe("2001:db8:0:0::/64");
+    expect(network("::1")).toBe("0:0:0:0::/64");
+    expect(network("203.0.113.7")).toBe("203.0.113.7");
+    expect(network("::ffff:203.0.113.7")).toBe("::ffff:203.0.113.7");
+  });
+
   it("gives each account its own", async () => {
     await start({ dailyChatAccountMax: 1 });
     const [one, two] = [await bearer("u1"), await bearer("u2")];
@@ -87,12 +133,15 @@ describe("the daily ceilings", () => {
     expect((await turn({}, "10.0.0.9")).statusCode).toBe(200);
   });
 
-  it("starts a new day at zero", async () => {
-    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-22T23:59:00Z") });
+  it.each([
+    ["winter", "2026-12-22T22:59:00Z", "2026-12-22T23:01:00Z"],
+    ["summer", "2026-07-22T21:59:00Z", "2026-07-22T22:01:00Z"],
+  ])("starts a new day at midnight in Madrid, in %s", async (_season, before, after) => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(before) });
     await start({ dailyChatAnonMax: 1 });
     expect((await turn()).statusCode).toBe(200);
     expect((await turn()).statusCode).toBe(429);
-    vi.setSystemTime(new Date("2026-12-23T00:01:00Z"));
+    vi.setSystemTime(new Date(after));
     expect((await turn()).statusCode).toBe(200);
   });
 

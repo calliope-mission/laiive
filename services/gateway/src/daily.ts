@@ -1,23 +1,33 @@
+import { createHmac } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Redis } from "ioredis";
+import { callerAddress } from "./address.js";
 import type { GatewayConfig } from "./config.js";
 
 /**
  * How many paid turns and recordings one day may hold: one total for every
- * anonymous visitor together, one per signed-in account
- * (docs/plans/chat-and-voice-limits.md, step 4). The per-minute quota bounds a
- * burst; this bounds the bill. Accepted by the owner: past the anonymous total
- * every anonymous visitor pauses, not only the one who used it up.
+ * anonymous visitor together, a share of it per address, one per signed-in
+ * account (docs/plans/chat-and-voice-limits.md, step 4). The per-minute quota
+ * bounds a burst; this bounds the bill. The share is what keeps one visitor
+ * from using up the day of all the others.
  */
 export type DailyKind = "chat" | "voice";
 
 const TWO_DAYS_S = 2 * 24 * 60 * 60;
 
+// The product's cities (Spain, Italy) share this clock, so "back tomorrow" means
+// their midnight, in winter and in summer. "sv-SE" writes a date as 2026-12-22.
+const localDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" });
+
 export function createDailyCeiling(config: GatewayConfig, redis: Redis | undefined) {
   const ceilings = {
-    chat: { anon: config.dailyChatAnonMax, account: config.dailyChatAccountMax },
-    voice: { anon: config.dailyVoiceAnonMax, account: config.dailyVoiceAccountMax },
+    chat: { anon: config.dailyChatAnonMax, address: config.dailyChatAddressMax, account: config.dailyChatAccountMax },
+    voice: { anon: config.dailyVoiceAnonMax, address: config.dailyVoiceAddressMax, account: config.dailyVoiceAccountMax },
   };
+
+  // The count outlives the visit by two days, so Redis never holds the address.
+  const pseudonym = (day: string, address: string): string =>
+    createHmac("sha256", config.internalApiKey).update(`${day}:${address}`).digest("hex").slice(0, 32);
 
   // Without REDIS_URL, one process counts for itself, like the rate limiter.
   let localDay = "";
@@ -46,22 +56,35 @@ export function createDailyCeiling(config: GatewayConfig, redis: Redis | undefin
    */
   return (kind: DailyKind) => async (request: FastifyRequest, reply: FastifyReply) => {
     if (request.method !== "POST") return;
-    const max = request.user ? ceilings[kind].account : ceilings[kind].anon;
-    const who = `${kind}:${request.user ? `user:${request.user.id}` : "anon"}`;
-    // A UTC day, like the admin console's costs.
-    const day = new Date().toISOString().slice(0, 10);
-    let used: number;
+    const day = localDate.format(new Date());
+    const max = ceilings[kind];
+    // In order, stopping at the first full one: a turn refused for its address
+    // must not use up the total of everyone else.
+    const buckets = request.user
+      ? [{ scope: "account", who: `user:${request.user.id}`, max: max.account }]
+      : [
+          { scope: "address", who: `address:${pseudonym(day, callerAddress(request, config))}`, max: max.address },
+          { scope: "anonymous", who: "anon", max: max.anon },
+        ];
+    let full = false;
     try {
-      used = await count(day, who);
+      for (const bucket of buckets) {
+        const used = await count(day, `${kind}:${bucket.who}`);
+        if (used <= bucket.max) continue;
+        full = true;
+        // Once per day and bucket, so a full day is one line and not thousands.
+        if (used === bucket.max + 1) {
+          request.log.warn({ kind, scope: bucket.scope, max: bucket.max }, "daily ceiling reached");
+        }
+        break;
+      }
     } catch (error) {
       // Redis down: nothing counts and the product stays up, as with the quota.
       // The prepaid provider balances are the last stop.
       request.log.error({ err: error }, "daily ceiling not counted");
       return;
     }
-    if (used <= max) return;
-    // Once per day and bucket, so a full day is one line and not thousands.
-    if (used === max + 1) request.log.warn({ kind, anonymous: !request.user, max }, "daily ceiling reached");
+    if (!full) return;
     return reply.code(429).send({
       error: "Too Many Requests",
       // What the page reads to tell this from the per-minute quota.
