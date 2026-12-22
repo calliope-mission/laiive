@@ -290,7 +290,10 @@ def test_the_parent_is_posted_before_its_suites_and_a_refusal_keeps_both_files(
     assert parent.name == f"{stamp}.experiment.json"
     assert script.newest(tmp_path) == path, "the parent is never taken for a run file"
 
-    with patch.object(script, "post") as post:
+    with (
+        patch.object(script, "stored", return_value=False),
+        patch.object(script, "post") as post,
+    ):
         script.main(["--file", str(path)])
     (first, second) = post.call_args_list
     assert first.args[0][0]["id"] == stamp
@@ -300,11 +303,47 @@ def test_the_parent_is_posted_before_its_suites_and_a_refusal_keeps_both_files(
         capsys.readouterr().out
     )
 
-    with patch.object(script, "post", side_effect=SystemExit("400")) as post:
+    with (
+        patch.object(script, "stored", return_value=False),
+        patch.object(script, "post", side_effect=SystemExit("400")) as post,
+    ):
         with pytest.raises(SystemExit):
             script.main(["--file", str(path)])
     assert post.call_count == 1, "the suites wait for their parent"
     assert path.exists() and parent.exists()
+
+
+def test_a_run_already_stored_is_not_posted_again(tmp_path, capsys):
+    """2026-12-22: pytest crashed on import, and `make evals` posted the newest
+    file, a run from November, a second time."""
+    stamp = "20261117T095859Z"
+    path = eval_collector.write(ROWS, tmp_path, stamp=stamp)
+    eval_collector.write(
+        {"id": stamp, "setup_hash": "f" * 64}, tmp_path, stamp=f"{stamp}.experiment"
+    )
+    with (
+        patch.object(settings, "supabase_url", "https://sb.test/"),
+        patch.object(settings, "supabase_service_role_key", "sk"),
+        patch.object(script, "_http") as http,
+    ):
+        http.get.return_value = MagicMock(status_code=200, json=lambda: [{"id": 1}])
+        with pytest.raises(SystemExit, match="nothing posted"):
+            script.main(["--file", str(path)])
+        assert not http.post.called
+        assert "classifier" not in capsys.readouterr().out, "no old summary shown"
+        (url,), kwargs = http.get.call_args
+        assert url == "https://sb.test/rest/v1/eval_runs"
+        assert kwargs["params"]["experiment_id"] == f"eq.{stamp}"
+
+        http.get.return_value = MagicMock(status_code=200, json=lambda: [])
+        http.post.return_value = MagicMock(status_code=201)
+        script.main(["--file", str(path)])
+        assert http.post.call_count == 2, "the parent and its suites"
+
+        http.get.return_value = MagicMock(status_code=500, text="down")
+        with pytest.raises(SystemExit, match="read failed"):
+            script.main(["--file", str(path)])
+        assert http.post.call_count == 2
 
 
 def test_an_eval_run_is_traced_only_into_a_phoenix_that_answers(capsys):

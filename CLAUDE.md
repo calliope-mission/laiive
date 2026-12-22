@@ -33,7 +33,7 @@
 - `develop` is the trunk; `main` is production. Branch `<type>/<kebab-desc>` from `develop`, PR to `develop`.
 - Conventional Commits, lowercase subject, body says why, `Refs: #123`. Merge commits, never squash.
 - Release: release PR -> `make release` -> deploy -> merge `main` back into `develop` locally, never as a PR (PR #66 deleted `main`).
-- PRs go to `origin` (`ai-safe-earth/laiive`). Never push to the `laiive` remote. Commit with explicit paths.
+- PRs go to `origin` (`calliope-mission/laiive`). Never push to the `laiive` remote. Commit with explicit paths.
 
 ## Roadmap and plans
 - `docs/ROADMAP.md` is the roadmap. I own the step order. Never change it without asking.

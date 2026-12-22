@@ -5,7 +5,9 @@ row per suite, and <stamp>.experiment.json, their parent row in
 `experiment_runs` (tests/support/manifest.py). This posts the parent first, then the
 suites, and prints the summary the admin console's AI tab will show
 (docs/plans/done/admin-metrics.md). Both files stay on disk, so a refused post can be
-tried again; the parent's second post is skipped. Run from services/retriever:
+tried again; the parent's second post is skipped. A run whose suites are stored
+already is refused: `make evals` posts even when pytest crashed, and the newest
+file is then an older run. Run from services/retriever:
 
     uv run --no-sync python -m agent.scripts.evals.eval_runs [--file path] [--dry-run]
 """
@@ -111,6 +113,23 @@ def post(
         )
 
 
+def stored(experiment_id: str) -> bool:
+    """Whether `eval_runs` already holds this run's suites."""
+    if not settings.supabase_url:
+        raise SystemExit("SUPABASE_URL is empty: nothing posted")
+    key = settings.supabase_service_role_key
+    response = _http.get(
+        settings.supabase_url.rstrip("/") + "/rest/v1/eval_runs",
+        params={"experiment_id": f"eq.{experiment_id}", "select": "id", "limit": "1"},
+        headers={"apikey": key, "Authorization": f"Bearer {key}"},
+    )
+    if response.status_code != 200:
+        raise SystemExit(
+            f"eval_runs read failed: {response.status_code} {response.text[:300]}"
+        )
+    return bool(response.json())
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--file", type=Path, help="a run file; default: the newest")
@@ -125,6 +144,11 @@ def main(argv: list[str] | None = None) -> None:
     experiment = (
         json.loads(parent.read_text(encoding="utf-8")) if parent.exists() else None
     )
+    if experiment and not args.dry_run and stored(experiment["id"]):
+        raise SystemExit(
+            f"{path.name} is already in eval_runs: nothing posted. "
+            "If you just ran the evals, they crashed before writing a run file"
+        )
     print(f"{path.name}\n{summary(rows)}")
     if experiment:
         print(describe(experiment))

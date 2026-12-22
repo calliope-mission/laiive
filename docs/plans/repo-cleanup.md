@@ -146,6 +146,8 @@ phase takes the cuts that change no behaviour, about 550 lines. The rest come af
   else called the route. The gateway has no `scripts/` folder now.
 - `GET /api/claims` (~-100): `pro-account.md`'s "later" list names it.
 - `get_schema` to `STATIC_SCHEMA` (~-95) and `flexible_rows_to_cards` (~-60): run the Cypher evals.
+  Superseded 2026-12-17: both go with the model-written Cypher path (`retrieval-accuracy.md`;
+  owner, `agentic-architecture.md` session 1).
 - Done 2026-12-15 (owner's OK that day): the compose override's three idle dev shells, with the
   gateway's relaxed wait and their three venv volumes (-93). Nothing had used them since
   2026-10-14. `make up-dev` now runs `docker-compose.yml`'s production stand-in plus Phoenix, and

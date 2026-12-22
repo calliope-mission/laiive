@@ -75,7 +75,7 @@ Windows. `bun` is NOT installed — npm/node. Port 8080 is EnterpriseDB's.
 - Browser automation: `computer`'s `type` action does not reach this app's inputs — use
   `form_input` with a ref from `read_page`, and click by `ref` rather than coordinates.
 - `gh pr edit` dies on the GraphQL Projects-classic deprecation. Edit a PR with
-  `gh api -X PATCH repos/ai-safe-earth/laiive/pulls/N --input f.json`.
+  `gh api -X PATCH repos/calliope-mission/laiive/pulls/N --input f.json`.
 
 **Flaky tests**
 
