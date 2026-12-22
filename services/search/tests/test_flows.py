@@ -6,7 +6,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from flows import auth, backfill, city_sweep, polling
+from flows import auth, backfill, city_sweep, polling, serve
 
 
 @pytest.fixture(autouse=True)
@@ -162,6 +162,8 @@ class TestProvinceCoverage:
             (city_sweep.TORINO_PROVINCE, "Torino"),
             (city_sweep.MARSEILLE, "Marseille"),
             (city_sweep.SAN_FRANCISCO, "San Francisco"),
+            (city_sweep.LONDON, "London"),
+            (city_sweep.GIRONA, "Girona"),
         ],
     )
     def test_list_is_clean_and_led_by_its_capital(self, province, capital):
@@ -170,39 +172,41 @@ class TestProvinceCoverage:
         assert len(set(province)) == len(province), "a duplicate town sweeps twice"
         assert all(town == town.strip() and town for town in province)
 
-    def test_provinces_do_not_overlap(self):
-        bergamo = set(city_sweep.BERGAMO_PROVINCE)
-        torino = set(city_sweep.TORINO_PROVINCE)
-        marseille = set(city_sweep.MARSEILLE)
-        # A town in two lists would be swept twice a week for one calendar.
-        assert not bergamo & torino
-        assert not marseille & (bergamo | torino)
-        assert not set(city_sweep.SAN_FRANCISCO) & (bergamo | torino | marseille)
-
-    def test_marseille_is_swept_in_french(self):
-        """The French phrasings come from sweep.FOREIGN_CITIES; a town on
-        the Marseille list that is not in there would be swept in Italian."""
+    @pytest.mark.parametrize(
+        ("towns", "language"),
+        [
+            (city_sweep.MARSEILLE, "fr"),
+            (city_sweep.SAN_FRANCISCO, "en"),
+            (city_sweep.LONDON, "en"),
+            (city_sweep.GIRONA, "ca"),
+        ],
+    )
+    def test_a_foreign_list_is_swept_in_its_language(self, towns, language):
+        """The phrasings come from sweep.FOREIGN_CITIES; a town on one of
+        these lists that is not in there would be swept in Italian."""
         from agent.sweep import FOREIGN_CITIES
 
-        for town in city_sweep.MARSEILLE:
-            assert FOREIGN_CITIES[town][1] == "fr"
+        for town in towns:
+            assert FOREIGN_CITIES[town][1] == language
 
-    def test_san_francisco_is_swept_in_english(self):
-        from agent.sweep import FOREIGN_CITIES
+    def test_the_calendar_sweeps_each_default_town_once(self):
+        """DEFAULT_CITIES is what a bare city_sweep() run uses, serve.py's
+        table is the calendar. From 2026-11-12 to 2026-12-13 the calendar held
+        one list and the default four, so an ad-hoc run swept towns the owner
+        had taken off, and nothing here said so. Sorted lists, not sets: a town
+        on two lists would be swept twice a week."""
+        scheduled = [town for _, towns, _ in serve.WEEKLY_SWEEPS for town in towns]
+        assert sorted(scheduled) == sorted(city_sweep.DEFAULT_CITIES)
+        assert len(set(scheduled)) == len(scheduled)
 
-        for town in city_sweep.SAN_FRANCISCO:
-            assert FOREIGN_CITIES[town][1] == "en"
-
-    def test_the_default_is_exactly_what_the_schedules_sweep(self):
-        """DEFAULT_CITIES is what a bare city_sweep() run uses. It drifting
-        away from the scheduled lists would mean an ad-hoc run quietly sweeping
-        a different set from the one on the calendar."""
-        assert set(city_sweep.DEFAULT_CITIES) == (
-            set(city_sweep.BERGAMO_PROVINCE)
-            | set(city_sweep.TORINO_PROVINCE)
-            | set(city_sweep.MARSEILLE)
-            | set(city_sweep.SAN_FRANCISCO)
-        )
+    def test_no_two_sweeps_share_a_name_or_a_slot(self):
+        """Two deployments of one name are one deployment to Prefect, and two
+        sweeps in one hour stack Tavily, OpenAI and the search container."""
+        names = [name for name, _, _ in serve.WEEKLY_SWEEPS]
+        hours = [hour for _, _, hour in serve.WEEKLY_SWEEPS]
+        assert len(set(names)) == len(names)
+        assert len(set(hours)) == len(hours)
+        assert all(0 <= hour <= 23 for hour in hours)
 
     def test_the_swept_cities_carry_no_province_suffix(self):
         """ "Ponteranica, BG" is a second City node holding events the plain
