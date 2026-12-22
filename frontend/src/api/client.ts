@@ -6,6 +6,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** The gateway's own name for the refusal, when it gives one (`daily_limit`). */
+    readonly code?: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -42,28 +44,33 @@ export async function apiFetch(
   const response = await fetch(`${env.apiUrl}${path}`, { ...init, headers });
 
   if (!response.ok) {
-    throw new ApiError(response.status, await errorMessage(response));
+    const { message, code } = await refusal(response);
+    throw new ApiError(response.status, message, code);
   }
   return response;
 }
 
-async function errorMessage(response: Response): Promise<string> {
+async function refusal(response: Response): Promise<{ message: string; code?: string }> {
+  const unnamed = `request failed (${response.status})`;
   try {
     const body = (await response.json()) as {
       message?: string;
       error?: string;
+      code?: string;
       // FastAPI's HTTPException speaks `detail`; the pusher's duplicate and
       // outage messages pass through the gateway in that shape, and without
       // this they all rendered as "request failed (409)".
       detail?: string;
     };
-    return (
-      body.message ??
-      body.error ??
-      (typeof body.detail === "string" ? body.detail : undefined) ??
-      `request failed (${response.status})`
-    );
+    return {
+      message:
+        body.message ??
+        body.error ??
+        (typeof body.detail === "string" ? body.detail : undefined) ??
+        unnamed,
+      code: body.code,
+    };
   } catch {
-    return `request failed (${response.status})`;
+    return { message: unnamed };
   }
 }

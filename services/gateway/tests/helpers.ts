@@ -585,6 +585,10 @@ export function testConfig(overrides: Partial<GatewayConfig> & { supabaseUrl: st
     rateLimitUserMax: 1000,
     rateLimitProMax: 1000,
     rateLimitAdminMax: 1000,
+    dailyChatAnonMax: 1000,
+    dailyChatAccountMax: 1000,
+    dailyVoiceAnonMax: 1000,
+    dailyVoiceAccountMax: 1000,
     // Small on purpose: the oversize test sends a few kB rather than 10 MB.
     uploadMaxBytes: 4096,
     conversationLogging: false,

@@ -6,6 +6,7 @@ import { Redis } from "ioredis";
 import { registerAdmin } from "./routes/admin.js";
 import { registerAuth } from "./auth.js";
 import type { GatewayConfig } from "./config.js";
+import { createDailyCeiling } from "./daily.js";
 import { registerFeedback } from "./routes/feedback.js";
 import { registerEdits } from "./routes/edits.js";
 import { registerOrgs } from "./routes/orgs.js";
@@ -186,7 +187,7 @@ export async function buildServer(config: GatewayConfig): Promise<FastifyInstanc
   registerTraces(app, config);
   registerOrgs(app, config);
   registerEdits(app, config);
-  registerProxies(app, config);
+  registerProxies(app, config, createDailyCeiling(config, redis));
   registerConversationLogging(app, config);
   registerWelcome(app, config);
 

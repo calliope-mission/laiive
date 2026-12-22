@@ -1,7 +1,7 @@
 ---
 status: active
 step: urgent-product-fix
-next: step 4, the daily ceilings in the gateway
+next: step 5, the loop caps (4 sub-queries, 3 clarifier calls, a 300-token reply)
 ---
 # Chat and voice limits
 
@@ -60,7 +60,7 @@ test. No step writes to Aura or Supabase.
     3.3 MB was cut in 0.3 s. The image grows by about 450 MB.
   - Real call on the built image, 2026-12-22: 180 s of webm in, `UsageDuration(seconds=90.0)`
     billed.
-- [ ] 4. Daily ceilings in the gateway, counted in Redis per calendar day: one total for all
+- [x] 4. Daily ceilings. Done 2026-12-22. In the gateway, counted in Redis per calendar day: one total for all
       anonymous chat turns, one for anonymous recordings, and the same two per signed-in account.
       Numbers from step 1 (starting guess: 1,000 anonymous turns and 100 anonymous recordings a
       day). The recordings number stays a guess until the voice span is deployed and read. Past a ceiling, an anonymous visitor reads "sign in to keep going" and an account
@@ -68,6 +68,18 @@ test. No step writes to Aura or Supabase.
       balances are the last stop. Test: gateway tests (the next anonymous turn past the total is
       refused, a signed-in turn still passes, a new day starts at zero); a frontend test for the
       two messages.
+  - As built: `services/gateway/src/daily.ts`, the owner's numbers as defaults, each with an
+    environment variable (`DAILY_CHAT_ANON_MAX` and three more, `.env.example`). The day is UTC,
+    so it turns at 1:00 in Madrid in winter and 2:00 in summer. The refusal is a 429 with the
+    code `daily_limit`; a request refused earlier (size, per-minute quota) is not counted.
+  - Not counted: the promoter's chat and voice notes (session 2), and a turn in the moment a
+    gateway has started but not reached Redis.
+  - Known cost, accepted on 2026-12-17: the anonymous total is shared, and at 10 requests a
+    minute one address can use up the 100 recordings in 10 minutes and the 1,000 turns in under
+    two hours. Then every visitor is asked to sign in until the next day. The gateway logs
+    "daily ceiling reached" once per day and bucket.
+  - Checked against a real Redis: two gateways share one count, and the key expires after two
+    days.
 - [ ] 5. Loop caps (numbers from step 1): at most 4 sub-queries per ask, the rest dropped with a
       retrieval note the reply reads; at most 3 clarifier calls per turn; a composer reply of at
       most 300 tokens (`max_completion_tokens`). Test: unit tests (the classifier keeps 4 of 6, the

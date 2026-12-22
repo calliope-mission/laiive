@@ -22,6 +22,10 @@ export interface GatewayConfig {
   rateLimitUserMax: number;
   rateLimitProMax: number;
   rateLimitAdminMax: number;
+  dailyChatAnonMax: number;
+  dailyChatAccountMax: number;
+  dailyVoiceAnonMax: number;
+  dailyVoiceAccountMax: number;
   uploadMaxBytes: number;
   conversationLogging: boolean;
   resendUrl: string;
@@ -93,6 +97,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): GatewayConfig 
     // dashboard plus a sweep's own 15s polling. One flat number starved both.
     rateLimitProMax: Number(env.RATE_LIMIT_PRO_MAX ?? 120),
     rateLimitAdminMax: Number(env.RATE_LIMIT_ADMIN_MAX ?? 240),
+    // Paid turns and recordings a day (daily.ts): all anonymous visitors
+    // together, and each account. The owner's numbers of 2026-12-22.
+    dailyChatAnonMax: Number(env.DAILY_CHAT_ANON_MAX ?? 1000),
+    dailyChatAccountMax: Number(env.DAILY_CHAT_ACCOUNT_MAX ?? 200),
+    dailyVoiceAnonMax: Number(env.DAILY_VOICE_ANON_MAX ?? 100),
+    dailyVoiceAccountMax: Number(env.DAILY_VOICE_ACCOUNT_MAX ?? 50),
     // Uploads stream straight through to the services, so this header check is
     // the only thing that stops a large body from reaching a metered API.
     uploadMaxBytes: Number(env.UPLOAD_MAX_BYTES ?? 10 * 1024 * 1024),
