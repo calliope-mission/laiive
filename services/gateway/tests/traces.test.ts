@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { CHAT_MAX_BYTES } from "../src/proxy.js";
 import { buildServer } from "../src/server.js";
 import { TRACES_PATH } from "../src/routes/traces.js";
 import { startSupabaseStub, testConfig } from "./helpers.js";
@@ -41,6 +42,16 @@ describe("trace inbox", () => {
       content_encoding: null,
       body: batch.toString("base64"),
     });
+  });
+
+  it("takes a batch far over the chat's body limit", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: TRACES_PATH,
+      headers: { "content-type": "application/x-protobuf", authorization: "Bearer ik" },
+      payload: Buffer.alloc(3 * CHAT_MAX_BYTES, 1),
+    });
+    expect(res.statusCode).toBe(200);
   });
 
   it("refuses a missing or wrong key, and a user's token", async () => {

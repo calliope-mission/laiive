@@ -37,6 +37,17 @@ export interface StreamHandlers {
   onError?: (message: string, code: string) => void;
 }
 
+/** How much of the conversation goes with a question: every message is paid for
+ * again by each model call of the turn (docs/plans/chat-and-voice-limits.md). */
+const SENT_MESSAGES = 20;
+
+/** The last messages, opening with a question: a cut that lands on an answer
+ * leaves that answer out, so no model reads a conversation that starts mid-way. */
+function recent(messages: ChatMessage[]): ChatMessage[] {
+  const last = messages.slice(-SENT_MESSAGES);
+  return last.slice(Math.max(0, last.findIndex((m) => m.role === "user")));
+}
+
 /** The reader's IANA zone, or null where Intl cannot name one. */
 function browserTimezone(): string | null {
   try {
@@ -73,7 +84,7 @@ export async function streamChat(
     // checked value beside the turn.
     headers: session ? { "x-session-id": session } : undefined,
     body: JSON.stringify({
-      messages: messages.map(({ role, content }) => ({ role, content })),
+      messages: recent(messages).map(({ role, content }) => ({ role, content })),
       location: location ?? null,
       profile: profile ?? null,
       // "tonight" has to be resolved against the asker's clock, not the

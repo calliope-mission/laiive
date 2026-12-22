@@ -19,6 +19,13 @@ export function sessionIdOf(headers: IncomingHttpHeaders): string | undefined {
   return typeof raw === "string" && SESSION_ID.test(raw) ? raw.toLowerCase() : undefined;
 }
 
+/**
+ * The largest chat turn the gateway accepts. Twenty messages (what the chat
+ * sends) at the input's 2,000 characters, two bytes each, are about 80 kB; the
+ * biggest real one in a month was 3.6 kB (docs/plans/chat-and-voice-limits.md).
+ */
+export const CHAT_MAX_BYTES = 100 * 1024;
+
 export function registerProxies(app: FastifyInstance, config: GatewayConfig): void {
   /**
    * The services trust identity headers because they are unreachable except
@@ -53,12 +60,20 @@ export function registerProxies(app: FastifyInstance, config: GatewayConfig): vo
   // (audio/file uploads must not be buffered or parsed here).
 
   // /api/chat/* → retriever /chat/* — anonymous allowed (D7)
-  app.register(httpProxy, {
-    upstream: config.retrieverUrl,
-    prefix: "/api/chat",
-    rewritePrefix: "/chat",
-    proxyPayloads: false,
-    replyOptions,
+  // The body is parsed here, so Fastify's own limit applies, to a chunked body
+  // too: past it, a 413 and the retriever is never called. The plugin takes no
+  // bodyLimit, hence the hook; the scope keeps every other route on the default.
+  app.register(async (scope) => {
+    scope.addHook("onRoute", (route) => {
+      route.bodyLimit = CHAT_MAX_BYTES;
+    });
+    scope.register(httpProxy, {
+      upstream: config.retrieverUrl,
+      prefix: "/api/chat",
+      rewritePrefix: "/chat",
+      proxyPayloads: false,
+      replyOptions,
+    });
   });
 
   // /api/transcribe → retriever /transcribe — anonymous allowed: voice input is

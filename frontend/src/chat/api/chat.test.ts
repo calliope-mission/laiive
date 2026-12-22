@@ -35,6 +35,34 @@ describe("streamChat and the search context", () => {
     expect(onContext).toHaveBeenCalledWith([{ city: "Torino" }], ["e9"]);
   });
 
+  it("sends the last twenty messages, and the search from before them", async () => {
+    vi.mocked(apiFetch).mockResolvedValue(new Response(""));
+    const talk = (count: number): ChatMessage[] =>
+      Array.from({ length: count }, (_, i) => ({
+        role: i % 2 ? "assistant" : "user",
+        content: `m${i}`,
+        ...(i === 1 ? { context: [{ city: "Bergamo" }], shown: ["e1"] } : {}),
+      }));
+    const sent = async (messages: ChatMessage[]) => {
+      await streamChat(messages);
+      return JSON.parse(vi.mocked(apiFetch).mock.calls.at(-1)?.[1]?.body as string);
+    };
+
+    // 25 messages: the last 20 open with an answer, which is left out.
+    const long = await sent(talk(25));
+    expect(long.messages).toHaveLength(19);
+    expect(long.messages[0]).toEqual({ role: "user", content: "m6" });
+    expect(long.messages.at(-1)).toEqual({ role: "user", content: "m24" });
+    expect(long.previous).toEqual([{ city: "Bergamo" }]);
+    expect(long.shown).toEqual(["e1"]);
+
+    // Two questions in a row (a failed answer): all twenty go.
+    const even = await sent([...talk(24), { role: "user", content: "again?" }, { role: "user", content: "hello?" }]);
+    expect(even.messages).toHaveLength(20);
+
+    expect((await sent(talk(5))).messages).toHaveLength(5);
+  });
+
   it("sends the user's places with the message", async () => {
     vi.mocked(apiFetch).mockResolvedValue(new Response(""));
     const profile = { home_place: "Bergamo", usual_places: ["Torino", "Girona"], interests: ["techno"] };
