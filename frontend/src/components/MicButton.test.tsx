@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MicButton } from "./MicButton";
 import { LanguageProvider } from "@/i18n/useTranslation";
 import { translations } from "@/i18n/translations";
@@ -73,5 +73,47 @@ describe("the mic in the composer's field", () => {
     // recording is a trapped recording, so recording overrides disabled.
     recorder.state.isRecording = true;
     expect(renderMic(true)).toBeEnabled();
+  });
+});
+
+describe("the time limit", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const live = (maxSeconds?: number) => {
+    recorder.state.isRecording = true;
+    recorder.state.stop = vi.fn(async () => new Blob(["x"]));
+    const onTranscript = vi.fn();
+    const view = render(
+      <LanguageProvider>
+        <MicButton
+          variant="ghost"
+          transcribe={vi.fn(async () => " jazz tonight ")}
+          onTranscript={onTranscript}
+          maxSeconds={maxSeconds}
+        />
+      </LanguageProvider>,
+    );
+    return { onTranscript, view };
+  };
+
+  it("ends the recording and hands its text over, as a tap does", async () => {
+    const { onTranscript } = live(60);
+    await act(() => vi.advanceTimersByTimeAsync(59_000));
+    expect(recorder.state.stop).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    expect(recorder.state.stop).toHaveBeenCalledTimes(1);
+    expect(onTranscript).toHaveBeenCalledWith("jazz tonight");
+  });
+
+  it("leaves a mic without one alone, and stops counting on unmount", async () => {
+    live();
+    await act(() => vi.advanceTimersByTimeAsync(600_000));
+    expect(recorder.state.stop).not.toHaveBeenCalled();
+
+    const { view } = live(60);
+    view.unmount();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(recorder.state.stop).not.toHaveBeenCalled();
   });
 });

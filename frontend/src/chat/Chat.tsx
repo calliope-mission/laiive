@@ -592,6 +592,8 @@ export default function Chat() {
           accent="consumer"
           placeholder={t.chat.placeholder}
           transcribe={transcribeRecording}
+          // Voice is paid by the second; the retriever keeps the first 90.
+          maxRecordingSeconds={60}
           onTranscript={(text) =>
             setInput((current) => (current ? `${current} ${text}` : text))
           }

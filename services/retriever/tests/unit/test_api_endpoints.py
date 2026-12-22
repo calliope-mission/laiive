@@ -242,7 +242,13 @@ class TestChatStreamV2:
 
 class TestTranscribe:
     """Voice input is public (D7): anonymous callers reach this through the
-    gateway, so the size/format guards run before the metered Whisper call."""
+    gateway, so the size/format guards run before the metered Whisper call. The
+    cut itself needs ffmpeg and has its own file, test_audio.py."""
+
+    @pytest.fixture(autouse=True)
+    def cut(self):
+        with patch.object(api_module, "first_seconds", return_value=b"cut") as cut:
+            yield cut
 
     def _post(self, client, name="note.webm", body=b"audio-bytes"):
         return client.post(
@@ -258,6 +264,20 @@ class TestTranscribe:
             response = self._post(client)
         assert response.status_code == 200
         assert response.json() == {"text": "jazz in madrid"}
+        sent = fake.audio.transcriptions.create.call_args.kwargs["file"]
+        assert sent == ("recording.wav", b"cut")
+
+    @pytest.mark.parametrize(
+        ("problem", "status"),
+        [(ValueError("no recording"), 400), (FileNotFoundError("ffmpeg"), 502)],
+    )
+    def test_no_cut_no_paid_call(self, client, cut, problem, status):
+        cut.side_effect = problem
+        fake = MagicMock()
+        with patch.object(api_module, "get_openai_client", return_value=fake):
+            response = self._post(client)
+        assert response.status_code == status
+        fake.audio.transcriptions.create.assert_not_called()
 
     def test_oversized_recording_is_413(self, client):
         from laiive_shared.speech import MAX_AUDIO_BYTES

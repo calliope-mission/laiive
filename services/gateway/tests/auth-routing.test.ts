@@ -1,3 +1,4 @@
+import { Readable } from "node:stream";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildServer } from "../src/server.js";
@@ -285,6 +286,26 @@ describe("uploads", () => {
       payload: Buffer.alloc(8192, 1), // testConfig caps uploads at 4 kB
     });
     expect(res.statusCode).toBe(413);
+  });
+
+  it("refuses it behind a query string too", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/transcribe?x=1",
+      headers: { "content-type": "audio/webm" },
+      payload: Buffer.alloc(8192, 1),
+    });
+    expect(res.statusCode).toBe(413);
+  });
+
+  it("refuses an upload that does not declare its length", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/transcribe",
+      headers: { "content-type": "audio/webm" },
+      payload: Readable.from([Buffer.from("fake-audio")]), // sent chunked
+    });
+    expect(res.statusCode).toBe(411);
   });
 });
 

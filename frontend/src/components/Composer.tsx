@@ -39,6 +39,7 @@ export function Composer({
   placeholder,
   transcribe,
   onTranscript,
+  maxRecordingSeconds,
   attachSlot,
 }: {
   value: string;
@@ -52,6 +53,7 @@ export function Composer({
   placeholder: string;
   transcribe: (recording: Blob) => Promise<string>;
   onTranscript: (text: string) => void;
+  maxRecordingSeconds?: number;
   /** The pro attach control; the consumer side passes nothing and gets nothing. */
   attachSlot?: ReactNode;
 }) {
@@ -140,6 +142,7 @@ export function Composer({
             transcribe={transcribe}
             onTranscript={onTranscript}
             onRecordingChange={setRecording}
+            maxSeconds={maxRecordingSeconds}
             disabled={disabled || isStreaming}
           />
         </span>
