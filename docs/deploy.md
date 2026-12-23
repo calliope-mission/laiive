@@ -187,7 +187,9 @@ pass and the edit button vanish from `laiive.com`.
    done
    ```
 
-5. Pages -> Settings -> Builds & deployments -> **Production branch -> `main`**.
+5. Cloudflare: **Workers & Pages** -> the `laiive` project -> **Settings** -> **Build** ->
+   **Branch control**: production branch `main`, then save. Reconnecting the repo reset it to
+   `develop` on 2026-12-22, so look here after any change of the Git connection.
 6. Merge `main` back into `develop` locally (never as a PR with `main` as the
    head branch — see `CLAUDE.md`).
 
