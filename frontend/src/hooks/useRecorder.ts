@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { onceSilent } from "@/lib/silence";
 
 /**
  * Microphone capture for the chat composers. Returns the recording as a Blob —
@@ -9,8 +10,11 @@ export function useRecorder() {
   const [isRecording, setIsRecording] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
+  const stopListening = useRef<(() => void) | null>(null);
 
   const release = useCallback(() => {
+    stopListening.current?.();
+    stopListening.current = null;
     recorder.current?.stream.getTracks().forEach((track) => track.stop());
     recorder.current = null;
     chunks.current = [];
@@ -21,7 +25,8 @@ export function useRecorder() {
   // on until the tab closes.
   useEffect(() => release, [release]);
 
-  const start = useCallback(async () => {
+  /** `silence` calls back once the speaker has been quiet for that long. */
+  const start = useCallback(async (silence?: { seconds: number; then: () => void }) => {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const media = new MediaRecorder(stream);
     chunks.current = [];
@@ -30,6 +35,7 @@ export function useRecorder() {
     };
     media.start();
     recorder.current = media;
+    if (silence) stopListening.current = onceSilent(stream, silence.seconds, silence.then);
     setIsRecording(true);
   }, []);
 

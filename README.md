@@ -28,22 +28,6 @@ laiive was born as an AI cultural agenda, with the AI hype and AI competition wi
 #### laiive has abitious positive outcomes
 laiive is a catalyst of a worldwide demand that is actually unattended. laiive connects thousands of daily live events and millions of people are not going to them because they don't know they exist. Solving this gap may have a direct positive outcome, and many indirect ones, the most interesting one for our point of view, and because of the times that we are facing, is that laiive can enhance community strengths around physical cultural events, historically relevant focal points of resistance to authoritarianism.
 
-#### why laiive is an AI safety project
-
-It uses AI in a safe manner. It does not convince you, it does not manipulate you, it does not take over your life, it does not entertain you, it just automates mecanical decisions not human ones. It does not use your data to create any personal or cultural profile.
-
-laiive uses AI to pull attention *away* from screens and back into shared physical rooms around music.
-
-As AI systems grow more capable, more of how we meet, learn and decide passes through them. A
-society whose ties exist only online depends on whoever runs that layer. Local, in-person culture
-is the opposite: it holds when the platforms, the feeds or the models fail or turn against their
-users. Rooms where people gather have always been focal points of civic life, and of resistance to concentration of power.
-
-So laiive treats the civic layer as safety infrastructure. Every event it helps fill is a small
-piece of ground-level resilience against the risks advanced AI and AGI bring: concentrated
-control, manipulated attention, and people too isolated to act together. laiive is a project of
-[ai safe earth](https://github.com/ai-safe-earth).
-
 ---
 
 ## Our commitments

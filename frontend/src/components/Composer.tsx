@@ -40,6 +40,7 @@ export function Composer({
   transcribe,
   onTranscript,
   maxRecordingSeconds,
+  silenceSeconds,
   attachSlot,
 }: {
   value: string;
@@ -54,6 +55,8 @@ export function Composer({
   transcribe: (recording: Blob) => Promise<string>;
   onTranscript: (text: string) => void;
   maxRecordingSeconds?: number;
+  /** Ends a recording after this much quiet; without it, a tap does. */
+  silenceSeconds?: number;
   /** The pro attach control; the consumer side passes nothing and gets nothing. */
   attachSlot?: ReactNode;
 }) {
@@ -143,6 +146,7 @@ export function Composer({
             onTranscript={onTranscript}
             onRecordingChange={setRecording}
             maxSeconds={maxRecordingSeconds}
+            silenceSeconds={silenceSeconds}
             disabled={disabled || isStreaming}
           />
         </span>

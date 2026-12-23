@@ -82,8 +82,8 @@ test. No step writes to Aura or Supabase.
     reached" once per day and bucket.
   - Found on the way: on Fly `request.ip` was Fly's own address, the last one in
     `X-Forwarded-For`, so all anonymous visitors shared one per-minute quota of 10. Both quotas
-    now read `Fly-Client-IP` (`services/gateway/src/address.ts`). Read from Fly's headers and our
-    code; to confirm after the deploy with two networks.
+    now read `Fly-Client-IP` (`services/gateway/src/address.ts`). Confirmed in production on
+    2026-12-22: the quota's key in Redis is the caller's own address.
   - Checked against a real Redis: two gateways share one count, and the key expires after two
     days.
 - [x] 5. Loop caps. Done 2026-12-22 (numbers from step 1): at most 4 sub-queries per ask, the rest dropped with a
@@ -101,6 +101,9 @@ test. No step writes to Aura or Supabase.
     clarifier 8 of 8, composer 17 of 17 old cases (baseline 16 of 17). New composer case
     `searches-left-out-are-said`: its first run failed on the case's own rules, not the reply;
     fixed, then 3 of 3.
+  - Steps 2 to 5 deployed 2026-12-22 (retriever v40, pusher v25, gateway v43), released as
+    v0.24.0. Seen in production: a chat turn answered and was counted; a voice message sent by
+    the owner on 2026-12-23 was transcribed and counted, so Fly keeps `content-length`.
 - [ ] 6. Time limits where the clients are built (numbers checked against step 1's slowest 1%):
       chat models 20 s a try and 1 retry (`services/retriever/agent/utils/llm_utils.py:101-106`),
       Whisper 60 s, graph reads a real 8 s through the driver's transaction timeout, not a query
