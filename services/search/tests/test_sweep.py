@@ -127,6 +127,26 @@ def test_girona_is_searched_in_catalan_in_spain(mock_tavily, monkeypatch):
     assert recorded == []
 
 
+def test_madrid_is_searched_in_spanish_in_spain(mock_tavily, monkeypatch):
+    """Madrid was swept with the Italian phrasings, inside Italy, until
+    2026-12-23: a city missing from FOREIGN_CITIES is Italian."""
+    from datetime import datetime
+
+    from agent import learning
+
+    now = datetime.now()
+    month_year = f"{sweep.SPANISH_MONTHS[now.month - 1]} {now.year}"
+    recorded = []
+    monkeypatch.setattr(learning, "record_queries", recorded.append)
+    sweep.sweep_city("Madrid")
+    bodies = [c.kwargs["json"] for c in mock_tavily.post.call_args_list]
+    searches = [b for b in bodies if "query" in b]
+    assert len(searches) == len(sweep.SPANISH_TEMPLATES)
+    assert all(b["country"] == "spain" for b in searches)
+    assert all("Madrid" in b["query"] and month_year in b["query"] for b in searches)
+    assert recorded == []
+
+
 def test_browser_sources_are_rendered_not_extracted(mock_tavily, mock_browser):
     """Shotgun & co. go to the browser, cost no credit, and are read as vouched."""
     from agent import learning, tavily

@@ -164,6 +164,7 @@ class TestProvinceCoverage:
             (city_sweep.SAN_FRANCISCO, "San Francisco"),
             (city_sweep.LONDON, "London"),
             (city_sweep.GIRONA, "Girona"),
+            (city_sweep.MADRID, "Madrid"),
         ],
     )
     def test_list_is_clean_and_led_by_its_capital(self, province, capital):
@@ -179,6 +180,7 @@ class TestProvinceCoverage:
             (city_sweep.SAN_FRANCISCO, "en"),
             (city_sweep.LONDON, "en"),
             (city_sweep.GIRONA, "ca"),
+            (city_sweep.MADRID, "es"),
         ],
     )
     def test_a_foreign_list_is_swept_in_its_language(self, towns, language):

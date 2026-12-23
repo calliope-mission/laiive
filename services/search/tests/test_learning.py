@@ -888,6 +888,18 @@ def test_each_city_reads_its_own_songkick_metro_page():
     assert learning.agenda_urls("Torino", "schema") == []
 
 
+def test_madrid_reads_a_month_of_its_songkick_metro():
+    from agent import learning
+
+    base = "https://www.songkick.com/metro-areas/28755-spain-madrid"
+    assert learning.agenda_urls("Madrid", "schema") == [
+        base,
+        f"{base}?page=2",
+        f"{base}/genre/electronic",
+        f"{base}/genre/electronic?page=2",
+    ]
+
+
 def test_a_big_metro_reads_more_pages_and_its_electronic_listing():
     from agent import learning
 
