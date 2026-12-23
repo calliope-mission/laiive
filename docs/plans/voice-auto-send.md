@@ -24,5 +24,5 @@ it there with a next message if it is wrong.
   stops 0.4 to 1 s after the voice, except where the noise is nearly as loud as the voice (0.03
   against 0.04). There it may never stop by itself (the tap and the 60 seconds remain) or cut a
   long phrase short. No real voice or phone was measured.
-- The promoter's submit page is unchanged: there a note is long, with pauses, and becomes an
-  event. Open question for the owner.
+- The promoter's submit page keeps its two taps (owner, 2026-12-23): full control matters more
+  there, where a note is long, has pauses and becomes an event.
