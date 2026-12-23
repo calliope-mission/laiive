@@ -190,12 +190,15 @@ SONGKICK_SCHEMA_METROS = {
     "Bergamo": "30282-italy-bergamo",
     "Girona": "56332-spain-girona",
     "London": "24426-uk-london",
+    "Madrid": "28755-spain-madrid",
     "San Francisco": "26330-us-sf-bay-area",
 }
 # A big metro's first page is two or three days of shows, so these read more
 # pages, of the whole listing and of its electronic one, where the DJ nights
 # are (2026-11-05: London's page 1 ends on the 10th, page 2 opens there).
-SONGKICK_SCHEMA_PAGES = {"London": 3, "San Francisco": 2}
+# Madrid's page holds about two weeks (2026-12-23: fifty shows, to 8 January),
+# so two pages are the month a weekly sweep looks ahead.
+SONGKICK_SCHEMA_PAGES = {"London": 3, "Madrid": 2, "San Francisco": 2}
 
 
 def jds_days(city: str, today: date | None = None) -> list[str]:
@@ -372,7 +375,7 @@ SEED_SOURCES: dict[str, dict] = {
     # (Girona is swept by hand); written, a new one would open a twin hall in
     # Girona.
     "www.songkick.com": {
-        "cities": ["Bergamo", "Girona", "London", "San Francisco"],
+        "cities": ["Bergamo", "Girona", "London", "Madrid", "San Francisco"],
         "depth": "schema",
         "agenda": songkick_metro,
     },

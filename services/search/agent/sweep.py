@@ -139,6 +139,35 @@ CATALAN_MONTHS = (
     "desembre",
 )
 
+# Madrid (owner, 2026-12-23): back on the weekly calendar, and in Spanish for
+# the first time; a city not in FOREIGN_CITIES is swept in Italian, inside
+# Italy. Same bypass of the learning store as the French set.
+SPANISH_TEMPLATES = [
+    "{city} agenda conciertos música en directo {month_year}",
+    "{city} salas de conciertos programación {month_year} entradas",
+    "qué hacer en {city} este fin de semana conciertos fiestas {month_year}",
+    "{city} sesiones club techno house DJ {month_year}",
+    "{city} jazz club conciertos {month_year}",
+    "{city} conciertos indie rock punk {month_year}",
+    "{city} festival música ciclo de conciertos {month_year}",
+    "conciertos {city} {month_year} entradas agenda",
+]
+
+SPANISH_MONTHS = (
+    "enero",
+    "febrero",
+    "marzo",
+    "abril",
+    "mayo",
+    "junio",
+    "julio",
+    "agosto",
+    "septiembre",
+    "octubre",
+    "noviembre",
+    "diciembre",
+)
+
 # San Francisco (owner, 2026-11-05): the first city outside Europe, swept
 # weekly and behind a "this weekend" chip. Same bypass of the learning store.
 # London (owner, 2026-11-05) shares them; both asked deeper for DJ sets, clubs,
@@ -171,6 +200,7 @@ FOREIGN_CITIES = {
     "Marseille": ("france", "fr", FRENCH_TEMPLATES, learning.FRENCH_MONTHS),
     "Girona": ("spain", "ca", CATALAN_TEMPLATES, CATALAN_MONTHS),
     "Banyoles": ("spain", "ca", CATALAN_TEMPLATES, CATALAN_MONTHS),
+    "Madrid": ("spain", "es", SPANISH_TEMPLATES, SPANISH_MONTHS),
 }
 
 

@@ -61,16 +61,27 @@ SAN_FRANCISCO = ["San Francisco"]
 LONDON = ["London"]
 GIRONA = ["Girona"]
 
-# These six lists are the whole weekly calendar, deliberately (WEEKLY_SWEEPS in
+# Madrid is back (owner, 2026-12-23), off the calendar since the provinces took
+# it over. FOREIGN_CITIES gives it Spanish phrasings; before, it was swept with
+# the Italian ones.
+MADRID = ["Madrid"]
+
+# These seven lists are the whole weekly calendar, deliberately (WEEKLY_SWEEPS in
 # flows/serve.py gives each its slot): the two provinces are the ones the owner
 # can walk into and check, and a source list that learns from yield (flows
 # feeding search_domains) is only worth trusting where someone can tell a real
 # local listing from a well-formed aggregator page. Marseille joined the
 # calendar on 2026-10-14 after a hand-run sweep, San Francisco on 2026-11-05,
-# London and Girona on 2026-12-13. Madrid, Barcelona and Berlin are no longer
-# swept; their events stay.
+# London and Girona on 2026-12-13, Madrid on 2026-12-23. Barcelona and Berlin
+# are no longer swept; their events stay.
 DEFAULT_CITIES = (
-    BERGAMO_PROVINCE + TORINO_PROVINCE + MARSEILLE + SAN_FRANCISCO + LONDON + GIRONA
+    BERGAMO_PROVINCE
+    + TORINO_PROVINCE
+    + MARSEILLE
+    + SAN_FRANCISCO
+    + LONDON
+    + GIRONA
+    + MADRID
 )
 
 # /sweep answers 202 in well under a minute; the sweep itself (2-6 min live)

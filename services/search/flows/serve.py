@@ -20,6 +20,7 @@ try:
         BERGAMO_PROVINCE,
         GIRONA,
         LONDON,
+        MADRID,
         MARSEILLE,
         SAN_FRANCISCO,
         TORINO_PROVINCE,
@@ -37,6 +38,7 @@ except ImportError:
         BERGAMO_PROVINCE,
         GIRONA,
         LONDON,
+        MADRID,
         MARSEILLE,
         SAN_FRANCISCO,
         TORINO_PROVINCE,
@@ -60,9 +62,10 @@ from prefect.schedules import Cron
 #
 # The cities came back on 2026-12-13 (owner; docs/plans/scheduler.md), after a
 # month of Bergamo alone: Torino, Marseille and San Francisco under the names
-# their deployments had, London and Girona for the first time. A city joins or
-# leaves as one line here and in DEFAULT_CITIES; tests/test_flows.py holds the
-# two together.
+# their deployments had, London and Girona for the first time. Madrid joined
+# on 2026-12-23 (owner), in the last slot of the day. A city joins or leaves
+# as one line here and in DEFAULT_CITIES; tests/test_flows.py holds the two
+# together.
 WEEKLY_SWEEPS = [
     ("bergamo-province-weekly", BERGAMO_PROVINCE, 4),
     ("torino-province-weekly", TORINO_PROVINCE, 7),
@@ -70,6 +73,7 @@ WEEKLY_SWEEPS = [
     ("san-francisco-weekly", SAN_FRANCISCO, 13),
     ("london-weekly", LONDON, 16),
     ("girona-weekly", GIRONA, 19),
+    ("madrid-weekly", MADRID, 22),
 ]
 
 if __name__ == "__main__":
