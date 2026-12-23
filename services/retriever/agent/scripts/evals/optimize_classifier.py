@@ -42,7 +42,7 @@ from agent.stages.classifier import (
     previous_searches,
     profile_from,
 )
-from agent.utils.llm_utils import get_openai_client
+from agent.utils.llm_utils import OFFLINE_TIMEOUT_S, get_openai_client
 from config import settings
 from evals.checks import TIMEZONE, classifier_checks, classifier_problems
 
@@ -243,7 +243,7 @@ class Reflection:
 
     def __init__(self, model: str, effort: str):
         self.model, self.effort = model, effort
-        self.client = get_openai_client(model)
+        self.client = get_openai_client(model, OFFLINE_TIMEOUT_S)
         self.calls = self.chars_in = self.chars_out = 0
 
     def __call__(self, prompt) -> str:

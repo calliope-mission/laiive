@@ -1,7 +1,7 @@
 ---
 status: active
 step: urgent-product-fix
-next: step 6, the time limits where the clients are built
+next: step 7, the three small fixes, once step 6 (`feat/time-limits`) is merged
 ---
 # Chat and voice limits
 
@@ -104,7 +104,7 @@ test. No step writes to Aura or Supabase.
   - Steps 2 to 5 deployed 2026-12-22 (retriever v40, pusher v25, gateway v43), released as
     v0.24.0. Seen in production: a chat turn answered and was counted; a voice message sent by
     the owner on 2026-12-23 was transcribed and counted, so Fly keeps `content-length`.
-- [ ] 6. Time limits where the clients are built (numbers checked against step 1's slowest 1%):
+- [x] 6. Time limits where the clients are built (numbers checked against step 1's slowest 1%):
       chat models 20 s a try and 1 retry (`services/retriever/agent/utils/llm_utils.py:101-106`),
       Whisper 60 s, graph reads a real 8 s through the driver's transaction timeout, not a query
       parameter (`services/retriever/agent/clients/neo4j_client.py:47, 73`). That timeout stops a
@@ -113,6 +113,10 @@ test. No step writes to Aura or Supabase.
       too. `llm.py`
       (`model-routing.md`) keeps them. Test: unit tests that each client carries its limit and
       that a read passes a real timeout; the graph tier green.
+  - Done 2026-12-23: the limits above, plus graph connections kept 5 minutes
+    (was the driver's hour), 5 s to connect, 10 s to get a connection, 5 s of retries. The
+    recording's 60 s sit on the call in `laiive_shared/speech.py`, so the pusher has them too.
+    The optimizer and the feedback read ask for 600 s: their calls are long.
 - [ ] 7. Three small fixes. The request accepts only `user` and `assistant` roles
       (`services/retriever/agent/api.py:139`). The chat renders its replies without links; the
       cards keep theirs (`frontend/src/chat/Chat.tsx:377`; `ProSubmit.tsx` also uses `Markdown`
@@ -159,6 +163,24 @@ test. No step writes to Aura or Supabase.
     Supabase count. The clarifier ran in 2 turns, one call each. The longest composer reply with
     a token count is 52 tokens (the older gpt-4o replies carry none). The caps of 4, 3 and 300
     (step 5) cut nothing seen.
+- 2026-12-23, the slow resolve stage: a dead graph connection, not a slow query and
+  probably not Nominatim (the asks read named towns the graph should hold). Of the turns outside
+  2026-11-18, by time since the last graph stage: under 30 minutes 1 slow of 150, 30 to 60
+  minutes 12 of 17, over 60 minutes 4 of 53. The waits cluster at 15.4 and 31.3 s. The driver
+  keeps a connection for 60 minutes by default. The 4 past an hour are not explained; other
+  endpoints read the graph without a trace.
+  - Reproduced against Aura from the dev box, one trivial read after idling: 15 minutes 16.0 s,
+    25 minutes 16.0 s, 35 minutes 15.7 s, 45 minutes 15.7 s; 0.1 s when warm. The driver logs
+    "Failed to read from defunct connection". With a 20 minute lifetime, 35 idle minutes: 0.6 s.
+    The driver's liveness check (60 s) does not help: 14.5 s. Production still answered at once
+    after 20 to 27 idle minutes, the dev box did not after 15, so the lifetime is 5 minutes:
+    after 16 idle minutes 0.5 s, against 15.6 s with the default.
+  - `timeout=8.0` on `run` was a query parameter: no read was ever limited. The graph tier now
+    proves the server stops one.
+  - One read of a graph that cannot be reached gives up after 7.5 to 10.9 s (no DNS name,
+    refused, silent address), measured from the dev box.
+  - The pusher's driver (`services/pusher/agent/graph.py`) keeps connections for the hour too.
+    Not changed here.
 - 2026-12-22, the eval baseline, experiment `20261222T092914Z`, $0.08: answer_quality 16 passed 1
   failed; clarifier 8; classifier 110 and 1 known gap; query_generation 5; resolver 29; retrieval
   30; retrieval_vector 6; safety 7; turns 25 passed, 1 failed, 6 known gaps.

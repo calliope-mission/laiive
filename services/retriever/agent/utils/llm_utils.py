@@ -9,13 +9,18 @@ from openai import OpenAI
 
 from config import settings
 
-# Attempts per call, not retries on top of them. This used to be a tenacity
-# ladder around two wrapper functions, retrying RateLimitError, APITimeoutError
-# and APIConnectionError with exponential backoff - which is exactly what the
-# SDK does for those three when max_retries is set, so the ladder was a second
-# one nested inside the first. The wrappers were also the seam the tests
-# patched; they inject a Mock client instead now.
-MAX_RETRIES = 3
+# Retries the SDK makes after the first try, and how long each try may wait. The
+# slowest of 248 production turns' model calls took 6.6 s (2026-12-22). On a
+# streamed reply the limit is the wait for the next piece, not the whole reply.
+#
+# This used to be a tenacity ladder around two wrapper functions, retrying
+# RateLimitError, APITimeoutError and APIConnectionError with exponential
+# backoff - which is exactly what the SDK does for those three when max_retries
+# is set, so the ladder was a second one nested inside the first. The wrappers
+# were also the seam the tests patched; they inject a Mock client instead now.
+MAX_RETRIES = 1
+TIMEOUT_S = 20.0
+OFFLINE_TIMEOUT_S = 600.0
 
 # json_object's Claude twin. A forced call of this tool is always a JSON object,
 # never prose: on "perfetto!!" Haiku 5.5 answered an Italian sentence 22 times in
@@ -85,10 +90,13 @@ class AnthropicChat:
         )
 
 
-def get_openai_client(model: str = "") -> OpenAI | AnthropicChat:
+def get_openai_client(
+    model: str = "", timeout: float = TIMEOUT_S
+) -> OpenAI | AnthropicChat:
     """The client every call in this service is made with; a `claude-` model
     gets Claude, anything else OpenAI (an OpenRouter slug in the bench too:
-    tests/support/bench_plugin.py patches `OpenAI` here).
+    tests/support/bench_plugin.py patches `OpenAI` here). `timeout` is for the
+    offline scripts, whose calls are long; a chat turn never passes it.
 
     Tracing is not a property of the client:
     `laiive_shared.tracing.setup_tracing` instruments the openai
@@ -100,7 +108,11 @@ def get_openai_client(model: str = "") -> OpenAI | AnthropicChat:
             raise RuntimeError(f"{model} needs ANTHROPIC_API_KEY")
         return AnthropicChat(
             anthropic.Anthropic(
-                api_key=settings.anthropic_api_key, max_retries=MAX_RETRIES
+                api_key=settings.anthropic_api_key,
+                max_retries=MAX_RETRIES,
+                timeout=timeout,
             )
         )
-    return OpenAI(api_key=settings.openai_api_key, max_retries=MAX_RETRIES)
+    return OpenAI(
+        api_key=settings.openai_api_key, max_retries=MAX_RETRIES, timeout=timeout
+    )

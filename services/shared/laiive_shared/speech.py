@@ -26,6 +26,10 @@ tracer = get_tracer("laiive.speech")
 # cost the gateway quota alone does not bound (D7).
 MAX_AUDIO_BYTES = 8 * 1024 * 1024
 
+# How long one try may wait; the caller's client decides the retries. Set on the
+# call because that client's own limit is a chat model's, too short for a recording.
+TRANSCRIBE_TIMEOUT_S = 60.0
+
 # Container formats the browser MediaRecorder and mobile clients actually send.
 ALLOWED_AUDIO_SUFFIXES = (
     ".webm",
@@ -72,6 +76,7 @@ def transcribe(client: Any, audio_bytes: bytes, filename: str, model: str) -> st
         response = client.audio.transcriptions.create(
             model=model,
             file=(filename, audio_bytes),
+            timeout=TRANSCRIBE_TIMEOUT_S,
         )
         span.set_attributes(
             {
