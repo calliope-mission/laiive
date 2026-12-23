@@ -128,6 +128,17 @@ test. No step writes to Aura or Supabase.
       Findings; `make evals` against the baseline; then the audit skill re-run on
       `services/retriever` (`agentic-architecture.md`, "How a session runs", point 8).
 
+## Left open after step 6 (2026-12-23)
+- Live: v0.25.0 (steps 1 to 5 and the voice that sends itself). Step 6 is on `feat/time-limits`;
+  once merged it needs a release and a Fly deploy of the retriever and the pusher.
+- For the owner to decide: the same 5 minute connection lifetime on the pusher's driver
+  (`services/pusher/agent/graph.py`), so saving an event after a quiet spell does not wait 15 s.
+- The paid extraction case `es-tomorrow` failed in one run on 2026-12-23. Cause not looked at.
+- `README.md` ("Releasing"), `docs/deploy.md` and the root `CLAUDE.md` still say to push the
+  version commit and the back-merge directly; the rulesets take PRs only. What worked for
+  v0.25.0: `make release` on `release/vX`, one PR to `main` then one to `develop` from it, both
+  merge commits, then the tag pushed.
+
 ## Findings
 
 - 2026-12-18, read-only from Supabase: the month 2026-11-17 to 2026-12-17 of `conversation_logs`

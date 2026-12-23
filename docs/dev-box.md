@@ -47,6 +47,11 @@ Windows. `bun` is NOT installed — npm/node. Port 8080 is EnterpriseDB's.
   `Resolve-DnsName` answered at once), hand the driver a `resolver=` that returns
   `ResolvedAddress((ip, port), host_name=host)` from `neo4j._addressing`; a plain
   `Address` loses the host name and Aura resets the TLS handshake.
+- **Aura's certificate is not trusted by Python on this box** (2026-12-23): it now chains to
+  "SSL.com TLS RSA Root CA 2022", which the Windows list lacked. The driver only says "Unable to
+  retrieve routing information"; production is fine. For a script, keep the check on: write the
+  URI with `neo4j://` and pass `encrypted=True,
+  trusted_certificates=TrustCustomCAs(certifi.where())`.
 - The **Aura free instance auto-pauses**. Paused, its DNS record disappears; resuming, reads
   route to a follower while writes fail with "No write service currently available". Seen
   too (2026-10-15): the search container's driver answered every write with "Failed to obtain
