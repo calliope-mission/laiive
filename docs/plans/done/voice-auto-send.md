@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: urgent-product-fix
-next: owner tries it on a phone and in a noisy room, then release
+next: nothing; ships with v0.25.0
 ---
 # Voice sends itself
 
@@ -14,7 +14,7 @@ it there with a next message if it is wrong.
       (`frontend/src/lib/silence.ts`). A tap still ends it, and so do the 60 seconds.
 - [x] 2. In the chat the transcript is sent at once. A typed draft goes in front of it. If a
       reply is streaming by then, the text waits in the field instead of being lost.
-- [ ] 3. Owner check on a phone and in a noisy room.
+- [x] 3. Owner check, 2026-12-23: "it feels right". One second stays.
 
 ## Decisions
 - "After 1 second" is read as one second of silence, not a recording of one second.
