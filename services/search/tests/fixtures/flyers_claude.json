@@ -1,0 +1,1121 @@
+[
+  {
+    "sha256": "a8b1e14bb3141122a8757b942524b54db40cfcf5f0b4d4016f13a2990965baad",
+    "file": "data/flyers/circoloalbafo/Dfhtgt6uk4d.webp",
+    "bytes": 152500,
+    "media_type": "image/webp",
+    "width": 1080,
+    "height": 1350,
+    "profile": "circoloalbafo",
+    "owner": "circoloalbafo",
+    "shortcode": "Dfhtgt6uk4d",
+    "post_url": "https://www.instagram.com/p/Dfhtgt6uk4d/",
+    "taken_at": "2026-11-09T16:00:35.000Z",
+    "post_type": "Image",
+    "location_name": "Seriate",
+    "caption": "Sabato 14 novembre 🎶\n\nDalle 21\n\nTHE HOUSE OF WAX live! 💣💣💣\n\n👇\nIl Sixties Garage Rock incontra il punk.\nPezzi originali ed alcune cover per tenere vivo un genere che vide gruppi come FUZZTONES, PANDORAS, LYRES, GRAVEDIGGER V, STOMACHMOUTHS, FLESHTONES (solo per citarne alcuni) spadroneggiare negli anni 80.\n\nRitmi incalzanti, Farfisa crepuscolare e fiumi di Fuzz!\n\n✨ porta con te la tessera Arci ✨",
+    "image_url": "https://scontent-waw2-1.cdninstagram.com/v/t51.82787-15/883641617_18350811160286595_6097441936084920706_n.webp",
+    "collected_by": "apify~instagram-post-scraper",
+    "saved_at": "2026-11-10T13:42:48+00:00",
+    "city_profile": "bergamo",
+    "reader": {
+      "model": "claude-sonnet-5-5",
+      "effort": "low",
+      "prompt": "spike-v1"
+    },
+    "extraction": {
+      "is_event_poster": true,
+      "event_name": {
+        "value": null,
+        "confidence": 0
+      },
+      "artists": [
+        {
+          "value": "The House of Wax",
+          "confidence": 0.95
+        }
+      ],
+      "venue": {
+        "value": "Circolo al Bafo",
+        "confidence": 0.9
+      },
+      "address": {
+        "value": null,
+        "confidence": 0
+      },
+      "city": {
+        "value": null,
+        "confidence": 0
+      },
+      "dates": [
+        {
+          "printed": "Sabato 14 Novembre",
+          "day": 14,
+          "month": 11,
+          "year": null,
+          "confidence": 0.9
+        }
+      ],
+      "times": [
+        {
+          "printed": "H 21",
+          "hour": 21,
+          "minute": 0,
+          "label": null,
+          "confidence": 0.9
+        }
+      ],
+      "price": {
+        "printed": null,
+        "min": null,
+        "max": null,
+        "currency": null,
+        "confidence": 0
+      },
+      "ticket_url": {
+        "value": null,
+        "confidence": 0
+      },
+      "organizer": {
+        "value": "Circolo al Bafo",
+        "confidence": 0.4
+      },
+      "lineup_by_day": [],
+      "genre_words": [],
+      "other_text": "arci; Circolo al Bafo; Sariate antifascista"
+    },
+    "usage": {
+      "input_tokens": 4061,
+      "output_tokens": 332
+    },
+    "usd": 0.01144,
+    "agreement": {
+      "event_name": "empty",
+      "venue": "absent_in_caption",
+      "city": "empty",
+      "artists": [
+        "agree"
+      ],
+      "dates": [
+        "agree"
+      ]
+    }
+  },
+  {
+    "sha256": "930262a8a61a6875593efba19ae930eee79ef4ce93de860b29a32dae09b8f5d8",
+    "file": "data/flyers/bolgia.official/DfZuXEsIVlQ.jpg",
+    "bytes": 501457,
+    "media_type": "image/jpeg",
+    "width": 1088,
+    "height": 1344,
+    "profile": "bolgia.official",
+    "owner": "bolgia.official",
+    "shortcode": "DfZuXEsIVlQ",
+    "post_url": "https://www.instagram.com/p/DfZuXEsIVlQ/",
+    "taken_at": "2026-11-06T13:36:25.000Z",
+    "post_type": "Image",
+    "location_name": "Bolgia - dj's from the world",
+    "caption": "Sabato 21 Novembre dalle ore 23:30 alle 06:00!\nUBOA @ BOLGIA LAB ROOM\n💰Lista 20€ Dr*nk Incluso💰 \nPrenota Qui: https://www.bolgia.it/fk/tato\no Chiamando ☎️ 338.3624803 Supertato!\nIN AUTO: Osio Sopra(BG) via Vaccarezza n.8\nIN TRENO: fermata stazione Verdello-Dalmine,da li navette fino al Bolgia(sia andata che ritorno).\n#maipiùsenzabolgia\n#bolgiadjsfromtheworld",
+    "image_url": "https://scontent-itm1-1.cdninstagram.com/v/t51.82787-15/888832617_18652168933044157_5241533041335717426_n.jpg",
+    "collected_by": "apify~instagram-post-scraper",
+    "saved_at": "2026-11-10T13:42:57+00:00",
+    "city_profile": "bergamo",
+    "reader": {
+      "model": "claude-sonnet-5-5",
+      "effort": "low",
+      "prompt": "spike-v1"
+    },
+    "extraction": {
+      "is_event_poster": true,
+      "event_name": {
+        "value": "UBOA",
+        "confidence": 0.9
+      },
+      "artists": [
+        {
+          "value": "KOMATSU SAN",
+          "confidence": 0.9
+        },
+        {
+          "value": "LUX AETERNA",
+          "confidence": 0.9
+        },
+        {
+          "value": "KTM111",
+          "confidence": 0.85
+        },
+        {
+          "value": "GOSS++",
+          "confidence": 0.85
+        },
+        {
+          "value": "LUSCION",
+          "confidence": 0.9
+        }
+      ],
+      "venue": {
+        "value": "Lab Room | Discoteca Bolgia",
+        "confidence": 0.9
+      },
+      "address": {
+        "value": "Via Vaccarezza 8",
+        "confidence": 0.95
+      },
+      "city": {
+        "value": "Osio Sopra - BG",
+        "confidence": 0.95
+      },
+      "dates": [
+        {
+          "printed": "SABATO 21 NOVEMBRE 2026",
+          "day": 21,
+          "month": 11,
+          "year": 2026,
+          "confidence": 0.97
+        }
+      ],
+      "times": [],
+      "price": {
+        "printed": null,
+        "min": null,
+        "max": null,
+        "currency": null,
+        "confidence": 0
+      },
+      "ticket_url": {
+        "value": null,
+        "confidence": 0
+      },
+      "organizer": {
+        "value": null,
+        "confidence": 0
+      },
+      "lineup_by_day": [],
+      "genre_words": [
+        "hard dance"
+      ],
+      "other_text": "the ultimate hard dance experience; Bolgia dj's from the world"
+    },
+    "usage": {
+      "input_tokens": 4022,
+      "output_tokens": 418
+    },
+    "usd": 0.01222,
+    "agreement": {
+      "event_name": "agree",
+      "venue": "absent_in_caption",
+      "city": "absent_in_caption",
+      "artists": [
+        "absent_in_caption",
+        "absent_in_caption",
+        "absent_in_caption",
+        "absent_in_caption",
+        "absent_in_caption"
+      ],
+      "dates": [
+        "agree"
+      ]
+    }
+  },
+  {
+    "sha256": "308979147894203e428486bb1917bf89b455e17af2d591724cfbc50606dfce89",
+    "file": "data/flyers/kendasoundsystem/DfXKa2kIYAJ.jpg",
+    "bytes": 511598,
+    "media_type": "image/jpeg",
+    "width": 1024,
+    "height": 1280,
+    "profile": "kendasoundsystem",
+    "owner": "csapacipaciana",
+    "shortcode": "DfXKa2kIYAJ",
+    "post_url": "https://www.instagram.com/p/DfXKa2kIYAJ/",
+    "taken_at": "2026-11-05T13:42:49.000Z",
+    "post_type": "Image",
+    "location_name": "c.s.a. Pacì Paciana",
+    "caption": "C’è chi già sa e chi non lo sa è il momento che lo sappia. \nTorna l’evento più infuocato della downtown. \n\nIn gran spolvero si torna al Paci Paciana, che per noi è come casa. A spingere dal basso una situa hot per tuttə. \n\n📆 20 Novembre \n📍 C.s.a. Pacì Paciana\n ⏰ Starting 22.00\n\nSuper Guests 💋\nGiulia Santori \nSoavira \n\nResident Stars ✨\nJungle Jacco\nGuacamolli \n\nCan’t miss 🔥💦\nDillo alle ame \n\n“Perrear también es hacer politica”\n\nATTENZIONE! Questo è uno spazio transfemminista, ecco le poche ma essenziali regole da ricordare per prendersi cura della festa:\n- NO È NO! Rispetta i confini fisici ed emotivi dell3 altre3\n- NON tolleriamo nessun tipo di discriminazione: fuori machismo, razzismo e omo-lesbo-bi-transfobia\n- Responsabilità condivisa: lo spazio sicuro è costruito collettivamente!!",
+    "image_url": "https://scontent-nrt6-1.cdninstagram.com/v/t51.82787-15/887399540_18656034898056454_289892813790117605_n.jpg",
+    "collected_by": "apify~instagram-post-scraper",
+    "saved_at": "2026-11-10T13:43:04+00:00",
+    "city_profile": "bergamo",
+    "reader": {
+      "model": "claude-sonnet-5-5",
+      "effort": "low",
+      "prompt": "spike-v1"
+    },
+    "extraction": {
+      "is_event_poster": true,
+      "event_name": {
+        "value": "La Isla del Perreo",
+        "confidence": 0.9
+      },
+      "artists": [
+        {
+          "value": "Soavira",
+          "confidence": 0.95
+        },
+        {
+          "value": "Giulia Santori",
+          "confidence": 0.95
+        },
+        {
+          "value": "Kendá Sound System",
+          "confidence": 0.85
+        },
+        {
+          "value": "Jungle Jacco",
+          "confidence": 0.95
+        },
+        {
+          "value": "Guacamolli",
+          "confidence": 0.95
+        }
+      ],
+      "venue": {
+        "value": "CSA Paci Paciana",
+        "confidence": 0.9
+      },
+      "address": {
+        "value": null,
+        "confidence": 0
+      },
+      "city": {
+        "value": null,
+        "confidence": 0
+      },
+      "dates": [
+        {
+          "printed": "20 NOV",
+          "day": 20,
+          "month": 11,
+          "year": null,
+          "confidence": 0.95
+        }
+      ],
+      "times": [
+        {
+          "printed": "FROM 22",
+          "hour": 22,
+          "minute": null,
+          "label": "start",
+          "confidence": 0.85
+        },
+        {
+          "printed": "TILL LATE",
+          "hour": null,
+          "minute": null,
+          "label": "end",
+          "confidence": 0.8
+        }
+      ],
+      "price": {
+        "printed": null,
+        "min": null,
+        "max": null,
+        "currency": null,
+        "confidence": 0
+      },
+      "ticket_url": {
+        "value": null,
+        "confidence": 0
+      },
+      "organizer": {
+        "value": null,
+        "confidence": 0
+      },
+      "lineup_by_day": [],
+      "genre_words": [],
+      "other_text": "Ohi que chimba, es La Isla del Perreo ...recuerdos de un verano calientisimo ... Pacì Paciana"
+    },
+    "usage": {
+      "input_tokens": 3852,
+      "output_tokens": 474
+    },
+    "usd": 0.01244,
+    "agreement": {
+      "event_name": "absent_in_caption",
+      "venue": "absent_in_caption",
+      "city": "empty",
+      "artists": [
+        "agree",
+        "agree",
+        "absent_in_caption",
+        "agree",
+        "agree"
+      ],
+      "dates": [
+        "agree"
+      ]
+    }
+  },
+  {
+    "sha256": "0550249417e1f73522640e251ea1e2af0fc77ea457f901a601063b41e4ae9dd5",
+    "file": "data/flyers/circoloalbafo/DfhdhChuLPS.webp",
+    "bytes": 252320,
+    "media_type": "image/webp",
+    "width": 1080,
+    "height": 1350,
+    "profile": "circoloalbafo",
+    "owner": "circoloalbafo",
+    "shortcode": "DfhdhChuLPS",
+    "post_url": "https://www.instagram.com/p/DfhdhChuLPS/",
+    "taken_at": "2026-11-09T13:40:49.000Z",
+    "post_type": "Image",
+    "location_name": "Seriate",
+    "caption": "Domenica 15 novembre 🎧\n\nDalle 16\n\nLOWEGO djset! 👁️\n\nTorna uno dei nostri local djs preferiti! LowEgo alla consolle, versione matinèe da pomeriggio questa domenica, h 16:00 (che poi il circolo alle otto chiude!)\n\nVenite a immergervi nelle good vibes un po' psichedeliche di questa selezione danzereccia! Vi aspettiamo!\n\n✨ porta con te la tessera Arci ✨",
+    "image_url": "https://instagram.fcdg2-1.fna.fbcdn.net/v/t51.82787-15/882999286_18350793658286595_1927577519119946822_n.webp",
+    "collected_by": "apify~instagram-post-scraper",
+    "saved_at": "2026-11-10T13:43:09+00:00",
+    "city_profile": "bergamo",
+    "reader": {
+      "model": "claude-sonnet-5-5",
+      "effort": "low",
+      "prompt": "spike-v1"
+    },
+    "extraction": {
+      "is_event_poster": true,
+      "event_name": {
+        "value": "Seriate antifascista",
+        "confidence": 0.3
+      },
+      "artists": [
+        {
+          "value": "LOWEGO",
+          "confidence": 0.85
+        }
+      ],
+      "venue": {
+        "value": "Circolo Al Bafo",
+        "confidence": 0.7
+      },
+      "address": {
+        "value": null,
+        "confidence": 0
+      },
+      "city": {
+        "value": null,
+        "confidence": 0
+      },
+      "dates": [
+        {
+          "printed": "DOMENICA 15/11",
+          "day": 15,
+          "month": 11,
+          "year": null,
+          "confidence": 0.95
+        }
+      ],
+      "times": [
+        {
+          "printed": "H 16:00",
+          "hour": 16,
+          "minute": 0,
+          "label": null,
+          "confidence": 0.95
+        }
+      ],
+      "price": {
+        "printed": null,
+        "min": null,
+        "max": null,
+        "currency": null,
+        "confidence": 0
+      },
+      "ticket_url": {
+        "value": null,
+        "confidence": 0
+      },
+      "organizer": {
+        "value": "arci",
+        "confidence": 0.5
+      },
+      "lineup_by_day": [],
+      "genre_words": [
+        "djset"
+      ],
+      "other_text": "Seriate antifascista Circolo Al Bafo arci djset"
+    },
+    "usage": {
+      "input_tokens": 4061,
+      "output_tokens": 340
+    },
+    "usd": 0.01152,
+    "agreement": {
+      "event_name": "absent_in_caption",
+      "venue": "absent_in_caption",
+      "city": "empty",
+      "artists": [
+        "agree"
+      ],
+      "dates": [
+        "agree"
+      ]
+    }
+  },
+  {
+    "sha256": "b0c27dd6b895ae0a77f1f4cd377e4bfd332427295b4b869c98a04e1f708f7ab1",
+    "file": "data/flyers/bolgia.official/DeyWhWRImrs.jpg",
+    "bytes": 539946,
+    "media_type": "image/jpeg",
+    "width": 1648,
+    "height": 2048,
+    "profile": "bolgia.official",
+    "owner": "bolgia.official",
+    "shortcode": "DeyWhWRImrs",
+    "post_url": "https://www.instagram.com/p/DeyWhWRImrs/",
+    "taken_at": "2026-10-22T06:37:36.000Z",
+    "post_type": "Image",
+    "location_name": "Bolgia - dj's from the world",
+    "caption": "Sabato 07 Novembre dalle ore 23:30 alle 06:00!\nAmarcord @ Bolgia Lab Room\n💰Lista 20€ Dr*nk Incluso💰 \nPrenota Qui: https://www.bolgia.it/bk/?pr-code=tatox\no Chiamando ☎️ 338.3624803 Supertato!\nIN AUTO: Osio Sopra(BG) via Vaccarezza n.8\nIN TRENO: fermata stazione Verdello-Dalmine,da li navette fino al Bolgia(sia andata che ritorno).\n#maipiùsenzabolgia\n#bolgiadjsfromtheworld",
+    "image_url": "https://scontent-mrs2-1.cdninstagram.com/v/t51.82787-15/859887621_18646578439044157_6438757194217180092_n.jpg",
+    "collected_by": "apify~instagram-post-scraper",
+    "saved_at": "2026-11-10T13:43:14+00:00",
+    "city_profile": "bergamo",
+    "reader": {
+      "model": "claude-sonnet-5-5",
+      "effort": "low",
+      "prompt": "spike-v1"
+    },
+    "extraction": {
+      "is_event_poster": true,
+      "event_name": {
+        "value": "AMARCORD",
+        "confidence": 0.98
+      },
+      "artists": [
+        {
+          "value": "SUPER MARCO MAY",
+          "confidence": 0.97
+        },
+        {
+          "value": "JURI CARERA",
+          "confidence": 0.97
+        },
+        {
+          "value": "HARDSTYLE BROTHERS",
+          "confidence": 0.96
+        },
+        {
+          "value": "HELLBOY",
+          "confidence": 0.95
+        },
+        {
+          "value": "PERO G",
+          "confidence": 0.95
+        },
+        {
+          "value": "LOS PRESIDENTES",
+          "confidence": 0.95
+        },
+        {
+          "value": "LOKA",
+          "confidence": 0.95
+        },
+        {
+          "value": "NYLON",
+          "confidence": 0.95
+        }
+      ],
+      "venue": {
+        "value": "BOLGIA | SALA 2",
+        "confidence": 0.85
+      },
+      "address": {
+        "value": "VIA VACCAREZZA 8 - 24040 - OSIO SOPRA -BG",
+        "confidence": 0.95
+      },
+      "city": {
+        "value": "OSIO SOPRA",
+        "confidence": 0.9
+      },
+      "dates": [
+        {
+          "printed": "SABATO 7 NOVEMBRE 2026",
+          "day": 7,
+          "month": 11,
+          "year": 2026,
+          "confidence": 0.98
+        }
+      ],
+      "times": [],
+      "price": {
+        "printed": null,
+        "min": null,
+        "max": null,
+        "currency": null,
+        "confidence": 0
+      },
+      "ticket_url": {
+        "value": null,
+        "confidence": 0
+      },
+      "organizer": {
+        "value": "BOLGIA",
+        "confidence": 0.7
+      },
+      "lineup_by_day": [],
+      "genre_words": [
+        "HARDSTYLE"
+      ],
+      "other_text": "SPECIAL GUEST DJ; VOICE: HELLBOY HAPPY B-DAY; POWERED BY BOLGIA | SALA 2; REVOLUTION; Bolgia dj's from the world"
+    },
+    "usage": {
+      "input_tokens": 6516,
+      "output_tokens": 570
+    },
+    "usd": 0.01873,
+    "agreement": {
+      "event_name": "agree",
+      "venue": "absent_in_caption",
+      "city": "agree",
+      "artists": [
+        "absent_in_caption",
+        "absent_in_caption",
+        "absent_in_caption",
+        "absent_in_caption",
+        "absent_in_caption",
+        "absent_in_caption",
+        "absent_in_caption",
+        "absent_in_caption"
+      ],
+      "dates": [
+        "agree"
+      ]
+    }
+  },
+  {
+    "sha256": "196579e57e11b2d0f7e6803ebfbbcadd1ecf1de11f3954761688038b7bd59312",
+    "file": "data/flyers/kendasoundsystem/DeR8EwHDdWc.jpg",
+    "bytes": 1437478,
+    "media_type": "image/jpeg",
+    "width": 3273,
+    "height": 4096,
+    "profile": "kendasoundsystem",
+    "owner": "bergamo161antifascista",
+    "shortcode": "DeR8EwHDdWc",
+    "post_url": "https://www.instagram.com/p/DeR8EwHDdWc/",
+    "taken_at": "2026-10-09T16:28:33.000Z",
+    "post_type": "Sidecar",
+    "location_name": null,
+    "caption": "Antifa Bloc Party! Un’intera giornata di quartiere, e dal pomeriggio il parco diventa un palco.\n\nAlle 16:00 apre Giulio Mastropietro.\nAlle 16:30 tocca a Guacamolli e CLG di Kendà Sound System, con un dj set che tiene il parco in movimento.\nAlle 17:30 salgono i Nosedive.\nAlle 18:00 chiudono i Miners e i Prodotti Locali Oi! made in Bergamo.\n\nQuattro set, un solo palco, nessuna transenna tra chi suona e chi ascolta.\n\nSabato 10 ottobre\n📍 Parco di Loreto, via Broseta 144, Bergamo\nA cura di Bergamo 161 Antifascista e Arci Bergamo\n\n#antifablocparty #bergamo #antifascismo #oi #punk soundsystem concerti",
+    "image_url": "https://scontent-cdg4-2.cdninstagram.com/v/t51.82787-15/844826591_18112477202117512_8466286241209918520_n.jpg",
+    "collected_by": "apify~instagram-post-scraper",
+    "saved_at": "2026-11-10T13:43:21+00:00",
+    "city_profile": "bergamo",
+    "reader": {
+      "model": "claude-sonnet-5-5",
+      "effort": "low",
+      "prompt": "spike-v1"
+    },
+    "extraction": {
+      "is_event_poster": true,
+      "event_name": {
+        "value": "Antifa Bloc Party",
+        "confidence": 0.95
+      },
+      "artists": [
+        {
+          "value": "Prodotti Locali",
+          "confidence": 0.85
+        }
+      ],
+      "venue": {
+        "value": "Parco di Loreto",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": null,
+        "confidence": 0
+      },
+      "city": {
+        "value": "Bergamo",
+        "confidence": 0.6
+      },
+      "dates": [
+        {
+          "printed": "SABATO 10 OTTOBRE",
+          "day": 10,
+          "month": 10,
+          "year": null,
+          "confidence": 0.95
+        }
+      ],
+      "times": [],
+      "price": {
+        "printed": null,
+        "min": null,
+        "max": null,
+        "currency": null,
+        "confidence": 0
+      },
+      "ticket_url": {
+        "value": null,
+        "confidence": 0
+      },
+      "organizer": {
+        "value": "Arci Bergamo",
+        "confidence": 0.6
+      },
+      "lineup_by_day": [],
+      "genre_words": [],
+      "other_text": "MOMENTO MUSICALE; Bergamo Antifascista; arci Bergamo"
+    },
+    "usage": {
+      "input_tokens": 6924,
+      "output_tokens": 327
+    },
+    "usd": 0.01712,
+    "agreement": {
+      "event_name": "agree",
+      "venue": "agree",
+      "city": "agree",
+      "artists": [
+        "agree"
+      ],
+      "dates": [
+        "agree"
+      ]
+    }
+  },
+  {
+    "sha256": "d7882e34f5504e980d4020f7b23d31bc1342802793a6806a911a4dd4698c0a20",
+    "file": "data/flyers/circoloalbafo/DfhaTh7uzD1.webp",
+    "bytes": 107076,
+    "media_type": "image/webp",
+    "width": 1080,
+    "height": 1080,
+    "profile": "circoloalbafo",
+    "owner": "circoloalbafo",
+    "shortcode": "DfhaTh7uzD1",
+    "post_url": "https://www.instagram.com/p/DfhaTh7uzD1/",
+    "taken_at": "2026-11-09T13:12:45.000Z",
+    "post_type": "Image",
+    "location_name": "Seriate",
+    "caption": "Martedì 10 novembre 🎧\n\nDalle 18\n\nRADIO BARABBINA! 💃💃💃 - il marteDJ al Bafo!\n\nCome siempre, dj Barabba alla consolle martedì da orario aperitivo! Per ballare, sbevazzate e fare qualsiasi disco-richiesta tu voglia! Passa al circolo! \n\n✨ porta con te la tessera Arci ✨",
+    "image_url": "https://instagram.fcuu2-1.fna.fbcdn.net/v/t51.82787-15/885149284_18350788828286595_1788591560474363700_n.webp",
+    "collected_by": "apify~instagram-post-scraper",
+    "saved_at": "2026-11-10T13:43:27+00:00",
+    "city_profile": "bergamo",
+    "reader": {
+      "model": "claude-sonnet-5-5",
+      "effort": "low",
+      "prompt": "spike-v1"
+    },
+    "extraction": {
+      "is_event_poster": true,
+      "event_name": {
+        "value": "il MarteDJ al Bafo!",
+        "confidence": 0.85
+      },
+      "artists": [
+        {
+          "value": "Radio Barabbina",
+          "confidence": 0.6
+        }
+      ],
+      "venue": {
+        "value": null,
+        "confidence": 0
+      },
+      "address": {
+        "value": null,
+        "confidence": 0
+      },
+      "city": {
+        "value": null,
+        "confidence": 0
+      },
+      "dates": [],
+      "times": [
+        {
+          "printed": "dalle 18",
+          "hour": 18,
+          "minute": null,
+          "label": "start",
+          "confidence": 0.9
+        },
+        {
+          "printed": "alle 23",
+          "hour": 23,
+          "minute": null,
+          "label": "end",
+          "confidence": 0.9
+        }
+      ],
+      "price": {
+        "printed": null,
+        "min": null,
+        "max": null,
+        "currency": null,
+        "confidence": 0
+      },
+      "ticket_url": {
+        "value": null,
+        "confidence": 0
+      },
+      "organizer": {
+        "value": "Radio Barabbina",
+        "confidence": 0.5
+      },
+      "lineup_by_day": [],
+      "genre_words": [],
+      "other_text": "RADIO BARABBINA il MarteDJ al Bafo! dalle 18 alle 23"
+    },
+    "usage": {
+      "input_tokens": 3671,
+      "output_tokens": 346
+    },
+    "usd": 0.0108,
+    "agreement": {
+      "event_name": "agree",
+      "venue": "empty",
+      "city": "empty",
+      "artists": [
+        "agree"
+      ],
+      "dates": [
+        "missed: caption has a date, poster read none"
+      ]
+    }
+  },
+  {
+    "sha256": "12ed4fc00829ab1c55381071d6b6cf7b37b60b2aa3ccd264f4efbc391bf54994",
+    "file": "data/flyers/kendasoundsystem/DeMx6FAiva8.webp",
+    "bytes": 123982,
+    "media_type": "image/webp",
+    "width": 1080,
+    "height": 1350,
+    "profile": "kendasoundsystem",
+    "owner": "kendasoundsystem",
+    "shortcode": "DeMx6FAiva8",
+    "post_url": "https://www.instagram.com/p/DeMx6FAiva8/",
+    "taken_at": "2026-10-07T16:23:30.000Z",
+    "post_type": "Sidecar",
+    "location_name": "Ink Club",
+    "caption": "Dopo aver fatto tremare le mura venete al Kendá Party di luglio, scendiamo nel cuore pulsante della movida bergamasca: Kendá Sound System torna ad @inkclub_bergamo con l'iconica colonna zebrata ✨ \nSI, vi faremo saltare piccol3 diavol3 assetat3 di bassi che non siete altro!! Serata cassa dritta con succosa lineup di djs della fresh crew Kendá + ospite speciale in consolle Dr.Ogat aka @flyer_billy from Loreto district.\nSupport your local sound system: accorrete numeros3 a sostenere l'espansione dell'impianto (con le vostre monetine compreremo un sacco di coni e delizioso multistrato di betulla😭😭) per pestare i piedi e ballare con noi🫶🫶\n\n📍 INK CLUB BERGAMO, VIA G. CARDUCCI 4B\n📅 VENERDÌ 30 OTTOBRE 2026\n🕝 FROM 22:30 TILL LATE\ningresso e comunicazione riservati a soc* Arci\n\nRESIDENT SELECTORS 🫂\n@croccante_all_amarezza \n@eldoceste \n@frapese_\n@consorzio.lucertole.giganti \n\nSPECIAL GUEST 👻\n@flyer_billy \n\nArtwork by @consorzio.lucertole.giganti 🦎\n\n#inkclubbergamo #soundsystem #soundsystemculture #hardtechno #acidtekno",
+    "image_url": "https://scontent-dus1-1.cdninstagram.com/v/t51.82787-15/838501512_18086311163507055_5185240814928464777_n.webp",
+    "collected_by": "apify~instagram-post-scraper",
+    "saved_at": "2026-11-10T13:43:31+00:00",
+    "city_profile": "bergamo",
+    "reader": {
+      "model": "claude-sonnet-5-5",
+      "effort": "low",
+      "prompt": "spike-v1"
+    },
+    "extraction": {
+      "is_event_poster": true,
+      "event_name": {
+        "value": "KENDA'",
+        "confidence": 0.95
+      },
+      "artists": [
+        {
+          "value": "PSY ZOO",
+          "confidence": 0.8
+        },
+        {
+          "value": "DJ DUK",
+          "confidence": 0.85
+        },
+        {
+          "value": "GUACAMOLLI CLG",
+          "confidence": 0.8
+        },
+        {
+          "value": "DR.OGAT",
+          "confidence": 0.8
+        },
+        {
+          "value": "KENDA' SOUND SYSTEM",
+          "confidence": 0.85
+        }
+      ],
+      "venue": {
+        "value": "INK CLUB",
+        "confidence": 0.95
+      },
+      "address": {
+        "value": "VIA G. CARDUCCI 4B",
+        "confidence": 0.92
+      },
+      "city": {
+        "value": "BERGAMO",
+        "confidence": 0.95
+      },
+      "dates": [
+        {
+          "printed": "30.10.2026",
+          "day": 30,
+          "month": 10,
+          "year": 2026,
+          "confidence": 0.93
+        }
+      ],
+      "times": [
+        {
+          "printed": "FROM 22:30 TILL LATE",
+          "hour": 22,
+          "minute": 30,
+          "label": "start",
+          "confidence": 0.92
+        }
+      ],
+      "price": {
+        "printed": null,
+        "min": null,
+        "max": null,
+        "currency": null,
+        "confidence": 0
+      },
+      "ticket_url": {
+        "value": null,
+        "confidence": 0
+      },
+      "organizer": {
+        "value": null,
+        "confidence": 0
+      },
+      "lineup_by_day": [],
+      "genre_words": [],
+      "other_text": "KENDA' SOUND SYSTEM W/ RESIDENT SELECTORS"
+    },
+    "usage": {
+      "input_tokens": 4061,
+      "output_tokens": 461
+    },
+    "usd": 0.01273,
+    "agreement": {
+      "event_name": "absent_in_caption",
+      "venue": "agree",
+      "city": "agree",
+      "artists": [
+        "absent_in_caption",
+        "absent_in_caption",
+        "absent_in_caption",
+        "agree",
+        "absent_in_caption"
+      ],
+      "dates": [
+        "agree"
+      ]
+    }
+  },
+  {
+    "sha256": "4b94488bdbde7f44824853678a6c9ce9ad547e8310745c2863d5e50ad33371a2",
+    "file": "data/flyers/circoloalbafo/DfeP3yXu1Lt.jpg",
+    "bytes": 211658,
+    "media_type": "image/jpeg",
+    "width": 912,
+    "height": 1152,
+    "profile": "circoloalbafo",
+    "owner": "a4_brit_rockband",
+    "shortcode": "DfeP3yXu1Lt",
+    "post_url": "https://www.instagram.com/p/DfeP3yXu1Lt/",
+    "taken_at": "2026-11-08T08:00:50.000Z",
+    "post_type": "Image",
+    "location_name": null,
+    "caption": "VENERDÌ 13 NOVEMBRE\n\n!!!BRIT ROCK SPEEDWAY!!!\n\nA4 live concert @circoloalbafo - Seriate (BG)\n\nUna miscela esplosiva di Brit Rock, punk attitude, soul grooves e melodie pop che vi farà sfrecciare senza limiti!\n\nORE 21:00 si scaldano i motori! Non rimanere indietro la corsa sta per partire!",
+    "image_url": "https://scontent-atl3-2.cdninstagram.com/v/t51.82787-15/885094202_17962049901254504_5957191493479925326_n.jpg",
+    "collected_by": "apify~instagram-post-scraper",
+    "saved_at": "2026-11-10T13:43:37+00:00",
+    "city_profile": "bergamo",
+    "reader": {
+      "model": "claude-sonnet-5-5",
+      "effort": "low",
+      "prompt": "spike-v1"
+    },
+    "extraction": {
+      "is_event_poster": true,
+      "event_name": {
+        "value": "BRIT ROCK SPEEDWAY !!!",
+        "confidence": 0.9
+      },
+      "artists": [
+        {
+          "value": "A4",
+          "confidence": 0.9
+        }
+      ],
+      "venue": {
+        "value": "CIRCOLO AL BAFO",
+        "confidence": 0.97
+      },
+      "address": {
+        "value": null,
+        "confidence": 0
+      },
+      "city": {
+        "value": "SERIATE (BG)",
+        "confidence": 0.95
+      },
+      "dates": [
+        {
+          "printed": "VENERDÌ 13 NOVEMBRE",
+          "day": 13,
+          "month": 11,
+          "year": null,
+          "confidence": 0.97
+        }
+      ],
+      "times": [
+        {
+          "printed": "ORE 21:00",
+          "hour": 21,
+          "minute": 0,
+          "label": null,
+          "confidence": 0.95
+        }
+      ],
+      "price": {
+        "printed": null,
+        "min": null,
+        "max": null,
+        "currency": null,
+        "confidence": 0
+      },
+      "ticket_url": {
+        "value": null,
+        "confidence": 0
+      },
+      "organizer": {
+        "value": null,
+        "confidence": 0
+      },
+      "lineup_by_day": [],
+      "genre_words": [
+        "BRIT ROCK"
+      ],
+      "other_text": "LIVE!"
+    },
+    "usage": {
+      "input_tokens": 3536,
+      "output_tokens": 356
+    },
+    "usd": 0.01063,
+    "agreement": {
+      "event_name": "absent_in_caption",
+      "venue": "absent_in_caption",
+      "city": "agree",
+      "artists": [
+        "agree"
+      ],
+      "dates": [
+        "agree"
+      ]
+    }
+  },
+  {
+    "sha256": "31f405c999ae682e57f5f49be9394561eca586b88820b7a22092bfea6ba420b3",
+    "file": "data/flyers/kendasoundsystem/DdRnZgHgsT5.webp",
+    "bytes": 444206,
+    "media_type": "image/webp",
+    "width": 1080,
+    "height": 1350,
+    "profile": "kendasoundsystem",
+    "owner": "blkdonuts",
+    "shortcode": "DdRnZgHgsT5",
+    "post_url": "https://www.instagram.com/p/DdRnZgHgsT5/",
+    "taken_at": "2026-09-14T16:56:33.000Z",
+    "post_type": "Image",
+    "location_name": "Ninfea Social Club",
+    "caption": "X @kendasoundsystem💥\n.\nIl connubio pazzo che tutt3 stavate aspettando: BLK Donuts x KENDÀ sound system🔉🦕🔉\n.\nVi aspettiamo tra una settimana al Ninfea Social Club per festeggiare al meglio il giorno del signore, con una degustazione di bassi domenicale 😙\n.\n📅 20 settembre\n📍 @ninfeasocialclub\n.\n⏱ 18:00 - afternoon sets\n⏱ 21:30 - BLK Donuts live\n⏱ 22:30 - aftershow sets\n.\nDJs lineup:\n- CLG -\n- PSYZOO -\n- DJ DUK -\n- KEVVA DALMAR -\n.\nIl tutto powered by KENDÀ sound system 🦓\n\nArtwork by @consorzio.lucertole.giganti 🦎",
+    "image_url": "https://scontent-cdg6-1.cdninstagram.com/v/t51.82787-15/810594149_18130507798740543_8323161706376246943_n.webp",
+    "collected_by": "apify~instagram-post-scraper",
+    "saved_at": "2026-11-10T13:43:41+00:00",
+    "city_profile": "bergamo",
+    "reader": {
+      "model": "claude-sonnet-5-5",
+      "effort": "low",
+      "prompt": "spike-v1"
+    },
+    "extraction": {
+      "is_event_poster": true,
+      "event_name": {
+        "value": "BLK DONUTS",
+        "confidence": 0.6
+      },
+      "artists": [
+        {
+          "value": "CLG",
+          "confidence": 0.8
+        },
+        {
+          "value": "PSYZOO",
+          "confidence": 0.8
+        },
+        {
+          "value": "DJ DUK",
+          "confidence": 0.8
+        },
+        {
+          "value": "KEVVA DALMAR",
+          "confidence": 0.7
+        },
+        {
+          "value": "KENDA' SOUND SYSTEM",
+          "confidence": 0.7
+        }
+      ],
+      "venue": {
+        "value": "NINFEA SOCIAL CLUB",
+        "confidence": 0.9
+      },
+      "address": {
+        "value": null,
+        "confidence": 0
+      },
+      "city": {
+        "value": "SORISOLE (BG)",
+        "confidence": 0.9
+      },
+      "dates": [
+        {
+          "printed": "Domenica 20 settembre 2026",
+          "day": 20,
+          "month": 9,
+          "year": 2026,
+          "confidence": 0.9
+        }
+      ],
+      "times": [],
+      "price": {
+        "printed": null,
+        "min": null,
+        "max": null,
+        "currency": null,
+        "confidence": 0
+      },
+      "ticket_url": {
+        "value": null,
+        "confidence": 0
+      },
+      "organizer": {
+        "value": "PRESSURIZED BY KENDA' SOUND SYSTEM",
+        "confidence": 0.5
+      },
+      "lineup_by_day": [],
+      "genre_words": [
+        "DNB"
+      ],
+      "other_text": "DNB NIGHT + LIVE SET; PRESSURIZED BY; ninfea"
+    },
+    "usage": {
+      "input_tokens": 4061,
+      "output_tokens": 446
+    },
+    "usd": 0.01258,
+    "agreement": {
+      "event_name": "agree",
+      "venue": "agree",
+      "city": "absent_in_caption",
+      "artists": [
+        "agree",
+        "agree",
+        "agree",
+        "agree",
+        "absent_in_caption"
+      ],
+      "dates": [
+        "agree"
+      ]
+    }
+  }
+]

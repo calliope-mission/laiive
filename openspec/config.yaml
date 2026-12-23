@@ -1,0 +1,47 @@
+schema: spec-driven
+
+context: |
+  laiive is a chat that answers "what can I do tonight?" for live music, over a graph of events.
+
+  Components:
+  - frontend: the web app. Vite + React, TypeScript, on Cloudflare Pages.
+  - services/gateway: the only public surface (auth, rate limits, proxying). Fastify, TypeScript, on Fly.io.
+  - services/retriever: reads the graph to answer a chat question. Python, FastAPI, on Fly.io.
+  - services/pusher: writes events to the graph. Python, FastAPI, on Fly.io.
+  - services/search: sweeps the web for events. Python, runs in a local Docker, never on Fly.io.
+  - services/shared: library used by the services; holds the wire protocol. Python and TypeScript, not deployed.
+  - Stores: Neo4j Aura (the event graph), Supabase (auth and relational data), Redis.
+
+  How specs are organised and written: openspec/README.md. Read it before writing any artifact.
+
+  Sources outside OpenSpec, to read when an artifact touches them:
+  - Product direction: docs/prd.md (not written yet)
+  - Brand, copy and tone rules: docs/design/brand.md
+  - The interface and user flows: docs/design/ux.md
+  - Design tokens: docs/design/ (two CSS files today; one tokens.json is the target)
+
+  Work is tracked as plans in docs/plans/, ordered by docs/ROADMAP.md. A change has the same name
+  as its plan and is only proposal.md plus spec deltas: no design.md, no tasks.md. The proposal
+  says what changes in the specs and links to the plan for the why and the steps.
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing

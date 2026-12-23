@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     )
 
     openai_api_key: str = Field(..., alias="OPENAI_API_KEY")
-    # GPT-6 Luna (owner, 2026-11-08, docs/plans/model-bench.md step 10). No dated
+    # GPT-6 Luna (owner, 2026-11-08, docs/plans/done/model-bench.md step 10). No dated
     # snapshot yet; pin one when it does: refine_draft returns the draft
     # unchanged when a reply will not parse, so a silent model swap costs
     # extractions with nothing in the logs. Rollback: `make models-rollback`.

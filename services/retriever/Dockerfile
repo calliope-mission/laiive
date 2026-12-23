@@ -18,6 +18,11 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # uv is a build tool and has no business in the runtime layer.
 FROM python:3.13-slim-bookworm
 
+# ffmpeg cuts a recording to 90 s before Whisper is paid (agent/utils/audio.py).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin app
 COPY --from=build --chown=10001:10001 /app /app
 WORKDIR /app

@@ -3,16 +3,18 @@ import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance } from "fastify";
 import { Redis } from "ioredis";
-import { registerAdmin } from "./admin.js";
+import { registerAdmin } from "./routes/admin.js";
+import { callerAddress } from "./address.js";
 import { registerAuth } from "./auth.js";
 import type { GatewayConfig } from "./config.js";
-import { registerFeedback } from "./feedback.js";
-import { registerEdits } from "./edits.js";
-import { registerOrgs } from "./orgs.js";
+import { createDailyCeiling } from "./daily.js";
+import { registerFeedback } from "./routes/feedback.js";
+import { registerEdits } from "./routes/edits.js";
+import { registerOrgs } from "./routes/orgs.js";
 import { registerConversationLogging } from "./logging.js";
 import { registerProxies, SESSION_HEADER } from "./proxy.js";
-import { registerTraces, TRACES_PATH } from "./traces.js";
-import { registerWelcome } from "./welcome.js";
+import { registerTraces, TRACES_PATH } from "./routes/traces.js";
+import { registerWelcome } from "./routes/welcome.js";
 import "./types.js";
 
 // Health checks (Fly, compose) cannot authenticate, so the probe is exempt from
@@ -36,7 +38,8 @@ export async function buildServer(config: GatewayConfig): Promise<FastifyInstanc
     // SSE responses must not idle out mid-stream while the composer thinks
     connectionTimeout: 0,
     requestTimeout: 0,
-    // One hop — Traefik. Without this, `request.ip` is the ingress pod's address
+    // One hop, for an ingress that appends the caller last. Fly does not: there
+    // the quotas read `callerAddress` (address.ts). Without this, `request.ip` is the ingress pod's address
     // and every anonymous user on earth shares a single rate-limit bucket. Not
     // `true`: that would trust a client-supplied X-Forwarded-For chain of any
     // length, which is a rate-limit bypass. Requires the ingress to preserve the
@@ -87,7 +90,7 @@ export async function buildServer(config: GatewayConfig): Promise<FastifyInstanc
       if (request.user.role === "pro") return config.rateLimitProMax;
       return config.rateLimitUserMax;
     },
-    keyGenerator: (request) => request.user?.id ?? request.ip,
+    keyGenerator: (request) => request.user?.id ?? callerAddress(request, config),
     // The trace inbox is a service posting batches, gated on the internal key:
     // a quota there would drop production traces, not slow a person down.
     allowList: (request) => PROBE_PATHS.has(request.url) || request.url === TRACES_PATH,
@@ -108,12 +111,19 @@ export async function buildServer(config: GatewayConfig): Promise<FastifyInstanc
 
   // Upload routes are proxied as raw streams, which means Fastify's body limit
   // never sees them. Reject oversized bodies on the declared length before any
-  // of it reaches Whisper or the vision model.
-  const UPLOAD_ROUTES = [/^\/api\/transcribe(\/|$)/, /^\/api\/push\/ingest(\/|$)/];
+  // of it reaches Whisper or the vision model, and a body that declares none:
+  // the services read an upload whole into memory. Matched on the route the
+  // router chose, not on the URL, which a query string changes.
+  const UPLOAD_ROUTES =
+    /^\/api\/(transcribe|push\/ingest|admin\/push\/extraction-cases)(\/|$)/;
   app.addHook("onRequest", async (request, reply) => {
     if (request.method !== "POST") return;
-    if (!UPLOAD_ROUTES.some((route) => route.test(request.url))) return;
-    const declared = Number(request.headers["content-length"] ?? 0);
+    if (!UPLOAD_ROUTES.test(request.routeOptions.url ?? "")) return;
+    const length = request.headers["content-length"];
+    if (length === undefined) {
+      return reply.code(411).send({ error: "upload must declare its length" });
+    }
+    const declared = Number(length);
     if (declared > config.uploadMaxBytes) {
       return reply
         .code(413)
@@ -179,7 +189,7 @@ export async function buildServer(config: GatewayConfig): Promise<FastifyInstanc
   registerTraces(app, config);
   registerOrgs(app, config);
   registerEdits(app, config);
-  registerProxies(app, config);
+  registerProxies(app, config, createDailyCeiling(config, redis));
   registerConversationLogging(app, config);
   registerWelcome(app, config);
 

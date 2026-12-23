@@ -35,18 +35,34 @@ deletes, so the owner ran them, on 2026-10-23.
       (5 commits, the Girona sweep and its reports). Already gone on 2026-10-23.
 - [x] Delete the merged branches on `origin`: none left on 2026-10-23 (GitHub deletes a merged
       PR's branch); `legacy/pre-refactor` stays as an archive.
+- [x] Two unmerged branches were still on `origin` and are deleted (owner, 2026-12-11):
+      `feat/type-scale-at-owner-size`, whose local copy went on 2026-10-23, and
+      `docs/model-bench-done`, with its local copy. `repo-structure.md` (Stage 4) says what each held.
+- [x] Six more old branches held commits that were not in `develop`, and are deleted (owner,
+      2026-12-11). Four were already in `develop` under other hashes: `feat/girona-sweep`,
+      `fix/fires-group-aliases` and `test/known-gaps-2026-11-08` (local), and
+      `feat/promoter-onboarding-and-surface` (on `origin`). `docs/plan-retriever-deployed`
+      (local) was the first two commits of `fix/ink-club-dates`, below. `fix/placeless-events`
+      (on `origin`, tip `7b81e8f`, five commits) was the first Girona sweep; the sweep that
+      merged later replaced it (`done/girona-sweep.md`), and its local copy went on 2026-10-23.
+- [x] `fix/ink-club-dates` (local only, tip `d626556`, five commits) is deleted too (owner,
+      2026-12-11). It was held back for a second word, because it held the finished fix for Ink
+      Club's dating gap (`9382f39`, search code and tests), which `develop` does not have and
+      which `fix-event-dates.md` lists as the first root cause to fix, and plan notes of
+      2026-10-23 and 2026-10-24 that the plan in `develop` lacks. The owner said to drop it
+      knowing that. It was never on `origin`, so that fix has to be written again.
 
 ## Phase 3: docs and assets (branch `chore/repo-cleanup`)
 - [x] `prefect.yaml`: dead. `serve.py` does the scheduling; its deployment names are stale and its
       packages miss `python-dotenv`. Dropped the "move prefect.yaml" line in `scheduler.md`.
-- [x] Langfuse comments rewritten in present tense (pusher, retriever, shared, `.example.env`).
+- [x] Langfuse comments rewritten in present tense (pusher, retriever, shared, `.env.example`).
 - [ ] Owner runs `flyctl secrets unset` for the retriever's `LANGFUSE_*`, then the Decisions line
       in `CLAUDE.md` about them goes.
 - [x] `assets/brand/live-accents/` (handoff spec; the frontend has its own edited copies) and
       `assets/brand/reference-screens.html`. Doc lines that pointed at them fixed.
 - [x] `assets/Laiive_Portfolio_Banner.pdf` and `.jpg`.
 - [x] `docs/explain/*.html` and the `explain-doc` skill. Links in `retriever/evals` fixed.
-- [x] `docs/references.md`, and its link in `DEPLOY.md`.
+- [x] `docs/references.md`, and its link in `docs/deploy.md`.
 - [x] `docs/plans/done/`: kept.
 - [x] `frontend/README.md:3`: stale list of gateway routes.
 
@@ -59,7 +75,7 @@ deletes, so the owner ran them, on 2026-10-23.
       The test that checks the tickets pill is gone now matches `/tickets/i`.
 - [x] `retriever/agent/pipeline.py`: `used_query` and `needs_more_info`, never read.
 - [x] `retriever/agent/scripts/seed.py`: replaced by the frozen graph; bypassed `neo4j_writer`.
-- [x] `retriever/agent/scripts/backfill_group.py`: kept (owner).
+- [x] `retriever/agent/scripts/ops/backfill_group.py`: kept (owner).
 - [x] `retriever/tests/test_llm_api.py`: "is OpenAI up" smoke test on gpt-4o; nothing ran it.
 - [x] Frontend typecheck + 302 tests, retriever 401 unit tests: green.
 - [x] `make check` green (the pre-push hook runs it), then the PR to `develop`: #216, merged
@@ -67,14 +83,14 @@ deletes, so the owner ran them, on 2026-10-23.
 
 ## Phase 5: close the direct write route (same branch, own commit)
 The gateway proxied `/api/push/validate-event` straight to the pusher's write. The frontend
-moved to `/api/publish` (`gateway/src/orgs.ts`), which checks the org seat, calls the same
+moved to `/api/publish` (`gateway/src/routes/orgs.ts`), which checks the org seat, calls the same
 pusher endpoint over the private network, then records ownership. The old proxy stayed open,
 so a pro could write an event with no owner, which nothing repairs later.
 - [x] Drop the proxy in `gateway/src/proxy.ts`. The pusher's `/validate-event` stays: `/api/publish`
       calls it.
 - [x] Drop it from the kill switch (`server.ts`) and the conversation log (`logging.ts`).
 - [x] Auth tests use `/api/push/ingest` for the role gate; a new test pins the old route at 404
-      with nothing reaching the pusher. `DEPLOY.md` kill-switch list fixed.
+      with nothing reaching the pusher. `docs/deploy.md` kill-switch list fixed.
 - [x] Gateway: 119 tests, typecheck, lint green.
 - [x] `make check` green (the pre-push hook runs it), then a second PR to `develop`: #217, merged
       2026-10-21.
@@ -125,10 +141,17 @@ phase takes the cuts that change no behaviour, about 550 lines. The rest come af
       a trial merge kept the gateway's typecheck, lint and 119 tests green.
 
 ### After phase 6, one by one (each changes behaviour or needs a run)
-- `e2e-live.mjs`, its npm script and the `/api/push/health` proxy kept for it (~-336).
+- Done 2026-12-09, with Stage 2 of `repo-structure.md` (owner's OK that day): `e2e-live.mjs`, its
+  npm script, the `/api/push/health` proxy kept for it and that proxy's one test (-335). Nothing
+  else called the route. The gateway has no `scripts/` folder now.
 - `GET /api/claims` (~-100): `pro-account.md`'s "later" list names it.
 - `get_schema` to `STATIC_SCHEMA` (~-95) and `flexible_rows_to_cards` (~-60): run the Cypher evals.
-- The compose override's three idle dev shells (~-94).
+  Superseded 2026-12-17: both go with the model-written Cypher path (`retrieval-accuracy.md`;
+  owner, `agentic-architecture.md` session 1).
+- Done 2026-12-15 (owner's OK that day): the compose override's three idle dev shells, with the
+  gateway's relaxed wait and their three venv volumes (-93). Nothing had used them since
+  2026-10-14. `make up-dev` now runs `docker-compose.yml`'s production stand-in plus Phoenix, and
+  `make search-up` dropped its `-f`.
 - `Chat.tsx` `send()`, pro voice through `transcribe()`, `<details>` toggles (~-31).
 - `dompurify`, `pytest-timeout`, `ENABLE_MODERATION`, the search reports' `city` filter, the
   prompt-version constants nothing records, `*_NEO4J_MAX_POOL_SIZE`.
@@ -143,7 +166,11 @@ phase takes the cuts that change no behaviour, about 550 lines. The rest come af
 - Exports used only in their own file, and shared `__init__` re-exports: cosmetic.
 - The Supabase REST helpers copied four times (`_url`, `_headers`) and `_embed_texts` twice: worth
   moving into `shared` one day, but that is a refactor, not a cleanup.
-- Brand-pack PNG variants in `assets/brand/`: the brand kit, kept.
+- Brand-pack PNG variants in `docs/design/assets/`: the brand kit, kept.
+- The root's tool files, checked one by one on 2026-12-15 (owner's question): `.pre-commit-config.yaml`,
+  `.secrets.baseline`, `.sqlfluff`, `.cz.toml`, `CHANGELOG.md`, `.gitattributes`, `.mcp.json`, the
+  compose files, `deploy/fly/` and `supabase/` are each used, where the layout spec puts them.
+  `.agents/skills/` is OpenSpec's own copy of its skills, which `openspec update` reads.
 
 ## Decisions
 - Owner, 2026-10-20: step `foundation`. Delete the eval explainers and the `explain-doc` skill,
@@ -168,3 +195,11 @@ phase takes the cuts that change no behaviour, about 550 lines. The rest come af
 - 2026-10-21: `LiveAccent` went although `frontend-tweaks.md` records the wrapper as the owner's
   call (2026-10-07): the phase 6 list named it and the owner approved the list. The rendered class
   is unchanged; restoring it means reverting the LiveAccent and Mark files of the frontend commit.
+- Owner, 2026-12-15: the compose override's idle shells go (option B of two). Nothing used them,
+  `make up-dev` started a gateway with nothing behind it, and it swapped a running search for an
+  idle shell. The real stack it starts now reads the root `.env`, so a publish through it writes
+  to production, as the natively run stack already does.
+- Owner, 2026-12-15: the Playwright tool's output is kept, in `.mcps/playwright/`, on this machine
+  only: a local-scope copy of the tool's server with `--output-dir`, `.mcps/` in
+  `.git/info/exclude`, and its reads denied in `.claude/settings.local.json`. The tracked
+  `.playwright-mcp/` rules stay for the default setup (a worktree, another machine).

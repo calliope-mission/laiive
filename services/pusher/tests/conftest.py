@@ -52,8 +52,13 @@ EXTRACTION_JSON = json.dumps(
 
 
 @pytest.fixture(autouse=True)
-def mock_openai():
-    """Mock every OpenAI client globally to avoid real API calls."""
+def mock_openai(request):
+    """Mock every OpenAI client globally to avoid real API calls. The one
+    exception is an `integration` test (the extraction set, `make evals-pusher`),
+    where the real client is the point."""
+    if request.node.get_closest_marker("integration"):
+        yield None
+        return
     mock_client = MagicMock()
 
     mock_response = MagicMock()

@@ -11,7 +11,7 @@
  *    check leaks every row instead of none.
  *  - **Claims go through the gateway.** Recording one needs two facts a policy
  *    cannot see: that the caller administers the org, and that the entity
- *    exists in the graph, which lives in Neo4j. `services/gateway/src/orgs.ts`
+ *    exists in the graph, which lives in Neo4j. `services/gateway/src/routes/orgs.ts`
  *    is where both are visible.
  *
  * Founding an org is the third case: a SECURITY DEFINER RPC, called directly,
@@ -21,7 +21,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ArtistHit, VenueHit } from "@shared/protocol";
 import { apiFetch } from "./client";
 import { fetchEventsByUid } from "./savedEvents";
-import { supabase } from "@/auth/supabase";
+import { supabase } from "@/lib/supabase";
 
 export type OrgKind = "venue" | "artist" | "promoter" | "agency";
 export type OrgRole = "owner" | "admin" | "member";

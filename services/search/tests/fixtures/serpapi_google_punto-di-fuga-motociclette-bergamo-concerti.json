@@ -1,0 +1,360 @@
+{
+  "search_metadata": {
+    "status": "Success",
+    "created_at": "2026-11-10 12:16:42 UTC",
+    "total_time_taken": 0.92
+  },
+  "search_parameters": {
+    "engine": "google",
+    "q": "Punto di Fuga Motociclette Bergamo concerti",
+    "location_requested": "Bergamo, Lombardy, Italy",
+    "location_used": "Bergamo,Lombardy,Italy",
+    "google_domain": "google.com",
+    "hl": "it",
+    "gl": "it",
+    "device": "desktop"
+  },
+  "search_information": {
+    "query_displayed": "Punto di Fuga Motociclette Bergamo concerti",
+    "total_results": 74,
+    "time_taken_displayed": 0.21,
+    "organic_results_state": "Results for exact spelling"
+  },
+  "local_map": {
+    "image": "https://serpapi.com/searches/6af30b2aa9fcce302381c8f6/images/J5PV0YDcvycb8xr7iO8anw.webp",
+    "gps_coordinates": {
+      "latitude": 45.668772434367575,
+      "longitude": 9.636865854263306
+    }
+  },
+  "local_results": {
+    "places": [
+      {
+        "position": 1,
+        "title": "Punto di Fuga Pdf",
+        "type": "10-20 €·Bar caffè",
+        "rating": 4.7,
+        "reviews": 56,
+        "reviews_original": "(56)",
+        "provider_id": "/g/11j00sdp05",
+        "gps_coordinates": {
+          "latitude": 45.6685904,
+          "longitude": 9.6374236
+        },
+        "address": "Via per Grumello, 61",
+        "hours": "Chiuso · Apre alle ore 20"
+      },
+      {
+        "position": 2,
+        "title": "PDF Motociclette",
+        "type": "10-20 €·Bar con musica dal vivo",
+        "rating": 4.4,
+        "reviews": 1000,
+        "reviews_original": "(1K)",
+        "provider_id": "/g/11byz8tv33",
+        "gps_coordinates": {
+          "latitude": 45.6689617,
+          "longitude": 9.636315699999999
+        },
+        "address": "Via per Grumello, 61",
+        "hours": "Chiuso · Apre alle ore 14:15"
+      }
+    ]
+  },
+  "inline_videos": [
+    {
+      "position": 1,
+      "title": "24 - 25 - 26 SETTEMBRE 2026 AL PDF! DA QUESTO ...",
+      "link": "https://www.facebook.com/PDFMOTOCICLETTE/posts/24-25-26-settembre-2026-al-pdfda-questo-sabato-ricominciano-i-live-al-pdf-e-con-/1618872876698069/",
+      "channel": "Punto Di Fuga PDF Motociclette BG",
+      "duration": "0:06",
+      "platform": "Facebook",
+      "date": "1 mese fa"
+    },
+    {
+      "position": 2,
+      "title": "SABATO 17…. AL Punto Di Fuga PDF Motociclette BG NUOVO ...",
+      "link": "https://www.facebook.com/cuori.infranti.rock/videos/sabato-17-al-punto-di-fuga-pdf-motociclette-bg-nuovo-merchandisingballiamo-canti/4301668763444826/",
+      "channel": "Cuori Infranti - Party Band",
+      "duration": "0:46",
+      "platform": "Facebook",
+      "date": "13 gen 2026"
+    },
+    {
+      "position": 3,
+      "title": "PDF Motociclette Punto di Fuga Bergamo XIX Nineteen Rock ...",
+      "link": "https://www.youtube.com/watch?v=Tiolt1qYerg",
+      "channel": "AblimonTV",
+      "duration": "5:17",
+      "platform": "YouTube",
+      "date": "24 dic 2018",
+      "short_clip": "https://encrypted-vtbn0.gstatic.com/video?q=tbn:ANd9GcSA0JF_mkpQbi4Vpi1tx3RpLw5w72IXhQPAFw"
+    }
+  ],
+  "ai_overview": {
+    "page_token": "ds0b1XiczVXblqJGFP2A5DfCQxwvYHvrtVizqkqw8Y5OtzIvLG5d0IKlgKI9b_mWPOVj8gH5jfxAClAbjNo985LUUurCObvOqTqb_dvvrrNc_PXzNzsMV8F9uRxFUQkTgl2rZBCvrAX7pVF-Jm7gG_bngGx8w3JM3rB94llMOj_MSkRnbJd3QmazcS0-KiAgyRKSZrL3tP_KiaG-3w10jnWUeXdhTXddsyMGlszgxGe_5auMEfAVxnL4Ht6-aqSndc029DfCuFUvtpoyYZJoeFXXAuuFBrt7CcpqmT4Wv1TbdFIKSk5YWotCvdmX2r0OKXEVrloalTWPGoD_rA0EKNFOAAgA-ZYhuvk222wQQ01zawJI4YXTDESHIQIQJcPeVUTqKSXbSw5OV2inDkaKTkHEk9nju2F1jhOoHAM7RCZJ-Kb3xaCOLm8hHBK81qTLyzB-ZNLPgKBbcNH5AhpHOad_eeN0r3QY7yynViq8w6iDwDuHQJ3hqyQspPcSjZuEektfYil82cS0yCtl3acdW3YM20gGfhDXPvrSqpCHYD2xjfmK9ER1NA7rxT6w1mDa1DdVuWzo1M4lmmmZqq1WPidzlmNrlVa10fyUkM4ITqwLsqzbLF_EpeDoel8p9UuQPVIuX-_5vCHA-OJRICFbwW-ZXjni07t0JwlnMd-KxgaQlrcCujkYQRrnzOgMYmhFWR6iU-zxNpcpl2YkZF-gU7WlfDqUSRZZVuK5nMksE3su0FMs0htKOqRPPDpQTm4fQDrnVpk2AV0BZI8vdwdQoEHZInWDybH0NuhA-YcYSxYOe4KKMAUQXoCQcfypEeIfzG0OcxcKRSmJQsGyDLrS0wDHoaXHRK8QxV8LdHSUsyi0OVncXPwLEIB8bXy8oY9-naQjyc44k-WaaOO1oLTlheRuOcHeOnfz4sNghxq7lnyZW8TTv0PSjP8z-w6CJ54E7yr7ZPBB9tlx9d0SPHgueCn7erfYJyXsuyR4w5NZRvAusM_Osi8RvJh91wXvx9gn3GQfySZ1xr6T4OXYh26xLzpn3_RN8C6z71QPB_b9kOB1vl_wEg5aaZdXv80LvqqCYvsZT42G1O7UZg3L362tflgtmpEAO9G7KvjshfeeZrqfVMe8h1w33JufVLpA7i2TWfPjzTIkBdMpiBusFQYkJIZjuFYYWgVo-VjzSMEgS8PyQ4fxXJ_wFa3eRCuwQI1nuHZWctcHe5pgLVqHj3prNh3WxpzxKCszPBAaXjTkOoO-P3jcTLaN4vCJnUxZb9YCGtczikZfnq8s4mNQ59in1Z06X3fQdl1Th3qgtTrw64jYA-vL3VhRHac-el4uhu7gSZjAHl4qC1Kftyb26xYkcQX8sNavVGtd3d1GjOcbPL3OOwyGMpgBoAEYgS6GtLron_Z92vcJ_U4_KJQGmP4JLX8mMDTVCrY8p7GtBqub1YbR0Gpak_FwuF_xrQoTLH2e_cPwLS2kB66Ff778_dOv_wDs_5NR"
+  },
+  "organic_results": [
+    {
+      "position": 1,
+      "title": "Punto -",
+      "link": "https://www.facebook.com/PDFMOTOCICLETTE/photos/2239898566022391/",
+      "redirect_link": "https://www.google.com/url?sa=t&source=web&rct=j&opi=89978449&url=CAESfgHEIkXXLvPLdSnERMi9CXw4iTJL9s9yF60DEKHFn_L6IHO01LGCEq0prHGqAE5VMF_bREjytQMsslSvDmhXpZbmbHZnLsESZW6AX5gOyXFdk82bO9DfgxaSy8m48D9yc7_7M3yN0Us2KsYuPPOhI8lpQhSu_CxO3MHVSE2JVA&ved=2ahUKEwiC14vpsP2XAxXQoCsGHfdXL64QFnoECCAQAQ&uoh=1",
+      "displayed_link": "8 anni fa",
+      "favicon": "https://serpapi.com/images/i/iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y-mAAAAXVBMVEVHcEwHZv8HaP8IZ_8IZ_8IZv8IaP8IZ_8HZv8Haf8IZ_8IaP8IZ_8AXv8AV_8AYv-SqP_P1__m6__e5f9wlP____-tvP9jiv82c_8IZ_8Iaf-fsf________8AW_-wrobhAAAAH3RSTlMAM4bC6v1h7v8Z3UL_______7_________wRiFwenBhp_Z0gAAAOhJREFUeAFtk0UWwzAMBWWHFHOZe_9bBn9Nr7Mdg5AiQjZt17WNFFTTDxwZ-kKNigvUmJw2XGF0dByx1jlnPTPDjiYqDofj8XQ4L9bsL6vozpedq13_3eJk4G-XXPIac8zBHUs5EIl48Q4Tws3ziiAZ5f7j3Vq7O5b0iOGE1Z0cRxpqS3mwSbbU4VHndukW8GwHiQ_BzUO2KceIw7MIqJBHyIZk_WwKSv6KcD_frlsqt_P5joBELJ-3iNZD8YDC_82zz1pWS5U1u5bmmY1JLdMQmVoaOIxmIdVYDXWUxVAD8Xp_FvnN1mEG0f0e5ixC4ikAAAAASUVORK5CYII.png",
+      "snippet": "PER CHI VUOLE AGGREGARSI (IN MOTO) IL RITROVO AL PDF È ALLE 20.00 CON PARTENZA ALLE 20.10 SENNÒ CI TROVIAMO LA DIRETTAMENTE SEMPRE UNA ...",
+      "snippet_highlighted_words": [
+        "MOTO"
+      ],
+      "about_this_result": {
+        "source": {
+          "description": "PER CHI VUOLE AGGREGARSI (IN MOTO) IL RITROVO AL PDF È ALLE 20.00 CON PARTENZA ALLE 20.10 SENNÒ CI TROVIAMO LA DIRETTAMENTE SEMPRE UNA ...",
+          "source_info_link": "https://www.facebook.com/PDFMOTOCICLETTE/photos/2239898566022391/",
+          "icon": "https://serpapi.com/images/i/iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y-mAAAAXVBMVEVHcEwHZv8HaP8IZ_8IZ_8IZv8IaP8IZ_8HZv8Haf8IZ_8IaP8IZ_8AXv8AV_8AYv-SqP_P1__m6__e5f9wlP____-tvP9jiv82c_8IZ_8Iaf-fsf________8AW_-wrobhAAAAH3RSTlMAM4bC6v1h7v8Z3UL_______7_________wRiFwenBhp_Z0gAAAOhJREFUeAFtk0UWwzAMBWWHFHOZe_9bBn9Nr7Mdg5AiQjZt17WNFFTTDxwZ-kKNigvUmJw2XGF0dByx1jlnPTPDjiYqDofj8XQ4L9bsL6vozpedq13_3eJk4G-XXPIac8zBHUs5EIl48Q4Tws3ziiAZ5f7j3Vq7O5b0iOGE1Z0cRxpqS3mwSbbU4VHndukW8GwHiQ_BzUO2KceIw7MIqJBHyIZk_WwKSv6KcD_frlsqt_P5joBELJ-3iNZD8YDC_82zz1pWS5U1u5bmmY1JLdMQmVoaOIxmIdVYDXWUxVAD8Xp_FvnN1mEG0f0e5ixC4ikAAAAASUVORK5CYII.png"
+        },
+        "languages": [
+          "it"
+        ],
+        "regions": [
+          "IT"
+        ]
+      },
+      "about_page_link": "https://www.google.com/search/about-this-result?origin=www.google.com&req=CrgBL2dvdG8_dXJsPUNBRVNmZ0hFSWtYWFYwLUZRVVFIeF9ycHBzUWlCLXFZV1RGTzh5Z2pQM2hXbWthWUdoUjVyT1pXdXZrcW9DQzBSclVoZThSVmFBUXJwa0hQUy0xWVc4X01DclA1QVlrMWpVZGFzNDZMcHdmZTdrZHdQN3lDV1Qtd0doZFB1el93R1hxMEJBTUlWVjRQRXhSTF9XU3ZPZXZ2eS10THpBSzJxRmRacmdsYksySGlvQRIEGgIIABrDBBIAGgIIASIAKgAyBggBEgJpdDoAQgQIARAHSgBaAHIAegCCQJ0ECAcQABgAIAAqHAoFcHVudG8V5xStQBoFcHVudGkaB3B1bnRvZGkqEgoCZGkVpSZCQBoHcHVudG9kaSoLCgRmdWdhFe41OUAqGQoMbW90b2NpY2xldHRlFe41OUAaBG1vdG8qEgoHYmVyZ2FtbxUAAAAAGgJiZyo0Cghjb25jZXJ0aRUAAAAAGghjb25jZXJ0bxoHY29uY2VydBoEdG91choKc3BldHRhY29saTK4AS9nb3RvP3VybD1DQUVTZmdIRUlrWFhWMC1GUVVRSHhfcnBwc1FpQi1xWVdURk84eWdqUDNoV21rYVlHaFI1ck9aV3V2a3FvQ0MwUnJVaGU4UlZhQVFycGtIUFMtMVlXOF9NQ3JQNUFZazFqVWRhczQ2THB3ZmU3a2R3UDd5Q1dULXdHaGRQdXpfd0dYcTBCQU1JVlY0UEV4UkxfV1N2T2V2dnktdEx6QUsycUZkWnJnbGJLMkhpb0E6GTxiPlB1bnRvPC9iPiAtIC0gRmFjZWJvb2tCmAFQRVIgQ0hJIFZVT0xFIEFHR1JFR0FSU0kgKElOIDxiPk1PVE88L2I-KSBJTCBSSVRST1ZPIEFMIFBERiDDiCBBTExFIDIwLjAwIENPTiBQQVJURU5aQSBBTExFIDIwLjEwIFNFTk7DkiBDSSBUUk9WSUFNTyBMQSBESVJFVFRBTUVOVEUgU0VNUFJFIFVOQSZuYnNwOy4uLiICEAFIAFgAaAA",
+      "about_page_serpapi_link": "https://serpapi.com/search.json?engine=google_about_this_result&google_domain=google.com&req_token=CrgBL2dvdG8_dXJsPUNBRVNmZ0hFSWtYWFYwLUZRVVFIeF9ycHBzUWlCLXFZV1RGTzh5Z2pQM2hXbWthWUdoUjVyT1pXdXZrcW9DQzBSclVoZThSVmFBUXJwa0hQUy0xWVc4X01DclA1QVlrMWpVZGFzNDZMcHdmZTdrZHdQN3lDV1Qtd0doZFB1el93R1hxMEJBTUlWVjRQRXhSTF9XU3ZPZXZ2eS10THpBSzJxRmRacmdsYksySGlvQRIEGgIIABrDBBIAGgIIASIAKgAyBggBEgJpdDoAQgQIARAHSgBaAHIAegCCQJ0ECAcQABgAIAAqHAoFcHVudG8V5xStQBoFcHVudGkaB3B1bnRvZGkqEgoCZGkVpSZCQBoHcHVudG9kaSoLCgRmdWdhFe41OUAqGQoMbW90b2NpY2xldHRlFe41OUAaBG1vdG8qEgoHYmVyZ2FtbxUAAAAAGgJiZyo0Cghjb25jZXJ0aRUAAAAAGghjb25jZXJ0bxoHY29uY2VydBoEdG91choKc3BldHRhY29saTK4AS9nb3RvP3VybD1DQUVTZmdIRUlrWFhWMC1GUVVRSHhfcnBwc1FpQi1xWVdURk84eWdqUDNoV21rYVlHaFI1ck9aV3V2a3FvQ0MwUnJVaGU4UlZhQVFycGtIUFMtMVlXOF9NQ3JQNUFZazFqVWRhczQ2THB3ZmU3a2R3UDd5Q1dULXdHaGRQdXpfd0dYcTBCQU1JVlY0UEV4UkxfV1N2T2V2dnktdEx6QUsycUZkWnJnbGJLMkhpb0E6GTxiPlB1bnRvPC9iPiAtIC0gRmFjZWJvb2tCmAFQRVIgQ0hJIFZVT0xFIEFHR1JFR0FSU0kgKElOIDxiPk1PVE88L2I-KSBJTCBSSVRST1ZPIEFMIFBERiDDiCBBTExFIDIwLjAwIENPTiBQQVJURU5aQSBBTExFIDIwLjEwIFNFTk7DkiBDSSBUUk9WSUFNTyBMQSBESVJFVFRBTUVOVEUgU0VNUFJFIFVOQSZuYnNwOy4uLiICEAFIAFgAaAA",
+      "source": "Facebook · Punto Di Fuga PDF Motociclette BG"
+    },
+    {
+      "position": 2,
+      "title": "Punto Di Fuga PDF Motociclette BG",
+      "link": "https://www.facebook.com/PDFMOTOCICLETTE/photos/750649424947320/",
+      "redirect_link": "https://www.google.com/url?sa=t&source=web&rct=j&opi=89978449&url=CAESfQHEIkXXWR5l7zdZ47uHUU7RiU2Q8hpHp_0ueOaGlLABeoPT1nlfAweiO94jp87_1CAGinEyPz6DSmU6ccCmxuAFlG31freXKuXZh2xMW7vKREI2Xq-DdG7HWQIBOmJ6nv15GSfYWtvjgI0p9NOoRrZrs4FOST5yjAxH3C8x&ved=2ahUKEwiC14vpsP2XAxXQoCsGHfdXL64QFnoECB0QAQ&uoh=1",
+      "displayed_link": "1 reazione",
+      "date": "12 anni fa",
+      "favicon": "https://serpapi.com/images/i/iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y-mAAAAXVBMVEVHcEwHZv8HaP8IZ_8IZ_8IZv8IaP8IZ_8HZv8Haf8IZ_8IaP8IZ_8AXv8AV_8AYv-SqP_P1__m6__e5f9wlP____-tvP9jiv82c_8IZ_8Iaf-fsf________8AW_-wrobhAAAAH3RSTlMAM4bC6v1h7v8Z3UL_______7_________wRiFwenBhp_Z0gAAAOhJREFUeAFtk0UWwzAMBWWHFHOZe_9bBn9Nr7Mdg5AiQjZt17WNFFTTDxwZ-kKNigvUmJw2XGF0dByx1jlnPTPDjiYqDofj8XQ4L9bsL6vozpedq13_3eJk4G-XXPIac8zBHUs5EIl48Q4Tws3ziiAZ5f7j3Vq7O5b0iOGE1Z0cRxpqS3mwSbbU4VHndukW8GwHiQ_BzUO2KceIw7MIqJBHyIZk_WwKSv6KcD_frlsqt_P5joBELJ-3iNZD8YDC_82zz1pWS5U1u5bmmY1JLdMQmVoaOIxmIdVYDXWUxVAD8Xp_FvnN1mEG0f0e5ixC4ikAAAAASUVORK5CYII.png",
+      "snippet": "24 - 25 - 26 SETTEMBRE 2026 AL PDF! DA QUESTO SABATO RICOMINCIANO I LIVE AL PDF E CON UNA BAND DI MUSICISTI D'ECCELLENZA!",
+      "snippet_highlighted_words": [
+        "24 - 25 - 26 SETTEMBRE 2026 AL PDF"
+      ],
+      "about_this_result": {
+        "source": {
+          "description": "24 - 25 - 26 SETTEMBRE 2026 AL PDF! DA QUESTO SABATO RICOMINCIANO I LIVE AL PDF E CON UNA BAND DI MUSICISTI D'ECCELLENZA!",
+          "source_info_link": "https://www.facebook.com/PDFMOTOCICLETTE/photos/750649424947320/",
+          "icon": "https://serpapi.com/images/i/iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y-mAAAAXVBMVEVHcEwHZv8HaP8IZ_8IZ_8IZv8IaP8IZ_8HZv8Haf8IZ_8IaP8IZ_8AXv8AV_8AYv-SqP_P1__m6__e5f9wlP____-tvP9jiv82c_8IZ_8Iaf-fsf________8AW_-wrobhAAAAH3RSTlMAM4bC6v1h7v8Z3UL_______7_________wRiFwenBhp_Z0gAAAOhJREFUeAFtk0UWwzAMBWWHFHOZe_9bBn9Nr7Mdg5AiQjZt17WNFFTTDxwZ-kKNigvUmJw2XGF0dByx1jlnPTPDjiYqDofj8XQ4L9bsL6vozpedq13_3eJk4G-XXPIac8zBHUs5EIl48Q4Tws3ziiAZ5f7j3Vq7O5b0iOGE1Z0cRxpqS3mwSbbU4VHndukW8GwHiQ_BzUO2KceIw7MIqJBHyIZk_WwKSv6KcD_frlsqt_P5joBELJ-3iNZD8YDC_82zz1pWS5U1u5bmmY1JLdMQmVoaOIxmIdVYDXWUxVAD8Xp_FvnN1mEG0f0e5ixC4ikAAAAASUVORK5CYII.png"
+        },
+        "languages": [
+          "it"
+        ],
+        "regions": [
+          "IT"
+        ]
+      },
+      "about_page_link": "https://www.google.com/search/about-this-result?origin=www.google.com&req=CrYBL2dvdG8_dXJsPUNBRVNmUUhFSWtYWHJSbG5oSGp6bmhRdUo5R3ByQ0dXX1VpWkE0UlVyV3hvUVczOGF1amxDakkxZGhTeVJoZW91Sm8wQkE4d2xmeUE3dktMWHFqTmVSVFIxX29CQ3ZoWUlKTEhWQ2Q4eUlIUmdmdGxOeEVxNVhSZE9xZ2VISGlhQVRXMUxRUW5XRDMwZVdHSk1iUGd3aFpuUV9HanpNdHp4U0VsdEVKaE9ScjgSBBoCCAAa4wQSABoAIgAqADIGCAESAml0OgBCBAgBEAdKAFoAcgB6AIJAvwQIBxAAGAAgACocCgVwdW50bxUutbNAGgVwdW50aRoHcHVudG9kaSoSCgJkaRUtjNBAGgdwdW50b2RpKgsKBGZ1Z2EVLrWzQCoZCgxtb3RvY2ljbGV0dGUVsIWiQBoEbW90byoSCgdiZXJnYW1vFQAAAAAaAmJnKjQKCGNvbmNlcnRpFQAAAAAaCGNvbmNlcnRvGgdjb25jZXJ0GgR0b3VyGgpzcGV0dGFjb2xpMrYBL2dvdG8_dXJsPUNBRVNmUUhFSWtYWHJSbG5oSGp6bmhRdUo5R3ByQ0dXX1VpWkE0UlVyV3hvUVczOGF1amxDakkxZGhTeVJoZW91Sm8wQkE4d2xmeUE3dktMWHFqTmVSVFIxX29CQ3ZoWUlKTEhWQ2Q4eUlIUmdmdGxOeEVxNVhSZE9xZ2VISGlhQVRXMUxRUW5XRDMwZVdHSk1iUGd3aFpuUV9HanpNdHp4U0VsdEVKaE9Scjg6TTxiPlB1bnRvIERpIEZ1Z2E8L2I-IFBERi4uLiAtIDxiPlB1bnRvIERpIEZ1Z2E8L2I-IFBERiA8Yj5Nb3RvY2ljbGV0dGUgQkc8L2I-QogBPGI-MjQgLSAyNSAtIDI2IFNFVFRFTUJSRSAyMDI2IEFMIFBERjwvYj4hICAgICBEQSBRVUVTVE8gU0FCQVRPIFJJQ09NSU5DSUFOTyBJIExJVkUgQUwgUERGIEUgQ09OIFVOQSBCQU5EIERJIE1VU0lDSVNUSSBEJiMzOTtFQ0NFTExFTlpBISICEAFIAFgAaAA",
+      "about_page_serpapi_link": "https://serpapi.com/search.json?engine=google_about_this_result&google_domain=google.com&req_token=CrYBL2dvdG8_dXJsPUNBRVNmUUhFSWtYWHJSbG5oSGp6bmhRdUo5R3ByQ0dXX1VpWkE0UlVyV3hvUVczOGF1amxDakkxZGhTeVJoZW91Sm8wQkE4d2xmeUE3dktMWHFqTmVSVFIxX29CQ3ZoWUlKTEhWQ2Q4eUlIUmdmdGxOeEVxNVhSZE9xZ2VISGlhQVRXMUxRUW5XRDMwZVdHSk1iUGd3aFpuUV9HanpNdHp4U0VsdEVKaE9ScjgSBBoCCAAa4wQSABoAIgAqADIGCAESAml0OgBCBAgBEAdKAFoAcgB6AIJAvwQIBxAAGAAgACocCgVwdW50bxUutbNAGgVwdW50aRoHcHVudG9kaSoSCgJkaRUtjNBAGgdwdW50b2RpKgsKBGZ1Z2EVLrWzQCoZCgxtb3RvY2ljbGV0dGUVsIWiQBoEbW90byoSCgdiZXJnYW1vFQAAAAAaAmJnKjQKCGNvbmNlcnRpFQAAAAAaCGNvbmNlcnRvGgdjb25jZXJ0GgR0b3VyGgpzcGV0dGFjb2xpMrYBL2dvdG8_dXJsPUNBRVNmUUhFSWtYWHJSbG5oSGp6bmhRdUo5R3ByQ0dXX1VpWkE0UlVyV3hvUVczOGF1amxDakkxZGhTeVJoZW91Sm8wQkE4d2xmeUE3dktMWHFqTmVSVFIxX29CQ3ZoWUlKTEhWQ2Q4eUlIUmdmdGxOeEVxNVhSZE9xZ2VISGlhQVRXMUxRUW5XRDMwZVdHSk1iUGd3aFpuUV9HanpNdHp4U0VsdEVKaE9Scjg6TTxiPlB1bnRvIERpIEZ1Z2E8L2I-IFBERi4uLiAtIDxiPlB1bnRvIERpIEZ1Z2E8L2I-IFBERiA8Yj5Nb3RvY2ljbGV0dGUgQkc8L2I-QogBPGI-MjQgLSAyNSAtIDI2IFNFVFRFTUJSRSAyMDI2IEFMIFBERjwvYj4hICAgICBEQSBRVUVTVE8gU0FCQVRPIFJJQ09NSU5DSUFOTyBJIExJVkUgQUwgUERGIEUgQ09OIFVOQSBCQU5EIERJIE1VU0lDSVNUSSBEJiMzOTtFQ0NFTExFTlpBISICEAFIAFgAaAA",
+      "source": "Facebook · Punto Di Fuga PDF Motociclette BG"
+    },
+    {
+      "position": 3,
+      "title": "PDF Motociclette Punto Di Fuga - All You SHOULD Know ...",
+      "link": "https://www.tripadvisor.com/Attraction_Review-g187830-d4754565-Reviews-PDF_Motociclette_Punto_Di_Fuga-Bergamo_Province_of_Bergamo_Lombardy.html",
+      "redirect_link": "https://www.google.com/url?sa=t&source=web&rct=j&opi=89978449&url=CAESzQEBxCJF1yLyHhxdBcNO9P3xcxZOlk0PIoEKyzPjK2mObnvoGEKaSBp1U4Vvb9SWYLSSLpjn03rqQeiiv6b5aqchai3Z2SIlbQ76CVGpy_m7E_Oa8xsIzj-mlDX7OnhoY0QQk3D8QCZieYozJltwSu9lEjJ8sDPv2a0vvsrkLz3eiB8fpx7k5kBIC5a4iyjB8Vh60KHSDtQogclIDdrx5mvvUDJTL8V28baGX7y59rgHaPmsM8zx_9Lua0s__f8A_WqsXLTvdyHjNugQCIFu&ved=2ahUKEwiC14vpsP2XAxXQoCsGHfdXL64QFnoECEUQAQ&uoh=1",
+      "displayed_link": "https://www.tripadvisor.com › ...",
+      "favicon": "https://serpapi.com/images/i/iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y-mAAAAilBMVEUA61sA7VwA8F0A814A1lMAvEkAq0IAwksA2VQA7FsA9F4A01IAgTIAJg8AAAAALhIAhTQA41gA3VYAayoAHQsAYSYAnD0AWiMACwUAeS8AFgkADwYAIw4AKxEAyU4A9l8AMxQAEwgAGwsAcSwAQRoAlToAaCkAoD4As0UATx8Ady4Ap0EAPRgAjTfyrsZwAAABNUlEQVR4Ac3RRYLEIBQE0PDpOFTcId7eff_rTWAzeoCpDfJwnP8cxogY-1M4nVzP8wNOXz1kR6JYSNgk6YmbntBalud5UKAsq7Su06Ys2870ZKHBvEc7KJ2MEyfikyu1GlokFh2Wz1r1y4qUOyFtWJdeyd1hjsVYDZvrnxVExC9tch3dy6ADiyGb29t0JJsx3rA7pl63d24nunhMebW7kYuuQRw9X5dsOipmKp3hTs0qkVG_63mKIftueuJJBt_wp13qY46Ucp98aFVNHq4WPZwnF9iiYNB6yajBMk4CLrOP0JZZlJ34dFFal2LicRbFgwrtPalG4lJ0uiwHquGRc-ZJeOTY8DewlMC9KtdtB9QA1NyI1fHxSprjeK-Gwutdv7qYf_2vIxSyzAlDMvW_ftUc4j_nA89zGjJlkfnSAAAAAElFTkSuQmCC.png",
+      "date": "30 ott 2023",
+      "snippet": "Venue with excellent live music. Rock bands are truly top-notch. The location is original. Excellent drinks and ok prices!",
+      "snippet_highlighted_words": [
+        "Venue with excellent live music"
+      ],
+      "rich_snippet": {
+        "top": {
+          "detected_extensions": {
+            "rating": 4.0,
+            "reviews": 50
+          },
+          "extensions": [
+            "4,0(50)",
+            "Scopri di più sulle valutazioni delle recensioni.Le recensioni non sono verificate dalla Ricerca Google"
+          ]
+        }
+      },
+      "about_this_result": {
+        "source": {
+          "description": "Venue with excellent live music. Rock bands are truly top-notch. The location is original. Excellent drinks and ok prices!",
+          "source_info_link": "https://www.tripadvisor.com/Attraction_Review-g187830-d4754565-Reviews-PDF_Motociclette_Punto_Di_Fuga-Bergamo_Province_of_Bergamo_Lombardy.html",
+          "icon": "https://serpapi.com/images/i/iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y-mAAAAilBMVEUA61sA7VwA8F0A814A1lMAvEkAq0IAwksA2VQA7FsA9F4A01IAgTIAJg8AAAAALhIAhTQA41gA3VYAayoAHQsAYSYAnD0AWiMACwUAeS8AFgkADwYAIw4AKxEAyU4A9l8AMxQAEwgAGwsAcSwAQRoAlToAaCkAoD4As0UATx8Ady4Ap0EAPRgAjTfyrsZwAAABNUlEQVR4Ac3RRYLEIBQE0PDpOFTcId7eff_rTWAzeoCpDfJwnP8cxogY-1M4nVzP8wNOXz1kR6JYSNgk6YmbntBalud5UKAsq7Su06Ys2870ZKHBvEc7KJ2MEyfikyu1GlokFh2Wz1r1y4qUOyFtWJdeyd1hjsVYDZvrnxVExC9tch3dy6ADiyGb29t0JJsx3rA7pl63d24nunhMebW7kYuuQRw9X5dsOipmKp3hTs0qkVG_63mKIftueuJJBt_wp13qY46Ucp98aFVNHq4WPZwnF9iiYNB6yajBMk4CLrOP0JZZlJ34dFFal2LicRbFgwrtPalG4lJ0uiwHquGRc-ZJeOTY8DewlMC9KtdtB9QA1NyI1fHxSprjeK-Gwutdv7qYf_2vIxSyzAlDMvW_ftUc4j_nA89zGjJlkfnSAAAAAElFTkSuQmCC.png"
+        },
+        "languages": [
+          "it"
+        ],
+        "regions": [
+          "IT"
+        ]
+      },
+      "about_page_link": "https://www.google.com/search/about-this-result?origin=www.google.com&req=CqICL2dvdG8_dXJsPUNBRVN6UUVCeENKRjE5SS04VWtQbDdDSlpUaEItb1d6MTdMaU1wSFNFOEpqOEdNS3NucjJoekp1SWRaUEVORUZZU2J0ZEtuQ2UyQjM4YVM0d2haTGRmU1EySE02M1dMaU5UbkxJeWhDTWFqYm9zdno2UmpYeHFTdDNOWXRPaTRIYk5UeWZtaVZCRzZYMVRsajVZMklyS1hmZXlYb3h6XzhNbnluSVVud3VPZklfYzRYX1RLcGZoeUh3QTFtSUpnSjM5ZlJNSjlHeE45SndvUlJsOXhZSzhQY2VxaWZ2NkRpWE1Wc3BRbG0wTWhTRFNTb2pNMVZrek4tTU1vLUF5c1AyZEF1OTdrYno5V0V5cTg4TXVPNEVjMS0SBBoCCAAargUSABoAIgAqADIGCAMSAml0OgBCBAgCEAdKAFoAcgB6AIJAigUIBxAAGAAgACocCgVwdW50bxWE3IpAGgVwdW50aRoHcHVudG9kaSoSCgJkaRW2OZ9AGgdwdW50b2RpKgsKBGZ1Z2EVE2iMQCoZCgxtb3RvY2ljbGV0dGUV4aOCQBoEbW90byoSCgdiZXJnYW1vFRB7lUAaAmJnKjQKCGNvbmNlcnRpFQAAAAAaCGNvbmNlcnRvGgdjb25jZXJ0GgR0b3VyGgpzcGV0dGFjb2xpMqICL2dvdG8_dXJsPUNBRVN6UUVCeENKRjE5SS04VWtQbDdDSlpUaEItb1d6MTdMaU1wSFNFOEpqOEdNS3NucjJoekp1SWRaUEVORUZZU2J0ZEtuQ2UyQjM4YVM0d2haTGRmU1EySE02M1dMaU5UbkxJeWhDTWFqYm9zdno2UmpYeHFTdDNOWXRPaTRIYk5UeWZtaVZCRzZYMVRsajVZMklyS1hmZXlYb3h6XzhNbnluSVVud3VPZklfYzRYX1RLcGZoeUh3QTFtSUpnSjM5ZlJNSjlHeE45SndvUlJsOXhZSzhQY2VxaWZ2NkRpWE1Wc3BRbG0wTWhTRFNTb2pNMVZrek4tTU1vLUF5c1AyZEF1OTdrYno5V0V5cTg4TXVPNEVjMS06M1BERiA8Yj5Nb3RvY2ljbGV0dGUgUHVudG8gRGkgRnVnYTwvYj4gLSBUcmlwYWR2aXNvckKBATxiPlZlbnVlIHdpdGggZXhjZWxsZW50IGxpdmUgbXVzaWM8L2I-LiBSb2NrIGJhbmRzIGFyZSB0cnVseSB0b3Atbm90Y2guIFRoZSBsb2NhdGlvbiBpcyBvcmlnaW5hbC4gRXhjZWxsZW50IGRyaW5rcyBhbmQgb2sgcHJpY2VzISICEAFIAFgAaAA",
+      "about_page_serpapi_link": "https://serpapi.com/search.json?engine=google_about_this_result&google_domain=google.com&req_token=CqICL2dvdG8_dXJsPUNBRVN6UUVCeENKRjE5SS04VWtQbDdDSlpUaEItb1d6MTdMaU1wSFNFOEpqOEdNS3NucjJoekp1SWRaUEVORUZZU2J0ZEtuQ2UyQjM4YVM0d2haTGRmU1EySE02M1dMaU5UbkxJeWhDTWFqYm9zdno2UmpYeHFTdDNOWXRPaTRIYk5UeWZtaVZCRzZYMVRsajVZMklyS1hmZXlYb3h6XzhNbnluSVVud3VPZklfYzRYX1RLcGZoeUh3QTFtSUpnSjM5ZlJNSjlHeE45SndvUlJsOXhZSzhQY2VxaWZ2NkRpWE1Wc3BRbG0wTWhTRFNTb2pNMVZrek4tTU1vLUF5c1AyZEF1OTdrYno5V0V5cTg4TXVPNEVjMS0SBBoCCAAargUSABoAIgAqADIGCAMSAml0OgBCBAgCEAdKAFoAcgB6AIJAigUIBxAAGAAgACocCgVwdW50bxWE3IpAGgVwdW50aRoHcHVudG9kaSoSCgJkaRW2OZ9AGgdwdW50b2RpKgsKBGZ1Z2EVE2iMQCoZCgxtb3RvY2ljbGV0dGUV4aOCQBoEbW90byoSCgdiZXJnYW1vFRB7lUAaAmJnKjQKCGNvbmNlcnRpFQAAAAAaCGNvbmNlcnRvGgdjb25jZXJ0GgR0b3VyGgpzcGV0dGFjb2xpMqICL2dvdG8_dXJsPUNBRVN6UUVCeENKRjE5SS04VWtQbDdDSlpUaEItb1d6MTdMaU1wSFNFOEpqOEdNS3NucjJoekp1SWRaUEVORUZZU2J0ZEtuQ2UyQjM4YVM0d2haTGRmU1EySE02M1dMaU5UbkxJeWhDTWFqYm9zdno2UmpYeHFTdDNOWXRPaTRIYk5UeWZtaVZCRzZYMVRsajVZMklyS1hmZXlYb3h6XzhNbnluSVVud3VPZklfYzRYX1RLcGZoeUh3QTFtSUpnSjM5ZlJNSjlHeE45SndvUlJsOXhZSzhQY2VxaWZ2NkRpWE1Wc3BRbG0wTWhTRFNTb2pNMVZrek4tTU1vLUF5c1AyZEF1OTdrYno5V0V5cTg4TXVPNEVjMS06M1BERiA8Yj5Nb3RvY2ljbGV0dGUgUHVudG8gRGkgRnVnYTwvYj4gLSBUcmlwYWR2aXNvckKBATxiPlZlbnVlIHdpdGggZXhjZWxsZW50IGxpdmUgbXVzaWM8L2I-LiBSb2NrIGJhbmRzIGFyZSB0cnVseSB0b3Atbm90Y2guIFRoZSBsb2NhdGlvbiBpcyBvcmlnaW5hbC4gRXhjZWxsZW50IGRyaW5rcyBhbmQgb2sgcHJpY2VzISICEAFIAFgAaAA",
+      "source": "Tripadvisor"
+    },
+    {
+      "position": 4,
+      "title": "PDF Motociclette Punto Di Fuga - Bergamo",
+      "link": "https://www.mapquest.com/it/pdf-motociclette-punto-di-fuga-777318208",
+      "redirect_link": "https://www.google.com/url?sa=t&source=web&rct=j&opi=89978449&url=CAESgQEBxCJF13_RdQgf4T8hThSr4V8rKSziRtP4J1jX6S5kgeUPD6z1QE0wVPm5qKll63rIFRMJ9uEar6uR-vWpQxB99CQfW0twrPWWAQGj3AHlKit_wav1OneaAN0pkzrLwKRHFhQ9OGhrTYDYd39Cxz7u-_TR4uKwnugcN1mFUJZvQYU&ved=2ahUKEwiC14vpsP2XAxXQoCsGHfdXL64QFnoECEMQAQ&uoh=1",
+      "displayed_link": "https://www.mapquest.com › ... › Bergamo › Bergamo",
+      "favicon": "https://serpapi.com/images/i/iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y-mAAAAbFBMVEXl5eXo5ufp5ujr5-qq0rODx5OEx5TQ3tM8tl4xtVc3tVs_t2DT39Y1tVnX4Nmt3Lj___-z3r0pslIasErj8uba4dxLuWlfwHjJ58_c8OFav3RTu26618FtxYPA2caVzKKe1qv2-_ek2LDp9ez9dDmUAAAA1UlEQVR4AY3SVw4CMQwEULZBnGzvvd7_jsQRQyfCv0_jFPv0bzmu57m_zPGDs-8638y9CJKSVOh-MxJKl4g-FcYaQ2FhZMyoRBZGyCH7JUcRsYqHujEsStIsF9wZ6sTSmKC8SNK0VJKzlWPQq41FTdt1Xaqr5-zgsbkjsckpRQU6qvLZYVwixrxMs6ZZta1kGi3uE6ZpIfM23RpSQLRlzJWod8k90RYXMqgEHsUXwlNuiMJT8An5dgDxCU_fRwTC9318PIZmH5l92PY1sS-YfTXtS22rKzGTE6WYc3lzAAAAAElFTkSuQmCC.png",
+      "snippet": "“Locale con musica dal vivo eccellente. Le band rock sono veramente di livello. Originale la location...” Gabriella MSee all. Via Grumello 61, Bergamo.",
+      "snippet_highlighted_words": [
+        "di",
+        "Bergamo"
+      ],
+      "rich_snippet": {
+        "top": {
+          "detected_extensions": {
+            "rating": 4.0,
+            "reviews": 50
+          },
+          "extensions": [
+            "4,0(50)",
+            "Scopri di più sulle valutazioni delle recensioni.Le recensioni non sono verificate dalla Ricerca Google"
+          ]
+        }
+      },
+      "about_this_result": {
+        "source": {
+          "description": "“Locale con musica dal vivo eccellente. Le band rock sono veramente di livello. Originale la location...",
+          "source_info_link": "https://www.mapquest.com/it/pdf-motociclette-punto-di-fuga-777318208",
+          "icon": "https://serpapi.com/images/i/iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y-mAAAAbFBMVEXl5eXo5ufp5ujr5-qq0rODx5OEx5TQ3tM8tl4xtVc3tVs_t2DT39Y1tVnX4Nmt3Lj___-z3r0pslIasErj8uba4dxLuWlfwHjJ58_c8OFav3RTu26618FtxYPA2caVzKKe1qv2-_ek2LDp9ez9dDmUAAAA1UlEQVR4AY3SVw4CMQwEULZBnGzvvd7_jsQRQyfCv0_jFPv0bzmu57m_zPGDs-8638y9CJKSVOh-MxJKl4g-FcYaQ2FhZMyoRBZGyCH7JUcRsYqHujEsStIsF9wZ6sTSmKC8SNK0VJKzlWPQq41FTdt1Xaqr5-zgsbkjsckpRQU6qvLZYVwixrxMs6ZZta1kGi3uE6ZpIfM23RpSQLRlzJWod8k90RYXMqgEHsUXwlNuiMJT8An5dgDxCU_fRwTC9318PIZmH5l92PY1sS-YfTXtS22rKzGTE6WYc3lzAAAAAElFTkSuQmCC.png"
+        },
+        "languages": [
+          "it"
+        ],
+        "regions": [
+          "IT"
+        ]
+      },
+      "about_page_link": "https://www.google.com/search/about-this-result?origin=www.google.com&req=Cr0BL2dvdG8_dXJsPUNBRVNnUUVCeENKRjE3aGQyeHZuaXBkVGxFbjJDbkJWQlN4OENJbWdCUTNZVVlONTZSUDZJdVVmY2F4NDlXTW9mYnpZczBFN0hDUzRlOFlGaHdJN0ZGZDdTdHJtSjQ0VjJUM3ZNLTZLVDFKSk4xTDhWVGduWHBzdmdNdjJreXZob2dxVWN0T1FEcXY1QTZ6ODRVRkNCZy1xMkpGSjA4WlF6RmZZaDRRbjBRQ0JWQnNwdlpnEgQaAggAGv8EEgAaACIAKgAyBggDEgJpdDoAQgQIARAHSgBaAHIAegCCQNsECAcQABgAIAAqHAoFcHVudG8V3Am5QBoFcHVudGkaB3B1bnRvZGkqEgoCZGkVuuLoQBoHcHVudG9kaSoLCgRmdWdhFdwJuUAqGQoMbW90b2NpY2xldHRlFTZEt0AaBG1vdG8qEgoHYmVyZ2FtbxXYYZ5AGgJiZyo0Cghjb25jZXJ0aRUAAAAAGghjb25jZXJ0bxoHY29uY2VydBoEdG91choKc3BldHRhY29saTK9AS9nb3RvP3VybD1DQUVTZ1FFQnhDSkYxN2hkMnh2bmlwZFRsRW4yQ25CVkJTeDhDSW1nQlEzWVVZTjU2UlA2SXVVZmNheDQ5V01vZmJ6WXMwRTdIQ1M0ZThZRmh3STdGRmQ3U3RybUo0NFYyVDN2TS02S1QxSkpOMUw4VlRnblhwc3ZnTXYya3l2aG9ncVVjdE9RRHF2NUE2ejg0VUZDQmctcTJKRkowOFpRekZmWWg0UW4wUUNCVkJzcHZaZzpBUERGIDxiPk1vdG9jaWNsZXR0ZSBQdW50byBEaSBGdWdhPC9iPiAtIDxiPkJlcmdhbW88L2I-IC0gTWFwUXVlc3RCqQHigJxMb2NhbGUgY29uIG11c2ljYSBkYWwgdml2byBlY2NlbGxlbnRlLiBMZSBiYW5kIHJvY2sgc29ubyB2ZXJhbWVudGUgPGI-ZGk8L2I-IGxpdmVsbG8uIE9yaWdpbmFsZSBsYSBsb2NhdGlvbi4uLuKAnSBHYWJyaWVsbGEgTVNlZSBhbGwuIFZpYSBHcnVtZWxsbyA2MSwgPGI-QmVyZ2FtbzwvYj4uIgIQAUgAWABoAA",
+      "about_page_serpapi_link": "https://serpapi.com/search.json?engine=google_about_this_result&google_domain=google.com&req_token=Cr0BL2dvdG8_dXJsPUNBRVNnUUVCeENKRjE3aGQyeHZuaXBkVGxFbjJDbkJWQlN4OENJbWdCUTNZVVlONTZSUDZJdVVmY2F4NDlXTW9mYnpZczBFN0hDUzRlOFlGaHdJN0ZGZDdTdHJtSjQ0VjJUM3ZNLTZLVDFKSk4xTDhWVGduWHBzdmdNdjJreXZob2dxVWN0T1FEcXY1QTZ6ODRVRkNCZy1xMkpGSjA4WlF6RmZZaDRRbjBRQ0JWQnNwdlpnEgQaAggAGv8EEgAaACIAKgAyBggDEgJpdDoAQgQIARAHSgBaAHIAegCCQNsECAcQABgAIAAqHAoFcHVudG8V3Am5QBoFcHVudGkaB3B1bnRvZGkqEgoCZGkVuuLoQBoHcHVudG9kaSoLCgRmdWdhFdwJuUAqGQoMbW90b2NpY2xldHRlFTZEt0AaBG1vdG8qEgoHYmVyZ2FtbxXYYZ5AGgJiZyo0Cghjb25jZXJ0aRUAAAAAGghjb25jZXJ0bxoHY29uY2VydBoEdG91choKc3BldHRhY29saTK9AS9nb3RvP3VybD1DQUVTZ1FFQnhDSkYxN2hkMnh2bmlwZFRsRW4yQ25CVkJTeDhDSW1nQlEzWVVZTjU2UlA2SXVVZmNheDQ5V01vZmJ6WXMwRTdIQ1M0ZThZRmh3STdGRmQ3U3RybUo0NFYyVDN2TS02S1QxSkpOMUw4VlRnblhwc3ZnTXYya3l2aG9ncVVjdE9RRHF2NUE2ejg0VUZDQmctcTJKRkowOFpRekZmWWg0UW4wUUNCVkJzcHZaZzpBUERGIDxiPk1vdG9jaWNsZXR0ZSBQdW50byBEaSBGdWdhPC9iPiAtIDxiPkJlcmdhbW88L2I-IC0gTWFwUXVlc3RCqQHigJxMb2NhbGUgY29uIG11c2ljYSBkYWwgdml2byBlY2NlbGxlbnRlLiBMZSBiYW5kIHJvY2sgc29ubyB2ZXJhbWVudGUgPGI-ZGk8L2I-IGxpdmVsbG8uIE9yaWdpbmFsZSBsYSBsb2NhdGlvbi4uLuKAnSBHYWJyaWVsbGEgTVNlZSBhbGwuIFZpYSBHcnVtZWxsbyA2MSwgPGI-QmVyZ2FtbzwvYj4uIgIQAUgAWABoAA",
+      "source": "MapQuest"
+    },
+    {
+      "position": 5,
+      "title": "Punto Di Fuga PDF Motociclette BG | Bergamo",
+      "link": "https://www.facebook.com/PDFMOTOCICLETTE/albums/666971793315084/",
+      "redirect_link": "https://www.google.com/url?sa=t&source=web&rct=j&opi=89978449&url=CAESfQHEIkXXW4EWQp_jMFGmLNmefkMmAthSHmEKOBg4qPeP38bHGAufyPtbBqPA_3-3_4nOsxh3bEVzJdVoZBUQWth5JLZhG92hEbM9R_1MiZlFa3QFzk-dC0XGN3Hg2cXkfZSuq_vo-Gj8qbT9diot2AVuGvO-AlPQH7ZUkl4C&ved=2ahUKEwiC14vpsP2XAxXQoCsGHfdXL64QFnoECD4QAQ&uoh=1",
+      "displayed_link": "https://www.facebook.com › albums",
+      "favicon": "https://serpapi.com/images/i/iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y-mAAAAXVBMVEVHcEwHZv8HaP8IZ_8IZ_8IZv8IaP8IZ_8HZv8Haf8IZ_8IaP8IZ_8AXv8AV_8AYv-SqP_P1__m6__e5f9wlP____-tvP9jiv82c_8IZ_8Iaf-fsf________8AW_-wrobhAAAAH3RSTlMAM4bC6v1h7v8Z3UL_______7_________wRiFwenBhp_Z0gAAAOhJREFUeAFtk0UWwzAMBWWHFHOZe_9bBn9Nr7Mdg5AiQjZt17WNFFTTDxwZ-kKNigvUmJw2XGF0dByx1jlnPTPDjiYqDofj8XQ4L9bsL6vozpedq13_3eJk4G-XXPIac8zBHUs5EIl48Q4Tws3ziiAZ5f7j3Vq7O5b0iOGE1Z0cRxpqS3mwSbbU4VHndukW8GwHiQ_BzUO2KceIw7MIqJBHyIZk_WwKSv6KcD_frlsqt_P5joBELJ-3iNZD8YDC_82zz1pWS5U1u5bmmY1JLdMQmVoaOIxmIdVYDXWUxVAD8Xp_FvnN1mEG0f0e5ixC4ikAAAAASUVORK5CYII.png",
+      "snippet": "Punto Di Fuga PDF Motociclette BG, Bergamo. 22249 followers · 318 talking about this · 12351 were here. Punto di Fuga - (PDF) Associazione (ARCI)...",
+      "snippet_highlighted_words": [
+        "Punto Di Fuga PDF Motociclette BG, Bergamo"
+      ],
+      "rich_snippet": {
+        "top": {
+          "detected_extensions": {
+            "rating": 4.7,
+            "reviews": 304
+          },
+          "extensions": [
+            "4,7(304)",
+            "Scopri di più sulle valutazioni delle recensioni.Le recensioni non sono verificate dalla Ricerca Google"
+          ]
+        }
+      },
+      "about_this_result": {
+        "source": {
+          "description": "Punto Di Fuga PDF Motociclette BG, Bergamo. 22249 followers · 318 talking about this · 12351 were here. Punto di Fuga - (PDF) Associazione (ARCI)...",
+          "source_info_link": "https://www.facebook.com/PDFMOTOCICLETTE/albums/666971793315084/",
+          "icon": "https://serpapi.com/images/i/iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y-mAAAAXVBMVEVHcEwHZv8HaP8IZ_8IZ_8IZv8IaP8IZ_8HZv8Haf8IZ_8IaP8IZ_8AXv8AV_8AYv-SqP_P1__m6__e5f9wlP____-tvP9jiv82c_8IZ_8Iaf-fsf________8AW_-wrobhAAAAH3RSTlMAM4bC6v1h7v8Z3UL_______7_________wRiFwenBhp_Z0gAAAOhJREFUeAFtk0UWwzAMBWWHFHOZe_9bBn9Nr7Mdg5AiQjZt17WNFFTTDxwZ-kKNigvUmJw2XGF0dByx1jlnPTPDjiYqDofj8XQ4L9bsL6vozpedq13_3eJk4G-XXPIac8zBHUs5EIl48Q4Tws3ziiAZ5f7j3Vq7O5b0iOGE1Z0cRxpqS3mwSbbU4VHndukW8GwHiQ_BzUO2KceIw7MIqJBHyIZk_WwKSv6KcD_frlsqt_P5joBELJ-3iNZD8YDC_82zz1pWS5U1u5bmmY1JLdMQmVoaOIxmIdVYDXWUxVAD8Xp_FvnN1mEG0f0e5ixC4ikAAAAASUVORK5CYII.png"
+        },
+        "languages": [
+          "it"
+        ],
+        "regions": [
+          "IT"
+        ]
+      },
+      "about_page_link": "https://www.google.com/search/about-this-result?origin=www.google.com&req=CrYBL2dvdG8_dXJsPUNBRVNmUUhFSWtYWFhjOGNKV0FsZnRaVjNMcmQ0SUJaQjdHajFwek43aUVsV0lvaTdPMGZac3Zia3E5cFdRVHRlZ0k2RVZtREZDX1R1dWJRb3kxSzR4MUt5NmJ1QnJURnozcXJ4cEo5Vm5EdXA4Ung4SjJtNzdTblJBUnZWcFhCdTFnQ0NzZ0RvaG9Lc2IzbGtlQ2RmTmdfOTFNVWQ1dmxkZ0NZSTRhVHdpUVYSBBoCCAAa9gQSABoAIgAqADIGCAESAml0OgBCBAgBEAdKAFoAcgB6AIJA0gQIBxAAGAAgACocCgVwdW50bxWqqglAGgVwdW50aRoHcHVudG9kaSoSCgJkaRWqqglAGgdwdW50b2RpKgsKBGZ1Z2EVqqoJQCoZCgxtb3RvY2ljbGV0dGUVqqoJQBoEbW90byoSCgdiZXJnYW1vFaqqCUAaAmJnKjQKCGNvbmNlcnRpFQAAAAAaCGNvbmNlcnRvGgdjb25jZXJ0GgR0b3VyGgpzcGV0dGFjb2xpMrYBL2dvdG8_dXJsPUNBRVNmUUhFSWtYWFhjOGNKV0FsZnRaVjNMcmQ0SUJaQjdHajFwek43aUVsV0lvaTdPMGZac3Zia3E5cFdRVHRlZ0k2RVZtREZDX1R1dWJRb3kxSzR4MUt5NmJ1QnJURnozcXJ4cEo5Vm5EdXA4Ung4SjJtNzdTblJBUnZWcFhCdTFnQ0NzZ0RvaG9Lc2IzbGtlQ2RmTmdfOTFNVWQ1dmxkZ0NZSTRhVHdpUVY6SzxiPlB1bnRvIERpIEZ1Z2E8L2I-IFBERiA8Yj5Nb3RvY2ljbGV0dGUgQkc8L2I-IHwgPGI-QmVyZ2FtbzwvYj4gLSBGYWNlYm9va0KdATxiPlB1bnRvIERpIEZ1Z2EgUERGIE1vdG9jaWNsZXR0ZSBCRywgQmVyZ2FtbzwvYj4uIDIyMjQ5IGZvbGxvd2VycyDCtyAzMTggdGFsa2luZyBhYm91dCB0aGlzIMK3IDEyMzUxIHdlcmUgaGVyZS4gUHVudG8gZGkgRnVnYSAtIChQREYpIEFzc29jaWF6aW9uZSAoQVJDSSkuLi4iAhABSABYAGgA",
+      "about_page_serpapi_link": "https://serpapi.com/search.json?engine=google_about_this_result&google_domain=google.com&req_token=CrYBL2dvdG8_dXJsPUNBRVNmUUhFSWtYWFhjOGNKV0FsZnRaVjNMcmQ0SUJaQjdHajFwek43aUVsV0lvaTdPMGZac3Zia3E5cFdRVHRlZ0k2RVZtREZDX1R1dWJRb3kxSzR4MUt5NmJ1QnJURnozcXJ4cEo5Vm5EdXA4Ung4SjJtNzdTblJBUnZWcFhCdTFnQ0NzZ0RvaG9Lc2IzbGtlQ2RmTmdfOTFNVWQ1dmxkZ0NZSTRhVHdpUVYSBBoCCAAa9gQSABoAIgAqADIGCAESAml0OgBCBAgBEAdKAFoAcgB6AIJA0gQIBxAAGAAgACocCgVwdW50bxWqqglAGgVwdW50aRoHcHVudG9kaSoSCgJkaRWqqglAGgdwdW50b2RpKgsKBGZ1Z2EVqqoJQCoZCgxtb3RvY2ljbGV0dGUVqqoJQBoEbW90byoSCgdiZXJnYW1vFaqqCUAaAmJnKjQKCGNvbmNlcnRpFQAAAAAaCGNvbmNlcnRvGgdjb25jZXJ0GgR0b3VyGgpzcGV0dGFjb2xpMrYBL2dvdG8_dXJsPUNBRVNmUUhFSWtYWFhjOGNKV0FsZnRaVjNMcmQ0SUJaQjdHajFwek43aUVsV0lvaTdPMGZac3Zia3E5cFdRVHRlZ0k2RVZtREZDX1R1dWJRb3kxSzR4MUt5NmJ1QnJURnozcXJ4cEo5Vm5EdXA4Ung4SjJtNzdTblJBUnZWcFhCdTFnQ0NzZ0RvaG9Lc2IzbGtlQ2RmTmdfOTFNVWQ1dmxkZ0NZSTRhVHdpUVY6SzxiPlB1bnRvIERpIEZ1Z2E8L2I-IFBERiA8Yj5Nb3RvY2ljbGV0dGUgQkc8L2I-IHwgPGI-QmVyZ2FtbzwvYj4gLSBGYWNlYm9va0KdATxiPlB1bnRvIERpIEZ1Z2EgUERGIE1vdG9jaWNsZXR0ZSBCRywgQmVyZ2FtbzwvYj4uIDIyMjQ5IGZvbGxvd2VycyDCtyAzMTggdGFsa2luZyBhYm91dCB0aGlzIMK3IDEyMzUxIHdlcmUgaGVyZS4gUHVudG8gZGkgRnVnYSAtIChQREYpIEFzc29jaWF6aW9uZSAoQVJDSSkuLi4iAhABSABYAGgA",
+      "source": "Facebook"
+    },
+    {
+      "position": 6,
+      "title": "Punto Di Fuga PDF Motociclette BG",
+      "link": "https://www.instagram.com/explore/locations/608775912468006/punto-di-fuga-pdf-motociclette-bg/",
+      "redirect_link": "https://www.google.com/url?sa=t&source=web&rct=j&opi=89978449&url=CAESmwEBxCJF17hsiqIGV7kIs9F6pOTKncrjdY5MfBFT_yMWOCdKJRhV_EdovM4OEex-gOAHeSgNqcIyPsls6nms1kjyySdaFo98csOeSjyodHexosaYm7jksBZZX3VtRUPZEo9iAZ_QXJmgQRei_qghwWl_QOPa35WRky6ylUr6ZFEkoD2D9z-7SIRp2VTOIXywAOePgOpY-sDk3yENfw&ved=2ahUKEwiC14vpsP2XAxXQoCsGHfdXL64QFnoECD8QAQ&uoh=1",
+      "displayed_link": "https://www.instagram.com › p...",
+      "favicon": "https://serpapi.com/searches/6af30b2aa9fcce302381c8f6/images/tBbtjXNA3etK-mxsjJhye95D3xIB_zaZbHvm-NCppM8.png",
+      "snippet": "Punto Di Fuga PDF Motociclette BG. Performance & Event Venue•2,797 posts. $$$$. +39 035 265 0958.",
+      "snippet_highlighted_words": [
+        "Punto Di Fuga PDF Motociclette BG"
+      ],
+      "about_this_result": {
+        "source": {
+          "description": "Punto Di Fuga PDF Motociclette BG. Performance & Event Venue•2,797 posts. $$$$. +39 035 265 0958.",
+          "source_info_link": "https://www.instagram.com/explore/locations/608775912468006/punto-di-fuga-pdf-motociclette-bg/",
+          "icon": "https://serpapi.com/searches/6af30b2aa9fcce302381c8f6/images/tBbtjXNA3etK-mxsjJhye9_1JCDCwlHx_KcPr_6HNQXQMjBSYnNzkoe6rjsUO2eF.png"
+        },
+        "languages": [
+          "it"
+        ],
+        "regions": [
+          "IT"
+        ]
+      },
+      "about_page_link": "https://www.google.com/search/about-this-result?origin=www.google.com&req=CuABL2dvdG8_dXJsPUNBRVNtd0VCeENKRjFfckpFRFNaeExMSzhxS19pVTNlNnR4T05DMDdwUFpEWldJZ1VOOXNPekcxd3FTT21OTFllVWVQM2hDUWpOUzVrMHF4dkgxdk04QjdVYUhNZm43WlItNTNRQUVFRUVVV2o1WEk4eHFNYTA2Nm1MSy1qd0MyUjRDOWx5Mm9NaTJCNWtqLXFSSXpWVHlPbVE4VkZuU1hMLVlFRlJ4Nl9OQnA3SkZTWlJEam9HMFUtcjBkTzVnYllJY0MwODNDNVRZeEI2Ri1STkEtZGcSBBoCCAAa4AQSABoAIgAqADIGCAMSAml0OgBCBAgCEAdKAFoAcgB6AIJAvAQIBxAAGAAgACocCgVwdW50bxVCO1g_GgVwdW50aRoHcHVudG9kaSoSCgJkaRVCO1g_GgdwdW50b2RpKgsKBGZ1Z2EVQjtYPyoZCgxtb3RvY2ljbGV0dGUVQjtYPxoEbW90byoSCgdiZXJnYW1vFQAAAAAaAmJnKjQKCGNvbmNlcnRpFQAAAAAaCGNvbmNlcnRvGgdjb25jZXJ0GgR0b3VyGgpzcGV0dGFjb2xpMuABL2dvdG8_dXJsPUNBRVNtd0VCeENKRjFfckpFRFNaeExMSzhxS19pVTNlNnR4T05DMDdwUFpEWldJZ1VOOXNPekcxd3FTT21OTFllVWVQM2hDUWpOUzVrMHF4dkgxdk04QjdVYUhNZm43WlItNTNRQUVFRUVVV2o1WEk4eHFNYTA2Nm1MSy1qd0MyUjRDOWx5Mm9NaTJCNWtqLXFSSXpWVHlPbVE4VkZuU1hMLVlFRlJ4Nl9OQnA3SkZTWlJEam9HMFUtcjBkTzVnYllJY0MwODNDNVRZeEI2Ri1STkEtZGc6OzxiPlB1bnRvIERpIEZ1Z2E8L2I-IFBERiA8Yj5Nb3RvY2ljbGV0dGUgQkc8L2I-IC0gSW5zdGFncmFtQm48Yj5QdW50byBEaSBGdWdhIFBERiBNb3RvY2ljbGV0dGUgQkc8L2I-LiBQZXJmb3JtYW5jZSAmYW1wOyBFdmVudCBWZW51ZeKAojIsNzk3IHBvc3RzLiAkJCQkLiArMzkgMDM1IDI2NSAwOTU4LiICEAFIAFgAaAA",
+      "about_page_serpapi_link": "https://serpapi.com/search.json?engine=google_about_this_result&google_domain=google.com&req_token=CuABL2dvdG8_dXJsPUNBRVNtd0VCeENKRjFfckpFRFNaeExMSzhxS19pVTNlNnR4T05DMDdwUFpEWldJZ1VOOXNPekcxd3FTT21OTFllVWVQM2hDUWpOUzVrMHF4dkgxdk04QjdVYUhNZm43WlItNTNRQUVFRUVVV2o1WEk4eHFNYTA2Nm1MSy1qd0MyUjRDOWx5Mm9NaTJCNWtqLXFSSXpWVHlPbVE4VkZuU1hMLVlFRlJ4Nl9OQnA3SkZTWlJEam9HMFUtcjBkTzVnYllJY0MwODNDNVRZeEI2Ri1STkEtZGcSBBoCCAAa4AQSABoAIgAqADIGCAMSAml0OgBCBAgCEAdKAFoAcgB6AIJAvAQIBxAAGAAgACocCgVwdW50bxVCO1g_GgVwdW50aRoHcHVudG9kaSoSCgJkaRVCO1g_GgdwdW50b2RpKgsKBGZ1Z2EVQjtYPyoZCgxtb3RvY2ljbGV0dGUVQjtYPxoEbW90byoSCgdiZXJnYW1vFQAAAAAaAmJnKjQKCGNvbmNlcnRpFQAAAAAaCGNvbmNlcnRvGgdjb25jZXJ0GgR0b3VyGgpzcGV0dGFjb2xpMuABL2dvdG8_dXJsPUNBRVNtd0VCeENKRjFfckpFRFNaeExMSzhxS19pVTNlNnR4T05DMDdwUFpEWldJZ1VOOXNPekcxd3FTT21OTFllVWVQM2hDUWpOUzVrMHF4dkgxdk04QjdVYUhNZm43WlItNTNRQUVFRUVVV2o1WEk4eHFNYTA2Nm1MSy1qd0MyUjRDOWx5Mm9NaTJCNWtqLXFSSXpWVHlPbVE4VkZuU1hMLVlFRlJ4Nl9OQnA3SkZTWlJEam9HMFUtcjBkTzVnYllJY0MwODNDNVRZeEI2Ri1STkEtZGc6OzxiPlB1bnRvIERpIEZ1Z2E8L2I-IFBERiA8Yj5Nb3RvY2ljbGV0dGUgQkc8L2I-IC0gSW5zdGFncmFtQm48Yj5QdW50byBEaSBGdWdhIFBERiBNb3RvY2ljbGV0dGUgQkc8L2I-LiBQZXJmb3JtYW5jZSAmYW1wOyBFdmVudCBWZW51ZeKAojIsNzk3IHBvc3RzLiAkJCQkLiArMzkgMDM1IDI2NSAwOTU4LiICEAFIAFgAaAA",
+      "source": "Instagram"
+    },
+    {
+      "position": 7,
+      "title": "Punto Di Fuga PDF Motociclette BG",
+      "link": "https://www.facebook.com/PDFMOTOCICLETTE/photos/2239887496023498/",
+      "redirect_link": "https://www.google.com/url?sa=t&source=web&rct=j&opi=89978449&url=CAESfgHEIkXXjkkwS-sOCH6GRLX7wQcjTYem9TgeQAOjnPvVmszGzERukMN4MOpuM0NptnV2rQTUt2OCmdlwDHZpkCzja13vtPiXv38DFy-AsDgiBBBoVDPYCe3fldH-CA8N3nT2rljmq2mp5wUKhX9lScdECuBjp8y2pueEa1A-rA&ved=2ahUKEwiC14vpsP2XAxXQoCsGHfdXL64QFnoECEEQAQ&uoh=1",
+      "displayed_link": "5 reazioni",
+      "date": "8 anni fa",
+      "favicon": "https://serpapi.com/images/i/iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y-mAAAAXVBMVEVHcEwHZv8HaP8IZ_8IZ_8IZv8IaP8IZ_8HZv8Haf8IZ_8IaP8IZ_8AXv8AV_8AYv-SqP_P1__m6__e5f9wlP____-tvP9jiv82c_8IZ_8Iaf-fsf________8AW_-wrobhAAAAH3RSTlMAM4bC6v1h7v8Z3UL_______7_________wRiFwenBhp_Z0gAAAOhJREFUeAFtk0UWwzAMBWWHFHOZe_9bBn9Nr7Mdg5AiQjZt17WNFFTTDxwZ-kKNigvUmJw2XGF0dByx1jlnPTPDjiYqDofj8XQ4L9bsL6vozpedq13_3eJk4G-XXPIac8zBHUs5EIl48Q4Tws3ziiAZ5f7j3Vq7O5b0iOGE1Z0cRxpqS3mwSbbU4VHndukW8GwHiQ_BzUO2KceIw7MIqJBHyIZk_WwKSv6KcD_frlsqt_P5joBELJ-3iNZD8YDC_82zz1pWS5U1u5bmmY1JLdMQmVoaOIxmIdVYDXWUxVAD8Xp_FvnN1mEG0f0e5ixC4ikAAAAASUVORK5CYII.png",
+      "snippet": "IL NUOVO SETTEMBRE DEL PDF! GIOVEDÌ 3 SETTEMBRE 2026! TORNA \"ROCK CAFÈ\" LA STORIA DEL ROCK E BLUES CON I VINILI!!!",
+      "about_this_result": {
+        "source": {
+          "description": "IL NUOVO SETTEMBRE DEL PDF! GIOVEDÌ 3 SETTEMBRE 2026! TORNA \"ROCK CAFÈ\" LA STORIA DEL ROCK E BLUES CON I VINILI!!!",
+          "source_info_link": "https://www.facebook.com/PDFMOTOCICLETTE/photos/2239887496023498/",
+          "icon": "https://serpapi.com/images/i/iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y-mAAAAXVBMVEVHcEwHZv8HaP8IZ_8IZ_8IZv8IaP8IZ_8HZv8Haf8IZ_8IaP8IZ_8AXv8AV_8AYv-SqP_P1__m6__e5f9wlP____-tvP9jiv82c_8IZ_8Iaf-fsf________8AW_-wrobhAAAAH3RSTlMAM4bC6v1h7v8Z3UL_______7_________wRiFwenBhp_Z0gAAAOhJREFUeAFtk0UWwzAMBWWHFHOZe_9bBn9Nr7Mdg5AiQjZt17WNFFTTDxwZ-kKNigvUmJw2XGF0dByx1jlnPTPDjiYqDofj8XQ4L9bsL6vozpedq13_3eJk4G-XXPIac8zBHUs5EIl48Q4Tws3ziiAZ5f7j3Vq7O5b0iOGE1Z0cRxpqS3mwSbbU4VHndukW8GwHiQ_BzUO2KceIw7MIqJBHyIZk_WwKSv6KcD_frlsqt_P5joBELJ-3iNZD8YDC_82zz1pWS5U1u5bmmY1JLdMQmVoaOIxmIdVYDXWUxVAD8Xp_FvnN1mEG0f0e5ixC4ikAAAAASUVORK5CYII.png"
+        },
+        "languages": [
+          "it"
+        ],
+        "regions": [
+          "IT"
+        ]
+      },
+      "about_page_link": "https://www.google.com/search/about-this-result?origin=www.google.com&req=CrgBL2dvdG8_dXJsPUNBRVNmZ0hFSWtYWHQza0ZXZmdkLWdIVzk0YTViejVZaXhYdkJ0QnFpRi1zN1RLVTN2QTNoWmFHVmdUTlE4TGx5TmFuS3dBb1J0RkRSQmc5bkU2bEp5TVMwdUhXN2VoYS1MRVdLSUFHVF9pX2duMk5mTm1vLWY1S0g0c0ZZN3hfMFk4UndRQjV3U1RnWWEyMGNxZjdGWFlxcGdTNDd6WXJ4Qm83RkR3RS14TVJDZxIEGgIIABrdBBIAGgIIASIAKgAyBggBEgJpdDoAQgQIARAHSgBaAHIAegCCQLcECAcQABgAIAAqHAoFcHVudG8VSgvBQBoFcHVudGkaB3B1bnRvZGkqEgoCZGkVJdbEQBoHcHVudG9kaSoLCgRmdWdhFUoLwUAqGQoMbW90b2NpY2xldHRlFeqPsEAaBG1vdG8qEgoHYmVyZ2FtbxU-dIg_GgJiZyo0Cghjb25jZXJ0aRUAAAAAGghjb25jZXJ0bxoHY29uY2VydBoEdG91choKc3BldHRhY29saTK4AS9nb3RvP3VybD1DQUVTZmdIRUlrWFh0M2tGV2ZnZC1nSFc5NGE1Yno1WWl4WHZCdEJxaUYtczdUS1UzdkEzaFphR1ZnVE5ROExseU5hbkt3QW9SdEZEUkJnOW5FNmxKeU1TMHVIVzdlaGEtTEVXS0lBR1RfaV9nbjJOZk5tby1mNUtINHNGWTd4XzBZOFJ3UUI1d1NUZ1lhMjBjcWY3RlhZcXBnUzQ3ellyeEJvN0ZEd0UteE1SQ2c6SzxiPlB1bnRvIERpIEZ1Z2E8L2I-IFBERiA8Yj5Nb3RvY2ljbGV0dGUgQkc8L2I-IC0gPGI-QmVyZ2FtbzwvYj4gLSBGYWNlYm9va0KAAUlMIE5VT1ZPIFNFVFRFTUJSRSBERUwgUERGISAgIEdJT1ZFRMOMIDMgU0VUVEVNQlJFIDIwMjYhIFRPUk5BICZxdW90O1JPQ0sgQ0FGw4gmcXVvdDsgTEEgU1RPUklBIERFTCBST0NLIEUgQkxVRVMgQ09OIEkgVklOSUxJISEhIgIQAUgAWABoAA",
+      "about_page_serpapi_link": "https://serpapi.com/search.json?engine=google_about_this_result&google_domain=google.com&req_token=CrgBL2dvdG8_dXJsPUNBRVNmZ0hFSWtYWHQza0ZXZmdkLWdIVzk0YTViejVZaXhYdkJ0QnFpRi1zN1RLVTN2QTNoWmFHVmdUTlE4TGx5TmFuS3dBb1J0RkRSQmc5bkU2bEp5TVMwdUhXN2VoYS1MRVdLSUFHVF9pX2duMk5mTm1vLWY1S0g0c0ZZN3hfMFk4UndRQjV3U1RnWWEyMGNxZjdGWFlxcGdTNDd6WXJ4Qm83RkR3RS14TVJDZxIEGgIIABrdBBIAGgIIASIAKgAyBggBEgJpdDoAQgQIARAHSgBaAHIAegCCQLcECAcQABgAIAAqHAoFcHVudG8VSgvBQBoFcHVudGkaB3B1bnRvZGkqEgoCZGkVJdbEQBoHcHVudG9kaSoLCgRmdWdhFUoLwUAqGQoMbW90b2NpY2xldHRlFeqPsEAaBG1vdG8qEgoHYmVyZ2FtbxU-dIg_GgJiZyo0Cghjb25jZXJ0aRUAAAAAGghjb25jZXJ0bxoHY29uY2VydBoEdG91choKc3BldHRhY29saTK4AS9nb3RvP3VybD1DQUVTZmdIRUlrWFh0M2tGV2ZnZC1nSFc5NGE1Yno1WWl4WHZCdEJxaUYtczdUS1UzdkEzaFphR1ZnVE5ROExseU5hbkt3QW9SdEZEUkJnOW5FNmxKeU1TMHVIVzdlaGEtTEVXS0lBR1RfaV9nbjJOZk5tby1mNUtINHNGWTd4XzBZOFJ3UUI1d1NUZ1lhMjBjcWY3RlhZcXBnUzQ3ellyeEJvN0ZEd0UteE1SQ2c6SzxiPlB1bnRvIERpIEZ1Z2E8L2I-IFBERiA8Yj5Nb3RvY2ljbGV0dGUgQkc8L2I-IC0gPGI-QmVyZ2FtbzwvYj4gLSBGYWNlYm9va0KAAUlMIE5VT1ZPIFNFVFRFTUJSRSBERUwgUERGISAgIEdJT1ZFRMOMIDMgU0VUVEVNQlJFIDIwMjYhIFRPUk5BICZxdW90O1JPQ0sgQ0FGw4gmcXVvdDsgTEEgU1RPUklBIERFTCBST0NLIEUgQkxVRVMgQ09OIEkgVklOSUxJISEhIgIQAUgAWABoAA",
+      "source": "Facebook · Punto Di Fuga PDF Motociclette BG"
+    },
+    {
+      "position": 8,
+      "title": "Punto Di Fuga PDF Motociclette BG",
+      "link": "https://www.facebook.com/PDFMOTOCICLETTE/photos/d41d8cd9/666429733369290/",
+      "redirect_link": "https://www.google.com/url?sa=t&source=web&rct=j&opi=89978449&url=CAEShgEBxCJF1694ew25v_FGZI4TZ3m6gMlelBJITs22FbZut7clltJHe2aMz9GpaL3cTSUSsLdh-IJm7C8b8TgBABfu5Ga7pBr4hc4TsdXbmi1WvOd7K8_dTyxhKrC_QDGFC2ESii4t0tT1RlQ5MQs3fEhu0FzIu-TuMR_F63i00AKTNi8GLAnm7g&ved=2ahUKEwiC14vpsP2XAxXQoCsGHfdXL64QFnoECEIQAQ&uoh=1",
+      "displayed_link": "13 anni fa",
+      "favicon": "https://serpapi.com/images/i/iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y-mAAAAXVBMVEVHcEwHZv8HaP8IZ_8IZ_8IZv8IaP8IZ_8HZv8Haf8IZ_8IaP8IZ_8AXv8AV_8AYv-SqP_P1__m6__e5f9wlP____-tvP9jiv82c_8IZ_8Iaf-fsf________8AW_-wrobhAAAAH3RSTlMAM4bC6v1h7v8Z3UL_______7_________wRiFwenBhp_Z0gAAAOhJREFUeAFtk0UWwzAMBWWHFHOZe_9bBn9Nr7Mdg5AiQjZt17WNFFTTDxwZ-kKNigvUmJw2XGF0dByx1jlnPTPDjiYqDofj8XQ4L9bsL6vozpedq13_3eJk4G-XXPIac8zBHUs5EIl48Q4Tws3ziiAZ5f7j3Vq7O5b0iOGE1Z0cRxpqS3mwSbbU4VHndukW8GwHiQ_BzUO2KceIw7MIqJBHyIZk_WwKSv6KcD_frlsqt_P5joBELJ-3iNZD8YDC_82zz1pWS5U1u5bmmY1JLdMQmVoaOIxmIdVYDXWUxVAD8Xp_FvnN1mEG0f0e5ixC4ikAAAAASUVORK5CYII.png",
+      "snippet": "RAGAZZIIIII!!!! QUESTA SERA VENERDÌ 23 OTTOBRE 2026 DOPPIO DIVERTIMENTO!!! AL PDF! DUE DJ D'ECCELLENZA SI ALTERNERANNO ...",
+      "snippet_highlighted_words": [
+        "QUESTA SERA VENERDÌ 23 OTTOBRE 2026"
+      ],
+      "about_this_result": {
+        "source": {
+          "description": "RAGAZZIIIII!!!! QUESTA SERA VENERDÌ 23 OTTOBRE 2026 DOPPIO DIVERTIMENTO!!! AL PDF! DUE DJ D'ECCELLENZA SI ALTERNERANNO ...",
+          "source_info_link": "https://www.facebook.com/PDFMOTOCICLETTE/photos/d41d8cd9/666429733369290/",
+          "icon": "https://serpapi.com/images/i/iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y-mAAAAXVBMVEVHcEwHZv8HaP8IZ_8IZ_8IZv8IaP8IZ_8HZv8Haf8IZ_8IaP8IZ_8AXv8AV_8AYv-SqP_P1__m6__e5f9wlP____-tvP9jiv82c_8IZ_8Iaf-fsf________8AW_-wrobhAAAAH3RSTlMAM4bC6v1h7v8Z3UL_______7_________wRiFwenBhp_Z0gAAAOhJREFUeAFtk0UWwzAMBWWHFHOZe_9bBn9Nr7Mdg5AiQjZt17WNFFTTDxwZ-kKNigvUmJw2XGF0dByx1jlnPTPDjiYqDofj8XQ4L9bsL6vozpedq13_3eJk4G-XXPIac8zBHUs5EIl48Q4Tws3ziiAZ5f7j3Vq7O5b0iOGE1Z0cRxpqS3mwSbbU4VHndukW8GwHiQ_BzUO2KceIw7MIqJBHyIZk_WwKSv6KcD_frlsqt_P5joBELJ-3iNZD8YDC_82zz1pWS5U1u5bmmY1JLdMQmVoaOIxmIdVYDXWUxVAD8Xp_FvnN1mEG0f0e5ixC4ikAAAAASUVORK5CYII.png"
+        },
+        "languages": [
+          "it"
+        ],
+        "regions": [
+          "IT"
+        ]
+      },
+      "about_page_link": "https://www.google.com/search/about-this-result?origin=www.google.com&req=CsQBL2dvdG8_dXJsPUNBRVNoZ0VCeENKRjE2R3dQaC1NQklPeVJ3LXJWQjFFa1d5cXpVNXczeUhxTUJ5YThVWXlTZ0pqMjJScWJwNElXeWkyeDNsQk01Yk13LWxKSmhxdFFNc2xMR1h1Q3pEeU0wVC1pb0R3UHpmdDN1NlN4S3NHWWRVNkNrNDlvVll3VUR1bE9GSkljMWJhSXMzOUxYcVpiVklOSnl2bWtIUk1JQTVGX01URThRUnRIencyTngzNmRyandNQRIEGgIIABr2BBIAGgIIASIAKgAyBggBEgJpdDoAQgQIARAHSgBaAHIAegCCQNAECAcQABgAIAAqHAoFcHVudG8VcPmsQBoFcHVudGkaB3B1bnRvZGkqEgoCZGkVcMCyQBoHcHVudG9kaSoLCgRmdWdhFXD5rEAqGQoMbW90b2NpY2xldHRlFYAOmEAaBG1vdG8qEgoHYmVyZ2FtbxWKtBo_GgJiZyo0Cghjb25jZXJ0aRUAAAAAGghjb25jZXJ0bxoHY29uY2VydBoEdG91choKc3BldHRhY29saTLEAS9nb3RvP3VybD1DQUVTaGdFQnhDSkYxNkd3UGgtTUJJT3lSdy1yVkIxRWtXeXF6VTV3M3lIcU1CeWE4VVl5U2dKajIyUnFicDRJV3lpMngzbEJNNWJNdy1sSkpocXRRTXNsTEdYdUN6RHlNMFQtaW9Ed1B6ZnQzdTZTeEtzR1lkVTZDazQ5b1ZZd1VEdWxPRkpJYzFiYUlzMzlMWHFaYlZJTkp5dm1rSFJNSUE1Rl9NVEU4UVJ0SHp3Mk54MzZkcmp3TUE6SzxiPlB1bnRvIERpIEZ1Z2E8L2I-IFBERiA8Yj5Nb3RvY2ljbGV0dGUgQkc8L2I-IC0gPGI-QmVyZ2FtbzwvYj4gLSBGYWNlYm9va0KNAVJBR0FaWklJSUlJISEhISAgIDxiPlFVRVNUQSBTRVJBIFZFTkVSRMOMIDIzIE9UVE9CUkUgMjAyNjwvYj4gRE9QUElPIERJVkVSVElNRU5UTyEhISBBTCBQREYhIERVRSBESiBEJiMzOTtFQ0NFTExFTlpBIFNJIEFMVEVSTkVSQU5OTyZuYnNwOy4uLiICEAFIAFgAaAA",
+      "about_page_serpapi_link": "https://serpapi.com/search.json?engine=google_about_this_result&google_domain=google.com&req_token=CsQBL2dvdG8_dXJsPUNBRVNoZ0VCeENKRjE2R3dQaC1NQklPeVJ3LXJWQjFFa1d5cXpVNXczeUhxTUJ5YThVWXlTZ0pqMjJScWJwNElXeWkyeDNsQk01Yk13LWxKSmhxdFFNc2xMR1h1Q3pEeU0wVC1pb0R3UHpmdDN1NlN4S3NHWWRVNkNrNDlvVll3VUR1bE9GSkljMWJhSXMzOUxYcVpiVklOSnl2bWtIUk1JQTVGX01URThRUnRIencyTngzNmRyandNQRIEGgIIABr2BBIAGgIIASIAKgAyBggBEgJpdDoAQgQIARAHSgBaAHIAegCCQNAECAcQABgAIAAqHAoFcHVudG8VcPmsQBoFcHVudGkaB3B1bnRvZGkqEgoCZGkVcMCyQBoHcHVudG9kaSoLCgRmdWdhFXD5rEAqGQoMbW90b2NpY2xldHRlFYAOmEAaBG1vdG8qEgoHYmVyZ2FtbxWKtBo_GgJiZyo0Cghjb25jZXJ0aRUAAAAAGghjb25jZXJ0bxoHY29uY2VydBoEdG91choKc3BldHRhY29saTLEAS9nb3RvP3VybD1DQUVTaGdFQnhDSkYxNkd3UGgtTUJJT3lSdy1yVkIxRWtXeXF6VTV3M3lIcU1CeWE4VVl5U2dKajIyUnFicDRJV3lpMngzbEJNNWJNdy1sSkpocXRRTXNsTEdYdUN6RHlNMFQtaW9Ed1B6ZnQzdTZTeEtzR1lkVTZDazQ5b1ZZd1VEdWxPRkpJYzFiYUlzMzlMWHFaYlZJTkp5dm1rSFJNSUE1Rl9NVEU4UVJ0SHp3Mk54MzZkcmp3TUE6SzxiPlB1bnRvIERpIEZ1Z2E8L2I-IFBERiA8Yj5Nb3RvY2ljbGV0dGUgQkc8L2I-IC0gPGI-QmVyZ2FtbzwvYj4gLSBGYWNlYm9va0KNAVJBR0FaWklJSUlJISEhISAgIDxiPlFVRVNUQSBTRVJBIFZFTkVSRMOMIDIzIE9UVE9CUkUgMjAyNjwvYj4gRE9QUElPIERJVkVSVElNRU5UTyEhISBBTCBQREYhIERVRSBESiBEJiMzOTtFQ0NFTExFTlpBIFNJIEFMVEVSTkVSQU5OTyZuYnNwOy4uLiICEAFIAFgAaAA",
+      "source": "Facebook · Punto Di Fuga PDF Motociclette BG"
+    }
+  ]
+}

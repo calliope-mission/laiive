@@ -1,0 +1,169 @@
+import type { FastifyInstance } from "fastify";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { GatewayConfig } from "../src/config.js";
+import { network } from "../src/address.js";
+import { buildServer } from "../src/server.js";
+import { startSupabaseStub, startUpstreamStub, testConfig } from "./helpers.js";
+
+let supabase: Awaited<ReturnType<typeof startSupabaseStub>>;
+let retriever: Awaited<ReturnType<typeof startUpstreamStub>>;
+let app: FastifyInstance;
+
+beforeAll(async () => {
+  supabase = await startSupabaseStub();
+  retriever = await startUpstreamStub();
+});
+afterEach(async () => {
+  vi.useRealTimers();
+  await app.close();
+});
+afterAll(async () => {
+  await supabase.close();
+  await retriever.close();
+});
+
+const start = async (overrides: Partial<GatewayConfig>) => {
+  app = await buildServer(
+    testConfig({ supabaseUrl: supabase.url, retrieverUrl: retriever.url, ...overrides }),
+  );
+  await app.ready();
+};
+const bearer = async (sub: string) => ({
+  authorization: `Bearer ${await supabase.signToken({ sub, role: "user" })}`,
+});
+const turn = (headers: Record<string, string> = {}, ip = "10.0.0.1") =>
+  app.inject({ method: "POST", url: "/api/chat/stream", headers, remoteAddress: ip, payload: { messages: [] } });
+const recording = (headers: Record<string, string> = {}) =>
+  app.inject({
+    method: "POST",
+    url: "/api/transcribe",
+    headers: { "content-type": "audio/webm", ...headers },
+    payload: Buffer.from("fake-audio"),
+  });
+
+describe("the daily ceilings", () => {
+  it("counts anonymous turns together, whatever their address, and lets an account through", async () => {
+    await start({ dailyChatAnonMax: 2 });
+    expect((await turn({}, "10.0.0.1")).statusCode).toBe(200);
+    expect((await turn({}, "10.0.0.2")).statusCode).toBe(200);
+
+    const before = retriever.seen.length;
+    const refused = await turn({}, "10.0.0.3");
+    expect(refused.statusCode).toBe(429);
+    expect(refused.json()).toMatchObject({ code: "daily_limit" });
+    expect(retriever.seen).toHaveLength(before);
+
+    expect((await turn(await bearer("u1"))).statusCode).toBe(200);
+    // Recordings and the free routes have their own count, or none.
+    expect((await recording()).statusCode).toBe(200);
+    expect((await app.inject({ method: "GET", url: "/api/events?uids=e1" })).statusCode).toBe(200);
+  });
+
+  it("stops one address at its share, and leaves the total to the others", async () => {
+    await start({ dailyChatAddressMax: 1, dailyChatAnonMax: 2 });
+    expect((await turn({}, "10.0.0.1")).statusCode).toBe(200);
+    for (let i = 0; i < 3; i++) {
+      expect((await turn({}, "10.0.0.1")).json()).toMatchObject({ code: "daily_limit" });
+    }
+    // The three refusals took nothing from the total of 2.
+    expect((await turn({}, "10.0.0.2")).statusCode).toBe(200);
+    expect((await turn({}, "10.0.0.3")).statusCode).toBe(429);
+    expect((await turn(await bearer("u1"), "10.0.0.1")).statusCode).toBe(200);
+  });
+
+  it("stops one address at its share of recordings", async () => {
+    await start({ dailyVoiceAddressMax: 1 });
+    expect((await recording()).statusCode).toBe(200);
+    expect((await recording()).statusCode).toBe(429);
+  });
+
+  it("tells visitors apart behind Fly, for the day and for the minute", async () => {
+    // What Fly sends: its own address last, the same one for everybody.
+    const fly = (ip: string) => ({ "fly-client-ip": ip, "x-forwarded-for": `${ip}, 198.51.100.1` });
+    for (const limit of [{ dailyChatAddressMax: 1 }, { rateLimitAnonMax: 1 }]) {
+      await start({ onFly: true, ...limit });
+      expect((await turn(fly("203.0.113.7"))).statusCode).toBe(200);
+      expect((await turn(fly("203.0.113.7"))).statusCode).toBe(429);
+      expect((await turn(fly("203.0.113.8"))).statusCode).toBe(200);
+      await app.close();
+    }
+  });
+
+  it("does not believe Fly's header anywhere else", async () => {
+    await start({ dailyChatAddressMax: 1 });
+    expect((await turn({ "fly-client-ip": "203.0.113.7" })).statusCode).toBe(200);
+    expect((await turn({ "fly-client-ip": "203.0.113.8" })).statusCode).toBe(429);
+  });
+
+  it("counts an IPv6 connection as one address", () => {
+    expect(network("2001:db8:1:2:3:4:5:6")).toBe("2001:db8:1:2::/64");
+    expect(network("2001:0db8:1:2::9")).toBe("2001:db8:1:2::/64");
+    expect(network("2001:db8::9")).toBe("2001:db8:0:0::/64");
+    expect(network("::1")).toBe("0:0:0:0::/64");
+    expect(network("203.0.113.7")).toBe("203.0.113.7");
+    expect(network("::ffff:203.0.113.7")).toBe("::ffff:203.0.113.7");
+  });
+
+  it("gives each account its own", async () => {
+    await start({ dailyChatAccountMax: 1 });
+    const [one, two] = [await bearer("u1"), await bearer("u2")];
+    expect((await turn(one)).statusCode).toBe(200);
+    expect((await turn(one)).statusCode).toBe(429);
+    expect((await turn(two)).statusCode).toBe(200);
+  });
+
+  it("counts recordings, for visitors and for accounts", async () => {
+    await start({ dailyVoiceAnonMax: 1, dailyVoiceAccountMax: 1 });
+    const user = await bearer("u1");
+    for (const headers of [{}, user]) {
+      expect((await recording(headers)).statusCode).toBe(200);
+      expect((await recording(headers)).json()).toMatchObject({ code: "daily_limit" });
+    }
+    expect((await turn()).statusCode).toBe(200);
+  });
+
+  it("does not count a request that was refused before", async () => {
+    await start({ dailyChatAnonMax: 1, rateLimitAnonMax: 2 });
+    const huge = await app.inject({
+      method: "POST",
+      url: "/api/chat/stream",
+      payload: { messages: [{ role: "user", content: "a".repeat(200_000) }] },
+    });
+    expect(huge.statusCode).toBe(413);
+    expect((await turn({}, "10.0.0.9")).statusCode).toBe(200);
+  });
+
+  it.each([
+    ["winter", "2026-12-22T22:59:00Z", "2026-12-22T23:01:00Z"],
+    ["summer", "2026-07-22T21:59:00Z", "2026-07-22T22:01:00Z"],
+  ])("starts a new day at midnight in Madrid, in %s", async (_season, before, after) => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(before) });
+    await start({ dailyChatAnonMax: 1 });
+    expect((await turn()).statusCode).toBe(200);
+    expect((await turn()).statusCode).toBe(429);
+    vi.setSystemTime(new Date(after));
+    expect((await turn()).statusCode).toBe(200);
+  });
+
+  it("lets everything through while Redis is down", async () => {
+    await start({ dailyChatAnonMax: 0, redisUrl: "redis://127.0.0.1:1/0" });
+    expect((await turn()).statusCode).toBe(200);
+  });
+
+  // The real store: REDIS_TEST_URL=redis://127.0.0.1:6399/0 npx vitest run tests/daily.test.ts
+  it.skipIf(!process.env.REDIS_TEST_URL)("shares the count between two gateways through Redis", async () => {
+    const overrides = { dailyChatAccountMax: 2, redisUrl: process.env.REDIS_TEST_URL! };
+    const user = await bearer(`u-${Date.now()}`);
+    // A gateway that has just started is not connected yet, and a turn in that
+    // moment goes uncounted, as with the per-minute quota.
+    const connected = () => new Promise((resolve) => setTimeout(resolve, 500));
+    await start(overrides);
+    await connected();
+    expect((await turn(user)).statusCode).toBe(200);
+    await app.close();
+    await start(overrides);
+    await connected();
+    expect((await turn(user)).statusCode).toBe(200);
+    expect((await turn(user)).statusCode).toBe(429);
+  });
+});

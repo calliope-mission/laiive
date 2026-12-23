@@ -47,3 +47,26 @@ After the review pass, the corrected set graduates to
 roadmap Phase 4 (multi-signal dedup, suggest-at-entry) and the Phase 3 edit
 path (`OWN-*` cases). Until then this CSV is the source of truth; do not wire
 tests to it directly.
+
+# pusher evals — the extraction set
+
+`datasets/extraction/test_cases.json` is the labelled extraction set (docs/plans/
+self-improvement-loop.md, P11): promoter inputs with the truth written beside them, read
+live by the production extraction model through `tests/test_extraction_cases.py`
+(`make evals-pusher`). The file's notes say how a case is read. A text case is read as
+written; a flyer, voice note or document (`kind`, its file under `datasets/extraction/
+media/`) goes through the pusher's own reader first, as `/ingest` does.
+
+The routine is the console (Reviews, publisher, "extraction set"; docs/plans/admin-reviews.md
+part 2): "Add a flyer, voice note or document" above the list sends the file to the pusher,
+which reads it with its own reader, keeps it in the `extraction` bucket and queues the case;
+then the label. `make evals-pusher` pulls the labelled rows back into this file first (the
+files under `media/`, a case's `known_gap` kept), so the suite measures what was labelled;
+commit the result.
+
+The road for the laptop is `agent/scripts/extraction_cases.py`, run from `services/pusher`
+with the root `.env`: `seed` (the file's cases into the console, read live), `add FILE
+--language it --source "..."` (the button's job from a shell) and `export` (what
+`make evals-pusher` runs first).
+
+A few cases to start; it joins the weekly `eval_runs` when it grows.

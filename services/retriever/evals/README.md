@@ -7,7 +7,7 @@ from git history if a rewrite wants to look.
 
 What survives is labelled data, and as of phase 2 it runs. There is still no `evals`
 harness to invoke: the twelve cases are loaded by pytest, from
-[`../tests/test_eval_cases.py`](../tests/test_eval_cases.py).
+[`../tests/cases/test_eval_cases.py`](../tests/cases/test_eval_cases.py).
 
 ## The five datasets
 
@@ -18,7 +18,7 @@ harness to invoke: the twelve cases are loaded by pytest, from
   `agent/tools/query_builder.py`, with `expected_patterns` (regex, case-insensitive) and
   `should_not_contain` (literal substrings).
 
-- `datasets/classifier/test_cases.json` — 36 messages for `agent/classifier.py`, the
+- `datasets/classifier/test_cases.json` — 36 messages for `agent/stages/classifier.py`, the
   roadmap's `classifier` suite. Each carries an `expect` block asserting `query_type`,
   `moment`, `language`, how many sub-queries the ask splits into, and constraint fields
   against *any* sub-query. Four values do the work: a string is an equality
@@ -34,16 +34,16 @@ harness to invoke: the twelve cases are loaded by pytest, from
   `out_of_scope` rather than `smalltalk` for "what can you do?" (the prompt scopes
   smalltalk to greetings, thanks and goodbyes).
 
-- `datasets/clarifier/test_cases.json` — eight doubts for `agent/clarifier.py`, the one
+- `datasets/clarifier/test_cases.json` — eight doubts for `agent/stages/clarifier.py`, the one
   model call the resolver makes when code cannot settle a name: a name the graph holds as
   both an act and a venue, a spelling the resolver's rungs refused, a festival filed as a
   venue, a town nobody knows. Each case carries the doubt as the resolver records it (the
   name as filed, the nearest names with their kind and town) and the fields a reader
   expects afterwards; the notes are checked by rule (a settled doubt drops the resolver's
   "no venue called X" line, an unsettled one keeps it). No graph is read. Plan:
-  `docs/plans/name-clarifier.md` (2026-10-19).
+  `docs/plans/done/name-clarifier.md` (2026-10-19).
 
-- `datasets/answer_quality/test_cases.json` — twelve replies for `agent/composer.py`, over the
+- `datasets/answer_quality/test_cases.json` — twelve replies for `agent/stages/composer.py`, over the
   ten situations its prompt names (results, refinement, empty, ambiguous, smalltalk,
   out_of_scope, unsafe, two non-English asks, and one carrying a retrieval note). Cards are
   fixtures under a `cards` key, so no graph is read.
@@ -62,16 +62,16 @@ harness to invoke: the twelve cases are loaded by pytest, from
 - `datasets/retrieval/` — the frozen graph, and the cases read off it.
   `graph.json` is thirty-three events over Madrid, Barcelona, Bergamo, Torino, Venaria
   Reale, Marseille and Girona (real venues, invented acts, and a three-night "Club to Club"
-  festival cluster), seeded into a throwaway Neo4j by `tests/graph_fixture.py`;
+  festival cluster), seeded into a throwaway Neo4j by `tests/support/graph_fixture.py`;
   `test_cases.json` holds twenty-four recall cases for the template and nearby legs (venue,
   artist, start hour, date window, format, an explicit radius and the 50 km cap; one
   `known_gap`, xfailed); `vector_cases.json` holds six for the vector leg, two of them a
   named festival; `embeddings.json` holds the frozen vectors that make the vector leg free
-  to run. Venue spelling has its own graph-tier file, `tests/test_resolver_cases.py`.
-  Plan: `docs/plans/venue-artist-evals.md` (2026-10-18).
+  to run. Venue spelling has its own graph-tier file, `tests/cases/test_resolver_cases.py`.
+  Plan: `docs/plans/done/venue-artist-evals.md` (2026-10-18).
 
   **Why a container and not a mock.** Everything above `self.neo4j.execute_read(...)` is
-  pure Python and `tests/test_executor.py` covers it. Below that line is the database, and a
+  pure Python and `tests/unit/test_executor.py` covers it. Below that line is the database, and a
   `Mock` returns whatever it was told to whatever the query says — it can prove a row maps
   to a card and nothing at all about whether the query finds the event. So the fixture is a
   real Neo4j on port 7689 (`make test-graph-up`), wiped and re-seeded per session.
@@ -87,7 +87,7 @@ harness to invoke: the twelve cases are loaded by pytest, from
   event is at least a day out, since an event later *today* stops being upcoming at its own
   start time and would fail for whoever ran the suite that evening.
 
-  **Vectors are frozen.** `evals/freeze_embeddings.py` embeds the event texts and each
+  **Vectors are frozen.** `agent/scripts/evals/freeze_embeddings.py` embeds the event texts and each
   vector case's question once and checks the result in (343 KB). Embedding live would make
   the same case score differently on different days, and a moving number is not a
   measurement. The file is valid only for `text-embedding-3-small`; change the model and it
@@ -99,7 +99,7 @@ harness to invoke: the twelve cases are loaded by pytest, from
   tier's question.
 
 - `datasets/turns/test_cases.json` — 32 end-to-end turns for the whole `Pipeline`, loaded by
-  `tests/test_turn_cases.py` (`integration` and `graph`). Each case plays its turns the way
+  `tests/cases/test_turn_cases.py` (`integration` and `graph`). Each case plays its turns the way
   the chat does (history, the last search sent back as `previous` and `shown`) over the
   frozen graph above, live models, frozen geocoder, and judges the last one: the events
   that must come back (`shows`), must not (`hides`), nothing else (`only`), none at all
@@ -114,7 +114,7 @@ harness to invoke: the twelve cases are loaded by pytest, from
   and one run is noise, so run three. Plan: `docs/plans/done/evals-and-monitoring.md`.
 
 There is no `routing` suite and there should not be: `route()` is a pure function over a
-`Classification`, and `tests/test_router.py` already covers every branch of it — twelve
+`Classification`, and `tests/unit/test_router.py` already covers every branch of it — twelve
 cases including the two the roadmap calls out. A dataset would restate them in JSON.
 
 Two other sets went with the ReAct orchestrator whose vocabulary they encoded
@@ -123,7 +123,7 @@ Two other sets went with the ReAct orchestrator whose vocabulary they encoded
 
 ## Real-user feedback, grouped into threads
 
-`python -m agent.scripts.feedback [--days 7] [--no-save]` reads every thumb and every
+`python -m agent.scripts.evals.feedback [--days 7] [--no-save]` reads every thumb and every
 unflagged failure from Supabase and groups them into threads (lines of failure or
 success), with counts and a trend against the last run. `failure_modes.json` holds the
 thread names, descriptions and counts so the names carry over between runs; it never
@@ -134,9 +134,9 @@ holds user text. Plan: `docs/plans/done/real-user-feedback.md`.
 ```bash
 cd services/retriever
 # no network:
-uv run --no-sync python -m pytest -q -m "not integration" tests/test_eval_cases.py tests/test_classifier_cases.py
+uv run --no-sync python -m pytest -q -m "not integration" tests/cases/test_eval_cases.py tests/cases/test_classifier_cases.py
 # needs OPENAI_API_KEY (~20 cheap classifier calls + the six live cases, about a minute):
-uv run --no-sync python -m pytest -q -m integration tests/test_eval_cases.py tests/test_classifier_cases.py
+uv run --no-sync python -m pytest -q -m integration tests/cases/test_eval_cases.py tests/cases/test_classifier_cases.py
 ```
 
 The default run is what CI holds. The integration tier needs an OpenAI key and the frozen
@@ -149,7 +149,7 @@ make evals   # starts the frozen graph, runs every eval file, records the run, s
 
 Each run is recorded (docs/plans/done/admin-metrics.md): `pytest --eval-runs` writes one row
 per suite to `evals/runs/<stamp>.json` (case ids, outcomes, the prompt version, model and
-commit), and `python -m agent.scripts.eval_runs` posts it to Supabase `eval_runs`, which
+commit), and `python -m agent.scripts.evals.eval_runs` posts it to Supabase `eval_runs`, which
 the admin console's AI tab reads for accuracy, regressions and version comparisons. Add
 `--dry-run` to print the summary without posting. A known gap counts as a miss there:
 the label is the truth, not the xfail mark.
@@ -162,14 +162,14 @@ Phoenix links (`/redirects/traces/<id>`) at the end of the run.
 
 Each case row also says what it cost: `ms` (the test body), and, from the token counts
 on its traced model calls, `calls`, `tokens` (prompt, completion, reasoning, cached) and
-`usd` at the prices in `agent/scripts/traces.PRICES`, the same Phoenix costs the trace
+`usd` at the prices in `agent/scripts/evals/traces.PRICES`, the same Phoenix costs the trace
 with. The language detector's calls are the harness's, apart in `harness` (calls, usd).
 A model with no price counts its tokens, not its dollars (`uncosted_calls`). An
 untraced run (Phoenix down) has `ms` only. The summary prints the sums per suite and
 for the run; they are not stored, since `eval_runs` has no column for them.
 
 Each run is one experiment, the parent of its suite rows (Supabase `experiment_runs`).
-`tests/manifest.py` writes down the setup before the first test runs:
+`tests/support/manifest.py` writes down the setup before the first test runs:
 - the commit and whether its retriever or shared code had uncommitted edits;
 - per role, the prompt version and the sha256 of the prompt text, the model, and the
   reasoning effort and temperature as sent;
@@ -184,7 +184,8 @@ there. `make evals LABEL=<slug>` says what the run was for. A run that stopped e
 missed a suite is marked `partial`.
 
 The runs from before experiments existed (2026-10-30 to 2026-11-09) got theirs once,
-from `agent.scripts.backfill_experiments`. It rebuilds each manifest from the run's git
+from a one-off backfill script (deleted on 2026-12-10, in git history as
+`agent/scripts/backfill_experiments.py`). It rebuilt each manifest from the run's git
 sha with `git show`. Reasoning, temperature and the dirty flag cannot be rebuilt, so they
 are null, and the row is marked `backfilled`.
 

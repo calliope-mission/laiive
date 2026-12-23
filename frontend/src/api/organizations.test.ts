@@ -5,7 +5,7 @@ const api = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock("@/api/client", () => ({ apiFetch: api.fetch, ApiError: class extends Error {} }));
 // The hooks never run here, but the client is imported at module scope, so it
 // still has to resolve.
-vi.mock("@/auth/supabase", () => ({ supabase: {} }));
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
 const ORG = {
   id: "org-1",

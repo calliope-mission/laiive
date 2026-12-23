@@ -140,8 +140,11 @@ audit-baseline.json
 
 # The walkthrough source. The cut that actually ships is copied to
 # frontend/public/pro-walkthrough.mp4; keeping both in git stores it twice.
-assets/*.mp4
+docs/design/assets/*.mp4
 
-# make evals writes one file per run here before posting it to Supabase
-# eval_runs (docs/plans/admin-metrics.md); the table is the record.
-services/retriever/evals/runs/
+# Reference media over the 500 KB limit of the large-file check, kept on the
+# owner's disk only (owner, 2026-12-09). The HTML is a packed theme preview
+# that also reads as a secret to detect-secrets.
+docs/design/assets/laiive_UI_light_theme.html
+docs/design/assets/laiive-color-palette.png
+docs/design/assets/04-acid-genre-palette.png

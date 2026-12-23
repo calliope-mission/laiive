@@ -68,7 +68,7 @@ def schema_events(blobs: list[str], city: str) -> str:
     time (the source says `date_first`): read whole, Songkick's 34 Bergamo
     nights came back as 12 (2026-10-30). It is the venue's wall clock with the
     offset dropped and a space for the "T" ("2026-10-31 21:00"): the
-    extraction asks for naive local times, and extraction._DATE does not see
+    extraction asks for naive local times, and page_reader._DATE does not see
     a date glued to its "T".
     """
     lines = []

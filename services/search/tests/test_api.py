@@ -91,12 +91,12 @@ def test_sweep_writes_its_new_candidates_by_default(mock_reports_http, mock_neo4
 
 
 def test_sweep_worker_failure_marks_the_report_failed(mock_reports_http, monkeypatch):
-    from agent import discovery
+    from agent import sweep
 
     def boom(city, max_pages):
         raise RuntimeError("tavily down")
 
-    monkeypatch.setattr(discovery, "sweep_city", boom)
+    monkeypatch.setattr(sweep, "sweep_city", boom)
     response = client.post("/sweep", json={"city": "Berlin"})
     assert response.status_code == 202
     terminal = mock_reports_http.patch.call_args.kwargs["json"]

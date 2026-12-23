@@ -2,6 +2,7 @@
 
 import io
 import json
+from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
@@ -208,6 +209,98 @@ class TestSupersededEndpointsAreGone:
     )
     def test_gone(self, client, path):
         assert client.post(path, json={}).status_code == 404
+
+
+class TestTranslate:
+    """The admin console's review boxes: the owner's own language in, the set's
+    language out (docs/plans/admin-reviews.md, part 2)."""
+
+    def test_answers_the_text_in_the_asked_language(self, client, mock_openai):
+        set_extraction(mock_openai, "It should say it has no events for this artist.")
+        response = client.post(
+            "/translate",
+            json={
+                "text": "Debería decir que no tiene eventos de este artista.",
+                "to": "en",
+            },
+        )
+        assert response.status_code == 200
+        assert response.json() == {
+            "text": "It should say it has no events for this artist."
+        }
+        prompt = mock_openai.chat.completions.create.call_args.kwargs["messages"][0][
+            "content"
+        ]
+        assert "English (en)" in prompt
+        assert "Debería decir" in prompt
+
+    def test_an_empty_text_is_refused(self, client):
+        response = client.post("/translate", json={"text": "", "to": "en"})
+        assert response.status_code == 422
+
+    def test_a_failed_model_call_is_a_502(self, client, mock_openai):
+        mock_openai.chat.completions.create.side_effect = RuntimeError("down")
+        response = client.post("/translate", json={"text": "hola", "to": "en"})
+        assert response.status_code == 502
+
+
+class TestAddExtractionCase:
+    """The console's Add button (docs/plans/admin-reviews.md, part 2, step 10):
+    one file in, read by the pusher's own reader, kept in the bucket, its row
+    waiting for a label. The two Supabase calls are patched and the row read."""
+
+    TEXT = b"Saturday: Test Artist at Test Venue, Berlin."
+
+    def _add(self, client, name="programme.txt", **fields):
+        data = {"language": "en", "source": "a programme from the venue", **fields}
+        return client.post(
+            "/extraction-cases",
+            files={"file": (name, io.BytesIO(self.TEXT), "text/plain")},
+            data=data,
+        )
+
+    def test_a_document_becomes_a_waiting_case(self, client, mock_openai):
+        set_extraction(mock_openai, COMPLETE)
+        with (
+            patch(
+                "agent.scripts.extraction_cases.upload", return_value="text/plain"
+            ) as upload,
+            patch("agent.scripts.extraction_cases.upsert") as upsert,
+        ):
+            response = self._add(client, today="2026-11-18")
+        assert response.status_code == 201, response.text
+        assert response.json() == {
+            "id": "en-programme",
+            "kind": "document",
+            "drafts": 1,
+            "text": self.TEXT.decode(),
+        }
+        row = upsert.call_args.args[1]
+        assert row["id"] == "en-programme"
+        assert row["language"] == "en"
+        assert row["source"] == "a programme from the venue"
+        assert row["today"] == "2026-11-18"
+        assert row["media_path"] == "en-programme/programme.txt"
+        assert row["media_type"] == "text/plain"
+        assert row["drafts"][0]["venue"] == "Test Venue"
+        assert row["expect"] is None
+        # The bytes went to the bucket as they came, under the case's folder.
+        assert upload.call_args.args[1:] == (
+            self.TEXT,
+            "programme.txt",
+            "en-programme/programme.txt",
+        )
+
+    def test_a_wrong_day_is_refused(self, client):
+        response = self._add(client, today="yesterday")
+        assert response.status_code == 422
+
+    def test_without_a_supabase_key_it_says_so(self, client, mock_openai):
+        # conftest blanks SUPABASE_URL: nothing can be written from here.
+        set_extraction(mock_openai, COMPLETE)
+        response = self._add(client)
+        assert response.status_code == 503
+        assert "SUPABASE_URL" in response.json()["detail"]
 
 
 class TestIngest:
@@ -532,9 +625,9 @@ class TestValidateEventDraft:
                 stop.set()
                 await watcher
 
-            assert (
-                max(gaps) < 0.15
-            ), f"the event loop stalled for {max(gaps):.2f}s during the write"
+            assert max(gaps) < 0.15, (
+                f"the event loop stalled for {max(gaps):.2f}s during the write"
+            )
 
         pusher_api._write_or_raise = slow_write
         try:

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiFetch } from "./client";
 
 vi.mock("@/env", () => ({ env: { apiUrl: "http://gateway.test" } }));
-vi.mock("@/auth/supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: () => Promise.resolve({ data: { session: null } }) } },
 }));
 
@@ -39,5 +39,18 @@ describe("apiFetch and the content-type header", () => {
     await apiFetch("/api/transcribe", { method: "POST", body: new FormData() });
 
     expect(sentHeaders().has("content-type")).toBe(false);
+  });
+});
+
+describe("a refusal", () => {
+  it("carries the gateway's message and its code", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ code: "daily_limit", message: "back tomorrow" }), { status: 429 }),
+    );
+    await expect(apiFetch("/api/chat/stream", { method: "POST", body: "{}" })).rejects.toMatchObject({
+      status: 429,
+      code: "daily_limit",
+      message: "back tomorrow",
+    });
   });
 });

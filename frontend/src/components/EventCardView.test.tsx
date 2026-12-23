@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 import { EventCardView, shareLink, shareMessage } from "./EventCardView";
-import { claimTarget } from "@/auth/claimTarget";
+import { claimTarget } from "@/lib/claimTarget";
 import { translations } from "@/i18n/translations";
 import { renderWith } from "@/test/renderWith";
 

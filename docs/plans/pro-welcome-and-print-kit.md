@@ -1,5 +1,5 @@
 ---
-status: active
+status: blocked
 step: promote
 next: step 5, the owner's hands (Resend, DNS, Fly secrets, the Database Webhook); owner's eyes on the A4 and sticker PDFs
 ---
@@ -28,22 +28,22 @@ Owner's ask, 2026-10-27, three parts:
   only the first path; the row sees both.
 - There is no mail provider ("No email (no mail provider)", `done/pro-account.md`).
   Supabase's own mailer sends auth mails only. `laiive.com` mail lives at
-  `mx.buzondecorreo.com` (DEPLOY.md §4b): the apex MX must not move.
+  `mx.buzondecorreo.com` (docs/deploy.md §4b): the apex MX must not move.
 - `profiles.ui_language` defaults to `en` and is written only when the person picks a
-  language in settings (`frontend/src/i18n/useLanguagePreference.ts`). A Spanish pro
+  language in settings (`frontend/src/account/useLanguagePreference.ts`). A Spanish pro
   who never opened settings has `en` in the row while seeing Spanish.
 - The gateway holds the service key (`services/gateway/src/supabaseAdmin.ts`, PostgREST
   only). The email of a user comes from the auth admin API,
   `GET /auth/v1/admin/users/{id}` with the same key. Node 22 has `fetch`: an HTTP mail
   API needs no library.
-- Brand for print (`assets/brand/brand-rules.md`): the mark is a 477 px PNG, never
+- Brand for print (`docs/design/brand.md`): the mark is a 477 px PNG, never
   redrawn (keep it under 4 cm on paper, so it stays at 300 dpi); wordmark `laiive` in
   Bebas Neue; fuchsia `#FF2AA0` on ground `#0C0A0A`; cream `#F4EDE2`; no gradients.
   Fonts come from Google Fonts (`frontend/index.html`).
 - Tooling on this machine, no new dependency: Playwright Chromium runs in
   `services/search` (`page.pdf` makes a vector PDF of an HTML page); `uvx segno` makes
   a QR as SVG without touching any pyproject; Python's `zipfile` makes the packs.
-- Pro pages: `frontend/src/pages/ProOrg.tsx` is the shell to copy (header
+- Pro pages: `frontend/src/pro/ProOrg.tsx` is the shell to copy (header
   `bg-pro-chrome`, `Mark`, `UserMenu`); the promoter block of
   `frontend/src/components/UserMenu.tsx` is where the menu item goes; every string
   through `translations.ts` (en/es/it/ca/fr).
@@ -73,13 +73,13 @@ Owner's ask, 2026-10-27, three parts:
   five packs and decoding every QR: 176 per pack, all `https://laiive.com`; the only
   PDFs without one are the lips stickers, die-cuts, cut lines and the lips sheet, as
   the README says. The zips are committed (an exception in the large-file hook).
-- [x] 2. `/pro/print` (`frontend/src/pages/ProPrint.tsx`): the pack's own collection
+- [x] 2. `/pro/print` (`frontend/src/pro/ProPrint.tsx`): the pack's own collection
   image (`preview-<lang>.webp`, `preview/posters/00-collection.png` scaled to 1600 px,
   about 110 KB), one button "download the kit · ES" for the UI language, the other four
   as small links, a line on what is inside. Menu item "print kit" in the promoter block
   of `UserMenu`. Strings in five languages. A new pack needs a new preview beside it:
   open its `00-collection.png`, scale to 1600 px wide, save as WebP.
-- [x] 3. Welcome email in the gateway (`services/gateway/src/welcome.ts`):
+- [x] 3. Welcome email in the gateway (`services/gateway/src/routes/welcome.ts`):
   `POST /api/hooks/pro-welcome`, guarded by the `x-hook-secret` header against
   `WELCOME_HOOK_SECRET` (unset: refuses everything); takes the Supabase Database
   Webhook payload (`type, table, record, old_record`); sends only when
@@ -87,7 +87,7 @@ Owner's ask, 2026-10-27, three parts:
   auth admin API and `display_name, ui_language` from `profiles`; the text in five
   languages; one `fetch` to Resend (`RESEND_API_KEY`, `RESEND_URL` for tests). Answers
   204 whatever happened, a warn line if the send fails, no retries and no table: the
-  transition happens once per account. `test/welcome.test.ts` against the stubs.
+  transition happens once per account. `tests/welcome.test.ts` against the stubs.
 - [x] 4. The language follows the person: `becomePromoter(userId, org, language)` writes
   `profiles.ui_language` from the UI language right before the grant, best effort, so
   the row says what they see when the trigger fires.

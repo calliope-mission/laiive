@@ -1,0 +1,212 @@
+{
+  "notes": "The pusher's extraction set: promoter texts with the truth written beside them, read live by the production extraction model (agent/converters.py, `make evals-pusher`). Started with a few cases (owner, 2026-11-17: a few first, then enlarge) in the shape of the eleven texts hand-checked when the pusher moved to GPT-6 Luna (docs/plans/done/model-bench.md step 10): a wrong weekday, after midnight, tomorrow, a season of three, a price range, a festival, nothing to invent. Texts are written for the set; no promoter's words are kept here. Each case pins `today`, so a relative date resolves the same way on every run. `expect.count` is the number of events; `expect.events` is read by position (the prompt asks for text order). A field's expected value: null means the model must leave it empty, \"any\" means filled, a string is a case-insensitive equality, a number an equality; `artists` lists every name that must appear (as a whole or inside one extracted name) and pins the count; `group_name` and `group_kind` read the group. Labels say what a reader of the text expects, never what the model answered; a case the model fails gets a known_gap, never a relabel.",
+  "version": "1.0",
+  "prompt_version": "v1",
+  "test_cases": [
+    {
+      "id": "en-saturday-club-night",
+      "source": "written for the set, 2026-11-17: a plain one-night post",
+      "language": "en",
+      "today": "2026-11-17",
+      "text": "Saturday 28 November at Druso, Via Alcide De Gasperi 30, Ranica: THE SLOW DRIFT live. Doors 21:30, tickets 12€ at the door. Indie rock from Bergamo.",
+      "expect": {
+        "count": 1,
+        "events": [
+          {
+            "artists": [
+              "The Slow Drift"
+            ],
+            "venue": "Druso",
+            "address": "any",
+            "city": "Ranica",
+            "start_at": "2026-11-28T21:30:00",
+            "start_at_claim": "any",
+            "price_min": 12,
+            "price_max": null,
+            "price_currency": "EUR",
+            "genre": "indie-rock"
+          }
+        ]
+      }
+    },
+    {
+      "id": "es-free-gig-wrong-weekday",
+      "source": "written for the set, 2026-11-17: the 29th is a Sunday, the text says Saturday; the date is kept and the claim copied, the disagreement is checked downstream",
+      "language": "es",
+      "today": "2026-11-17",
+      "text": "¡Este sábado 29 de noviembre, concierto GRATIS de Los Ríos Secos en la Sala Nasti (calle Luna 12, Madrid)! Empezamos a las 22:00. Rock andaluz para todos.",
+      "expect": {
+        "count": 1,
+        "events": [
+          {
+            "artists": [
+              "Los Ríos Secos"
+            ],
+            "venue": "Sala Nasti",
+            "city": "Madrid",
+            "start_at": "2026-11-29T22:00:00",
+            "start_at_claim": "any",
+            "price_min": 0,
+            "genre": "any"
+          }
+        ]
+      }
+    },
+    {
+      "id": "it-after-midnight",
+      "source": "written for the set, 2026-11-17: a Friday night that starts at half past midnight is Saturday's first half hour",
+      "known_gap": "Red 2 of 2 on GPT-6 Luna, 2026-11-17: the model puts the half-past-midnight start on the named date itself (2026-11-20T00:30) where the night named is Friday's and its first half hour is Saturday's (the retriever reads a night to 06:00 the same way). Label kept; the fix is a code rule on the draft (a start before 06:00 on the date a text names as the night moves one day), not a prompt line.",
+      "language": "it",
+      "today": "2026-11-17",
+      "text": "Venerdì 20 novembre al Bolgia, via Grumello 10, Bergamo: dj set di Nuvola Nera. Ingresso 15 euro, si parte a mezzanotte e mezza. Techno tutta la notte.",
+      "expect": {
+        "count": 1,
+        "events": [
+          {
+            "artists": [
+              "Nuvola Nera"
+            ],
+            "venue": "Bolgia",
+            "city": "Bergamo",
+            "start_at": "2026-11-21T00:30:00",
+            "price_min": 15,
+            "price_currency": "EUR",
+            "genre": "techno"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ca-price-range",
+      "source": "written for the set, 2026-11-17: a range of prices and a doors time",
+      "language": "ca",
+      "today": "2026-11-17",
+      "text": "Dissabte 5 de desembre, La Mirona (carrer Amnistia Internacional 11, Salt): Vent del Nord en concert. Obertura de portes a les 20:30. Entrades de 18 a 25 euros.",
+      "expect": {
+        "count": 1,
+        "events": [
+          {
+            "artists": [
+              "Vent del Nord"
+            ],
+            "venue": "La Mirona",
+            "city": "Salt",
+            "start_at": "2026-12-05T20:30:00",
+            "price_min": 18,
+            "price_max": 25,
+            "price_currency": "EUR"
+          }
+        ]
+      }
+    },
+    {
+      "id": "en-season-of-three",
+      "source": "written for the set, 2026-11-17: one post, three nights, the venue and the price stated once for all",
+      "language": "en",
+      "today": "2026-11-17",
+      "text": "Our December programme at Paprica Jazz Club, Via Borgo Palazzo 14, Alzano Lombardo. All nights at 21:00, 10€ at the door:\n- Fri 4 Dec: Mira Tanaka Trio\n- Sat 12 Dec: The Low Tide Quartet\n- Sun 20 Dec: Oren Kaplan, solo piano",
+      "expect": {
+        "count": 3,
+        "events": [
+          {
+            "artists": [
+              "Mira Tanaka Trio"
+            ],
+            "venue": "Paprica Jazz Club",
+            "city": "Alzano Lombardo",
+            "start_at": "2026-12-04T21:00:00",
+            "price_min": 10
+          },
+          {
+            "artists": [
+              "The Low Tide Quartet"
+            ],
+            "venue": "Paprica Jazz Club",
+            "start_at": "2026-12-12T21:00:00",
+            "price_min": 10
+          },
+          {
+            "artists": [
+              "Oren Kaplan"
+            ],
+            "venue": "Paprica Jazz Club",
+            "start_at": "2026-12-20T21:00:00",
+            "price_min": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": "it-festival-night",
+      "source": "written for the set, 2026-11-17: a night that is part of a named festival",
+      "language": "it",
+      "today": "2026-11-17",
+      "text": "Bergamo Jazz Festival, anteprima d'inverno: domenica 29 novembre al Teatro Sociale (via Bartolomeo Colleoni 4, Bergamo) il quartetto di Lia Ferrante. Inizio ore 18:00, biglietti 20€.",
+      "expect": {
+        "count": 1,
+        "events": [
+          {
+            "artists": [
+              "Lia Ferrante"
+            ],
+            "venue": "Teatro Sociale",
+            "city": "Bergamo",
+            "start_at": "2026-11-29T18:00:00",
+            "price_min": 20,
+            "group_name": "Bergamo Jazz Festival",
+            "group_kind": "festival"
+          }
+        ]
+      }
+    },
+    {
+      "id": "es-tomorrow",
+      "source": "written for the set, 2026-11-17: a relative day, resolved from the pinned clock; no weekday or written date, so no claim",
+      "language": "es",
+      "today": "2026-11-17",
+      "text": "Mañana a las 21:30 tocan Las Olas Negras en el Café Berlín, Costanilla de los Ángeles 20, Madrid. Entrada 8 euros. Indie pop.",
+      "expect": {
+        "count": 1,
+        "events": [
+          {
+            "artists": [
+              "Las Olas Negras"
+            ],
+            "venue": "Café Berlín",
+            "city": "Madrid",
+            "start_at": "2026-11-18T21:30:00",
+            "start_at_claim": null,
+            "price_min": 8,
+            "genre": "indie-pop"
+          }
+        ]
+      }
+    },
+    {
+      "id": "en-this-thursday-nothing-invented",
+      "source": "written for the set, 2026-11-17: a weekday counted from the pinned clock, free entry, and no genre, address, link or price range to invent",
+      "language": "en",
+      "today": "2026-11-17",
+      "text": "Who's up for some live music? The Ferrymen play The Anchor in Girona this Thursday at 20:00. Free entry, bring friends.",
+      "expect": {
+        "count": 1,
+        "events": [
+          {
+            "artists": [
+              "The Ferrymen"
+            ],
+            "venue": "The Anchor",
+            "city": "Girona",
+            "start_at": "2026-11-19T20:00:00",
+            "price_min": 0,
+            "price_max": null,
+            "genre": null,
+            "address": null,
+            "ticket_url": null,
+            "group_name": null
+          }
+        ]
+      }
+    }
+  ]
+}

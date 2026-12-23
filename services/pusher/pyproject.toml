@@ -25,11 +25,16 @@ dev = [
     "pytest>=8.0",
     "pytest-timeout>=2.3",
     # pinned to .pre-commit-config.yaml's ruff-pre-commit rev so CI and hooks agree
-    "ruff==0.4.9",
+    "ruff==0.17.6",
 ]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+markers = [
+  # Live calls on the production extraction model: the extraction set, run by
+  # hand with `make evals-pusher`; `make check` deselects it.
+  "integration: marks tests as integration",
+]
 
 [tool.uv.sources]
 laiive-shared = { path = "../shared", editable = true }

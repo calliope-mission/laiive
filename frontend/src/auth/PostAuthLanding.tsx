@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useAuth } from "@/auth/AuthProvider";
+import { useAuth } from "@/components/AuthProvider";
 import { CALLBACK_PATH, takeDestination, takePendingPromoter } from "@/auth/postAuth";
 
 /**

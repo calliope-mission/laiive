@@ -1,6 +1,6 @@
 ---
-status: active
-step: urgent-product-fix
+status: blocked
+step: supply
 next: release the date-only fix; then corrections in batches with the owner's OK, and the root causes, Ink Club first
 ---
 # Fix the wrong event dates
@@ -46,7 +46,7 @@ of every upcoming event against its source (date, venue, city, artists), one ver
 - Why it did not run cannot be shown now: the search container was recreated on 2026-10-20 (its
   logs are gone) and the Wayback Machine has no capture near that day. Two gaps in the code allow
   it: (1) a page counts as vouched only when that sweep's own extract of it succeeded
-  (`discovery.py`: `vouched = {hit.url for hit in agenda}`), so when the extract fails the same page
+  (`agent/sweep.py`: `vouched = {hit.url for hit in agenda}`), so when the extract fails the same page
   can arrive as a search hit and be read with no resolution; (2) `preparse.resolve` passes entry
   lines that come before any month heading through silently, so a text that lost its heading is
   neither dated nor flagged.

@@ -17,7 +17,7 @@ export function liveAccent(mark = false): string {
 /**
  * The mark plus the wordmark, the one lockup the app uses. The PNG is the
  * original outline recoloured — never redrawn, never in a circle
- * (brand-rules.md, "Locked").
+ * (brand.md, "Locked").
  *
  * `live` cuts the same outline out of the live-accent world instead
  * (consumer screens only); the wordmark beside it never goes live.

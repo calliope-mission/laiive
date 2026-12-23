@@ -20,7 +20,7 @@ MAX_RETRIES = 3
 # json_object's Claude twin. A forced call of this tool is always a JSON object,
 # never prose: on "perfetto!!" Haiku 5.5 answered an Italian sentence 22 times in
 # 30 classifications, and the retry then ran a search
-# (docs/plans/evals-and-monitoring.md E6).
+# (docs/plans/done/evals-and-monitoring.md E6).
 # Not structured outputs: they want every field of every object listed, and the
 # classifier's schema is "too complex" for them (2026-11-11). One named field:
 # with none, Haiku sometimes wrapped the answer in a made-up key
@@ -44,7 +44,7 @@ def _json_text(block) -> str:
 
 class AnthropicChat:
     """Claude behind the one call the roles make: `chat.completions.create(...)`
-    and `.choices[0].message.content` (docs/plans/model-bench.md step 9).
+    and `.choices[0].message.content` (docs/plans/done/model-bench.md step 9).
 
     Thinking off and no temperature: that is how the bench measured Haiku 5.5,
     and it refuses a temperature anyway. The first system message is the system
@@ -88,7 +88,7 @@ class AnthropicChat:
 def get_openai_client(model: str = "") -> OpenAI | AnthropicChat:
     """The client every call in this service is made with; a `claude-` model
     gets Claude, anything else OpenAI (an OpenRouter slug in the bench too:
-    tests/bench_plugin.py patches `OpenAI` here).
+    tests/support/bench_plugin.py patches `OpenAI` here).
 
     Tracing is not a property of the client:
     `laiive_shared.tracing.setup_tracing` instruments the openai

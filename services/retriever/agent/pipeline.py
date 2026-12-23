@@ -24,22 +24,24 @@ from opentelemetry.trace import get_tracer, use_span
 
 from config import settings
 
-from .classifier import (
+from .stages.classifier import (
     CLASSIFIER_PROMPT_VERSION,
     Classification,
     Classifier,
     Constraints,
     Profile,
+    left_out_note,
     now_in,
     previous_searches,
     profile_from,
+    widen_day,
     wider_ring,
 )
-from .clarifier import CLARIFIER_PROMPT_VERSION, Clarifier
-from .composer import COMPOSER_PROMPT_VERSION, Composer
-from .executor import Executor
-from .resolver import Resolver
-from .router import PlanKind, route
+from .stages.clarifier import CLARIFIER_PROMPT_VERSION, Clarifier
+from .stages.composer import COMPOSER_PROMPT_VERSION, Composer
+from .stages.executor import Executor
+from .stages.resolver import Resolver
+from .stages.router import PlanKind, route
 from .tools.query_builder import QUERY_BUILDER_PROMPT_VERSION, QueryBuilderTool
 from .tools.safety_guard import SafetyGuardTool
 from .utils.llm_utils import get_openai_client
@@ -85,7 +87,7 @@ def known_context(
     """Place, day and hour, which the composer must always know (owner,
     2026-10-10). Without it "do you have my location?" got a guess. The home
     place that stood in for a location, and the genres the user likes, are
-    said too (plans/user-places.md), so a suggestion can lean on them."""
+    said too (docs/plans/done/user-places.md), so a suggestion can lean on them."""
     now = now_in(timezone)
     if location and location.get("home"):
         place = f"not shared; their home place, {location['city']}, stands in for it"
@@ -122,13 +124,16 @@ def alternatives_note(count: int, found: list[str]) -> str:
     )
 
 
-def many_results_note(count: int, capped: bool, ring: bool = False) -> str | None:
+def many_results_note(
+    count: int, capped: bool, ring: bool = False, one_day: bool = False
+) -> str | None:
     """Tell the composer it reads only the first page of a longer list.
 
     The chat shows ten cards and a "show more" button for the rest; past two
     pages the list is too long to browse, so the reply suggests narrowing it:
-    by genre or a start time (owner, 2026-10-14), and by a shorter distance
-    when the search had a centre to measure from.
+    by genre or a start time (owner, 2026-10-14), by a day when the ask spans
+    more than one (owner, 2026-11-12), and by a shorter distance when the
+    search had a centre to measure from.
     """
     page = settings.max_results_limit
     if count <= page:
@@ -136,9 +141,16 @@ def many_results_note(count: int, capped: bool, ring: bool = False) -> str | Non
     total = f"{count}+" if capped else str(count)
     note = f"{total} events matched; you see the first {page}, the chat shows the rest on demand"
     if count > 2 * page:
-        note += "; in one short sentence, suggest narrowing by genre or a start time"
+        ways = ["genre", "a start time"]
+        if not one_day:
+            ways.append("dates (a day or a weekend)")
         if ring:
-            note += ", or a shorter distance"
+            ways.append("a shorter distance")
+        note += (
+            "; in one short sentence, suggest narrowing by "
+            + ", ".join(ways[:-1])
+            + f" or {ways[-1]}"
+        )
     return note
 
 
@@ -308,7 +320,7 @@ class Pipeline:
         if not location and places and places.home_place:
             # Nobody shared a position: the home place stands in for it, so
             # "what's on tonight?" runs there instead of asking where (owner,
-            # 2026-10-18, plans/user-places.md). A shared position wins.
+            # 2026-10-18, docs/plans/done/user-places.md). A shared position wins.
             location = self.executor.home_location(places.home_place)
         if settings.enable_moderation:
             with stage(tracer, turn, "moderate"):
@@ -345,6 +357,9 @@ class Pipeline:
                         ),
                     }
                 )
+            left_out = left_out_note(result.classification)
+            if left_out:
+                result.notes.append(left_out)
             if result.classification.sub_queries:
                 with stage(tracer, turn, "resolve") as span:
                     read = self.resolver.resolve(result.classification, places)
@@ -455,7 +470,11 @@ class Pipeline:
                     q.found_within_km is not None
                     for q in result.classification.sub_queries
                 )
-                note = many_results_note(len(result.cards), capped, ring)
+                one_day = all(
+                    widen_day(q.date_from, q.date_to)
+                    for q in result.classification.sub_queries
+                )
+                note = many_results_note(len(result.cards), capped, ring, one_day)
                 if note is not None:
                     result.notes.append(note)
                 yield EventsResult(events=result.cards, capped=capped)

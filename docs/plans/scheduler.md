@@ -1,7 +1,7 @@
 ---
-status: todo
+status: blocked
 step: supply
-next: owner starts serve.py with make search-up running, then reviews each Wednesday's reports
+next: owner reads the auto-write note (Decisions, 2026-12-13), runs `prefect cloud login` (the saved key gets 401), then Start-ScheduledTask -TaskName "laiive flows"
 ---
 # Scheduler
 
@@ -31,12 +31,61 @@ next: owner starts serve.py with make search-up running, then reviews each Wedne
 - [ ] Run `serve.py` with `make search-up` running: search is local only (2026-10-13), so
       the Fly gateway cannot reach it, and the root `.env` now points the flows at the
       compose gateway. Checked 2026-10-14: an admin JWT through the local gateway gets 200.
+      Owner, 2026-11-12: "start it". The "laiive flows" Task Scheduler task is registered
+      (services/search/README.md: at logon, restarted if it dies, log in
+      `services/search/data/serve.log`). Its first start stopped on Prefect Cloud's 401:
+      the saved API key is no longer valid. Blocked on the owner's `prefect cloud login`,
+      then `Start-ScheduledTask -TaskName "laiive flows"`.
+- [x] The cities come back to the calendar (owner, 2026-12-13; branch
+      `feat/weekly-sweep-calendar`). `serve.py` holds six Wednesday sweeps in one table
+      (`WEEKLY_SWEEPS`), three hours apart, Europe/Madrid: `bergamo-province-weekly` 04:00,
+      `torino-province-weekly` 07:00, `marseille-weekly` 10:00, `san-francisco-weekly` 13:00,
+      `london-weekly` 16:00, `girona-weekly` 19:00. A test holds the table and
+      `DEFAULT_CITIES` together. Nothing fires until the step above is done.
 - [ ] On first run, delete the stale `backfill-nightly` deployment in Prefect Cloud by hand.
+      `torino-province-weekly`, `marseille-weekly` and `san-francisco-weekly` are registered
+      again under their old names since 2026-12-13, so they should come back to life rather
+      than show Late: check the list after the first start.
 - [ ] Per-city schedules and priorities, report retention, an alert when sweep quality drops
       below the baselines in `done/evals-and-monitoring.md`.
 - [ ] Optional: containerize `serve.py`.
 
 ## Decisions
+- The cities are back on the weekly calendar (owner, 2026-12-13, after every city was swept
+  by hand that day: `done/sweeps-2026-12-13.md`). This replaces "Bergamo only" below.
+  - Back as before: Torino, Marseille, San Francisco. New: London and Girona, hand runs
+    until now. Banyoles stays a hand run (9 credits that day for one event).
+  - A province town stays while its sweep pays. Torino keeps Venaria Reale, Settimo Torinese,
+    Pinerolo, Ivrea and Chieri (42 events for 29 credits); Moncalieri, Rivoli, Collegno and
+    Nichelino are out (8 for 23). Bergamo's nine towns are out (4 for 45, five reports with
+    nothing to write): the city's own sweep already reads the province's concerts off L'Eco
+    di Bergamo. The lake and mountain towns were listed for their summer seasons (not
+    decided: worth asking again before summer).
+  - Cost, in the Tavily credits each sweep used that day: Bergamo 8, Torino and its five
+    towns 38, Marseille 17, San Francisco 12, London 12, Girona 11. 98 a week, about 425 a
+    month of the 1,000 free ones (53 a week before, Bergamo with its towns). The weekly
+    backfill comes on top: one search for each venue it cannot geocode, 100 venues a run
+    at most.
+  - Auto-write stays as decided on 2026-10-14. What it means with that day's numbers: the
+    reports of these six lists held 930 "new" rows; the review kept 619 and held back 311
+    (Marseille 63 of 79): other towns, comedy and theatre, twins of nights the graph holds
+    under another name, misread dates. A scheduled run writes every "new" row, and those
+    311 are still "new" to the next one. `SEARCH_SWEEP_AUTO_WRITE=false` on the search
+    container turns each scheduled report into a dry run that waits for a hand approve.
+    Open: the owner's call before the first Wednesday.
+  - A scheduled run never writes a row marked "similar", and that mark holds back each
+    later night of a party that repeats: 20 of the 25 real nights among that day's 68
+    "similar" rows (Parti a 90, 2000 Mon Amour, a weekly house night). It belongs to
+    `dedup.md`.
+- Bergamo only (owner, 2026-11-12: "dont use credits for marseille, neither girona sweep,
+  neither torino sweep in prefect (we will focus on bergamo by now)"). `serve.py` keeps the
+  Bergamo province sweep, the weekly backfill and the Bergamo discovery flows; the Torino,
+  Marseille and San Francisco sweeps are out of it (San Francisco by the same reason, it was
+  not named). Girona was never scheduled: it is swept by hand. A city comes back as one
+  `to_deployment` block in `serve.py`.
+  Confirmed (owner, 2026-11-13): San Francisco stays out; the weekly backfill keeps running
+  as it is.
+  Replaced on 2026-12-13 (above). A city now comes back as one line of `WEEKLY_SWEEPS`.
 - Marseille auto-writes like the Italian provinces (owner, 2026-10-14): the weekly report is
   the review surface, a wrong row is removed after the fact rather than approved before.
 - The Fly gateway stays the public gateway (owner, 2026-10-14). The compose gateway that

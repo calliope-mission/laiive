@@ -24,9 +24,11 @@ export default {
     // list, 2026-10-15): small 15, body 18, display 28. Those are px, which the
     // phone's text-size setting does not scale; the rest of the ladder stays rem.
     fontSize: {
-      "2xs": "0.84375rem",          // 13.5 mono badges, status pills
+      // `--size-tiny` and `--size-secondary` are unset in the app, so the fallback
+      // holds; the admin shell sets all four sizes smaller (AdminConsole.tsx).
+      "2xs": "var(--size-tiny, 0.84375rem)",       // 13.5 mono badges, status pills
       xs: "var(--size-small)",      // 15   mono labels, section rules, the role line, a card's price
-      sm: "1.0625rem",              // 17   secondary copy, card pills, the FREE chip
+      sm: "var(--size-secondary, 1.0625rem)",      // 17   secondary copy, card pills, the FREE chip
       md: "var(--size-body)",       // 18   buttons, chips, UI copy, toasts, card meta
       base: "var(--size-body)",     // 18   every input — iOS zooms the page below 16
       lg: "1.25rem",                // 20   your own messages
@@ -54,7 +56,7 @@ export default {
         line: "var(--line)",
         "rail-strong": "var(--rail-strong)",
         "map-base": "var(--map-base)",
-        // The theme tokens (assets/brand/laiive-theme-tokens.css): the names
+        // The theme tokens (docs/design/laiive-theme-tokens.css): the names
         // whose light value is not just the dark one inverted. Widths go
         // through `border-[length:var(--border-w)]`.
         "card-border": "var(--card-border)",

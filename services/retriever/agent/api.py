@@ -21,6 +21,7 @@ from laiive_shared import (
     setup_tracing,
     sse_frame,
     transcribe,
+    validate_audio,
 )
 from loguru import logger
 from pydantic import BaseModel
@@ -30,7 +31,7 @@ from config import settings
 
 from . import eval_records
 from .clients.neo4j_client import neo4j_client
-from .executor import (
+from .stages.executor import (
     EVENT_LOOKUP_MAX_UIDS,
     build_artist_search,
     build_artists_by_uid,
@@ -40,6 +41,7 @@ from .executor import (
     rows_to_cards,
 )
 from .pipeline import Pipeline, TurnResult
+from .utils.audio import first_seconds
 from .utils.llm_utils import get_openai_client
 
 
@@ -100,6 +102,32 @@ def get_pipeline() -> Pipeline:
     return _pipeline
 
 
+# Aura Free pauses after three idle days and drops off DNS while it sleeps: from
+# 2026-11-14 to 2026-11-18 every chat answered "graph unavailable" until the
+# owner pressed Resume. One tiny read every few hours counts as activity, from
+# the one service that is always on (owner, 2026-11-18). Sleep first, so a
+# short-lived process (tests, a dev restart) never reads.
+KEEPALIVE_HOURS = 6
+
+
+def keepalive_once() -> bool:
+    try:
+        neo4j_client.execute_read_once("RETURN 1")
+        return True
+    except Exception as e:  # noqa: BLE001 - the next tick is the retry
+        logger.warning(f"Aura keep-alive read failed: {e}")
+        return False
+
+
+def _keep_aura_awake() -> None:
+    while True:
+        time.sleep(KEEPALIVE_HOURS * 3600)
+        keepalive_once()
+
+
+threading.Thread(target=_keep_aura_awake, daemon=True, name="aura-keepalive").start()
+
+
 # ============== Pydantic Models ==============
 
 
@@ -130,7 +158,7 @@ class ChatRequestSSE(BaseModel):
     # the pipeline keeps strings only, capped (pipeline.shown_uids).
     shown: Optional[List[str]] = None
     # The user's home place, usual places and likes, as the account page saved
-    # them (plans/user-places.md). Client input: classifier.profile_from caps
+    # them (docs/plans/done/user-places.md). Client input: classifier.profile_from caps
     # and validates it.
     profile: Optional[dict] = None
 
@@ -369,20 +397,24 @@ async def transcribe_audio(file: UploadFile = File(...)):
 
     Public on purpose: anonymous users get voice too (D7), so the gateway's
     anonymous per-IP quota is the only thing standing between this and a metered
-    Whisper bill — hence the size cap in laiive_shared.speech, checked before
-    the API call. The transcript goes back to the client, which sends it as an
+    Whisper bill — hence the size cap in laiive_shared.speech and the cut to the
+    first 90 seconds (utils/audio.py), both before the API call. The transcript goes back to the client, which sends it as an
     ordinary chat message; there is no separate voice path through the pipeline.
     """
     audio_bytes = await file.read()
     filename = file.filename or "audio.webm"
-    try:
-        text = await run_in_threadpool(
-            transcribe,
+
+    def cut_and_transcribe() -> str:
+        validate_audio(audio_bytes, filename)
+        return transcribe(
             get_openai_client(),
-            audio_bytes,
-            filename,
+            first_seconds(audio_bytes),
+            "recording.wav",
             settings.whisper_model,
         )
+
+    try:
+        text = await run_in_threadpool(cut_and_transcribe)
     except AudioTooLarge as e:
         raise HTTPException(413, str(e)) from e
     except (UnsupportedAudioFormat, ValueError) as e:

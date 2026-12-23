@@ -8,7 +8,18 @@ Like `neo4j_writer`, this module owns no API client: the caller passes its own,
 which keeps each service's test patching in one place.
 """
 
+import math
 from typing import Any
+
+from opentelemetry.trace import get_tracer
+
+# whisper-1 bills a recording by its length ($0.006 a minute), so it reports no
+# tokens and Phoenix costs it at $0. `transcribe` counts each started second as
+# one prompt token on its own span, and the whisper-1 price in the retriever's
+# agent/scripts/evals/traces.py turns that into dollars.
+# ponytail: Phoenix's token totals then include voice seconds; a cost attribute
+# Phoenix reads directly would end that, if one ever exists.
+tracer = get_tracer("laiive.speech")
 
 # Whisper's own hard limit is 25 MB. We stop well short of it: a minute of
 # webm/opus from a browser is ~1 MB, and anonymous transcription is a metered
@@ -57,8 +68,26 @@ def validate_audio(audio_bytes: bytes, filename: str) -> None:
 def transcribe(client: Any, audio_bytes: bytes, filename: str, model: str) -> str:
     """Validate, then transcribe. Returns the plain transcript."""
     validate_audio(audio_bytes, filename)
-    response = client.audio.transcriptions.create(
-        model=model,
-        file=(filename, audio_bytes),
-    )
+    with tracer.start_as_current_span("transcribe") as span:
+        response = client.audio.transcriptions.create(
+            model=model,
+            file=(filename, audio_bytes),
+        )
+        span.set_attributes(
+            {
+                "openinference.span.kind": "LLM",
+                "llm.model_name": model,
+                "laiive.audio.bytes": len(audio_bytes),
+            }
+        )
+        usage = getattr(response, "usage", None)
+        if getattr(usage, "type", None) == "duration":
+            billed = math.ceil(usage.seconds)
+            span.set_attributes(
+                {
+                    "laiive.audio.seconds": usage.seconds,
+                    "llm.token_count.prompt": billed,
+                    "llm.token_count.total": billed,
+                }
+            )
     return response.text.strip()

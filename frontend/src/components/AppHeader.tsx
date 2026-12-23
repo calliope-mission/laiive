@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useSavedUids } from "@/api/savedEvents";
-import { useAuth } from "@/auth/AuthProvider";
+import { useAuth } from "@/components/AuthProvider";
 import { Icon } from "@/components/Icon";
 import { Mark } from "@/components/Mark";
 import { UserMenu } from "@/components/UserMenu";

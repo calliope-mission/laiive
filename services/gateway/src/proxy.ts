@@ -2,10 +2,11 @@ import type { IncomingHttpHeaders } from "node:http";
 import httpProxy, { type FastifyHttpProxyOptions } from "@fastify/http-proxy";
 import type { FastifyInstance } from "fastify";
 import type { GatewayConfig } from "./config.js";
+import type { DailyCeiling } from "./daily.js";
 import { requireRole } from "./auth.js";
 
 /**
- * The chat's session id (docs/plans/evals-and-monitoring.md, "Session id"): one
+ * The chat's session id (docs/plans/done/evals-and-monitoring.md, "Session id"): one
  * conversation, a uuid v4 the browser mints. Client input, so it is kept only in
  * exactly that shape; anything else (a second copy, a longer string, another
  * uuid version) is dropped without an error, never a 4xx. A label that joins the
@@ -19,7 +20,18 @@ export function sessionIdOf(headers: IncomingHttpHeaders): string | undefined {
   return typeof raw === "string" && SESSION_ID.test(raw) ? raw.toLowerCase() : undefined;
 }
 
-export function registerProxies(app: FastifyInstance, config: GatewayConfig): void {
+/**
+ * The largest chat turn the gateway accepts. Twenty messages (what the chat
+ * sends) at the input's 2,000 characters, two bytes each, are about 80 kB; the
+ * biggest real one in a month was 3.6 kB (docs/plans/chat-and-voice-limits.md).
+ */
+export const CHAT_MAX_BYTES = 100 * 1024;
+
+export function registerProxies(
+  app: FastifyInstance,
+  config: GatewayConfig,
+  daily: DailyCeiling,
+): void {
   /**
    * The services trust identity headers because they are unreachable except
    * through the gateway — and, when INTERNAL_API_KEY is set, because they check.
@@ -53,22 +65,35 @@ export function registerProxies(app: FastifyInstance, config: GatewayConfig): vo
   // (audio/file uploads must not be buffered or parsed here).
 
   // /api/chat/* → retriever /chat/* — anonymous allowed (D7)
-  app.register(httpProxy, {
-    upstream: config.retrieverUrl,
-    prefix: "/api/chat",
-    rewritePrefix: "/chat",
-    proxyPayloads: false,
-    replyOptions,
+  // The body is parsed here, so Fastify's own limit applies, to a chunked body
+  // too: past it, a 413 and the retriever is never called. The plugin takes no
+  // bodyLimit, hence the hook; the scope keeps every other route on the default.
+  app.register(async (scope) => {
+    scope.addHook("onRoute", (route) => {
+      route.bodyLimit = CHAT_MAX_BYTES;
+    });
+    scope.addHook("preHandler", daily("chat"));
+    scope.register(httpProxy, {
+      upstream: config.retrieverUrl,
+      prefix: "/api/chat",
+      rewritePrefix: "/chat",
+      proxyPayloads: false,
+      replyOptions,
+    });
   });
 
   // /api/transcribe → retriever /transcribe — anonymous allowed: voice input is
   // public (D7). Multipart audio streams through unparsed, and the anonymous
-  // per-IP quota is what bounds the Whisper spend (the service also caps size).
-  app.register(httpProxy, {
-    upstream: config.retrieverUrl,
-    prefix: "/api/transcribe",
-    rewritePrefix: "/transcribe",
-    replyOptions,
+  // per-IP quota and the daily ceiling bound the Whisper spend (the service also
+  // caps size and seconds).
+  app.register(async (scope) => {
+    scope.addHook("preHandler", daily("voice"));
+    scope.register(httpProxy, {
+      upstream: config.retrieverUrl,
+      prefix: "/api/transcribe",
+      rewritePrefix: "/transcribe",
+      replyOptions,
+    });
   });
 
   // /api/events → retriever /events — anonymous allowed, read only.
@@ -123,7 +148,7 @@ export function registerProxies(app: FastifyInstance, config: GatewayConfig): vo
       replyOptions,
     });
     // No /api/push/validate-event: the pusher's write is reached only through
-    // /api/publish (orgs.ts), which checks the org seat and records ownership.
+    // /api/publish (routes/orgs.ts), which checks the org seat and records ownership.
     // A direct proxy wrote events nobody owned.
     scope.register(httpProxy, {
       upstream: config.pusherUrl,
@@ -131,24 +156,33 @@ export function registerProxies(app: FastifyInstance, config: GatewayConfig): vo
       rewritePrefix: "/ingest",
       replyOptions,
     });
-    // Named because scripts/e2e-live.mjs probes it for readiness and for the
-    // role-gate checks — the catch-all used to expose it by accident, this
-    // keeps it by decision.
-    scope.register(httpProxy, {
-      upstream: config.pusherUrl,
-      prefix: "/api/push/health",
-      rewritePrefix: "/health",
-      replyOptions,
-    });
   });
 
-  // /api/admin/search/* → search service — admin only.
+  // /api/admin/search/* → search service; the review boxes' translation and the
+  // extraction set's files → the pusher (docs/plans/admin-reviews.md, part 2)
+  // — admin only. The pusher routes are named, like every /api/push/* route: a
+  // catch-all would open its write.
   app.register(async (scope) => {
     scope.addHook("preHandler", requireRole("admin"));
     scope.register(httpProxy, {
       upstream: config.searchUrl,
       prefix: "/api/admin/search",
       rewritePrefix: "",
+      replyOptions,
+    });
+    scope.register(httpProxy, {
+      upstream: config.pusherUrl,
+      prefix: "/api/admin/push/translate",
+      rewritePrefix: "/translate",
+      replyOptions,
+    });
+    // A flyer, voice note or document into the publisher's extraction set
+    // (step 10): the pusher reads it and keeps it. An upload route, capped in
+    // server.ts like /api/push/ingest.
+    scope.register(httpProxy, {
+      upstream: config.pusherUrl,
+      prefix: "/api/admin/push/extraction-cases",
+      rewritePrefix: "/extraction-cases",
       replyOptions,
     });
   });

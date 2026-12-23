@@ -1,6 +1,6 @@
 // Vite inlines the file as a string at build time (`*?raw` is typed by
 // vite/client, already referenced from vite-env.d.ts).
-import sprite from "@brand/icons.svg?raw";
+import sprite from "./icons.svg?raw";
 
 /**
  * The brand icon sprite, inlined into the document once.
@@ -11,9 +11,8 @@ import sprite from "@brand/icons.svg?raw";
  * load, worst on /pro where the composer is nothing but icons.
  *
  * Inlining costs ~4KB in the bundle and removes the request entirely, so the
- * icons are present in the first frame. `assets/brand/icons.svg` stays the one
- * source of truth: this imports the brand pack's own file, so a fix to the
- * artwork still needs no code change.
+ * icons are present in the first frame. `icons.svg`, beside this file, is the one
+ * copy of the artwork, so a fix to it still needs no code change.
  *
  * The markup is the brand pack's, not user input, and its root <svg> already
  * carries `display:none`.

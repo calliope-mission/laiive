@@ -1,5 +1,5 @@
 {
-  "notes": "Golden set for agent/composer.py. Every assertion is a rule, not a judge: the composer's prompt makes checkable promises (one or two short sentences, never list events/dates/venues/prices, the conversation's language, one question when asking for the missing detail, never fabricate). A judge is deferred until something in the rubric is genuinely unjudgeable by rule. Cards are fixtures - no graph is read.",
+  "notes": "Golden set for agent/stages/composer.py. Every assertion is a rule, not a judge: the composer's prompt makes checkable promises (one or two short sentences, never list events/dates/venues/prices, the conversation's language, one question when asking for the missing detail, never fabricate). A judge is deferred until something in the rubric is genuinely unjudgeable by rule. Cards are fixtures - no graph is read.",
   "prompt_version": "v6",
   "cards": {
     "madrid_jazz": [
@@ -179,6 +179,17 @@
       "notes": ["the user asked for events other than the 3 already shown; these are different ones, or none are left"],
       "classification": {"query_type": "event_search", "moment": "refinement", "language": "en"},
       "expect": {"max_sentences": 2, "language": "en", "no_leakage": true, "mentions_any": ["other", "different", "more", "new", "another"]}
+    },
+    {
+      "id": "searches-left-out-are-said",
+      "message": "jazz in Madrid, Bergamo, Torino, Milano, Girona and Lleida",
+      "source": "owner, 2026-12-17 (plans/chat-and-voice-limits.md step 5): four searches a message, the rest dropped with a note",
+      "label_note": "The note is the one left_out_note writes. The reply has to say that two towns were not searched, or invite asking for them. Language unchecked: the detector read a correct English reply as Spanish, for its town names (2026-12-22).",
+      "check_language": false,
+      "cards": "madrid_jazz",
+      "notes": ["too many searches in one message: only the first 4 ran, not jazz Girona, jazz Lleida; say so and invite the user to ask for the rest next"],
+      "classification": {"query_type": "event_search", "moment": "first_query", "language": "en"},
+      "expect": {"max_sentences": 2, "language": "en", "no_leakage": true, "mentions_any": ["girona", "lleida", "rest", "first four", "first 4"]}
     }
   ]
 }

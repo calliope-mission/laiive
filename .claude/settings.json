@@ -30,7 +30,29 @@
       "Read(**/*.woff2)",
       "Read(**/*.ttf)",
       "Read(**/*.pdf)",
-      "Read(./docs/pm-log.jsonl)"
+      "Read(./docs/pm-log.jsonl)",
+      "Bash(git push*laiive*)",
+      "PowerShell(git push*laiive*)",
+      "Bash(git push*--force*)",
+      "Bash(git push* -f*)",
+      "Bash(git push* +*)",
+      "Bash(git push*--mirror*)",
+      "Bash(git push*--delete*)",
+      "Bash(git push* -d*)",
+      "Bash(git push* :**)",
+      "Bash(git push*--prune*)",
+      "Bash(git tag* -d*)",
+      "Bash(git tag*--delete*)",
+      "PowerShell(git push*--force*)",
+      "PowerShell(git push* -f*)",
+      "PowerShell(git push* +*)",
+      "PowerShell(git push*--mirror*)",
+      "PowerShell(git push*--delete*)",
+      "PowerShell(git push* -d*)",
+      "PowerShell(git push* :**)",
+      "PowerShell(git push*--prune*)",
+      "PowerShell(git tag* -d*)",
+      "PowerShell(git tag*--delete*)"
     ],
     "ask": [
       "Bash(*agent.scripts.*)",
@@ -49,6 +71,7 @@
   "plansDirectory": "./docs/plans",
   "hooks": {
     "SessionStart": [{ "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/roadmap-status.sh" }] }],
-    "Stop": [{ "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/plan-check.sh" }] }]
+    "Stop": [{ "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/plan-check.sh" }] }],
+    "PostToolUse": [{ "matcher": "Write|Edit", "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/ruff_on_edit.py\"", "timeout": 30, "statusMessage": "Formatting with ruff..." }] }]
   }
 }

@@ -28,7 +28,7 @@ os.environ["PHOENIX_ENABLED"] = "false"
 # test-graph-up` starts it, and CI runs it as a service container.
 import pytest  # noqa: E402
 
-from tests import graph_fixture  # noqa: E402
+from tests.support import graph_fixture  # noqa: E402
 
 
 @pytest.fixture(scope="session")
@@ -58,10 +58,10 @@ def frozen_graph():
 # ── eval runs (make evals) ───────────────────────────────────────────────────
 #
 # `--eval-runs` records every eval case's outcome and writes one row per suite
-# to evals/runs/<stamp>.json at the end; agent.scripts.eval_runs posts that to
-# Supabase for the admin console's AI tab (docs/plans/admin-metrics.md). Off by
+# to evals/runs/<stamp>.json at the end; agent.scripts.evals.eval_runs posts that to
+# Supabase for the admin console's AI tab (docs/plans/done/admin-metrics.md). Off by
 # default, so `make check` writes nothing.
-from tests import eval_runs as _eval_runs  # noqa: E402
+from tests.support import eval_collector as _eval_runs  # noqa: E402
 
 _RUNS = pytest.StashKey[_eval_runs.Collector]()
 
@@ -77,7 +77,7 @@ def pytest_addoption(parser):
         default="",
         help="what the run is for, on its experiment row (make evals LABEL=...)",
     )
-    # The model bench (docs/plans/model-bench.md): agent.scripts.model_bench
+    # The model bench (docs/plans/done/model-bench.md): agent.scripts.evals.model_bench
     # starts each run with this flag and a job file in BENCH_JOB.
     parser.addoption(
         "--bench",
@@ -90,7 +90,7 @@ def pytest_configure(config):
     if config.getoption("--eval-runs", default=False):
         config.stash[_RUNS] = _eval_runs.Collector()
         # The setup, before any test can touch settings (X2).
-        from tests import manifest
+        from tests.support import manifest
 
         config.stash[_RUNS].manifest = manifest.current()
         config.stash[_RUNS].label = config.getoption("--eval-label") or None
@@ -104,7 +104,7 @@ def pytest_configure(config):
             settings.phoenix_api_key,
         )
     if config.getoption("--bench", default=False):
-        from tests import bench_plugin
+        from tests.support import bench_plugin
 
         config.pluginmanager.register(bench_plugin.from_env(), "bench")
 
@@ -135,7 +135,7 @@ def pytest_runtest_makereport(item, call):
 def pytest_sessionfinish(session, exitstatus):
     collector = session.config.stash.get(_RUNS, None)
     if collector is not None and collector.cases:
-        from tests import manifest
+        from tests.support import manifest
 
         rows = collector.rows()
         path = _eval_runs.write(rows, stamp=collector.run_id)

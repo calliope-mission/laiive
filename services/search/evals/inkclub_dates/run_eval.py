@@ -5,8 +5,9 @@ Run from services/search:
     PYTHONPATH=. uv run --no-sync python evals/inkclub_dates/run_eval.py
 
 36 extractions, about a hundred small gpt-4o-mini calls (a few cents); no
-Tavily, no graph, no store. Writes results.csv for a person to judge and
-summary.md for the headline. README.md says what the columns mean.
+Tavily, no graph, no store. Writes results/results.csv for a person to judge,
+results/summary.md for the headline and results/runs.json with every draft.
+README.md says what the columns mean.
 """
 
 import csv
@@ -16,9 +17,11 @@ import re
 from datetime import date
 from unittest.mock import patch
 
-from agent import extraction, preparse
+from agent import page_reader, preparse
 
 HERE = pathlib.Path(__file__).parent
+# Everything a run writes, live_page.py's files too. Each run rewrites them.
+RESULTS = HERE / "results"
 
 URL = "https://www.inkclub.bergamo.it/calendario"
 
@@ -112,10 +115,10 @@ def _run(text: str, hint: str, today: date) -> list[dict]:
             return today
 
     # The prompt's "Today is ...", for the length of this one extraction.
-    with patch.object(extraction, "date", _Today):
+    with patch.object(page_reader, "date", _Today):
         # As the sweep would read it if Ink Club were vouched for: its entries
         # open with their date, raw ("GIO 2club") and resolved alike.
-        drafts = extraction.extract_events_from_page(
+        drafts = page_reader.extract_events_from_page(
             text, url=URL, city="Bergamo", hint=hint, vouched=True, date_first=True
         )
     return [
@@ -260,12 +263,15 @@ def main() -> None:
     for approach in APPROACHES:
         fields += [f"{approach}_date", f"{approach}_result"]
     fields += ["owner_verdict", "owner_notes"]
+    RESULTS.mkdir(exist_ok=True)
     # Semicolons and a BOM: it opens straight in an Italian or Spanish Excel.
-    with (HERE / "results.csv").open("w", encoding="utf-8-sig", newline="") as handle:
+    with (RESULTS / "results.csv").open(
+        "w", encoding="utf-8-sig", newline=""
+    ) as handle:
         writer = csv.DictWriter(handle, fieldnames=fields, delimiter=";", restval="")
         writer.writeheader()
         writer.writerows(rows)
-    (HERE / "runs.json").write_text(
+    (RESULTS / "runs.json").write_text(
         json.dumps(runs, ensure_ascii=False, indent=1), encoding="utf-8"
     )
 
@@ -279,7 +285,7 @@ def main() -> None:
             f"| {approach} | {t['returned']} | {t['good']} | {t['harmful']} | {t['false_future']} | "
             f"{t['harmless']} | {hit} of {of} |"
         )
-    (HERE / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (RESULTS / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n" + "\n".join(lines))
 
 

@@ -11,7 +11,7 @@ days:
   nothing is invented or moved into the future.
 
 Three ways of reading it, all with the production prompt - which since
-search-v2 spells out what counts as live music (agent/extraction.py):
+search-v2 spells out what counts as live music (agent/page_reader.py):
 
     llm        the page as fetched
     llm_hint   the page plus the best hint for its format
@@ -21,8 +21,8 @@ search-v2 spells out what counts as live music (agent/extraction.py):
 Run from services/search:
     PYTHONPATH=. uv run --no-sync python evals/inkclub_dates/live_page.py
 
-About 20 small gpt-4o-mini calls. Writes live_page_results.csv (one row per
-entry) and live_page_summary.md.
+About 20 small gpt-4o-mini calls. Writes results/live_page_results.csv (one
+row per entry) and results/live_page_summary.md.
 """
 
 import csv
@@ -34,7 +34,13 @@ from agent import preparse
 
 HERE = pathlib.Path(__file__).parent
 sys.path.insert(0, str(HERE))
-from run_eval import HINT, _blocks, _match, _run  # noqa: E402 - beside this file
+from run_eval import (  # noqa: E402 - beside this file
+    HINT,
+    RESULTS,
+    _blocks,
+    _match,
+    _run,
+)
 
 PAGE = "2026-07"
 DAYS = {"30 Jun": date(2026, 6, 30), "19 Sep": date(2026, 9, 19)}
@@ -121,7 +127,8 @@ def main() -> None:
                 )
 
     fields = list(rows[0])
-    with (HERE / "live_page_results.csv").open(
+    RESULTS.mkdir(exist_ok=True)
+    with (RESULTS / "live_page_results.csv").open(
         "w", encoding="utf-8-sig", newline=""
     ) as handle:
         writer = csv.DictWriter(handle, fieldnames=fields, delimiter=";", restval="")
@@ -159,7 +166,7 @@ def main() -> None:
             d["start_at"][:10] >= cutoff for d in strays[approach]["19 Sep"]
         )
         lines.append(f"| {approach} | {upcoming} |")
-    (HERE / "live_page_summary.md").write_text(
+    (RESULTS / "live_page_summary.md").write_text(
         "\n".join(lines) + "\n", encoding="utf-8"
     )
     print("\n" + "\n".join(lines))

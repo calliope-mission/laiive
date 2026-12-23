@@ -30,7 +30,7 @@ installed here** — use npm, despite `frontend/package.json` history.
 
 ## Steps
 
-1. Check the root `.env` exists. If it doesn't, tell the user to copy `.example.env` to `.env`
+1. Check the root `.env` exists. If it doesn't, tell the user to copy `.env.example` to `.env`
    and fill it in, then stop. All Python services read it as `env_file="../../.env"` and the
    gateway as `../../.env` from `services/gateway`, both relative to their own directory.
 
@@ -72,8 +72,9 @@ installed here** — use npm, despite `frontend/package.json` history.
    `VITE_API_URL` (`frontend/.env`, default `http://localhost:8000`), which the gateway allows
    via `CORS_ALLOW_ORIGINS` (default `http://localhost:8081`).
 
-7. Search only when the task needs sweeps — the gateway proxies to it whenever it is up
-   `.env` or the gateway answers `/api/admin/search/*` with 503:
+7. Search only when the task needs sweeps — the gateway proxies to it whenever it is up.
+   Starting the app marks every report still `running` as failed in Supabase, so never
+   start a second copy while a sweep runs (`services/search/CLAUDE.md`, first trap):
    ```powershell
    Set-Location <repo>/services/search; $env:VIRTUAL_ENV=""; uv run --no-sync python -m uvicorn agent.api:app --host 127.0.0.1 --port 8004
    ```
@@ -118,8 +119,8 @@ $env:CORS_ALLOW_ORIGINS="http://localhost:8081"
 $env:VITE_API_URL="http://localhost:8100"
 ```
 
-Then pass the matching `--port` to each uvicorn. Leave `frontend/.env` alone — it is committed
-config, not a scratchpad.
+Then pass the matching `--port` to each uvicorn. Leave `frontend/.env` alone — it is the owner's
+local config (git-ignored, a copy of `frontend/.env.example`), not a scratchpad.
 
 ## If a service dies on startup
 

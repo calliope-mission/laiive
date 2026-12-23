@@ -18,24 +18,23 @@ up-dev:
 down:
 	docker compose down
 
-# The trace collector alone — the rest of the dev compose is idle shells, so
-# `up-dev` is the wrong tool when all you want is somewhere for spans to land.
+# The trace collector alone: `up-dev` builds and starts the whole stack, which
+# is a lot when all you want is somewhere for spans to land.
 phoenix:
 	docker compose up -d phoenix
 	@echo "Phoenix UI: http://localhost:6006"
 
 # Production traces, kept by the gateway in Supabase, into this Phoenix as
 # prod-laiive-*; then Phoenix's daily costs back to the admin console. By hand,
-# like evals (docs/plans/production-tracing.md). Run `make phoenix` first.
+# like evals (docs/plans/done/production-tracing.md). Run `make phoenix` first.
 traces:
-	cd services/retriever && uv run --no-sync python -m agent.scripts.traces
+	cd services/retriever && uv run --no-sync python -m agent.scripts.evals.traces
 
 # The real search service (it never goes to Fly) plus a local gateway in front
 # of it, which is what serve.py's flows call (GATEWAY_URL=http://127.0.0.1:8000).
-# `-f` skips docker-compose.override.yml, whose search is an idle dev shell.
 # The gateway's admin search routes need no retriever or pusher, hence --no-deps.
 search-up:
-	docker compose -f docker-compose.yml up -d --build --no-deps --wait redis search gateway
+	docker compose up -d --build --no-deps --wait redis search gateway
 
 # --------------- local service starters (gateway :8000 is the only public surface) ---------------
 # `uv run uvicorn` fails on some machines ("Failed to canonicalize script path");
@@ -52,16 +51,21 @@ start-gateway:
 start-search:
 	cd services/search && uv sync && uv run --no-sync python -m uvicorn agent.api:app --host 127.0.0.1 --port 8004 --reload
 
+# The API URL is exported for this target rather than prefixed inline: make
+# runs recipes through cmd.exe from PowerShell, and a `VAR=value cmd` prefix
+# fails there ("'VITE_API_URL' is not recognized", 2026-11-10). GATEWAY_PORT
+# always has a value (exported below), so the variable is always set.
+start-frontend: export VITE_API_URL = http://localhost:$(GATEWAY_PORT)
 start-frontend:
-	cd frontend && npm install && $(if $(GATEWAY_PORT),VITE_API_URL=http://localhost:$(GATEWAY_PORT) )npx vite --port 8081 --strictPort
+	cd frontend && npm install && npx vite --port 8081 --strictPort
 
 # The whole chat stack in one terminal: retriever :8002, gateway :8020,
 # frontend :8081. Pusher is not part of it - `make start-pusher` separately
-# for the pro flow. The local gateway defaults to 8010, not 8000: VaiVia's
+# for the pro flow. The local gateway defaults to 8020, not 8000: VaiVia's
 # uvicorn owns :8000 on this box and stays. The gateway reads GATEWAY_PORT
-# from the env, and start-frontend passes the matching inline VITE_API_URL,
-# which beats frontend/.env. Deploys are untouched (fly.toml sets its own
-# port).
+# from the env, and start-frontend exports the matching VITE_API_URL, which
+# beats frontend/.env. Deploys are untouched (deploy/fly/gateway.toml sets
+# its own port).
 export GATEWAY_PORT ?= 8020
 dev:
 	$(MAKE) -j3 start-retriever start-gateway start-frontend
@@ -79,7 +83,7 @@ test-retriever:
 	cd services/retriever && uv sync && uv run --no-sync python -m pytest -q -m "not integration"
 
 test-pusher:
-	cd services/pusher && uv sync && uv run --no-sync python -m pytest -q
+	cd services/pusher && uv sync && uv run --no-sync python -m pytest -q -m "not integration"
 
 test-search:
 	cd services/search && uv sync && uv run --no-sync python -m pytest -q
@@ -137,17 +141,26 @@ check-graph: test-graph-up
 # run it with the model in the environment (COMPOSER_MODEL=... make evals),
 # three times: one run is noise. `--eval-runs` writes one row per suite to evals/runs/, and
 # the second line posts it to Supabase `eval_runs` for the admin console's AI
-# tab (docs/plans/admin-metrics.md). The `-` keeps going on a red run so the
+# tab (docs/plans/done/admin-metrics.md). The `-` keeps going on a red run so the
 # container still comes down; read the summary at the end. Each run is one
-# experiment (`experiment_runs`, its setup written down by tests/manifest.py);
+# experiment (`experiment_runs`, its setup written down by tests/support/manifest.py);
 # `make evals LABEL=<slug>` says what it was for. A missing label blocks nothing.
 evals: test-graph-up
-	-cd services/retriever && uv run --no-sync python -m pytest -v --timeout=180 --eval-runs --eval-label="$(LABEL)" tests/test_eval_cases.py tests/test_classifier_cases.py tests/test_clarifier_cases.py tests/test_composer_cases.py tests/test_retrieval_cases.py tests/test_retrieval_vector_cases.py tests/test_resolver_cases.py tests/test_turn_cases.py
-	-cd services/retriever && uv run --no-sync python -m agent.scripts.eval_runs
+	-cd services/retriever && uv run --no-sync python -m pytest -v --timeout=180 --eval-runs --eval-label="$(LABEL)" tests/cases/test_eval_cases.py tests/cases/test_classifier_cases.py tests/cases/test_clarifier_cases.py tests/cases/test_composer_cases.py tests/cases/test_retrieval_cases.py tests/cases/test_retrieval_vector_cases.py tests/cases/test_resolver_cases.py tests/cases/test_turn_cases.py
+	-cd services/retriever && uv run --no-sync python -m agent.scripts.evals.eval_runs
 	$(MAKE) test-graph-down
 
-# The model bench (docs/plans/model-bench.md): each role's suites over the models in
-# services/retriever/evals/bench/models.toml, through OpenRouter (OPENROUTER_API_KEY in
+# The pusher's extraction set, live (docs/plans/self-improvement-loop.md P11): promoter
+# inputs with the truth written beside them, read by the production extraction model.
+# The labelled set is pulled from the console first (admin-reviews.md part 2), so what
+# the owner labelled is what is measured; offline, the file as committed is read.
+# A few cases to start, about $0.01 a run; no run file or Supabase row until it grows.
+evals-pusher:
+	-cd services/pusher && uv run --no-sync python -m agent.scripts.extraction_cases export
+	cd services/pusher && uv run --no-sync python -m pytest -v --timeout=120 -m integration tests/test_extraction_cases.py
+
+# The model bench (docs/plans/done/model-bench.md): each role's suites over the models in
+# services/retriever/evals/models.toml, through OpenRouter (OPENROUTER_API_KEY in
 # the root .env, local only). Arguments are make variables, all optional:
 #   make bench ROLES=composer MODELS=vendor/a,vendor/b REPEATS=1 MAX_USD=0.25 TURNS=1
 #   make bench DRY=1     the plan and the preflight, no paid call
@@ -159,9 +172,38 @@ BENCH_ARGS = $(if $(ROLES),--roles $(ROLES)) $(if $(MODELS),--models $(MODELS)) 
 	$(if $(TURNS),--with-turns) $(if $(DRY),--dry-run) $(if $(RESUME),--resume)
 
 bench: test-graph-up
-	-cd services/retriever && uv run --no-sync python -m agent.scripts.model_bench run $(BENCH_ARGS)
-	$(if $(DRY),,-cd services/retriever && uv run --no-sync python -m agent.scripts.model_bench post)
+	-cd services/retriever && uv run --no-sync python -m agent.scripts.evals.model_bench run $(BENCH_ARGS)
+	$(if $(DRY),,-cd services/retriever && uv run --no-sync python -m agent.scripts.evals.model_bench post)
 	$(MAKE) test-graph-down
+
+# --------------- the city discovery pipeline (docs/plans/city-discovery-pipeline.md) -------------
+# Thin HTTP clients of the local gateway (`make search-up` first): each target
+# starts a stage in the search container, waits for its job row and prints the
+# summary with the budget line per provider. CITY=bergamo by default.
+#   make discover MODE=intense   the first, wide search for sources (1a)
+#   make discover                the review every two months (1b, the default MODE)
+#   make profile-sources         each unchecked source's channels, found and chosen
+#   make collect                 the new Instagram posts into the review queue
+#   make agendas                 the dated web agendas into the review queue (weekly)
+#   make pipeline-eval DAYS=7    the numbers and the weekly improvement summary
+# The same flows run on a schedule from flows/serve.py (see services/search/README.md).
+CITY ?= bergamo
+MODE ?= review
+DAYS ?= 7
+discover:
+	cd services/search && uv run --no-sync python -m flows.city_discovery discover --city $(CITY) --mode $(MODE)
+
+profile-sources:
+	cd services/search && uv run --no-sync python -m flows.city_discovery profile --city $(CITY)
+
+collect:
+	cd services/search && uv run --no-sync python -m flows.city_discovery collect --city $(CITY)
+
+agendas:
+	cd services/search && uv run --no-sync python -m flows.city_discovery agendas --city $(CITY)
+
+pipeline-eval:
+	cd services/search && uv run --no-sync python -m flows.city_discovery eval --city $(CITY) --days $(DAYS) --week
 
 # --------------- release (see README.md, Releasing) ----------------------------------------------------
 # Run on main, after the release PR from develop has merged: cz reads the
@@ -177,7 +219,7 @@ release:
 release-dry-run:
 	uvx --from commitizen==3.13.0 cz bump --changelog --dry-run --yes
 
-# --------------- deploy (Fly.io, see DEPLOY.md) ---------------------------------------------------
+# --------------- deploy (Fly.io, see docs/deploy.md) ---------------------------------------------------
 # The build context must be services/ (the Dockerfiles COPY shared/ + the service);
 # the redis app deploys from a stock image, so any context works.
 # Secrets first: fly-secrets-check reports missing key NAMES without touching Fly.
@@ -200,7 +242,7 @@ fly-deploy-%:
 fly-deploy-redis:
 	flyctl deploy . --config deploy/fly/redis.toml
 
-# Production models changed with no image build (docs/plans/model-bench.md
+# Production models changed with no image build (docs/plans/done/model-bench.md
 # step 10). TO=luna: every role on GPT-6 Luna, OpenAI only, so an Anthropic
 # outage too. TO=haiku: the classifier and clarifier stay on Claude Haiku 5.5;
 # since the composer moved to Luna (2026-11-11) that is the config.py defaults.

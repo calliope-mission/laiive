@@ -60,7 +60,7 @@ Windows. `bun` is NOT installed — npm/node. Port 8080 is EnterpriseDB's.
   fine on `2099d44c.databases.neo4j.io`.
 - Re-checking one venue after a geocoder fix: the repair sweep only selects venues that are
   unstamped, non-`venue`, or checked over 7 days ago — exactly not the one a fix would correct.
-  `cd services/search && uv run --no-sync python scripts/recheck_venue.py "<venue>"` clears the
+  `cd services/search && uv run --no-sync python -m agent.scripts.recheck_venue "<venue>"` clears the
   stamp and re-runs it (an Aura write). The re-run is bounded to twice the names cleared and
   ordered misplaced-first, then arbitrarily, so with a backlog of unstamped or centroid venues
   the cleared one may not be reached (2026-10-15: three of four were not). Then run the
@@ -75,7 +75,7 @@ Windows. `bun` is NOT installed — npm/node. Port 8080 is EnterpriseDB's.
 - Browser automation: `computer`'s `type` action does not reach this app's inputs — use
   `form_input` with a ref from `read_page`, and click by `ref` rather than coordinates.
 - `gh pr edit` dies on the GraphQL Projects-classic deprecation. Edit a PR with
-  `gh api -X PATCH repos/ai-safe-earth/laiive/pulls/N --input f.json`.
+  `gh api -X PATCH repos/calliope-mission/laiive/pulls/N --input f.json`.
 
 **Flaky tests**
 

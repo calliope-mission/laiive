@@ -11,6 +11,7 @@ from datetime import date
 
 from laiive_shared import EventDraft, transcribe
 from laiive_shared.drafts import entries_from_json, entry_to_draft, strip_fences
+from laiive_shared.language import LANGUAGE_NAMES, normalize_language
 from laiive_shared.llm import sampling
 from loguru import logger
 from openai import OpenAI
@@ -18,6 +19,10 @@ from openai import OpenAI
 from config import settings
 
 _client = OpenAI(api_key=settings.openai_api_key)
+
+# Bumped on a reviewed change of the words below; the extraction set
+# (evals/datasets/extraction/test_cases.json) is read against this version.
+EXTRACTION_PROMPT_VERSION = "v1"
 
 EXTRACTION_PROMPT = """Extract live music events from this text. Today is {today}.
 
@@ -134,16 +139,17 @@ def refine_draft(draft: EventDraft, text: str) -> EventDraft:
     return entry_to_draft(data) or draft
 
 
-def extract_drafts_from_text(text: str) -> list[EventDraft]:
+def extract_drafts_from_text(text: str, today: date | None = None) -> list[EventDraft]:
     """LLM extraction of every event described in free text.
 
     One extraction path whether the promoter sent one gig or fifty: the whole
     conversation is re-read every turn, so a later sentence ("all of them are
     at Sala Clamores", "the third one starts at 21:00") lands on the right
-    drafts without any merge rules on either side of the wire.
+    drafts without any merge rules on either side of the wire. `today` pins
+    the clock for the extraction set; the service never passes one.
     """
     data = _ask_json(
-        EXTRACTION_PROMPT.format(today=date.today().isoformat(), text=text),
+        EXTRACTION_PROMPT.format(today=(today or date.today()).isoformat(), text=text),
         "extraction",
     )
     # An unparseable reply (None) has no entries, so it gives no drafts.
@@ -155,6 +161,40 @@ def extract_drafts_from_text(text: str) -> list[EventDraft]:
     if len(drafts) > 1:
         logger.info(f"Extraction recognized {len(drafts)} events")
     return drafts
+
+
+TRANSLATE_PROMPT = """Rewrite the text below in {language} ({code}).
+
+If it is in another language, translate it. If it is already in {language}, keep
+it and correct its grammar and spelling. Keep the meaning, the tone and the
+length. Keep every name as written: people, bands, venues, cities, events,
+products, and anything in quotes. Return the rewritten text only.
+
+Text:
+{text}"""
+
+
+def translate(text: str, to: str) -> str:
+    """The admin console's review boxes (docs/plans/admin-reviews.md, part 2):
+    the owner writes a note in their own language, the set reads another, and
+    this answers the note in the set's. The extraction model, one small call;
+    an error is the caller's to report, since the owner is waiting on it."""
+    code = normalize_language(to)
+    response = _client.chat.completions.create(
+        model=settings.conversation_model,
+        messages=[
+            {
+                "role": "user",
+                "content": TRANSLATE_PROMPT.format(
+                    language=LANGUAGE_NAMES.get(code, code),
+                    code=code,
+                    text=text.strip(),
+                ),
+            }
+        ],
+        **sampling(settings.reasoning, 0.0),
+    )
+    return (response.choices[0].message.content or "").strip()
 
 
 def audio_to_text(audio_bytes: bytes, filename: str = "audio.webm") -> str:

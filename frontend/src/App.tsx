@@ -1,37 +1,45 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
 import { Toaster } from "sonner";
-import { AiTab } from "@/admin/AiTab";
-import { HomeworkTab } from "@/admin/HomeworkTab";
-import { ExperimentsTab } from "@/admin/ExperimentsTab";
-import { ProblemsTab } from "@/admin/ProblemsTab";
-import { ProductTab } from "@/admin/ProductTab";
-import { UsageTab } from "@/admin/UsageTab";
-import { AuthProvider } from "@/auth/AuthProvider";
+import { AiTab } from "@/admin/tabs/AiTab";
+import { AnswersReview } from "@/admin/reviews/AnswersReview";
+import { ExperimentsTab } from "@/admin/tabs/ExperimentsTab";
+import { ExtractionReview } from "@/admin/reviews/ExtractionReview";
+import { ProblemsTab } from "@/admin/tabs/ProblemsTab";
+import { ProductTab } from "@/admin/tabs/ProductTab";
+import { ReviewsTab } from "@/admin/reviews/ReviewsTab";
+import { UsageTab } from "@/admin/tabs/UsageTab";
+import { AuthProvider } from "@/components/AuthProvider";
 import { RequireRole } from "@/auth/RequireRole";
 import { PostAuthLanding } from "@/auth/PostAuthLanding";
 import { CALLBACK_PATH } from "@/auth/postAuth";
 import { IconSprite } from "@/components/IconSprite";
 import { useLiveAccents } from "@/hooks/useLiveAccents";
 import { LanguageProvider } from "@/i18n/useTranslation";
-import Account from "@/pages/Account";
-import AdminConsole, { MailTab } from "@/pages/AdminConsole";
-import AdminQueue from "@/pages/AdminQueue";
-import AdminReport from "@/pages/AdminReport";
-import Auth from "@/pages/Auth";
-import AuthCallback from "@/pages/AuthCallback";
-import Chat from "@/pages/Chat";
-import Invite from "@/pages/Invite";
-import NotFound from "@/pages/NotFound";
-import ProOrg from "@/pages/ProOrg";
-import ProPrint from "@/pages/ProPrint";
-import ProSubmit from "@/pages/ProSubmit";
-import Promote from "@/pages/Promote";
-import Saved from "@/pages/Saved";
+import Account from "@/account/Account";
+import AdminConsole, { MailTab, Narrow } from "@/admin/AdminConsole";
+import AdminQueue from "@/admin/reviews/AdminQueue";
+import AdminReport from "@/admin/reviews/AdminReport";
+import { EventsReview, RunsPage, SourcesReview } from "@/admin/reviews/AdminReview";
+import Auth from "@/auth/Auth";
+import AuthCallback from "@/auth/AuthCallback";
+import Chat from "@/chat/Chat";
+import Invite from "@/auth/Invite";
+import NotFound from "@/components/NotFound";
+import ProOrg from "@/pro/ProOrg";
+import ProPrint from "@/pro/ProPrint";
+import ProSubmit from "@/pro/ProSubmit";
+import Promote from "@/pro/Promote";
+import Saved from "@/account/Saved";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
 });
+
+function OldReport() {
+  const { id = "" } = useParams();
+  return <Navigate to={`/admin/reviews/sweeps/${id}`} replace />;
+}
 
 export default function App() {
   useLiveAccents();
@@ -100,35 +108,33 @@ export default function App() {
                 }
               >
                 <Route index element={<Navigate to="usage" replace />} />
-                <Route path="usage" element={<UsageTab />} />
-                <Route path="ai" element={<AiTab />} />
-                <Route path="experiments" element={<ExperimentsTab />} />
-                {/* The Models tab became Experiments (X4): old links land there. */}
-                <Route path="models" element={<Navigate to="../experiments" replace />} />
-                <Route path="product" element={<ProductTab />} />
-                <Route path="problems" element={<ProblemsTab />} />
-                <Route path="homework" element={<HomeworkTab />} />
-                <Route path="mail" element={<MailTab />} />
+                <Route element={<Narrow />}>
+                  <Route path="usage" element={<UsageTab />} />
+                  <Route path="ai" element={<AiTab />} />
+                  <Route path="experiments" element={<ExperimentsTab />} />
+                  {/* The Models tab became Experiments (X4): old links land there. */}
+                  <Route path="models" element={<Navigate to="/admin/experiments" replace />} />
+                  <Route path="product" element={<ProductTab />} />
+                  <Route path="problems" element={<ProblemsTab />} />
+                  <Route path="reviews" element={<ReviewsTab />} />
+                  <Route path="mail" element={<MailTab />} />
+                </Route>
+                {/* One item at a time, the whole width. The search sets and the
+                    sweep reports read the search service, which runs only on
+                    the owner's machine, so they work against the local gateway. */}
+                <Route path="reviews/answers/:kind" element={<AnswersReview />} />
+                <Route path="reviews/extraction" element={<ExtractionReview />} />
+                <Route path="reviews/events" element={<EventsReview />} />
+                <Route path="reviews/sources" element={<SourcesReview />} />
+                <Route path="reviews/runs" element={<RunsPage />} />
+                <Route path="reviews/sweeps" element={<AdminQueue />} />
+                <Route path="reviews/sweeps/:id" element={<AdminReport />} />
+                {/* The addresses before Reviews (2026-11-13). */}
+                <Route path="homework" element={<Navigate to="/admin/reviews" replace />} />
+                <Route path="sweeps" element={<Navigate to="/admin/reviews/sweeps" replace />} />
+                <Route path="reports/:id" element={<OldReport />} />
+                <Route path="review" element={<Navigate to="/admin/reviews/events" replace />} />
               </Route>
-              {/* The sweep queue: its numbers come from the search service,
-                  which runs only on the owner's machine, so it works against
-                  the local gateway alone. */}
-              <Route
-                path="/admin/sweeps"
-                element={
-                  <RequireRole minimum="admin">
-                    <AdminQueue />
-                  </RequireRole>
-                }
-              />
-              <Route
-                path="/admin/reports/:id"
-                element={
-                  <RequireRole minimum="admin">
-                    <AdminReport />
-                  </RequireRole>
-                }
-              />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>

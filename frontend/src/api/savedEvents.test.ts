@@ -5,7 +5,7 @@ const api = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock("@/api/client", () => ({ apiFetch: api.fetch, ApiError: class extends Error {} }));
 // The list half of the module never runs here; the client is imported at
 // module scope, so it still has to resolve.
-vi.mock("@/auth/supabase", () => ({ supabase: {} }));
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
 function respondWith(uids: string[]) {
   return {

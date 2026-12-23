@@ -13,7 +13,7 @@ import { cn } from "@/lib/cn";
  * it. Only the send carries the accent, filled with dark ink — fuchsia on the
  * consumer side, cyan on pro — and it keeps that accent while it waits, dimmed
  * rather than greyed, so the send is never the colourless control in the row.
- * While a reply streams the send slot becomes stop. brand-rules.md carries the
+ * While a reply streams the send slot becomes stop. brand.md carries the
  * spec.
  *
  * The field grows with the message, one line to six, and then scrolls.
@@ -39,6 +39,7 @@ export function Composer({
   placeholder,
   transcribe,
   onTranscript,
+  maxRecordingSeconds,
   attachSlot,
 }: {
   value: string;
@@ -52,6 +53,7 @@ export function Composer({
   placeholder: string;
   transcribe: (recording: Blob) => Promise<string>;
   onTranscript: (text: string) => void;
+  maxRecordingSeconds?: number;
   /** The pro attach control; the consumer side passes nothing and gets nothing. */
   attachSlot?: ReactNode;
 }) {
@@ -140,6 +142,7 @@ export function Composer({
             transcribe={transcribe}
             onTranscript={onTranscript}
             onRecordingChange={setRecording}
+            maxSeconds={maxRecordingSeconds}
             disabled={disabled || isStreaming}
           />
         </span>

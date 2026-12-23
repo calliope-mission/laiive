@@ -1,0 +1,583 @@
+"""
+FastAPI endpoint tests — health checks, chat endpoints, both SSE protocols.
+The pipeline is faked; no Neo4j or OpenAI needed.
+"""
+
+import inspect
+import io
+from unittest.mock import MagicMock, patch
+
+import pytest
+from fastapi.testclient import TestClient
+from laiive_shared import EventCard, EventsResult, MessageDelta, Status
+
+import agent.api as api_module
+from agent.stages.classifier import Classification
+
+CARD = EventCard(
+    uid="e1",
+    name="Noche de Jazz",
+    artists=["Marta Sánchez Trio"],
+    venue="Café Central",
+    city="Madrid",
+    start_at="2026-08-20T21:00:00+00:00",
+    price_min=15.0,
+    source="seed",
+)
+
+
+class FakePipeline:
+    """Replays a scripted turn and fills the TurnResult like the real one."""
+
+    def __init__(
+        self, cards=None, text="Jazz on the way.", cyphers=None, moment="first_query"
+    ):
+        self.cards = cards if cards is not None else [CARD]
+        self.text = text
+        self.cyphers = cyphers if cyphers is not None else ["MATCH (e:Event) RETURN e"]
+        self.moment = moment
+
+    def run_turn(
+        self,
+        user_message,
+        history=None,
+        location=None,
+        result=None,
+        timezone=None,
+        request_id="",
+        previous=None,
+        shown=None,
+        profile=None,
+        session_id="",
+    ):
+        self.seen_session_id = session_id
+        self.seen_timezone = timezone
+        self.seen_previous = previous
+        self.seen_shown = shown
+        self.seen_profile = profile
+        self.seen_request_id = request_id
+        result.classification = Classification(
+            query_type="event_search", moment=self.moment
+        )
+        yield Status(state="classifying")
+        if self.cyphers:
+            yield Status(state="searching")
+            result.cyphers = list(self.cyphers)
+            result.cards = list(self.cards)
+            yield EventsResult(events=result.cards)
+        yield Status(state="composing")
+        for token in self.text.split(" "):
+            delta = token + " "
+            result.text += delta
+            yield MessageDelta(text=delta)
+
+
+@pytest.fixture
+def client():
+    api_module._pipeline = FakePipeline()
+    with TestClient(api_module.app) as test_client:
+        yield test_client
+    api_module._pipeline = None
+
+
+class TestHealthEndpoints:
+    def test_health_all_ok(self, client):
+        with (
+            patch.object(api_module, "neo4j_client") as neo4j,
+            patch.object(api_module, "get_openai_client") as get_client,
+        ):
+            neo4j._driver.verify_connectivity.return_value = True
+            get_client.return_value.models.list.return_value = []
+            response = client.get("/health")
+        assert response.status_code == 200
+        assert response.json()["checks"] == {
+            "api": "ok",
+            "neo4j": "ok",
+            "openai": "ok",
+        }
+
+    def test_health_neo4j_down(self, client):
+        with (
+            patch.object(api_module, "neo4j_client") as neo4j,
+            patch.object(api_module, "get_openai_client") as get_client,
+        ):
+            neo4j._driver.verify_connectivity.side_effect = Exception("refused")
+            get_client.return_value.models.list.return_value = []
+            response = client.get("/health")
+        assert response.status_code == 503
+        assert response.json()["checks"]["neo4j"] == "error"
+
+    def test_health_openai_down(self, client):
+        with (
+            patch.object(api_module, "neo4j_client") as neo4j,
+            patch.object(api_module, "get_openai_client") as get_client,
+        ):
+            neo4j._driver.verify_connectivity.return_value = True
+            get_client.return_value.models.list.side_effect = Exception("bad key")
+            response = client.get("/health")
+        assert response.status_code == 503
+        assert response.json()["checks"]["openai"] == "error"
+
+
+class TestRequestId:
+    """The gateway's x-request-id is the join key with conversation_logs —
+    minting a local uuid instead makes the eval record unjoinable."""
+
+    def test_stream_adopts_the_gateway_id(self, client):
+        response = client.post(
+            "/chat/stream",
+            json={"messages": [{"role": "user", "content": "jazz"}]},
+            headers={"x-request-id": "gw-123"},
+        )
+        assert response.headers["x-request-id"] == "gw-123"
+        assert '"request_id":"gw-123"' in response.text  # the done frame
+
+    def test_the_gateways_session_id_reaches_the_pipeline(self, client):
+        session = "0b6f9a52-3c1e-4d7a-9b2f-5e8c1a4d7f30"
+        body = {"messages": [{"role": "user", "content": "jazz"}]}
+        client.post("/chat/stream", json=body, headers={"x-session-id": session})
+        assert api_module._pipeline.seen_session_id == session
+        client.post("/chat/stream", json=body)
+        assert api_module._pipeline.seen_session_id == ""
+
+    def test_the_stream_writes_an_eval_record(self, client):
+        with patch.object(api_module, "_write_eval_record") as write:
+            client.post(
+                "/chat/stream",
+                json={"messages": [{"role": "user", "content": "jazz"}]},
+                headers={"x-request-id": "gw-123"},
+            )
+        ids = [call.args[0] for call in write.call_args_list]
+        assert ids == ["gw-123"]
+
+
+class TestChatStreamRequests:
+    def test_no_messages_is_400(self, client):
+        assert client.post("/chat/stream", json={"messages": []}).status_code == 400
+
+    def test_invalid_role_is_422(self, client):
+        response = client.post(
+            "/chat/stream", json={"messages": [{"role": "nope", "content": "x"}]}
+        )
+        assert response.status_code == 422
+
+
+class TestChatStreamV2:
+    def test_v2_named_events(self, client):
+        response = client.post(
+            "/chat/stream",
+            json={
+                "messages": [{"role": "user", "content": "jazz in madrid"}],
+                "protocol": "v2",
+            },
+        )
+        body = response.text
+        assert "event: status" in body
+        assert "event: events.result" in body
+        assert "event: message.delta" in body
+        assert "event: done" in body
+        # events.result must arrive before the first prose delta
+        assert body.index("event: events.result") < body.index("event: message.delta")
+
+    def test_v2_location_accepted(self, client):
+        response = client.post(
+            "/chat/stream",
+            json={
+                "messages": [{"role": "user", "content": "near me"}],
+                "location": {"latitude": 52.52, "longitude": 13.4, "city": "Berlin"},
+                "protocol": "v2",
+            },
+        )
+        assert response.status_code == 200
+
+    def test_v2_pipeline_error_emits_error_frame(self, client):
+        class ExplodingPipeline(FakePipeline):
+            def run_turn(self, *args, **kwargs):
+                yield Status(state="classifying")
+                raise RuntimeError("boom")
+
+        api_module._pipeline = ExplodingPipeline()
+        body = client.post(
+            "/chat/stream",
+            json={"messages": [{"role": "user", "content": "x"}], "protocol": "v2"},
+        ).text
+        assert "event: error" in body
+        assert "event: done" in body  # stream still terminates cleanly
+
+    def test_the_previous_search_reaches_the_pipeline(self, client):
+        pipeline = FakePipeline()
+        api_module._pipeline = pipeline
+        client.post(
+            "/chat/stream",
+            json={
+                "messages": [{"role": "user", "content": "and next month?"}],
+                "previous": [{"city": "Bergamo"}],
+            },
+        )
+        assert pipeline.seen_previous == [{"city": "Bergamo"}]
+
+    def test_the_profile_reaches_the_pipeline(self, client):
+        profile = {"home_place": "Bergamo", "usual_places": ["Torino"], "interests": []}
+        client.post(
+            "/chat/stream",
+            json={
+                "messages": [{"role": "user", "content": "tonight"}],
+                "profile": profile,
+            },
+        )
+        assert api_module._pipeline.seen_profile == profile
+
+    def test_the_shown_uids_reach_the_pipeline(self, client):
+        pipeline = FakePipeline()
+        api_module._pipeline = pipeline
+        client.post(
+            "/chat/stream",
+            json={
+                "messages": [{"role": "user", "content": "other ones?"}],
+                "shown": ["e1", "e2"],
+            },
+        )
+        assert pipeline.seen_shown == ["e1", "e2"]
+
+
+class TestTranscribe:
+    """Voice input is public (D7): anonymous callers reach this through the
+    gateway, so the size/format guards run before the metered Whisper call. The
+    cut itself needs ffmpeg and has its own file, test_audio.py."""
+
+    @pytest.fixture(autouse=True)
+    def cut(self):
+        with patch.object(api_module, "first_seconds", return_value=b"cut") as cut:
+            yield cut
+
+    def _post(self, client, name="note.webm", body=b"audio-bytes"):
+        return client.post(
+            "/transcribe", files={"file": (name, io.BytesIO(body), "audio/webm")}
+        )
+
+    def test_returns_the_transcript(self, client):
+        fake = MagicMock()
+        fake.audio.transcriptions.create.return_value = MagicMock(
+            text=" jazz in madrid "
+        )
+        with patch.object(api_module, "get_openai_client", return_value=fake):
+            response = self._post(client)
+        assert response.status_code == 200
+        assert response.json() == {"text": "jazz in madrid"}
+        sent = fake.audio.transcriptions.create.call_args.kwargs["file"]
+        assert sent == ("recording.wav", b"cut")
+
+    @pytest.mark.parametrize(
+        ("problem", "status"),
+        [(ValueError("no recording"), 400), (FileNotFoundError("ffmpeg"), 502)],
+    )
+    def test_no_cut_no_paid_call(self, client, cut, problem, status):
+        cut.side_effect = problem
+        fake = MagicMock()
+        with patch.object(api_module, "get_openai_client", return_value=fake):
+            response = self._post(client)
+        assert response.status_code == status
+        fake.audio.transcriptions.create.assert_not_called()
+
+    def test_oversized_recording_is_413(self, client):
+        from laiive_shared.speech import MAX_AUDIO_BYTES
+
+        fake = MagicMock()
+        with patch.object(api_module, "get_openai_client", return_value=fake):
+            response = self._post(client, body=b"x" * (MAX_AUDIO_BYTES + 1))
+        assert response.status_code == 413
+        fake.audio.transcriptions.create.assert_not_called()
+
+    def test_unsupported_format_is_400(self, client):
+        fake = MagicMock()
+        with patch.object(api_module, "get_openai_client", return_value=fake):
+            response = self._post(client, name="note.aiff")
+        assert response.status_code == 400
+
+    def test_upstream_failure_is_502(self, client):
+        fake = MagicMock()
+        fake.audio.transcriptions.create.side_effect = RuntimeError("whisper down")
+        with patch.object(api_module, "get_openai_client", return_value=fake):
+            response = self._post(client)
+        assert response.status_code == 502
+
+
+class TestStreamingIsIncremental:
+    """The frame generator must stay a *sync* generator.
+
+    `run_turn` blocks (OpenAI + Neo4j). As async generators these hold the
+    event loop between yields, so uvicorn only flushes the frames once the
+    turn is finished — the endpoint answers in one burst and streaming is a
+    lie. Sync generators get iterated in Starlette's threadpool instead.
+    """
+
+    def test_generator_is_sync(self):
+        assert not inspect.isasyncgenfunction(api_module._generate)
+        assert inspect.isgeneratorfunction(api_module._generate)
+
+
+class TestRequestValidation:
+    def test_location_type_validation(self, client):
+        response = client.post(
+            "/chat/stream",
+            json={
+                "messages": [{"role": "user", "content": "x"}],
+                "location": {"latitude": "not-a-float", "longitude": 13.4},
+            },
+        )
+        assert response.status_code == 422
+
+    def test_protocol_field_is_gone_and_ignored(self, client):
+        """A stale client sending the old switch gets the only protocol there
+        is, not a 422 — the field stopped being part of the contract."""
+        response = client.post(
+            "/chat/stream",
+            json={"messages": [{"role": "user", "content": "x"}], "protocol": "legacy"},
+        )
+        assert response.status_code == 200
+        assert "event: done" in response.text
+
+
+class TestEntityLookup:
+    """/venues and /artists: lookups for a picker (the pro form, the org
+    screen), not a search — and the first non-Event read paths."""
+
+    def test_venues_by_fragment_with_the_city_scope_intact(self, client):
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            neo4j.execute_read_once.return_value = [
+                {
+                    "uid": "v1",
+                    "name": "Razzmatazz",
+                    "venue_type": "club",
+                    "address": "Carrer dels Almogavers 122",
+                    "city": "Barcelona",
+                }
+            ]
+            response = client.get("/venues?q=razz&city=Barcelona")
+        assert response.status_code == 200
+        assert response.json()["venues"][0]["uid"] == "v1"
+        cypher, params = neo4j.execute_read_once.call_args[0]
+        assert params == {"q_norm": "razz", "city_norm": "barcelona"}
+        assert "c.name_norm = $city_norm" in cypher
+
+    def test_venues_by_uid_ask_the_graph_by_uid_not_by_name(self, client):
+        """The claim path: a uid in, the graph's own name out.
+
+        The gateway records who an organization speaks for, so the stored
+        display name has to come from here rather than from whatever the
+        client typed alongside the uid.
+        """
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            neo4j.execute_read_once.return_value = [
+                {
+                    "uid": "v1",
+                    "name": "Razzmatazz",
+                    "venue_type": "club",
+                    "address": "Carrer dels Almogavers 122",
+                    "city": "Barcelona",
+                    "image_url": "https://x/media/venue/v1/a.jpg",
+                }
+            ]
+            response = client.get("/venues?uids=v1,v2,v1")
+        assert response.status_code == 200
+        assert response.json()["venues"][0]["name"] == "Razzmatazz"
+        # The owner's photo rides the lookup, so the edit form can show it.
+        assert (
+            response.json()["venues"][0]["image_url"]
+            == "https://x/media/venue/v1/a.jpg"
+        )
+        cypher, params = neo4j.execute_read_once.call_args[0]
+        # De-duplicated, order preserved, and asked by uid rather than fragment.
+        assert params == {"uids": ["v1", "v2"]}
+        assert "v.uid IN $uids" in cypher
+        assert "v.image_url AS image_url" in cypher
+        assert "name_norm" not in cypher
+
+    def test_uids_win_over_q_and_skip_the_fragment_floor(self, client):
+        """`uids` is the mode selector: a one-character q must not 400 here."""
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            neo4j.execute_read_once.return_value = []
+            response = client.get("/venues?q=r&uids=v1")
+        assert response.status_code == 200
+        _, params = neo4j.execute_read_once.call_args[0]
+        assert params == {"uids": ["v1"]}
+
+    def test_an_unknown_uid_is_nothing_not_an_error(self, client):
+        """Same contract as /events: a stale pointer is not a bad request."""
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            neo4j.execute_read_once.return_value = []
+            response = client.get("/artists?uids=gone")
+        assert response.status_code == 200
+        assert response.json()["artists"] == []
+
+    def test_too_many_uids_are_refused_before_the_graph(self, client):
+        from agent.stages.executor import EVENT_LOOKUP_MAX_UIDS
+
+        too_many = ",".join(f"v{i}" for i in range(EVENT_LOOKUP_MAX_UIDS + 1))
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            response = client.get(f"/venues?uids={too_many}")
+        assert response.status_code == 400
+        neo4j.execute_read_once.assert_not_called()
+
+    def test_artists_by_uid_still_carry_their_genres(self, client):
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            neo4j.execute_read_once.return_value = [
+                {"uid": "a1", "name": "Ana Trio", "genres": ["Jazz"]}
+            ]
+            response = client.get("/artists?uids=a1")
+        assert response.json()["artists"][0]["genres"] == ["Jazz"]
+        assert response.json()["artists"][0]["image_url"] is None
+        cypher, _ = neo4j.execute_read_once.call_args[0]
+        assert "a.uid IN $uids" in cypher
+        assert "a.image_url AS image_url" in cypher
+
+    def test_a_one_character_fragment_is_refused_before_the_graph(self, client):
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            response = client.get("/venues?q=r")
+        assert response.status_code == 400
+        neo4j.execute_read_once.assert_not_called()
+
+    def test_a_row_without_a_uid_is_dropped_not_returned(self, client):
+        """A hit the client cannot reference is not a hit."""
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            neo4j.execute_read_once.return_value = [
+                {
+                    "uid": None,
+                    "name": "Old Seed",
+                    "venue_type": None,
+                    "address": None,
+                    "city": "Berlin",
+                },
+            ]
+            response = client.get("/venues?q=old")
+        assert response.json()["venues"] == []
+
+    def test_a_driver_failure_is_a_502(self, client):
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            neo4j.execute_read_once.side_effect = Exception("paused")
+            assert client.get("/venues?q=razz").status_code == 502
+
+    def test_lookups_take_the_unretried_read_path(self, client):
+        """The retry ladder is for answers worth waiting on; a typeahead
+        fragment is not one — the next keystroke is the retry."""
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            neo4j.execute_read_once.return_value = []
+            client.get("/venues?q=razz")
+            client.get("/artists?q=ana")
+        neo4j.execute_read.assert_not_called()
+
+    def test_artists_by_fragment_carry_their_genres(self, client):
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            neo4j.execute_read_once.return_value = [
+                {"uid": "a1", "name": "Ana Beck Quartet", "genres": ["Jazz"]},
+            ]
+            response = client.get("/artists?q=ana")
+        assert response.status_code == 200
+        assert response.json()["artists"][0]["genres"] == ["Jazz"]
+
+    def test_lookups_never_build_the_pipeline(self, client):
+        api_module._pipeline = None
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            neo4j.execute_read_once.return_value = []
+            client.get("/venues?q=razz")
+            client.get("/artists?q=ana")
+        assert api_module._pipeline is None
+
+
+class TestEventsByUid:
+    """The saved list's read path: uids in, fresh cards out."""
+
+    @staticmethod
+    def _row(uid: str, name: str) -> dict:
+        return {"uid": uid, "name": name, "artists": [], "source": "pro_submission"}
+
+    def test_returns_cards_in_the_order_they_were_asked_for(self, client):
+        """The list is ordered by when each event was saved, and only the
+        caller knows that — the graph returns rows in its own order."""
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            neo4j.execute_read.return_value = [
+                self._row("e2", "second"),
+                self._row("e1", "first"),
+            ]
+            response = client.get("/events?uids=e1,e2")
+        assert response.status_code == 200
+        assert [c["uid"] for c in response.json()["events"]] == ["e1", "e2"]
+
+    def test_trims_blanks_and_asks_once_per_uid(self, client):
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            neo4j.execute_read.return_value = []
+            client.get("/events?uids= e1 ,,e1,e2")
+        assert neo4j.execute_read.call_args[0][1] == {"uids": ["e1", "e2"]}
+
+    def test_an_empty_list_never_reaches_the_graph(self, client):
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            response = client.get("/events?uids=")
+        assert response.status_code == 200
+        assert response.json()["events"] == []
+        neo4j.execute_read.assert_not_called()
+
+    def test_too_many_uids_is_refused_not_truncated(self, client):
+        uids = ",".join(f"e{i}" for i in range(api_module.EVENT_LOOKUP_MAX_UIDS + 1))
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            response = client.get(f"/events?uids={uids}")
+        assert response.status_code == 400
+        neo4j.execute_read.assert_not_called()
+
+    def test_a_uid_the_graph_no_longer_has_is_simply_absent(self, client):
+        """A deleted event is a stale pointer in somebody's list, not a 404."""
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            neo4j.execute_read.return_value = [self._row("e1", "still here")]
+            response = client.get("/events?uids=e1,gone")
+        assert response.status_code == 200
+        assert [c["uid"] for c in response.json()["events"]] == ["e1"]
+
+    def test_a_driver_failure_is_a_502(self, client):
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            neo4j.execute_read.side_effect = Exception("no write service")
+            response = client.get("/events?uids=e1")
+        assert response.status_code == 502
+
+    def test_it_never_builds_the_pipeline(self, client):
+        """The executable form of "importing agent.api needs no Neo4j": a
+        saved list must not be what constructs an OpenAI client."""
+        api_module._pipeline = None
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            neo4j.execute_read.return_value = []
+            client.get("/events?uids=e1")
+        assert api_module._pipeline is None
+
+
+class TestGraphStats:
+    def test_folds_the_reads_into_one_document(self, client):
+        answers = {
+            "totals": [
+                {"events": 10, "upcoming": 4, "time_known": 0.5, "price_known": 0.25}
+            ],
+            "venues": [{"n": 3}],
+            "artists": [{"n": 7}],
+            "by_source": [{"source": "pro_submission", "n": 2}],
+            "added_by_week": [{"week": "2026-10-26", "n": 5}],
+            "upcoming_by_city": [{"city": "Bergamo", "n": 4}],
+            "upcoming_by_genre": [{"genre": "jazz", "n": 3}, {"genre": "", "n": 1}],
+        }
+        by_query = {q: answers[k] for k, q in api_module.GRAPH_STATS.items()}
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            neo4j.execute_read.side_effect = lambda q: by_query[q]
+            response = client.get("/admin/graph-stats")
+        assert response.status_code == 200
+        body = response.json()
+        assert body["events"] == 10 and body["upcoming"] == 4
+        assert body["start_time_known_pct"] == 50 and body["price_known_pct"] == 25
+        assert body["upcoming_by_city"] == [{"city": "Bergamo", "n": 4}]
+        assert body["upcoming_by_genre"][0] == {"genre": "jazz", "n": 3}
+
+    def test_an_empty_graph_has_no_percentages(self, client):
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            neo4j.execute_read.return_value = []
+            body = client.get("/admin/graph-stats").json()
+        assert body["events"] == 0 and body["start_time_known_pct"] is None
+
+    def test_a_driver_failure_is_a_502(self, client):
+        with patch.object(api_module, "neo4j_client") as neo4j:
+            neo4j.execute_read.side_effect = Exception("paused")
+            assert client.get("/admin/graph-stats").status_code == 502

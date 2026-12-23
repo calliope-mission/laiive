@@ -1,0 +1,827 @@
+{
+  "search_metadata": {
+    "status": "Success",
+    "created_at": "2026-11-10 12:16:36 UTC",
+    "total_time_taken": 0.65
+  },
+  "search_parameters": {
+    "engine": "google_maps",
+    "type": "search",
+    "q": "discoteche Bergamo",
+    "ll": "@45.6983,9.6773,11z",
+    "google_domain": "google.com",
+    "hl": "it",
+    "gl": "it"
+  },
+  "search_information": {
+    "local_results_state": "Results for exact spelling",
+    "query_displayed": "discoteche Bergamo"
+  },
+  "local_results": [
+    {
+      "position": 1,
+      "title": "VIBE CLUB",
+      "gps_coordinates": {
+        "latitude": 45.682058999999995,
+        "longitude": 9.6319412
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJyyxTXIdRgUcR4TKoqEQDWBI",
+      "provider_id": "/g/11c562cgbt",
+      "rating": 3.7,
+      "reviews": 525,
+      "type": "Discoteca",
+      "types": [
+        "Discoteca"
+      ],
+      "address": "Via Gandhi, 34, 24048 Treviolo BG",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre ven alle ore 23:30",
+      "hours": "Chiuso · Apre ven alle ore 23:30",
+      "operating_hours": {
+        "martedì": "Chiuso",
+        "mercoledì": "Chiuso",
+        "giovedì": "Chiuso",
+        "venerdì": "23:30–04:30",
+        "sabato": "23:30–04:30",
+        "domenica": "Chiuso",
+        "lunedì": "Chiuso"
+      },
+      "phone": "380 693 3176",
+      "website": "https://www.vibetheclub.it/",
+      "description": "Discoteca dinamica e moderna con bar. Discoteca in stile industriale, dall'atmosfera vivace, con salottini, effetti luminosi hi-tech e DJ set.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 2,
+      "title": "Setai",
+      "gps_coordinates": {
+        "latitude": 45.6648944,
+        "longitude": 9.686484199999999
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJ48s4kEdQgUcRELCBe67op0g",
+      "provider_id": "/g/113jbh8y9",
+      "rating": 3.6,
+      "reviews": 1177,
+      "type": "Discoteca",
+      "types": [
+        "Discoteca",
+        "Locale notturno"
+      ],
+      "address": "Località, Via Portico, 21, 24050 Orio al Serio BG",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre mer alle ore 23",
+      "hours": "Chiuso · Apre mer alle ore 23",
+      "operating_hours": {
+        "martedì": "Chiuso",
+        "mercoledì": "23–03",
+        "giovedì": "Chiuso",
+        "venerdì": "00–04",
+        "sabato": "00–04, 23–04",
+        "domenica": "Chiuso",
+        "lunedì": "Chiuso"
+      },
+      "phone": "338 595 4867",
+      "description": "Musica attuale in un dance club moderno. Hit attuali e brani commerciali in ampio locale alla moda con divani bianchi e palme illuminate in giardino.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 3,
+      "title": "Bolgia Discoteca",
+      "gps_coordinates": {
+        "latitude": 45.6333351,
+        "longitude": 9.6032495
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJKYhxldxNgUcREyPU2GEufT4",
+      "provider_id": "/g/1tkl2552",
+      "rating": 4.3,
+      "reviews": 1538,
+      "type": "Discoteca",
+      "types": [
+        "Discoteca"
+      ],
+      "address": "Via Vaccarezza, 8, 24040 Osio Sopra BG",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre sab alle ore 23:30",
+      "hours": "Chiuso · Apre sab alle ore 23:30",
+      "operating_hours": {
+        "martedì": "Chiuso",
+        "mercoledì": "Chiuso",
+        "giovedì": "Chiuso",
+        "venerdì": "Chiuso",
+        "sabato": "23:30–00",
+        "domenica": "00–06",
+        "lunedì": "Chiuso"
+      },
+      "phone": "340 462 4519",
+      "website": "https://www.bolgia.it/",
+      "description": "Musica elettronica in spazio imponente. Musica elettronica proposta da artisti nazionali e internazionali in un'imponente struttura contemporanea.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle",
+            "Tavoli accessibili in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 4,
+      "title": "Discoteca Scaccomatto",
+      "gps_coordinates": {
+        "latitude": 45.6784421,
+        "longitude": 9.998779599999999
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJl8ZjOqNmgUcRirAciGQW4qY",
+      "provider_id": "/g/11b73t_8fj",
+      "rating": 4,
+      "reviews": 538,
+      "type": "Discoteca",
+      "types": [
+        "Discoteca"
+      ],
+      "address": "Via Sarnico, 57, 24060 Predore BG",
+      "country": "Italia",
+      "open_state": "Aperto · Chiude alle ore 19:30",
+      "hours": "Aperto · Chiude alle ore 19:30",
+      "operating_hours": {
+        "martedì": "09:30–19:30",
+        "mercoledì": "09:30–19:30, 21–00",
+        "giovedì": "09:30–19:30",
+        "venerdì": "09:30–19:30",
+        "sabato": "09–19:30",
+        "domenica": "09–19:30",
+        "lunedì": "09:30–19:30"
+      },
+      "phone": "338 444 9134",
+      "description": "Musica eclettica in location alla moda. Sonorità dance, hip hop e revival in posto trendy con 3 sale dallo stile diverso, piscina e spiaggia sul lago."
+    },
+    {
+      "position": 5,
+      "title": "THANKA",
+      "gps_coordinates": {
+        "latitude": 45.6872525,
+        "longitude": 9.7390477
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJY86P_HpagUcRLKjOnhZkpx4",
+      "provider_id": "/g/11gb3rfhmk",
+      "rating": 3.7,
+      "reviews": 707,
+      "type": "Discoteca",
+      "types": [
+        "Discoteca"
+      ],
+      "address": "Via Nazionale, 93, 24068 Seriate BG",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre ven alle ore 22:30",
+      "hours": "Chiuso · Apre ven alle ore 22:30",
+      "operating_hours": {
+        "martedì": "Chiuso",
+        "mercoledì": "Chiuso",
+        "giovedì": "Chiuso",
+        "venerdì": "22:30–02:30",
+        "sabato": "23:30–04",
+        "domenica": "Chiuso",
+        "lunedì": "Chiuso"
+      },
+      "phone": "393 592 8872",
+      "website": "https://www.thanka.it/",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 6,
+      "title": "Zero Club",
+      "gps_coordinates": {
+        "latitude": 45.6880143,
+        "longitude": 9.6646881
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJvUy0nTRRgUcR3E1a5zKopqU",
+      "provider_id": "/g/11w94ytw9b",
+      "rating": 3.1,
+      "reviews": 83,
+      "type": "Discoteca",
+      "types": [
+        "Discoteca"
+      ],
+      "address": "V. Evaristo Baschenis, 9, 24122 Bergamo BG",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre ven alle ore 23:30",
+      "hours": "Chiuso · Apre ven alle ore 23:30",
+      "operating_hours": {
+        "martedì": "Chiuso",
+        "mercoledì": "Chiuso",
+        "giovedì": "Chiuso",
+        "venerdì": "23:30–05",
+        "sabato": "23:30–05",
+        "domenica": "Chiuso",
+        "lunedì": "Chiuso"
+      },
+      "phone": "347 410 0909",
+      "website": "https://www.instagram.com/zeroclub.bg/",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 7,
+      "title": "Jam Live Studio",
+      "gps_coordinates": {
+        "latitude": 45.7403669,
+        "longitude": 9.7604855
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJH91eX8NZgUcRMf8_WK4bKwQ",
+      "provider_id": "/g/1tm1p9p5",
+      "rating": 4.2,
+      "reviews": 195,
+      "type": "Discoteca",
+      "types": [
+        "Discoteca",
+        "Locale notturno"
+      ],
+      "address": "Via Lombardia, 23, 24027 Nembro BG",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre ven alle ore 22:30",
+      "hours": "Chiuso · Apre ven alle ore 22:30",
+      "operating_hours": {
+        "martedì": "Chiuso",
+        "mercoledì": "Chiuso",
+        "giovedì": "Chiuso",
+        "venerdì": "22:30–04",
+        "sabato": "22:30–04",
+        "domenica": "22–00:30",
+        "lunedì": "Chiuso"
+      },
+      "phone": "340 841 9829",
+      "website": "https://jamnembro.com/",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle",
+            "Tavoli accessibili in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 8,
+      "title": "Discoteca Cascina Due Torri",
+      "gps_coordinates": {
+        "latitude": 45.6463628,
+        "longitude": 9.631836
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJfzxhJgBOgUcRiWBdzrcJ3-o",
+      "provider_id": "/g/11dxkz06nf",
+      "rating": 3.8,
+      "reviews": 480,
+      "unclaimed_listing": true,
+      "type": "Discoteca",
+      "types": [
+        "Discoteca"
+      ],
+      "address": "Via Guzzanica, 41, 24044 Stezzano BG",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre mer alle ore 21:30",
+      "hours": "Chiuso · Apre mer alle ore 21:30",
+      "operating_hours": {
+        "martedì": "Chiuso",
+        "mercoledì": "21:30–02",
+        "giovedì": "Chiuso",
+        "venerdì": "22:30–03:30",
+        "sabato": "22:30–04",
+        "domenica": "19–01:30",
+        "lunedì": "Chiuso"
+      },
+      "website": "https://www.facebook.com/Discoteca-Cascina-Due-Torri-692209517572486",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 9,
+      "title": "DIVINA Bergamo",
+      "gps_coordinates": {
+        "latitude": 45.6596359,
+        "longitude": 9.7108708
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJv2hBXwxQgUcR_Md-uSh4jYo",
+      "provider_id": "/g/11dymb95_4",
+      "rating": 4.3,
+      "reviews": 172,
+      "type": "Locale notturno",
+      "types": [
+        "Locale notturno",
+        "Bar"
+      ],
+      "address": "Via Azzano S. Paolo, 71D, 24050 Grassobbio BG",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre ven alle ore 21",
+      "hours": "Chiuso · Apre ven alle ore 21",
+      "operating_hours": {
+        "martedì": "Chiuso",
+        "mercoledì": "Chiuso",
+        "giovedì": "Chiuso",
+        "venerdì": "21–04",
+        "sabato": "21–04",
+        "domenica": "Chiuso",
+        "lunedì": "Chiuso"
+      },
+      "phone": "334 317 5634",
+      "website": "https://instagram.com/divinabergamo?igshid=YmMyMTA2M2Y=",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle",
+            "Tavoli accessibili in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 10,
+      "title": "Queen Club",
+      "gps_coordinates": {
+        "latitude": 45.6663102,
+        "longitude": 9.742752699999999
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJ_ZD0z25bgUcRHPe5d7V37y8",
+      "provider_id": "/g/11tmn97mdw",
+      "rating": 4.1,
+      "reviews": 260,
+      "type": "Discoteca",
+      "types": [
+        "Discoteca"
+      ],
+      "address": "Via Levata, 18, 24068 Cassinone BG",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre mer alle ore 21:30",
+      "hours": "Chiuso · Apre mer alle ore 21:30",
+      "operating_hours": {
+        "martedì": "Chiuso",
+        "mercoledì": "21:30–01",
+        "giovedì": "Chiuso",
+        "venerdì": "22:30–03:30",
+        "sabato": "22:30–04",
+        "domenica": "Chiuso",
+        "lunedì": "Chiuso"
+      },
+      "phone": "331 621 8709",
+      "website": "https://www.facebook.com/profile.php?id=100063777062574",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 11,
+      "title": "CaPoGiRo Joy Club",
+      "gps_coordinates": {
+        "latitude": 45.6941704,
+        "longitude": 9.615277899999999
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJOSbmrM9TgUcRquMR5Xq-wC8",
+      "provider_id": "/g/11b6jh47mt",
+      "rating": 3.8,
+      "reviews": 456,
+      "type": "Discoteca",
+      "types": [
+        "Discoteca",
+        "Locale notturno",
+        "Ristorante"
+      ],
+      "address": "Via Trento, 14, 24035 Curno BG",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre ven alle ore 23:30",
+      "hours": "Chiuso · Apre ven alle ore 23:30",
+      "operating_hours": {
+        "martedì": "Chiuso",
+        "mercoledì": "Chiuso",
+        "giovedì": "Chiuso",
+        "venerdì": "23:30–04",
+        "sabato": "23:30–04",
+        "domenica": "Chiuso",
+        "lunedì": "Chiuso"
+      },
+      "phone": "375 639 9960",
+      "website": "http://www.capogiro.it/",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 12,
+      "title": "HYPE Club",
+      "gps_coordinates": {
+        "latitude": 45.5350324,
+        "longitude": 9.7740394
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJRalirKBBgUcRvjpfD3lElhg",
+      "provider_id": "/g/11h8hbqbwv",
+      "rating": 3.7,
+      "reviews": 96,
+      "unclaimed_listing": true,
+      "type": "Locale notturno",
+      "types": [
+        "Locale notturno"
+      ],
+      "address": "Via Giosuè Carducci, 2, 24050 Cortenuova BG",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre ven alle ore 22",
+      "hours": "Chiuso · Apre ven alle ore 22",
+      "operating_hours": {
+        "martedì": "Chiuso",
+        "mercoledì": "Chiuso",
+        "giovedì": "Chiuso",
+        "venerdì": "22–04",
+        "sabato": "22–05",
+        "domenica": "Chiuso",
+        "lunedì": "Chiuso"
+      },
+      "phone": "347 298 8031",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 13,
+      "title": "JClub",
+      "gps_coordinates": {
+        "latitude": 45.7036058,
+        "longitude": 9.5812344
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJh_d8ORFTgUcRzyzHCFHCHXU",
+      "provider_id": "/g/11khc47xf7",
+      "rating": 4.4,
+      "reviews": 75,
+      "unclaimed_listing": true,
+      "type": "Discoteca",
+      "types": [
+        "Discoteca"
+      ],
+      "address": "Via Guglielmo Marconi, 23/B, 24036 Ponte San Pietro BG",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre gio alle ore 00",
+      "hours": "Chiuso · Apre gio alle ore 00",
+      "operating_hours": {
+        "martedì": "Chiuso",
+        "mercoledì": "Chiuso",
+        "giovedì": "Aperto 24 ore su 24",
+        "venerdì": "23–05",
+        "sabato": "23–00",
+        "domenica": "Aperto 24 ore su 24",
+        "lunedì": "Chiuso"
+      },
+      "phone": "392 631 2483",
+      "website": "https://sites.google.com/view/jclub1",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle",
+            "Tavoli accessibili in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 14,
+      "title": "Decibel Club",
+      "gps_coordinates": {
+        "latitude": 45.6667385,
+        "longitude": 9.5331177
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJx39LFa1SgUcRxtDz9LJcDgo",
+      "provider_id": "/g/1tdfm422",
+      "rating": 4.2,
+      "reviews": 816,
+      "type": "Discoteca",
+      "types": [
+        "Discoteca",
+        "Locale da ballo",
+        "Locale notturno"
+      ],
+      "address": "Via Industriale dell'Isola, 11, 24040 Chignolo D'isola BG",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre ven alle ore 22",
+      "hours": "Chiuso · Apre ven alle ore 22",
+      "operating_hours": {
+        "martedì": "Chiuso",
+        "mercoledì": "Chiuso",
+        "giovedì": "Chiuso",
+        "venerdì": "22–03",
+        "sabato": "21–03",
+        "domenica": "14:30–18:30, 21:30–01:30",
+        "lunedì": "Chiuso"
+      },
+      "phone": "035 494 0811",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 15,
+      "title": "Nikita",
+      "gps_coordinates": {
+        "latitude": 45.633874899999995,
+        "longitude": 9.8585827
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJ9_aGayxdgUcROGkJjIXks58",
+      "provider_id": "/g/11clzfnb0_",
+      "rating": 3.6,
+      "reviews": 1313,
+      "type": "Discoteca",
+      "types": [
+        "Discoteca"
+      ],
+      "address": "Via dei Morenghi, 2, 24064 Grumello del Monte BG",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre ven alle ore 23:59",
+      "hours": "Chiuso · Apre ven alle ore 23:59",
+      "operating_hours": {
+        "martedì": "Chiuso",
+        "mercoledì": "Chiuso",
+        "giovedì": "Chiuso",
+        "venerdì": "23:59–04",
+        "sabato": "23:59–04",
+        "domenica": "Chiuso",
+        "lunedì": "Chiuso"
+      },
+      "phone": "351 397 8528",
+      "website": "https://nikita.land/",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 16,
+      "title": "Garota De Ipanema",
+      "gps_coordinates": {
+        "latitude": 45.6906509,
+        "longitude": 9.6243953
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJg7um-uFQgUcRVEpujLMOfnw",
+      "provider_id": "/g/11c4kbqp4v",
+      "rating": 3.5,
+      "reviews": 258,
+      "unclaimed_listing": true,
+      "type": "Discoteca",
+      "types": [
+        "Discoteca"
+      ],
+      "address": "Via Enrico Fermi, 56, 24035 Curno BG",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre ven alle ore 00",
+      "hours": "Chiuso · Apre ven alle ore 00",
+      "operating_hours": {
+        "martedì": "Chiuso",
+        "mercoledì": "Chiuso",
+        "giovedì": "Chiuso",
+        "venerdì": "00–05",
+        "sabato": "00–05",
+        "domenica": "Chiuso",
+        "lunedì": "Chiuso"
+      },
+      "phone": "339 246 5990",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 17,
+      "title": "Bobadilla Feeling Club Dalmine",
+      "gps_coordinates": {
+        "latitude": 45.6463275,
+        "longitude": 9.5858489
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJJwkkno9NgUcRBMQunZK0Xek",
+      "provider_id": "/g/12hqcqr07",
+      "rating": 4.1,
+      "reviews": 976,
+      "type": "Locale notturno",
+      "types": [
+        "Locale notturno"
+      ],
+      "address": "Via Pascolo, 34, 24044 Dalmine BG",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre ven alle ore 20:30",
+      "hours": "Chiuso · Apre ven alle ore 20:30",
+      "operating_hours": {
+        "martedì": "Chiuso",
+        "mercoledì": "Chiuso",
+        "giovedì": "Chiuso",
+        "venerdì": "20:30–04",
+        "sabato": "20:30–04",
+        "domenica": "19–01",
+        "lunedì": "Chiuso"
+      },
+      "phone": "035 561575",
+      "website": "https://www.bobadilla.it/",
+      "description": "Ristorante-nightclub chic del weekend. Locale notturno chic per il weekend e punto ristoro con cucina raffinata in giardino di giorno e drink e balli di notte.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 18,
+      "title": "Kristall Night Club",
+      "gps_coordinates": {
+        "latitude": 45.648854299999996,
+        "longitude": 9.618385499999999
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJCySsSf5NgUcREfTcVOPmLTM",
+      "provider_id": "/g/1v7tk6nv",
+      "rating": 4.2,
+      "reviews": 75,
+      "type": "Locale notturno",
+      "types": [
+        "Locale notturno"
+      ],
+      "address": "Via Provinciale, 47, 24044 Dalmine BG",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre mer alle ore 22",
+      "hours": "Chiuso · Apre mer alle ore 22",
+      "operating_hours": {
+        "martedì": "Chiuso",
+        "mercoledì": "22–04",
+        "giovedì": "22–04",
+        "venerdì": "22–04",
+        "sabato": "22–04",
+        "domenica": "Chiuso",
+        "lunedì": "Chiuso"
+      },
+      "phone": "035 564163",
+      "website": "http://www.kristallnightclub.it/",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 19,
+      "title": "Life Club",
+      "gps_coordinates": {
+        "latitude": 45.8740945,
+        "longitude": 9.9707105
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJFV94TW_ng0cR0MzPNdmeMvA",
+      "provider_id": "/g/1tkksqwq",
+      "rating": 4.1,
+      "reviews": 231,
+      "type": "Discoteca",
+      "types": [
+        "Discoteca",
+        "Bar"
+      ],
+      "address": "Via Vogno, 7, 24020 Vogno Industriale BG",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre sab alle ore 23",
+      "hours": "Chiuso · Apre sab alle ore 23",
+      "operating_hours": {
+        "martedì": "Chiuso",
+        "mercoledì": "Chiuso",
+        "giovedì": "Chiuso",
+        "venerdì": "Chiuso",
+        "sabato": "23–04",
+        "domenica": "Chiuso",
+        "lunedì": "Chiuso"
+      },
+      "phone": "335 584 7474",
+      "website": "http://lifeclub.it/",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle"
+          ]
+        }
+      ]
+    },
+    {
+      "position": 20,
+      "title": "Ama Club",
+      "gps_coordinates": {
+        "latitude": 45.6139997,
+        "longitude": 9.692875299999999
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=it&place_id=ChIJj9lvHH5PgUcRHtmsGiR2yWI",
+      "provider_id": "/g/1v_vrs5m",
+      "rating": 4.1,
+      "reviews": 443,
+      "type": "Locale notturno",
+      "types": [
+        "Locale notturno",
+        "Locale da ballo"
+      ],
+      "address": "Via Provinciale, 166, 24059 Urgnano BG",
+      "country": "Italia",
+      "open_state": "Chiuso · Apre ven alle ore 21:15",
+      "hours": "Chiuso · Apre ven alle ore 21:15",
+      "operating_hours": {
+        "martedì": "Chiuso",
+        "mercoledì": "Chiuso",
+        "giovedì": "Chiuso",
+        "venerdì": "21:15–02",
+        "sabato": "21–02",
+        "domenica": "15–18:30",
+        "lunedì": "Chiuso"
+      },
+      "phone": "035 893053",
+      "website": "https://www.amadeusdancing.it/",
+      "extensions": [
+        {
+          "accessibility": [
+            "Bagno accessibile in sedia a rotelle",
+            "Ingresso accessibile in sedia a rotelle",
+            "Parcheggio accessibile in sedia a rotelle",
+            "Tavoli accessibili in sedia a rotelle"
+          ]
+        }
+      ]
+    }
+  ]
+}

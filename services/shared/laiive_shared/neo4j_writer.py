@@ -1132,7 +1132,7 @@ def update_event(
                 "new": ", ".join([new_name, *new_aliases]),
             }
             # A group an edit brings into existence says so; nobody owns it
-            # yet (claiming a group is later, plans/event-groups-and-scenarios.md).
+            # yet (claiming a group is later, docs/plans/done/event-groups-and-scenarios.md).
             params.update(_group_params(group), source="owner_edit", owner_id=None)
             group_clause = (
                 """
@@ -1736,7 +1736,7 @@ def write_genre_tree(session, genres: dict[str, dict]) -> dict[str, int]:
     """Labels, Wikidata ids and NEAR edges on the Genre nodes that exist.
 
     `genres` is the `genres` map of `genre_tree.json`
-    (`services/retriever/agent/scripts/genre_tree.py`). Never creates a Genre:
+    (`services/retriever/agent/scripts/ops/genre_tree.py`). Never creates a Genre:
     a slug the graph no longer holds is skipped. Every NEAR edge is replaced,
     so a rebuilt tree drops the pairs it no longer scores close.
     """

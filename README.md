@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/brand/mark-fuchsia-alpha.png" width="72" alt="" /><img src="assets/brand/mark-amber-alpha.png" width="72" alt="" /><img src="assets/brand/mark-cream-alpha.png" width="72" alt="" /><img src="assets/brand/mark-fuchsia-alpha.png" width="72" alt="" /><img src="assets/brand/mark-amber-alpha.png" width="72" alt="" /><img src="assets/brand/mark-cream-alpha.png" width="72" alt="" /><img src="assets/brand/mark-fuchsia-alpha.png" width="72" alt="laiive" />
+  <img src="docs/design/assets/mark-fuchsia-alpha.png" width="72" alt="" /><img src="docs/design/assets/mark-amber-alpha.png" width="72" alt="" /><img src="docs/design/assets/mark-cream-alpha.png" width="72" alt="" /><img src="docs/design/assets/mark-fuchsia-alpha.png" width="72" alt="" /><img src="docs/design/assets/mark-amber-alpha.png" width="72" alt="" /><img src="docs/design/assets/mark-cream-alpha.png" width="72" alt="" /><img src="docs/design/assets/mark-fuchsia-alpha.png" width="72" alt="laiive" />
 </p>
 
 <h1 align="center">LAIIVE</h1>
@@ -56,8 +56,10 @@ What laiive promises its users, and holds itself to:
   model writes the words around the cards, never the cards themselves.
 - **You see where it came from.** An event a promoter published is marked as theirs. An event
   found on the web is marked as web-sourced, with its source, and the organiser can claim it.
-- **A human approves every write.** No AI output enters the event graph on its own — a promoter
-  confirms their draft, an admin approves what the web sweep found.
+- **Two sources, two levels of trust.** Events come from promoters and from web searches. What a
+  promoter publishes, from a pro account, has an owner who answers for it, and a person always
+  confirms it before it enters the event graph. What a web search finds is checked by code and
+  AI as well as we can, with no person in between, and it can still hold mistakes.
 - **Small rooms first.** Ranking never favours those who pay. There is no paid placement.
 - **Minimal data.** Your browser carries the conversation; the server keeps no chat thread. We
   log each question and answer to measure quality, keep what your account needs, and sell
@@ -72,9 +74,9 @@ What the code actually enforces today:
 | --- | --- | --- |
 | Model-written database queries | Two locks: a regex guard rejects anything but reads, and the query runs in a read-only session | `retriever/agent/tools/safety_guard.py`, `clients/neo4j_client.py` |
 | Prompt injection and harmful asks | Injection check and a moderation call before any model sees the message | `retriever/agent/pipeline.py` |
-| Invented events | Common questions run as fixed, parameterised queries; the composer never lists events — cards come from the graph | `retriever/agent/router.py`, `composer.py` |
-| AI writing to the graph unchecked | One write path for the whole system, gated by a human action; duplicates are rejected | `shared/laiive_shared/neo4j_writer.py` |
-| Web data taken on trust | Web sweeps are dry runs until an admin approves each report | `services/search` |
+| Invented events | Common questions run as fixed, parameterised queries; the composer never lists events — cards come from the graph | `retriever/agent/stages/router.py`, `composer.py` |
+| AI writing to the graph unchecked | One write path for the whole system; duplicates are rejected. A promoter's event is written only when the promoter confirms the form. A web sweep writes on its own (next row) | `shared/laiive_shared/neo4j_writer.py` |
+| Mistakes in web data | A sweep writes only the events its duplicate check marks as new, each marked as web-sourced with the page it was read from. Every run leaves a report. One setting puts sweeps back to dry runs that wait for an admin's approval | `services/search` |
 | Unauthorised access | Signed login tokens with the role inside, per-role rate limits, and an internal key so no service is reachable except through the gateway | `services/gateway` |
 | Silent regressions | Labelled eval cases for the safety guard and query shapes run locally (`make check`, `make evals`); a duplicate-detection set is under review | `retriever/evals`, `pusher/evals` |
 | Opaque behaviour | Every model call in every service can be traced (Arize Phoenix) | `shared/laiive_shared/tracing.py` |
@@ -86,9 +88,10 @@ at entry still misses near-identical events. Both are on the roadmap.
 
 ## How it works
 
-Four services and one shared contract. Only the gateway is public; the three Python services sit
-on the internal network. Legend: <b>agent</b> = an AI model acts, <b>human</b> = a person decides,
-<b>graph</b> = the event database (Neo4j).
+Four services and one shared contract. Only the gateway is public; the retriever and the pusher
+sit on the internal network behind it, and search runs on-premise, on our own machine. Legend:
+<b>agent</b> = an AI model acts, <b>human</b> = a person decides, <b>graph</b> = the event
+database (Neo4j).
 
 ```mermaid
 flowchart LR
@@ -148,28 +151,34 @@ conversation, not a batch upload.
 ```mermaid
 flowchart LR
   T([schedule or admin]) --> SW[web sweep<br/>Tavily] --> X[extract + dedup<br/>agent]
-  X --> D[dry-run report] --> H{admin reviews<br/>human}
-  H -->|approve| W[shared writer] --> G[(graph)]
-  H -->|dismiss| Z[discarded]
+  X -->|new| W[shared writer] --> G[(graph)]
+  X -->|known or too similar| Z[left out]
+  X --> D[report<br/>for the admin]
   classDef agent fill:#FF2AA0,color:#0C0A0A,stroke:#0C0A0A
   classDef human fill:#FFB100,color:#0C0A0A,stroke:#0C0A0A
   class X agent
-  class T,H human
+  class T human
 ```
+
+A sweep writes the events its duplicate check marks as new. Nobody approves them first, so they
+can hold mistakes. Each run leaves a report. One setting, `SEARCH_SWEEP_AUTO_WRITE=false`, puts
+sweeps back to dry runs that wait for an admin's approval.
 
 ### Stack
 
 | Part | What | Port |
 | --- | --- | --- |
-| `frontend/` | Vite + React + Tailwind. Chat is the app. Four languages (en/es/it/ca), voice input | — |
+| `frontend/` | Vite + React + Tailwind. Chat is the app. Five languages (en/es/it/ca/fr), voice input | — |
 | `services/gateway` | Fastify + TypeScript. The only public surface | 8000 |
 | `services/retriever` | FastAPI. Reads the graph, streams answers | 8002 |
 | `services/pusher` | FastAPI. Turns promoter input into drafts, publishes on confirmation | 8003 |
-| `services/search` | FastAPI + Prefect. Web sweeps into dry-run reports | 8004 |
+| `services/search` | FastAPI + Prefect. Web sweeps: writes the new events, keeps a report of each run | 8004 |
 | `services/shared` | `laiive-shared`: the typed stream protocol (with its TypeScript mirror) and the single graph write path | — |
 
 Data lives in a Neo4j (Aura) graph of events, artists, venues, cities and genres. Accounts and
-roles live in Supabase. Services run on Fly.io, the app on Cloudflare Pages.
+roles live in Supabase. The gateway, the retriever and the pusher run on Fly.io, the app on
+Cloudflare Pages. Search is an on-premise service: it runs in Docker on our own machine, behind
+a local gateway (`make search-up`), and writes to the same graph.
 
 ---
 
@@ -177,10 +186,10 @@ roles live in Supabase. Services run on Fly.io, the app on Cloudflare Pages.
 
 Every Python service is its own `uv` project — there is no root `pyproject.toml`, so every
 command runs from inside a service directory. All of them read the single root `.env` (template:
-`.example.env`), resolved relative to where you run them.
+`.env.example`), resolved relative to where you run them.
 
 ```bash
-make up-dev            # whole stack in Docker: gateway, retriever, pusher, search, redis
+make up-dev            # whole stack in Docker: gateway, retriever, pusher, search, redis, phoenix
 make down
 
 make start-gateway     # :8000, the only surface the app uses
@@ -194,7 +203,7 @@ make check             # the whole gate, what CI used to run; the pre-push hook 
 ```
 
 Integration tests need a live graph and real keys; they are skipped by default.
-Deploy: see [DEPLOY.md](DEPLOY.md).
+Deploy: see [docs/deploy.md](docs/deploy.md).
 
 ---
 
@@ -244,7 +253,7 @@ a PR: there is no CI on GitHub, the gate runs on your machine.
 
 ### Releasing
 
-1. **Deploy the services first, from `develop`** — `make fly-deploy-*` per `DEPLOY.md`. Fly
+1. **Deploy the services first, from `develop`** — `make fly-deploy-*` per `docs/deploy.md`. Fly
    deploys are manual and Cloudflare Pages builds `main` the moment the PR lands, so merging first
    would ship an app calling routes the old services do not have.
 2. Open a PR `develop` → `main` titled `release: vX.Y.Z`, with `make check` green on `develop`.

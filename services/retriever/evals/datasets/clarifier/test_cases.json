@@ -1,5 +1,5 @@
 {
-  "notes": "Golden set for agent/clarifier.py: the names code could not settle. Each case is a doubt as the resolver records it (the name as filed, the nearest names the graph holds with their kind and town) and what a reader of the message expects the search to carry afterwards. Labels are what a reader expects, not a transcript of what the model answers. A string asserts equality (case-insensitive), null asserts the field is empty. The notes are checked by rule: a settled doubt drops the resolver's 'no venue called X' line and gains the line saying how the name was read; an unsettled one keeps it.",
+  "notes": "Golden set for agent/stages/clarifier.py: the names code could not settle. Each case is a doubt as the resolver records it (the name as filed, the nearest names the graph holds with their kind and town) and what a reader of the message expects the search to carry afterwards. Labels are what a reader expects, not a transcript of what the model answers. A string asserts equality (case-insensitive), null asserts the field is empty. The notes are checked by rule: a settled doubt drops the resolver's 'no venue called X' line and gains the line saying how the name was read; an unsettled one keeps it.",
   "prompt_version": "v1",
   "test_cases": [
     {

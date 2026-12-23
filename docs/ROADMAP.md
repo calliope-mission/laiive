@@ -18,41 +18,79 @@
 ### 1. foundation
 | file | status | next |
 |---|---|---|
+| repo-cleanup.md | active | owner unsets the retriever's LANGFUSE_* Fly secrets (phase 3); then the one-by-one list after phase 6 |
+| repo-structure.md | active | Stage 3 (retriever) in a fresh session on chore/structure-3-retriever, once Stage 2 is merged |
+| specs.md | active | step 1, docs/prd.md, in a fresh session |
 | done/foundation-refactor.md | done | none |
+| done/frontend-tweaks.md | done | none |
+| done/ui-style-coherence.md | done | none; PR feat/ui-style-coherence to develop, the owner reads the screenshots and the deviations below |
 | done/visual-direction.md | done | none |
 
 ### 2. evals
 | file | status | next |
 |---|---|---|
-| evals-and-monitoring.md | active | merge PR #128 after supabase db push and pusher Fly secrets |
+| done/admin-console.md | done | none |
+| done/admin-metrics.md | done | none |
+| done/evals-and-monitoring.md | done | none |
+| done/model-bench.md | done | none |
+| done/production-tracing.md | done | none |
+| done/real-user-feedback.md | done | none; fixes moved to their own plans (follow-up-context, event-data-quality, genres, date-ranges-in-code, dedup, retrieval-accuracy) |
+| done/venue-artist-evals.md | done | none; the owner reads Findings and orders the fixes under "Product gaps and fixes" |
 
 ### 3. ownership
 | file | status | next |
 |---|---|---|
 | ownership-e3.md | todo | admin verify/revoke route on the gateway |
-| pro-onboarding.md | unknown | check what of items 9-10 shipped with the identity step |
+| done/pro-account.md | done | released in v0.12.0 (2026-10-16); what is left is under Follow-ups (photos on cards, the E3 verify route) |
+| done/pro-onboarding.md | done | superseded by pro-account.md (PR #200, 2026-10-16): the three questions replaced this form |
 
 ### 4. supply
 | file | status | next |
 |---|---|---|
-| bergamo-sweep.md | active | deploy search, run one Bergamo sweep, read the dry-run report |
+| admin-reviews.md | blocked | the owner adds their flyers, voice notes and documents from the console and labels them; `make evals-pusher` once the set has a few; one open decision below (the search comments' box) |
+| answers-and-direct-sweeps.md | blocked | owner reads sweep logs; a sweep that surfaces visitbergamo.net/en/ confirms the swap |
+| bergamo-sweep.md | blocked | owner blocks portale.arci.it and re-pins La Piazzetta (#251); Eppen dateless pages |
+| city-discovery-pipeline.md | blocked | the owner merges the PR and logs in to Prefect Cloud so serve.py runs Friday's collect; GATE 5, the owner reviews the queue (247 pending) and the new bar sources; then `make pipeline-eval` and Phase 5 |
 | dedup.md | blocked | owner reviews services/pusher/evals/dedup_review.csv |
+| fix-event-dates.md | blocked | release the date-only fix; then corrections in batches with the owner's OK, and the root causes, Ink Club first |
 | inkclub-music-rule.md | blocked | owner settles the 3 unsure verdicts |
+| scheduler.md | blocked | owner runs `prefect cloud login` (the saved key gets 401), then Start-ScheduledTask -TaskName "laiive flows" |
 | extraction-optimizer.md | todo | parse JSON-LD schema.org/Event before calling the LLM |
 | report-backlog.md | todo | dismiss the 3 zero-new reports and ~13 superseded same-city duplicates |
-| scheduler.md | todo | start services/search/flows/serve.py against the public gateway |
+| done/event-data-quality.md | done | none; genres is next in the owner's order |
+| done/event-groups-and-scenarios.md | done | none; the C2C page's next sweep should add its other nights to the group |
+| done/girona-sweep.md | done | none; whether Girona joins the weekly schedule is the owner's call |
+| done/london-sweep.md | done | none. San Francisco is swept weekly; London is hand-run until the owner adds it |
+| done/marseille-sweep.md | done | none; browser work continues in search-browser-render.md |
+| done/san-francisco-sweep.md | done | none; the weekly sweeps outside Bergamo wait in scheduler.md for the owner's word |
+| done/search-browser-render.md | done | none; the Marseille sweep runs weekly (scheduler.md), browser sources included |
+| done/sweep-sources.md | done | none; read the first weekly Torino and Venaria Reale reports, their sources are new |
+| done/venue-pins.md | done | nothing; the Vitrolles city hint (step 5) is a follow-up for the sweep |
+
+### 5. upgrades
+| file | status | next |
+|---|---|---|
+| frontend-major-upgrades.md | todo | upgrade vitest 2 -> 4 alone and run the frontend suite |
 
 ### 6. promote
 | file | status | next |
 |---|---|---|
-| promote.md | active | owner merges the PR; then the next job on the promoter's way in |
+| pro-welcome-and-print-kit.md | blocked | step 5, the owner's hands (Resend, DNS, Fly secrets, the Database Webhook); owner's eyes on the A4 and sticker PDFs |
+| promote.md | blocked | release; then the next job on the promoter's way in |
 
 ### 7. launch
 | file | status | next |
 |---|---|---|
-| share-event-card.md | active | push feat/share-event-card and open a PR |
 | launch-city.md | blocked | owner answers the product questions below |
 | staging-backend.md | todo | decide whether preview publishes may write to the production graph |
+| done/french-language.md | done | none |
+| done/light-mode.md | done | none |
+| done/map-mode.md | done | none |
+| done/org-page-tabs.md | done | none, released in v0.18.0 |
+| done/placeless-events.md | done | nothing; the four nights no page could place stay as they are |
+| done/pusher-autostop.md | done | none; try `suspend` only if a cold write ever feels too slow |
+| done/share-event-card.md | done | none |
+| done/ui-refresh.md | done | nothing; merged in PR #222 (2026-10-24) |
 
 ### 8. model-routing
 | file | status | next |
@@ -62,7 +100,19 @@
 ### 9. retrieval
 | file | status | next |
 |---|---|---|
+| genres.md | blocked | owner checks formats and genres in the next sweep traces |
+| name-aliases.md | blocked | owner adds venue aliases through PATCH /api/venues/{uid}; dedup on write by alias (step 5) when a twin venue shows up |
+| wider-city-radius.md | blocked | the owner runs `make evals` on feat/wider-city-radius and merges the PR |
 | retrieval-accuracy.md | todo | run sub-queries in parallel and fuse with reciprocal rank fusion |
+| done/conversation-improvements.md | done | nothing; the weekly `make evals` watches the known gap (classifier case "near-me-has-no-radius-of-its-own") |
+| done/date-ranges-in-code.md | done | none; event-data-quality is next in the owner's order |
+| done/follow-up-context.md | done | none; merge after #147 |
+| done/location-and-distance.md | done | none; the follow-up is done in done/place-day-hour.md |
+| done/name-clarifier.md | done | none; user-places is next in the owner's order |
+| done/place-day-hour.md | done | none; the owner merges #144, #145, then this PR |
+| done/start-before.md | done | none; name-clarifier is next in the owner's order |
+| done/user-places.md | done | none |
+| done/weekday-in-code.md | done | none; start-before is next in the owner's order |
 
 ### 10. guardrails
 | file | status | next |
@@ -72,7 +122,13 @@
 ### 11. self-improvement
 | file | status | next |
 |---|---|---|
-| self-improvement-loop.md | todo | wait for traffic and feedback volume |
+| self-improvement-loop.md | blocked | part 1 is done for both suites; the owner weighs the v17 language line GEPA found and the daste noise; part 2 waits for volume, the pusher set for the owner's labels |
 
-Flags: none. Every file has frontmatter, every step is listed, and no `active` plan is
-older than 14 days (all created 2026-10-04).
+### Quick fixes (`urgent-product-fix`)
+| file | status | next |
+|---|---|---|
+| done/chat-maintenance-switch.md | done | none; the switch stays in the gateway for the next time |
+| done/next-n-days.md | done | none; ships with the next retriever deploy |
+
+Flags:
+- None.

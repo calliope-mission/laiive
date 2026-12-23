@@ -1,0 +1,305 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, Navigate, useLocation } from "react-router-dom";
+import { toast } from "sonner";
+import { useMyOrgs } from "@/api/organizations";
+import { useProfile, useUpdateProfile } from "@/api/profile";
+import { useAuth } from "@/components/AuthProvider";
+import { AppearancePicker } from "@/account/AppearancePicker";
+import { Icon } from "@/components/Icon";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/Label";
+import { useLanguagePreference } from "@/account/useLanguagePreference";
+import { LANGUAGES, useTranslation, type Language } from "@/i18n/useTranslation";
+import { cn } from "@/lib/cn";
+import { seatLabel } from "@/lib/seatLabel";
+
+const LANGUAGE_LABELS: Record<Language, string> = {
+  en: "english",
+  es: "español",
+  it: "italiano",
+  ca: "català",
+  fr: "français",
+};
+
+/**
+ * Where you belong and as what — every organisation, not just the first.
+ *
+ * A list, not a door. Identity and management live on /pro/org, reached
+ * through the account menu on a promoter surface; a second route in from here
+ * made this page half a settings screen and half an organisation screen, which
+ * is what it stopped being.
+ */
+function OrgList() {
+  const { user } = useAuth();
+  const { t } = useTranslation();
+  const { data: orgs } = useMyOrgs(user?.id);
+
+  if (!orgs?.length) return <p className="text-md text-pro-muted">{t.org.noneTitle}</p>;
+
+  return (
+    <ul className="flex flex-col gap-2">
+      {orgs.map((org) => (
+        <li key={org.id} className="flex flex-wrap items-center gap-2">
+          <span className="min-w-0 flex-1 truncate text-md text-pro-fg">{org.display_name}</span>
+          <span className="text-sm text-pro-dim">{seatLabel(org.role, t)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** "Torino, Girona" → ["Torino", "Girona"]: trimmed, empties and repeats dropped. */
+export function splitList(text: string): string[] {
+  const out: string[] = [];
+  for (const part of text.split(",")) {
+    const item = part.trim();
+    if (item && !out.some((seen) => seen.toLowerCase() === item.toLowerCase())) out.push(item);
+  }
+  return out;
+}
+
+/** A genre as the chat names it: "Indie Rock" → "indie-rock". */
+const slug = (genre: string) => genre.toLowerCase().replace(/\s+/g, "-");
+
+export default function Account() {
+  const { user, role, isLoading: authLoading } = useAuth();
+  // Back means back. A promoter who came from /pro was being returned to the
+  // consumer chat, which is a different product wearing the same header.
+  // Router state rather than a query string: it survives no URL, and a deep
+  // link or a bookmark simply has none and falls back to the chat.
+  const location = useLocation() as { state?: { from?: string } };
+  const backTo = location.state?.from ?? "/";
+  // Arriving from the promoter side, the page wears the promoter ground: the
+  // same settings, not a trip back to the consumer room to change them.
+  const pro = backTo.startsWith("/pro");
+  const { t } = useTranslation();
+  const { language, chooseLanguage } = useLanguagePreference();
+
+  const { data: profile, isLoading: profileLoading } = useProfile(user?.id);
+  const updateProfile = useUpdateProfile(user?.id);
+
+  const [displayName, setDisplayName] = useState("");
+  // The places the chat keeps in mind, typed as lists: "Torino, Girona".
+  const [homePlace, setHomePlace] = useState("");
+  const [usualPlaces, setUsualPlaces] = useState("");
+  const [interests, setInterests] = useState("");
+
+  // Seed from the server ONCE per account, not on every refetch. react-query
+  // hands back a fresh object each time it refetches, and picking a language
+  // writes through and invalidates the profile — seeding on that would wipe a
+  // display name typed but not yet saved. (It did, before this ref.)
+  const seededProfile = useRef<string | null>(null);
+  useEffect(() => {
+    if (!profile || seededProfile.current === profile.id) return;
+    seededProfile.current = profile.id;
+    setDisplayName(profile.display_name ?? "");
+    setHomePlace(profile.home_place ?? "");
+    setUsualPlaces((profile.usual_places ?? []).join(", "));
+    setInterests((profile.interests ?? []).join(", "));
+  }, [profile]);
+
+  if (!authLoading && !user) return <Navigate to="/auth" replace />;
+
+  const isPro = role === "pro" || role === "admin";
+
+  const saveProfile = async () => {
+    try {
+      await updateProfile.mutateAsync({
+        display_name: displayName.trim() || null,
+        home_place: homePlace.trim().slice(0, 80) || null,
+        usual_places: splitList(usualPlaces).slice(0, 5),
+        interests: splitList(interests).map(slug).slice(0, 10),
+      });
+      toast.success(t.account.profileSaved);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t.account.saveFailed);
+    }
+  };
+
+  return (
+    <div className={cn("min-h-[100dvh]", pro ? "bg-pro-bg" : "bg-background")}>
+      <header
+        className={cn(
+          "flex items-center gap-2 border-b px-3 py-2 sm:px-4",
+          pro ? "border-pro-border" : "border-rule",
+        )}
+      >
+        <Link
+          to={backTo}
+          aria-label={t.account.back}
+          className={cn(
+            "flex h-11 w-11 items-center justify-center transition-colors",
+            pro ? "text-pro-dim hover:text-pro-fg" : "text-ink-dim hover:text-foreground",
+          )}
+        >
+          <Icon name="back" />
+        </Link>
+        <h1
+          className={cn(
+            "font-bebas text-3xl leading-none tracking-[0.04em]",
+            pro ? "text-pro-fg" : "text-card-foreground",
+          )}
+        >
+          {t.account.title}
+        </h1>
+      </header>
+
+      <div className="mx-auto flex max-w-xl flex-col gap-6 p-4 sm:p-6">
+        <section
+          className={cn(
+            "flex flex-col gap-4 rounded-[26px] border p-6",
+            pro ? "border-pro-border bg-pro-card" : "border-hairline/[0.07] bg-card",
+          )}
+        >
+          <div className="flex flex-col gap-1">
+            <h2
+              className={cn(
+                "font-bebas text-2xl leading-none tracking-[0.04em]",
+                pro ? "text-pro-fg" : "text-card-foreground",
+              )}
+            >
+              {t.account.you}
+            </h2>
+            <p className={cn("font-mono text-xs", pro ? "text-pro-dim" : "text-ink-dim")}>
+              {user?.email} · <span className="uppercase tracking-[0.11em]">{role}</span>
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label pro={pro} htmlFor="display-name">
+              {t.account.displayName}
+            </Label>
+            <Input
+              id="display-name"
+              tone={pro ? "pro" : undefined}
+              value={displayName}
+              onChange={(event) => setDisplayName(event.target.value)}
+              placeholder={profileLoading ? "…" : t.account.displayNamePlaceholder}
+              autoComplete="nickname"
+            />
+          </div>
+
+          {/* The places the chat keeps in mind (docs/plans/done/user-places.md): a home
+              place to search from, the towns often asked about, the genres
+              liked. Lists are typed with commas; the retriever reads names. */}
+          <div className="flex flex-col gap-3">
+            <Label pro={pro}>{t.account.places}</Label>
+            <div className="flex flex-col gap-2">
+              <Label pro={pro} htmlFor="home-place">
+                {t.account.homePlace}
+              </Label>
+              <Input
+                id="home-place"
+                tone={pro ? "pro" : undefined}
+                value={homePlace}
+                onChange={(event) => setHomePlace(event.target.value)}
+                placeholder={t.account.homePlacePlaceholder}
+                autoComplete="address-level2"
+                maxLength={80}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label pro={pro} htmlFor="usual-places">
+                {t.account.usualPlaces}
+              </Label>
+              <Input
+                id="usual-places"
+                tone={pro ? "pro" : undefined}
+                value={usualPlaces}
+                onChange={(event) => setUsualPlaces(event.target.value)}
+                placeholder={t.account.usualPlacesPlaceholder}
+                autoComplete="off"
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label pro={pro} htmlFor="interests">
+                {t.account.interests}
+              </Label>
+              <Input
+                id="interests"
+                tone={pro ? "pro" : undefined}
+                value={interests}
+                onChange={(event) => setInterests(event.target.value)}
+                placeholder={t.account.interestsPlaceholder}
+                autoComplete="off"
+              />
+            </div>
+          </div>
+
+          <Button
+            variant={pro ? "cream" : "primary"}
+            className="self-start"
+            onClick={saveProfile}
+            disabled={updateProfile.isPending}
+          >
+            {updateProfile.isPending ? "…" : t.account.save}
+          </Button>
+        </section>
+
+        {/* The promoter block wears the promoter ground even inside the
+            consumer account screen — same tokens as /pro, so the two read as
+            one room and this reads as the door into it. The door itself is
+            /pro: it asks who you are the first time, and that grants the role. */}
+        <section className="flex flex-col gap-4 rounded-[26px] border border-pro-border bg-pro-card p-6">
+          <h2 className="font-bebas text-2xl leading-none tracking-[0.04em] text-pro-fg">
+            {isPro ? t.account.promoter : t.account.becomePromoter}
+          </h2>
+
+          {isPro ? (
+            <OrgList />
+          ) : (
+            <Link
+              to="/pro"
+              className="inline-flex min-h-11 items-center self-start text-md text-pro-accent transition-opacity hover:opacity-80"
+            >
+              {t.account.becomePromoterCta}
+            </Link>
+          )}
+        </section>
+
+        {/* Language lives here, in settings — never in a header. It writes
+            through on a tap, like appearance, so neither waits for save. */}
+        <section
+          className={cn(
+            "flex flex-col gap-3 rounded-[26px] border p-6",
+            pro ? "border-pro-border bg-pro-card" : "border-hairline/[0.07] bg-card",
+          )}
+        >
+          <Label pro={pro}>{t.account.language}</Label>
+          <div className="flex flex-wrap gap-2">
+            {LANGUAGES.map((code) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => chooseLanguage(code)}
+                className={cn(
+                  "h-11 rounded-full border px-4 text-md transition-colors",
+                  code === language
+                    ? pro
+                      ? "border-pro-accent text-pro-accent"
+                      : "border-primary text-pink-text"
+                    : pro
+                      ? "border-pro-border text-pro-muted hover:text-pro-fg"
+                      : "border-field-border text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {LANGUAGE_LABELS[code]}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* Appearance applies at once and lives in this browser. */}
+        <section
+          className={cn(
+            "rounded-[26px] border p-6",
+            pro ? "border-pro-border bg-pro-card" : "border-hairline/[0.07] bg-card",
+          )}
+        >
+          <AppearancePicker pro={pro} />
+        </section>
+      </div>
+    </div>
+  );
+}
