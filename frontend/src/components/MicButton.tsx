@@ -25,6 +25,7 @@ export function MicButton({
   variant,
   onRecordingChange,
   maxSeconds,
+  silenceSeconds,
 }: {
   onTranscript: (text: string) => void;
   transcribe: (recording: Blob) => Promise<string>;
@@ -34,6 +35,8 @@ export function MicButton({
   onRecordingChange?: (recording: boolean) => void;
   /** A recording this long ends by itself, as if the mic had been tapped. */
   maxSeconds?: number;
+  /** So does one whose speaker has been quiet this long. */
+  silenceSeconds?: number;
 }) {
   const { t } = useTranslation();
   const { isRecording, start, stop } = useRecorder();
@@ -48,7 +51,11 @@ export function MicButton({
 
     if (!isRecording) {
       try {
-        await start();
+        await start(
+          silenceSeconds
+            ? { seconds: silenceSeconds, then: () => void latestFinish.current() }
+            : undefined,
+        );
       } catch {
         toast.error(t.voice.denied);
       }
@@ -61,7 +68,7 @@ export function MicButton({
     setBusy(true);
     try {
       const text = await transcribe(await stop());
-      if (text.trim()) onTranscript(text.trim());
+      if (text.trim()) latestOnTranscript.current(text.trim());
       else toast.error(t.voice.nothing);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t.voice.failed);
@@ -70,10 +77,13 @@ export function MicButton({
     }
   };
 
-  // The timer outlives the render that set it: read the callbacks of the last one.
+  // The timers and the transcription outlive the render that started them: read
+  // the callbacks of the last one, or a transcript lands in an old conversation.
   const latestFinish = useRef(finish);
+  const latestOnTranscript = useRef(onTranscript);
   useEffect(() => {
     latestFinish.current = finish;
+    latestOnTranscript.current = onTranscript;
   });
   useEffect(() => {
     if (!isRecording || !maxSeconds) return;
