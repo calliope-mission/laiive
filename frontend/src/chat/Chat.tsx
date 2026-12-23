@@ -609,9 +609,15 @@ export default function Chat() {
           }}
           // Voice is paid by the second; the retriever keeps the first 90.
           maxRecordingSeconds={60}
-          onTranscript={(text) =>
-            setInput((current) => (current ? `${current} ${text}` : text))
-          }
+          // Spoken, then sent: a second of quiet ends the recording and the
+          // transcript is the message (owner, 2026-12-23). `send` refuses while
+          // a reply streams, so there the words wait in the field.
+          silenceSeconds={1}
+          onTranscript={(text) => {
+            const message = input.trim() ? `${input.trim()} ${text}` : text;
+            if (isStreaming) setInput(message);
+            else void send(message);
+          }}
         />
       </div>
     </div>
