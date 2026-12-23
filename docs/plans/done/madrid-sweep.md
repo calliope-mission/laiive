@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: supply
-next: owner dismisses report fc104e79 (its rows are written, under one name a hall), then merges #352
+next: none; the twin halls a weekly Songkick read of Madrid would make wait in dedup.md
 ---
 # Madrid sweep: the weekly slot, and a deeper search by hand
 
@@ -27,11 +27,13 @@ The step is `supply` by the precedent of the Marseille and London sweep plans (n
       none refused. 11 address lookups (Tavily). Census after, read only: 4,401 events, 2,364
       upcoming; Madrid 1,731 upcoming in 138 halls, 242 of them in the next seven days;
       Humanes de Madrid 9.
-- [ ] Owner: dismiss report `fc104e79`. It still says 155 new. An approve would write its rows
-      a second time under Songkick's hall names ("Cafe Berlin - Old Location"), as twin halls.
-- [ ] Before `madrid-weekly` first fires with auto-write on: the same risk every week.
-      Songkick's spellings of a hall are not the graph's, and a twin night under another
-      wording of its name passes the probe. It belongs to `dedup.md`.
+- [x] Report `fc104e79` dismissed with the owner's OK (2026-12-23), through the local gateway.
+      An approve would have written its rows a second time under Songkick's hall names
+      ("Cafe Berlin - Old Location"), as twin halls.
+- [x] PR #352 merged (owner, 2026-12-23).
+- Moved to `dedup.md`: before `madrid-weekly` first fires with auto-write on, Songkick's
+  spellings of a hall are not the graph's, and a twin night under another wording of its
+  name passes the probe.
 
 ## What was left out (187 rows)
 - 116 nightly listings with no act named ("Concierto de Blues" at La Coquette 59 times,
