@@ -68,7 +68,7 @@ next: owner reads the auto-write note (Decisions, 2026-12-13), runs `prefect clo
     (the search container rebuilt from the branch with `SEARCH_SWEEP_AUTO_WRITE=false`,
     then put back). 8 Tavily credits, 28 pages read, 23 with events, 156 candidates: 155
     new, 1 the graph holds. 125 of the new rows are Songkick's, 14 guiadelocio.es's, 6
-    conciertos.club's. Nothing written: the report waits for the owner's review and OK.
+    conciertos.club's. Written the same day with a deeper search beside it: `madrid-sweep.md`.
   - Seen in that report, for the review: "Wah!" at IFEMA 17 times (a dinner show, every
     night); nights listed twice (Cupido, La Oreja de Van Gogh and Piano Jazz, each from
     two sites; Marmozets beside Muse, whose opening act they are); a row named only
