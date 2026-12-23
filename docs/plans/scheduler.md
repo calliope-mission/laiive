@@ -42,6 +42,12 @@ next: owner reads the auto-write note (Decisions, 2026-12-13), runs `prefect clo
       `torino-province-weekly` 07:00, `marseille-weekly` 10:00, `san-francisco-weekly` 13:00,
       `london-weekly` 16:00, `girona-weekly` 19:00. A test holds the table and
       `DEFAULT_CITIES` together. Nothing fires until the step above is done.
+- [x] Madrid joins the calendar (owner, 2026-12-23; branch `feat/madrid-weekly-sweep`):
+      `madrid-weekly`, Wednesday 22:00, the seventh line of `WEEKLY_SWEEPS`. Madrid had no
+      settings of its own: a city missing from `FOREIGN_CITIES` is swept with the Italian
+      phrasings, inside Italy. It now has eight Spanish phrasings (`SPANISH_TEMPLATES`) and
+      two pages of Songkick's Madrid listing and of its electronic one, read in the browser.
+      Like the other six, nothing fires until `serve.py` runs.
 - [ ] On first run, delete the stale `backfill-nightly` deployment in Prefect Cloud by hand.
       `torino-province-weekly`, `marseille-weekly` and `san-francisco-weekly` are registered
       again under their old names since 2026-12-13, so they should come back to life rather
@@ -51,6 +57,23 @@ next: owner reads the auto-write note (Decisions, 2026-12-13), runs `prefect clo
 - [ ] Optional: containerize `serve.py`.
 
 ## Decisions
+- Madrid is swept every week again (owner, 2026-12-23: "Launch a search for Madrid now,
+  include it at the list of cities that have usual searches"). This replaces "Madrid,
+  Barcelona and Berlin are no longer swept" for Madrid; Barcelona and Berlin stay out.
+  - Slot: Wednesday 22:00 Europe/Madrid, three hours after Girona.
+  - Sources: Songkick's Madrid listing holds about two weeks a page (fifty shows on
+    2026-12-23), so two pages are a month ahead. No other vouched page yet.
+  - The page reader is untouched: it already finds Spanish dates ("24 de diciembre").
+  - First sweep, by hand, the same day (report `fc104e79`): a dry run, as on 2026-12-13
+    (the search container rebuilt from the branch with `SEARCH_SWEEP_AUTO_WRITE=false`,
+    then put back). 8 Tavily credits, 28 pages read, 23 with events, 156 candidates: 155
+    new, 1 the graph holds. 125 of the new rows are Songkick's, 14 guiadelocio.es's, 6
+    conciertos.club's. Nothing written: the report waits for the owner's review and OK.
+  - Seen in that report, for the review: "Wah!" at IFEMA 17 times (a dinner show, every
+    night); nights listed twice (Cupido, La Oreja de Van Gogh and Piano Jazz, each from
+    two sites; Marmozets beside Muse, whose opening act they are); a row named only
+    "Disney"; "Cabaret" starting at 08:46; many starts at 00:00, the hour unknown.
+  - Cost: 8 credits a week on top of the 98, about 460 a month of the 1,000 free ones.
 - The cities are back on the weekly calendar (owner, 2026-12-13, after every city was swept
   by hand that day: `done/sweeps-2026-12-13.md`). This replaces "Bergamo only" below.
   - Back as before: Torino, Marseille, San Francisco. New: London and Girona, hand runs
