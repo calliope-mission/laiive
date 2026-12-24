@@ -172,12 +172,27 @@ def test_the_portuguese_cities_are_searched_in_portuguese(
     assert recorded == []
 
 
-def test_barcelona_is_searched_in_spanish_in_spain(mock_tavily):
+def test_barcelona_is_searched_in_spanish_and_in_catalan(mock_tavily):
+    """Each phrasing with the month of its own language: December is
+    "diciembre" in the Spanish ones and "desembre" in the Catalan."""
+    from datetime import datetime
+
+    now = datetime.now()
+    spanish = f"{sweep.SPANISH_MONTHS[now.month - 1]} {now.year}"
+    catalan = f"{sweep.CATALAN_MONTHS[now.month - 1]} {now.year}"
     sweep.sweep_city("Barcelona")
     bodies = [c.kwargs["json"] for c in mock_tavily.post.call_args_list]
     searches = [b for b in bodies if "query" in b]
-    assert len(searches) == len(sweep.SPANISH_TEMPLATES)
     assert all(b["country"] == "spain" for b in searches)
+    assert [b["query"] for b in searches] == [
+        template.format(city="Barcelona", month_year=spanish)
+        for template in sweep.SPANISH_TEMPLATES
+    ] + [
+        "Barcelona agenda concerts música en directe " + catalan,
+        f"Barcelona sales de concerts programació {catalan} entrades",
+        f"què fer a Barcelona aquest cap de setmana concerts festes {catalan}",
+        "Barcelona festival música cicle de concerts " + catalan,
+    ]
 
 
 def test_browser_sources_are_rendered_not_extracted(mock_tavily, mock_browser):

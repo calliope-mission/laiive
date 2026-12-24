@@ -168,6 +168,19 @@ SPANISH_MONTHS = (
     "diciembre",
 )
 
+# Barcelona (owner, 2026-12-24: "Add catalan to barcelona search") is asked in
+# both its languages: the Spanish set reaches the halls' ticketing, and four
+# Catalan phrasings the council's and the neighbourhoods' own programmes, as
+# they do for Girona. Those four spell their month in Catalan, through a
+# placeholder of their own: "diciembre" inside a Catalan phrasing is the
+# mistake the note on strftime below is about.
+BARCELONA_TEMPLATES = SPANISH_TEMPLATES + [
+    "{city} agenda concerts música en directe {catalan_month_year}",
+    "{city} sales de concerts programació {catalan_month_year} entrades",
+    "què fer a {city} aquest cap de setmana concerts festes {catalan_month_year}",
+    "{city} festival música cicle de concerts {catalan_month_year}",
+]
+
 # Lisboa and Porto (owner, 2026-12-24), the first Portuguese cities. Same
 # bypass of the learning store as the French set.
 PORTUGUESE_TEMPLATES = [
@@ -229,9 +242,9 @@ FOREIGN_CITIES = {
     "Girona": ("spain", "ca", CATALAN_TEMPLATES, CATALAN_MONTHS),
     "Banyoles": ("spain", "ca", CATALAN_TEMPLATES, CATALAN_MONTHS),
     "Madrid": ("spain", "es", SPANISH_TEMPLATES, SPANISH_MONTHS),
-    # Barcelona (owner, 2026-12-24) in Spanish, the language of its halls'
-    # ticketing; its Catalan-only pages are the first report's question.
-    "Barcelona": ("spain", "es", SPANISH_TEMPLATES, SPANISH_MONTHS),
+    # Barcelona (owner, 2026-12-24): Spanish and Catalan phrasings. "es" is
+    # the language a translated page is traded for (local_page).
+    "Barcelona": ("spain", "es", BARCELONA_TEMPLATES, SPANISH_MONTHS),
     # The cities under the names the graph holds them by: the writer renames
     # a city to what Nominatim calls it, so "Lisbon" would be swept under one
     # name and stored under the other.
@@ -346,6 +359,7 @@ def sweep_city(city: str, max_pages: int | None = None) -> SweepResult:
     # the templates above exist to avoid. Not setlocale either, which is
     # process-global and not thread-safe.
     month_year = f"{months[now.month - 1]} {now.year}"
+    catalan_month_year = f"{CATALAN_MONTHS[now.month - 1]} {now.year}"
     include, exclude = learning.domain_filters(city)
 
     # One credit per call regardless of how many rows come back, so this counts
@@ -381,7 +395,9 @@ def sweep_city(city: str, max_pages: int | None = None) -> SweepResult:
     seen_urls: set[str] = set(vouched)
     url_query: dict[str, str] = {}
     for position, template in enumerate(templates):
-        query = template.format(city=city, month_year=month_year)
+        query = template.format(
+            city=city, month_year=month_year, catalan_month_year=catalan_month_year
+        )
         queries.append(template)
         tavily_calls += 1
         # Only the first slot is narrowed to what is already trusted. The rest

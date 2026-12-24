@@ -67,7 +67,8 @@ GIRONA = ["Girona"]
 MADRID = ["Madrid"]
 
 # Barcelona, Milano, Lisboa and Porto (owner, 2026-12-24: "the cities to focus
-# on"). Barcelona comes back after "no longer swept". Lisboa and Porto under
+# on"). Barcelona comes back after "no longer swept", asked in Spanish and in
+# Catalan. Lisboa and Porto under
 # their own names, the ones the graph stores (see FOREIGN_CITIES), and in
 # Portuguese. Milano is Italian, so it shares the learned phrasings of Bergamo
 # and Torino. None has a vouched page but Songkick's yet, and none was swept

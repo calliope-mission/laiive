@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: owner's call on auto-write before Wednesday 30 December (Decisions, 2026-12-24), then read the first week's reports; Barcelona, Milano, Lisboa and Porto are first swept on Thursday 31
+next: review and approve the first week's reports (auto-write is off): seven cities on Wednesday 30 December, then Barcelona, Milano, Lisboa and Porto for the first time on Thursday 31
 ---
 # Scheduler
 
@@ -102,18 +102,23 @@ next: owner's call on auto-write before Wednesday 30 December (Decisions, 2026-1
     Barcelona and Milano each answer with their own city. The graph already holds a
     Barcelona and a Milano.
   - Slots: Thursday 04:00, 07:00, 10:00 and 13:00 Europe/Madrid. Wednesday is full.
-  - Barcelona is asked in Spanish, the language of its halls' ticketing. Its Catalan-only
-    pages are a question for its first report.
+  - Barcelona is asked in Spanish, the language of its halls' ticketing, and in Catalan
+    (owner, later the same day: "Add catalan to barcelona search"): four of Girona's
+    phrasings, each with its month in Catalan, for the council's and the neighbourhoods'
+    own programmes. Twelve credits a sweep, as London.
   - Sources: Songkick's page for each, read for its schema.org events like Madrid's.
     Barcelona and Milano two pages of the listing and of its electronic one (two pages
     end on 23 January and on 5 February); Lisboa and Porto one, which holds two months.
   - None of the four was swept by hand first, unlike every city before. Their first
-    reports, on Thursday 2026-12-31, are written without review while auto-write is on.
-  - Cost: 8 credits a week each for Barcelona, Lisboa and Porto, 5 for Milano, so 29 on
-    top of the 106: about 585 a month of the 1,000 free ones, before the backfill.
-- Auto-write, asked again on 2026-12-24 and not answered: it stays on, as decided on
-  2026-10-14. Open before Wednesday 2026-12-30: Madrid's first scheduled sweep would
-  open twin halls (`dedup.md`), and the four new cities have no review behind them.
+    reports are Thursday's, 2026-12-31.
+  - Cost: 12 credits a week for Barcelona, 8 each for Lisboa and Porto, 5 for Milano,
+    so 33 on top of the 106: about 600 a month of the 1,000 free ones, before the
+    backfill.
+- Auto-write is off (owner, 2026-12-24: `SEARCH_SWEEP_AUTO_WRITE=false` in the root
+  `.env`, then `make search-up`; the container answers False). This replaces "accept it"
+  of 2026-10-14. Every scheduled sweep now leaves a report that waits for a hand approve:
+  eleven a week. What it answers: Madrid's first scheduled sweep would have opened twin
+  halls (`dedup.md`), and the four new cities have no review behind them.
 - Madrid is swept every week again (owner, 2026-12-23: "Launch a search for Madrid now,
   include it at the list of cities that have usual searches"). This replaces "Madrid,
   Barcelona and Berlin are no longer swept" for Madrid; Barcelona and Berlin stay out.
