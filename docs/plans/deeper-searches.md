@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: fill the Written column when the write of 2026-12-24 ends; then the weekly run of Thursday 2026-12-31
+next: owner puts a working OpenAI key in `.env` and gives the OK to embed the 14,572 nodes left without a vector; then the weekly run of Thursday 2026-12-31
 ---
 # Deeper searches
 
@@ -82,7 +82,10 @@ The week's sweep rows can come with the judge's verdicts (`sweep_review.json`, s
 - [x] The other seven cities, 2026-12-24: searched, merged, reviewed, doubts shown.
 - [x] The owner's answers on the doubts of 2026-12-24, and the OK to write (see Decisions).
 - [x] The merge, review and write scripts in the repo, with the owner's answers as rules.
-- [ ] The seven cities of 2026-12-24 written. Started 2026-12-24; fill the log when it ends.
+- [x] The seven cities of 2026-12-24 written: 10,391 nights, and 52 more from the sweep-only
+      towns (one was already in the graph). The 16 sweep reports of the day dismissed.
+- [ ] The nodes that write left without an embedding, embedded (see "The write of
+      2026-12-24"). Needs a working OpenAI key and the owner's OK.
 - [ ] Every week: the eight cities again. Log below.
 - [ ] A weekly run that needs no Claude Code session. To design with the owner. What a
       design must settle: where it runs (the local Docker, like the sweep), what reads the
@@ -105,16 +108,35 @@ The week's sweep rows can come with the judge's verdicts (`sweep_review.json`, s
 | City | Last search | Rows read | New after twins | Keep | Doubt | Out | Written |
 |---|---|---|---|---|---|---|---|
 | Madrid | 2026-12-23 | | | 1,774 | | | 1,774 |
-| Barcelona | 2026-12-24 | 3,116 | 2,264 | 1,793 | 538 | 50 | |
-| Milano | 2026-12-24 | 1,483 | 931 | 840 | 88 | 12 | |
-| Lisboa | 2026-12-24 | 976 | 691 | 540 | 162 | 11 | |
-| Porto | 2026-12-24 | 521 | 316 | 297 | 63 | 15 | |
-| Bergamo | 2026-12-24 | 301 | 205 | 242 | 8 | 5 | |
-| London | 2026-12-24 | 6,216 | 4,405 | 4,283 | 156 | 43 | |
-| San Francisco | 2026-12-24 | 3,146 | 1,815 | 1,741 | 282 | 18 | |
+| Barcelona | 2026-12-24 | 3,116 | 2,264 | 1,793 | 538 | 50 | 2,009 |
+| Milano | 2026-12-24 | 1,483 | 931 | 840 | 88 | 12 | 910 |
+| Lisboa | 2026-12-24 | 976 | 691 | 540 | 162 | 11 | 552 |
+| Porto | 2026-12-24 | 521 | 316 | 297 | 63 | 15 | 351 |
+| Bergamo | 2026-12-24 | 301 | 205 | 242 | 8 | 5 | 242 |
+| London | 2026-12-24 | 6,216 | 4,405 | 4,283 | 156 | 43 | 4,355 |
+| San Francisco | 2026-12-24 | 3,146 | 1,815 | 1,741 | 282 | 18 | 1,972 |
 
 Keep, doubt and out count the week's sweep rows too: they are merged in before the review.
 Madrid was not searched again on 2026-12-24: its search was one day old.
+Written is more than keep where the owner let a kind of doubt in.
+
+## The write of 2026-12-24
+
+- 10,444 rows went through the graph writer in about 2 hours 20 minutes: 10,443 created, one
+  already there (a Salt night from the Girona sweep). No row failed.
+- About 70 minutes in (18:47 UTC) OpenAI began to answer every call with "your API key has
+  been invalidated". The writer treats the embedding as best effort, so the nights were still
+  written, without one. Counted after the write: 7,060 of 14,844 events, 6,768 of 14,323
+  artists and 744 of 2,269 halls have no embedding.
+- What that costs: the chat finds these nights by city, date and hall. Its
+  search by meaning does not, until they are embedded.
+- The same dead key stopped the address lookup for 77 halls that Nominatim could not find.
+  They have no street address yet. The weekly backfill retries such halls, 100 a run.
+- The backfill embedded every missing node in one call. OpenAI takes 2,048 texts a call, so
+  that would have failed on this backlog. It now works 200 nodes at a time
+  (`_embed_missing` in `agent/graph.py`) and keeps what it has done if it stops.
+- To repair: a working key in `.env`, `make search-up`, then one backfill run (the admin
+  endpoint `POST /api/admin/search/backfill`, or wait for Monday 04:30). About 0.02 dollars.
 
 ## What the first run of seven cities taught (2026-12-24)
 
@@ -158,7 +180,9 @@ Madrid was not searched again on 2026-12-24: its search was one day old.
   - Out: a place that is not one clear spot (an organiser, a bare street address, a whole old
     town, a name that fits several places) and a hall reported closed.
   - Out, that week: the 24 single rows left over, and the doubts of the sweep-only towns.
-- 2026-12-24, owner: rows that rest on Songkick alone are written too.
+- 2026-12-24, owner: rows that rest on Songkick alone are written too, and so are rows that
+  rest on Bandsintown alone. The search agents still do not open Bandsintown: its robots file
+  bars them by name. Those rows come from search results and from the sweep.
 - 2026-12-24, my reading of those answers for the weeks to come: a festival given as one row is
   out without asking (the owner's rule since Madrid). "Maybe not music", "the searcher was
   unsure" and a sweep row the judge doubted are still shown each week: they are single rows,
