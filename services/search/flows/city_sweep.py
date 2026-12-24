@@ -66,14 +66,25 @@ GIRONA = ["Girona"]
 # the Italian ones.
 MADRID = ["Madrid"]
 
-# These seven lists are the whole weekly calendar, deliberately (WEEKLY_SWEEPS in
+# Barcelona, Milano, Lisboa and Porto (owner, 2026-12-24: "the cities to focus
+# on"). Barcelona comes back after "no longer swept". Lisboa and Porto under
+# their own names, the ones the graph stores (see FOREIGN_CITIES), and in
+# Portuguese. Milano is Italian, so it shares the learned phrasings of Bergamo
+# and Torino. None has a vouched page but Songkick's yet, and none was swept
+# by hand first.
+BARCELONA = ["Barcelona"]
+MILANO = ["Milano"]
+LISBOA = ["Lisboa"]
+PORTO = ["Porto"]
+
+# These eleven lists are the whole weekly calendar, deliberately (WEEKLY_SWEEPS in
 # flows/serve.py gives each its slot): the two provinces are the ones the owner
 # can walk into and check, and a source list that learns from yield (flows
 # feeding search_domains) is only worth trusting where someone can tell a real
 # local listing from a well-formed aggregator page. Marseille joined the
 # calendar on 2026-10-14 after a hand-run sweep, San Francisco on 2026-11-05,
-# London and Girona on 2026-12-13, Madrid on 2026-12-23. Barcelona and Berlin
-# are no longer swept; their events stay.
+# London and Girona on 2026-12-13, Madrid on 2026-12-23, the last four on
+# 2026-12-24. Berlin is no longer swept; its events stay.
 DEFAULT_CITIES = (
     BERGAMO_PROVINCE
     + TORINO_PROVINCE
@@ -82,6 +93,10 @@ DEFAULT_CITIES = (
     + LONDON
     + GIRONA
     + MADRID
+    + BARCELONA
+    + MILANO
+    + LISBOA
+    + PORTO
 )
 
 # /sweep answers 202 in well under a minute; the sweep itself (2-6 min live)

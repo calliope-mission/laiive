@@ -5,6 +5,7 @@ from datetime import date, datetime
 from unittest.mock import MagicMock
 
 import conftest
+import pytest
 from agent import learning, page_reader, sweep
 from conftest import http_response
 
@@ -578,6 +579,11 @@ class TestVouchedPagesAreReadInWholeEntries:
             "12 d’abril",
             "3 de enero de 2027",
             "20 desembre",
+            # Portuguese (Lisboa and Porto, 2026-12-24).
+            "sábado 6 de fevereiro",
+            "12 de outubro",
+            "12 out",
+            "31 dez 2026",
         ):
             assert page_reader._dated(dated), dated
         # An hour is not a date, and nor is a year on its own.
@@ -588,6 +594,7 @@ class TestVouchedPagesAreReadInWholeEntries:
             "ingresso 10 euro",
             "à 20h30",
             "entrée 10 euros",
+            "5 outdoor stages",
         ):
             assert not page_reader._dated(undated), undated
         # An inline image is length, not words: it must not dilute the dates.
@@ -898,6 +905,25 @@ def test_madrid_reads_a_month_of_its_songkick_metro():
         f"{base}/genre/electronic",
         f"{base}/genre/electronic?page=2",
     ]
+
+
+@pytest.mark.parametrize(
+    ("city", "metro", "pages"),
+    [
+        ("Barcelona", "28714-spain-barcelona", 4),
+        ("Milano", "30338-italy-milan", 4),
+        ("Lisboa", "31802-portugal-lisbon", 1),
+        ("Porto", "31805-portugal-porto", 1),
+    ],
+)
+def test_the_four_cities_of_december_read_their_songkick_metro(city, metro, pages):
+    """Barcelona and Milano two pages of the listing and of its electronic
+    one, as Madrid; Lisboa and Porto the first page, which holds two months."""
+    from agent import learning
+
+    urls = learning.agenda_urls(city, "schema")
+    assert len(urls) == pages
+    assert urls[0] == f"https://www.songkick.com/metro-areas/{metro}"
 
 
 def test_a_big_metro_reads_more_pages_and_its_electronic_listing():

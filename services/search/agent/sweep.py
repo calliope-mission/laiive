@@ -168,6 +168,34 @@ SPANISH_MONTHS = (
     "diciembre",
 )
 
+# Lisboa and Porto (owner, 2026-12-24), the first Portuguese cities. Same
+# bypass of the learning store as the French set.
+PORTUGUESE_TEMPLATES = [
+    "{city} agenda concertos música ao vivo {month_year}",
+    "{city} salas de concertos programação {month_year} bilhetes",
+    "o que fazer em {city} este fim de semana concertos festas {month_year}",
+    "{city} noite club techno house DJ {month_year}",
+    "{city} jazz clube concertos {month_year}",
+    "{city} concertos indie rock punk {month_year}",
+    "{city} festival música ciclo de concertos {month_year}",
+    "concertos {city} {month_year} bilhetes agenda",
+]
+
+PORTUGUESE_MONTHS = (
+    "janeiro",
+    "fevereiro",
+    "março",
+    "abril",
+    "maio",
+    "junho",
+    "julho",
+    "agosto",
+    "setembro",
+    "outubro",
+    "novembro",
+    "dezembro",
+)
+
 # San Francisco (owner, 2026-11-05): the first city outside Europe, swept
 # weekly and behind a "this weekend" chip. Same bypass of the learning store.
 # London (owner, 2026-11-05) shares them; both asked deeper for DJ sets, clubs,
@@ -201,10 +229,18 @@ FOREIGN_CITIES = {
     "Girona": ("spain", "ca", CATALAN_TEMPLATES, CATALAN_MONTHS),
     "Banyoles": ("spain", "ca", CATALAN_TEMPLATES, CATALAN_MONTHS),
     "Madrid": ("spain", "es", SPANISH_TEMPLATES, SPANISH_MONTHS),
+    # Barcelona (owner, 2026-12-24) in Spanish, the language of its halls'
+    # ticketing; its Catalan-only pages are the first report's question.
+    "Barcelona": ("spain", "es", SPANISH_TEMPLATES, SPANISH_MONTHS),
+    # The cities under the names the graph holds them by: the writer renames
+    # a city to what Nominatim calls it, so "Lisbon" would be swept under one
+    # name and stored under the other.
+    "Lisboa": ("portugal", "pt", PORTUGUESE_TEMPLATES, PORTUGUESE_MONTHS),
+    "Porto": ("portugal", "pt", PORTUGUESE_TEMPLATES, PORTUGUESE_MONTHS),
 }
 
 
-_LANGUAGE_SEGMENT = re.compile(r"^/(?:en|it|es|ca|fr|de)(?=/|$)", re.IGNORECASE)
+_LANGUAGE_SEGMENT = re.compile(r"^/(?:en|it|es|ca|fr|de|pt)(?=/|$)", re.IGNORECASE)
 
 
 def page_identity(url: str) -> str:
