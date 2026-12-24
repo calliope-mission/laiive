@@ -1,7 +1,7 @@
 ---
 status: blocked
 step: supply
-next: the owner merges the PR and logs in to Prefect Cloud so serve.py runs Friday's collect; GATE 5, the owner reviews the queue (247 pending) and the new bar sources; then `make pipeline-eval` and Phase 5
+next: serve.py runs since 2026-12-24 (the discovery review is a hand run now, `make discover`: `scheduler.md`); GATE 5, the owner reviews the queue (247 pending) and the new bar sources; then `make pipeline-eval` and Phase 5
 ---
 # City discovery pipeline (Bergamo first)
 

@@ -133,11 +133,15 @@ _FR_MONTHS = "fév|avr|mai|juin|juil|août|déc"
 # since every page is gated on its dates (2026-10-20), a Barcelona or Girona
 # listing must not read as dateless.
 _ES_CA_MONTHS = "ene|abr|des"
+# And the Portuguese ones (Lisboa and Porto, 2026-12-24): fevereiro, outubro,
+# dezembro. "out" only as the whole abbreviation, or "5 outdoor stages" would
+# be a date.
+_PT_MONTHS = "fev|outubro|out(?![a-z])|dez"
 # Catalan weekdays (Girona, 2026-10-25): "Dissabte 24 d'octubre" heads a day
 # of entries that carry only their hour. "dim" already covers Dimarts and
 # Dimecres beside dimanche.
 _WEEKDAYS = "lun|mar|mer|gio|ven|sab|dom|jeu|sam|dim|dil|dij|div|dis|diu"
-_MONTHS = f"{_IT_MONTHS}|{_EN_MONTHS}|{_FR_MONTHS}|{_ES_CA_MONTHS}"
+_MONTHS = f"{_IT_MONTHS}|{_EN_MONTHS}|{_FR_MONTHS}|{_ES_CA_MONTHS}|{_PT_MONTHS}"
 _DATE = re.compile(
     r"\b\d{4}-\d{2}-\d{2}\b"
     r"|\b(?:0?[1-9]|[12]\d|3[01])[./](?:0?[1-9]|1[0-2])(?![\d:])"
