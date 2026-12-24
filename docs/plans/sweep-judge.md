@@ -1,7 +1,7 @@
 ---
-status: todo
+status: active
 step: supply
-next: owner confirms the roadmap step and the open choices below; then step 1, the judge measured against the reviews already done
+next: step 1b, the same measure with the judge shown the graph's nights and the page's text; the owner then picks the model
 ---
 # A judge between the sweep and the graph
 
@@ -37,10 +37,24 @@ so i can approve many at a time)".
 - A rejected row is remembered, so next week's sweep does not bring it back as "new".
 
 ## Steps
-- [ ] 1. Measure before building. The past reviews are the test set: Madrid's 1,962 rows
-      with their verdicts, the 930 of 2026-12-13, today's reports once reviewed. Run two
-      or three models over them and count, per model: wrong rows it would have published,
-      good rows it would have left in doubt, cost per 1,000 rows. Owner picks the model.
+- [x] 1. Measure before building (owner, 2026-12-24: "yes start step 1"; branch
+      `feat/sweep-judge-eval`). The study is `services/search/evals/judge/`: 1,398 "new"
+      rows of the reports of 2026-12-13 and of Madrid's, 766 kept by the reviews and 632
+      left out; the judge sees the row and the rules, nothing else.
+      - Claude Haiku 5.5: publishes 72% of the kept rows, leaves 27% in doubt, and would
+        publish 68 of the left-out ones (11%). $0.12 for 1,000 rows.
+      - Claude Sonnet 5.6: 89%, 10%, and 79 of the left-out ones (12%). $1.54 for 1,000.
+      - Only where both agree: 69% of the kept, 45 of the left-out (7%).
+      - Claude Opus 5.6 was not run: about $9, and the finding below is not about the
+        model's strength.
+      - The left-out rows that get through are mostly ones a row cannot show: a night the
+        graph already holds under another name, a page misread into a clean row, a name
+        nothing confirms as music. The study's README lists the kinds.
+- [ ] 1b. The same measure with what the judge lacked: the graph's nights of the same day
+      and hall, and the text of the page the row came from. The December reports keep no
+      page text, so this is measured on the reports of 2026-12-24 onward, once the owner
+      has reviewed them, with the page text saved beside each report. Owner picks the
+      model on these numbers.
 - [ ] 2. The judge in the search service, in shadow: it marks every row of a report and
       writes nothing. Two weeks beside the owner's own approvals.
 - [ ] 3. The grouped doubts in the admin console.
@@ -49,11 +63,10 @@ so i can approve many at a time)".
       A weekly sample of what was published, for the owner to spot-check.
 
 ## Open, for the owner
-- The roadmap step: `supply` is assumed.
-- The model. A rough count: about 1,000 rows a week, some 1,500 tokens read and 200
-  written a row. At the list prices of 2026-12-10 that is about $1 a month on Claude
-  Haiku 5.5, $22 on Claude Sonnet 5.6, $43 on Claude Opus 5.6, before the half price of
-  batch runs. The budget is $30-50 a month for everything, so step 1 decides.
+- The model. Measured on 2026-12-24, at about 1,000 rows a week: some $0.50 a month on
+  Claude Haiku 5.5 and $7 on Claude Sonnet 5.6 (the first guess, $1 and $22, counted
+  more tokens a row than a batch of 25 needs). Claude Sonnet 5.6 saves the owner clicks,
+  not mistakes: step 1b decides.
 - How sure before publishing: every wrong row published is one a user may see; every good
   row left in doubt is one more click.
 
