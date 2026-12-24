@@ -77,9 +77,16 @@ def test_sweep_202_then_results_land_on_the_report(
     assert writes == []
 
 
-def test_sweep_writes_its_new_candidates_by_default(mock_reports_http, mock_neo4j):
+def test_sweep_writes_its_new_candidates_by_default(
+    mock_reports_http, mock_neo4j, monkeypatch
+):
     """Auto-write on (the default): the report goes dry_run, is claimed with no
-    approver, and its "new" candidate reaches the graph."""
+    approver, and its "new" candidate reaches the graph. Set here all the same:
+    the settings read the root `.env`, which says false since 2026-12-24, and
+    this test then failed on the owner's machine alone."""
+    from config import settings
+
+    monkeypatch.setattr(settings, "sweep_auto_write", True)
     assert client.post("/sweep", json={"city": "Berlin"}).status_code == 202
     patches = [c.kwargs["json"] for c in mock_reports_http.patch.call_args_list]
     assert patches[0]["status"] == "dry_run"
