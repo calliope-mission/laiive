@@ -1,0 +1,181 @@
+{
+ "city": "Barcelona",
+ "halls": {
+  "Apolo": "Sala Apolo",
+  "Teatre Apolo": "Teatre Apolo",
+  "La [2] de Apolo": [
+   "Sala Apolo",
+   "La (2) de Apolo"
+  ],
+  "La (2) de Apolo": [
+   "Sala Apolo",
+   "La (2) de Apolo"
+  ],
+  "La 2 de Apolo": [
+   "Sala Apolo",
+   "La (2) de Apolo"
+  ],
+  "La Cinc de Apolo": [
+   "Sala Apolo",
+   "La Cinc de Apolo"
+  ],
+  "Sala Razzmatazz": "Razzmatazz",
+  "Razzmatazz 1": [
+   "Razzmatazz",
+   "Sala 1"
+  ],
+  "Razzmatazz 2": [
+   "Razzmatazz",
+   "Sala 2"
+  ],
+  "Razzmatazz 3": [
+   "Razzmatazz",
+   "Sala 3"
+  ],
+  "Jamboree Jazz Club": "Jamboree",
+  "Jamboree Jazz": "Jamboree",
+  "Jamboree Dance Club": "Jamboree",
+  "Palau de la Música Catalana, Sala de Concerts": [
+   "Palau de la Música Catalana",
+   "Sala de Concerts"
+  ],
+  "Palau de la Música Catalana, Sala Petit Palau": [
+   "Palau de la Música Catalana",
+   "Petit Palau"
+  ],
+  "Petit Palau": [
+   "Palau de la Música Catalana",
+   "Petit Palau"
+  ],
+  "Palau de la Música Catalana, Sala d'Assaig de l'Orfeó Català": [
+   "Palau de la Música Catalana",
+   "Sala d'Assaig de l'Orfeó Català"
+  ],
+  "L'Auditori de Barcelona": "L'Auditori",
+  "L'Auditori, Museu de la Música": [
+   "L'Auditori",
+   "Museu de la Música"
+  ],
+  "L'Auditori, Sala de Teclats – Museu de la Música": [
+   "L'Auditori",
+   "Museu de la Música"
+  ],
+  "Museu de la Música de Barcelona": [
+   "L'Auditori",
+   "Museu de la Música"
+  ],
+  "Teatre Casino L'Aliança del Poble Nou": "Teatre l’Aliança del Poblenou",
+  "Casino de l'Aliança del Poblenou": "Teatre l’Aliança del Poblenou",
+  "L'Aliança del Poble Nou Casino": "Teatre l’Aliança del Poblenou",
+  "CAT Tradicionàrius": "Centre Artesà Tradicionàrius",
+  "Dosrombos": "Dos Rombos",
+  "DOSROMBOS": "Dos Rombos",
+  "Real Círculo Artístico de Barcelona": "Reial Cercle Artístic de Barcelona",
+  "La Carpa Poble Espanyol": [
+   "Poble Espanyol",
+   "La Carpa"
+  ],
+  "Sala New Fizz – Música en vivo": "New Fizz",
+  "Antigua Fàbrica Estrella Damm": "Antiga Fàbrica Estrella Damm",
+  "Antigua Fábrica Estrella Damm": "Antiga Fàbrica Estrella Damm",
+  "Factoría Cultural": "La Factoria Cultural - LaFACT",
+  "Sala Wolf": "Wolf Barcelona",
+  "WOLF Barcelona": "Wolf Barcelona",
+  "Upload": "Sala Upload",
+  "Vol": "Sala VOL",
+  "VOL": "Sala VOL",
+  "Sala Vol": "Sala VOL",
+  "Sidecar Club": "Sidecar",
+  "Aclam | Club": "Aclam Club",
+  "Slow Barcelona": "Slow Club",
+  "Caixaforum": "CaixaForum Barcelona",
+  "NIX bcn": "NIX Barcelona",
+  "SEASEACLUB": "Seaseaclub",
+  "El Medi (Pub Mediterráneo)": "Pub Mediterráneo",
+  "L'Auditori, Sala 1 Pau Casals": [
+   "L'Auditori",
+   "Sala 1 Pau Casals"
+  ],
+  "L'Auditori, Escenari Sala 1 Pau Casals": [
+   "L'Auditori",
+   "Sala 1 Pau Casals"
+  ],
+  "L'Auditori, Sala 2 Oriol Martorell": [
+   "L'Auditori",
+   "Sala 2 Oriol Martorell"
+  ],
+  "L'Auditori, Sala 3 Tete Montoliu": [
+   "L'Auditori",
+   "Sala 3 Tete Montoliu"
+  ],
+  "L'Auditori, Sala 4 Alicia de Larrocha": [
+   "L'Auditori",
+   "Sala 4 Alicia de Larrocha"
+  ],
+  "Museo Europeo de Arte Moderno (MEAM)": "MEAM, Museu Europeu d'Art Modern",
+  "La Nau - Espai de Creació Musical": "La Nau",
+  "Teatre (Rambla del Poblenou)": "Teatre l’Aliança del Poblenou",
+  "L'Auditori": "L'Auditori",
+  "Teatre-Auditori Emma Vilarasau Sant Cugat": "Teatre-Auditori Sant Cugat (Emma Vilarasau)",
+  "La Capsa]": "La Capsa",
+  "Carrer del Poeta Cabanyes": "Rouge Cocktail Club",
+  "El Medi": "Pub Mediterráneo"
+ },
+ "out_halls": [
+  "Barcelona",
+  "Barceloneta",
+  "Varias Salas, Barcelona",
+  "Els Hostalets de Pierola",
+  "Venue to be announced",
+  "Fira de Nadal",
+  "Esplugues de Llobregat",
+  "Concert Jove de Nadal",
+  "Montmeló",
+  "NIEBLA SONICA FEST •",
+  "Sanildesound",
+  "Sagrera",
+  "The Vault",
+  "Elevé Social Club",
+  "Trafalgar del Mar",
+  "Mad Radio Barcelona"
+ ],
+ "out_towns": [
+  "Lleida",
+  "Girona",
+  "Tarragona",
+  "Els Hostalets de Pierola",
+  "Madrid"
+ ],
+ "groups": [
+  {
+   "group": "an act called HAL9000 listed at many halls (looks like spam on the listing sites)",
+   "verdict": "out",
+   "name": "^hal ?9000$"
+  },
+  {
+   "group": "flamenco tablao shows every night (dates made from a 'daily' rule, not a calendar)",
+   "verdict": "out",
+   "venue": "tarantos|tablao|el duende"
+  },
+  {
+   "group": "a bar's weekly programme (open mic, jams) turned into dates by rule: Big Bang Bar",
+   "verdict": "out",
+   "venue": "big bang bar"
+  },
+  {
+   "group": "a club a newspaper reported closed in March 2026: Discoteca Karma",
+   "verdict": "out",
+   "venue": "karma"
+  },
+  {
+   "group": "the place named is an organiser (a neighbours' or festival association), not the spot where it plays",
+   "verdict": "out",
+   "venue": "^(associaci|comissi|federaci|coordinadora|col·lectiu|colla |amics de)"
+  },
+  {
+   "group": "a club's nightly parties with a party name and no act (Opium Barcelona)",
+   "verdict": "keep",
+   "venue": "^opium"
+  }
+ ]
+}

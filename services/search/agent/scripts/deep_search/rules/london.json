@@ -1,0 +1,196 @@
+{
+ "city": "London",
+ "currency": "GBP",
+ "halls": {
+  "Arch535": "Arch 535",
+  "Barbican": "Barbican Centre",
+  "Barbican Hall": [
+   "Barbican Centre",
+   "Barbican Hall"
+  ],
+  "Betsy Trotwood": "The Betsey Trotwood",
+  "The Broadcaster White City": "The Broadcaster",
+  "The Old Church": "The Old Church, Stoke Newington",
+  "Colours Hoxton": "Colours",
+  "Elgar Room, Royal Albert Hall": [
+   "Royal Albert Hall",
+   "Elgar Room"
+  ],
+  "The Golden Hinde - the Ship": "Golden Hinde",
+  "Jamboree, Saint Chad's Place, London, Uk": "Jamboree",
+  "Upstairs @ the Leyton Star": [
+   "The Leyton Star",
+   "Upstairs"
+  ],
+  "Morocco Bound": "Morocco Bound Bermondsey",
+  "The Nottinghill Arts Club": "Notting Hill Arts Club",
+  "Paloma Chelsea": "Paloma",
+  "Queen Elizabeth Hall, Southbank Centre": "Queen Elizabeth Hall - Southbank Centre",
+  "Ronnie Scott's": "Ronnie Scott's Jazz Club",
+  "Ronnie Scott's Bar": [
+   "Ronnie Scott's Jazz Club",
+   "Upstairs @ Ronnie's"
+  ],
+  "Upstairs @ Ronnie's": [
+   "Ronnie Scott's Jazz Club",
+   "Upstairs @ Ronnie's"
+  ],
+  "The Steelyard": "The Steel Yard",
+  "Union": "Union Club",
+  "Union Club Vauxhall": "Union Club",
+  "The Victoria Dalston": "The Victoria",
+  "Outernet": "Outernet Live",
+  "HERE at Outernet": "Outernet Live",
+  "Vortex": "Vortex Jazz Club",
+  "PizzaExpress Jazz Club Soho": "PizzaExpress Live - Soho",
+  "OVO Arena": "OVO Arena Wembley",
+  "OVO Wembley Arena": "OVO Arena Wembley",
+  "Wembley OVO Arena": "OVO Arena Wembley",
+  "The O2 arena": "The O2",
+  "Aces and Eights": "Aces & Eights Saloon Bar",
+  "The Harrison": "The Harrison Pub & Hotel",
+  "What's Cookin' @ Leytonstone Social Club": "Leytonstone Social Club",
+  "Royal Opera House (Crush Room)": [
+   "Royal Opera House",
+   "Crush Room"
+  ],
+  "St Martin-in-the-Fields (Crypt)": [
+   "St Martin-in-the-Fields",
+   "Crypt"
+  ],
+  "Royal Academy of Music (Duke's Hall)": [
+   "Royal Academy of Music",
+   "Duke's Hall"
+  ],
+  "Royal Opera House (Linbury Theatre)": [
+   "Royal Opera House",
+   "Linbury Theatre"
+  ],
+  "Royal College of Music (Performance Studio)": [
+   "Royal College of Music",
+   "Performance Studio"
+  ],
+  "Blackheath Halls (Great Hall)": [
+   "Blackheath Halls",
+   "Great Hall"
+  ],
+  "Royal Opera House (Main Stage)": [
+   "Royal Opera House",
+   "Main Stage"
+  ],
+  "Royal College of Music (Performance Hall)": [
+   "Royal College of Music",
+   "Performance Hall"
+  ],
+  "Royal College of Music (Britten Theatre)": [
+   "Royal College of Music",
+   "Britten Theatre"
+  ],
+  "Royal Academy of Music (Jebsen Recital Hall)": [
+   "Royal Academy of Music",
+   "Jebsen Recital Hall"
+  ],
+  "Royal Academy of Music (Museum Piano Gallery)": [
+   "Royal Academy of Music",
+   "Museum Piano Gallery"
+  ],
+  "Royal College of Music (Recital Hall)": [
+   "Royal College of Music",
+   "Recital Hall"
+  ],
+  "Royal Academy of Music (Angela Burgess Recital Hall)": [
+   "Royal Academy of Music",
+   "Angela Burgess Recital Hall"
+  ],
+  "Royal College of Music (Amaryllis Fleming Concert Hall)": [
+   "Royal College of Music",
+   "Amaryllis Fleming Concert Hall"
+  ],
+  "Guildhall School of Music & Drama (Silk Street Theatre)": [
+   "Guildhall School of Music & Drama",
+   "Silk Street Theatre"
+  ],
+  "Royal Opera House (Paul Hamlyn Hall)": [
+   "Royal Opera House",
+   "Paul Hamlyn Hall"
+  ],
+  "Royal Academy of Music (Susie Sainsbury Theatre)": [
+   "Royal Academy of Music",
+   "Susie Sainsbury Theatre"
+  ],
+  "Royal Academy of Music (Concert Room)": [
+   "Royal Academy of Music",
+   "Concert Room"
+  ],
+  "Purcell Room - Southbank Centre": "Purcell Room",
+  "Queen Elizabeth Hall": "Queen Elizabeth Hall - Southbank Centre",
+  "St James's Piccadilly": "St James's Church Piccadilly",
+  "St John's Waterloo Church": "St John's Waterloo",
+  "St Pancras Church": "St Pancras Church",
+  "St Paul's Church (Actors' Church)": "St Paul's Church, Covent Garden",
+  "St Paul's Church Covent Garden": "St Paul's Church, Covent Garden",
+  "Mezzanine - Tooting": "Mezzanine Tooting",
+  "St Mary Le Strand": "St Mary le Strand",
+  "Royal Opera House": "Royal Opera House",
+  "Royal Academy of Music": "Royal Academy of Music",
+  "Royal College of Music": "Royal College of Music",
+  "TwickFolk at The Cabbage Patch": "The Cabbage Patch, Twickenham",
+  "Club Empire": "Empire Tavern",
+  "The Bunker @ The Rolling Stock": [
+   "Rolling Stock",
+   "The Bunker"
+  ],
+  "Streatham Soul Club - White Lion Sw16": "The White Lion",
+  "POSK JAZZ CLUB": [
+   "Polish Social and Cultural Association POSK",
+   "Jazz Club"
+  ],
+  "Polish Social and Cultural Association Posk": "Polish Social and Cultural Association POSK",
+  "11 Gillett Square": "Vortex Jazz Club",
+  "107 Charing Cross Rd": "Foyles, Charing Cross Road"
+ },
+ "out_halls": [
+  "Tba London",
+  "TBA",
+  "London",
+  "CENTRAL LONDON - Announced to ticket holders on the day",
+  "E5",
+  "N7",
+  "Sw7",
+  "HACKNEY WICK",
+  "Dalston: Venue Sent to Ticket Holders",
+  "EMAILED IMMEDIATELY AFTER PURCHASE",
+  "44 Lounge",
+  "Cellar",
+  "7–8 Cavendish Parade"
+ ],
+ "out_towns": [
+  "Manchester",
+  "Brighton",
+  "Birmingham"
+ ],
+ "groups": [
+  {
+   "group": "a bar's house nights with no act named (The Blues Kitchen: 'Live Blues & Soul', 'Live Music + £6 Cocktails'...)",
+   "verdict": "keep",
+   "venue": "blues kitchen",
+   "name": "^live |got soul|jazz jam|cocktails|djs? '?til|house band|karaoke"
+  },
+  {
+   "group": "weekly jams turned into dates by rule (Ain't Nothin' But, The Spice of Life)",
+   "verdict": "out",
+   "note": "weekly|repeat|recurring",
+   "venue": "ain't nothin|ain’t nothin|spice of life"
+  },
+  {
+   "group": "the place could not be found, or the name fits several places (Boxpark, The Castle, The White Swan, Four Quarters...)",
+   "verdict": "out",
+   "venue": "^(boxpark|the white swan|the castle|munster munch|club uno|arbour|brew garden|four quarters|dog house records|vicious room|lab\\.club|noir bar|double o martini bar|tac \\(tottenham)"
+  },
+  {
+   "group": "a comedy club (the listing sites file comedians as concerts)",
+   "verdict": "out",
+   "venue": "comedy|the bill murray|up the creek|top secret"
+  }
+ ]
+}

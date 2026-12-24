@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: the owner answers the eight doubts of 2026-12-24 and gives the OK to write; then the write, city by city
+next: fill the Written column when the write of 2026-12-24 ends; then the weekly run of Thursday 2026-12-31
 ---
 # Deeper searches
 
@@ -12,7 +12,7 @@ Owner, 2026-12-24: Barcelona, Madrid, San Francisco, London, Milano, Lisboa, Por
 Bergamo get a deeper search every week. Claude Code runs it until a workflow repeats it
 without Claude Code.
 
-The step is `supply` by my reading. The owner has not confirmed it.
+The step is `supply` (owner, 2026-12-24).
 
 ## Why it finds more than the sweep
 
@@ -47,11 +47,42 @@ The step is `supply` by my reading. The owner has not confirmed it.
 
 The window is the next nine weeks. The agents run on a smaller model (Sonnet) to spare the plan.
 
+## How to run a week
+
+The scripts are in `services/search/agent/scripts/deep_search/`; each one's first lines say
+what it reads and writes. A week's files go in `services/search/data/deep/<date>/`, which git
+ignores and the search container mounts as `/app/data/deep/<date>/`.
+
+1. `snapshot` (in the container): the graph's coming nights and halls, and the sweep reports
+   that wait. Read only.
+2. The search agents, one per part of each city, each given `brief.md`, the city, the part,
+   the window and an output file `<date>/<city>/parts/<part>.json`.
+3. `merge <date> <city>`, then `review <date> <city> --halls` to find one hall under two
+   spellings (each pair goes into `rules/<city>.json`), then `review <date> <city>`.
+4. An agent looks up the street address of every hall in `halls_no_address.json` and writes
+   `<city>/addresses.json`; a second agent spot-checks a sample of kept rows against their
+   pages. `review` again.
+5. `doubts <date>` builds one page with every doubtful row. The owner answers. An answer on
+   a kind of doubt goes into the city's rules file; an answer on one row goes into the week's
+   `<city>/decisions.json`. `review` again: no doubt may be left.
+6. `write <date> <cities>` checks the kept rows and writes nothing. With `--write`, and only
+   after the owner's OK, it writes them (in the container). It can stop and start again.
+
+`rules/<city>.json` holds what a city has taught: `city` and `currency`, `halls` (a spelling
+and the hall's one name, or name and stage), `out_halls` (names that are no hall), `out_towns`,
+`hall_town`, `hall_per_town`, and `groups` (a kind of row, by a pattern on its hall, name, note,
+source or town, and its verdict). A new city is a new rules file.
+
+The week's sweep rows can come with the judge's verdicts (`sweep_review.json`, see
+`sweep-judge.md`). Without them a sweep row counts as a doubt until a deep row confirms it.
+
 ## Steps
 
 - [x] Madrid, 2026-12-23: 1,774 nights written after the owner's answers.
 - [x] The other seven cities, 2026-12-24: searched, merged, reviewed, doubts shown.
-- [ ] The seven cities of 2026-12-24 written, after the owner's answers and OK.
+- [x] The owner's answers on the doubts of 2026-12-24, and the OK to write (see Decisions).
+- [x] The merge, review and write scripts in the repo, with the owner's answers as rules.
+- [ ] The seven cities of 2026-12-24 written. Started 2026-12-24; fill the log when it ends.
 - [ ] Every week: the eight cities again. Log below.
 - [ ] A weekly run that needs no Claude Code session. To design with the owner. What a
       design must settle: where it runs (the local Docker, like the sweep), what reads the
@@ -98,8 +129,13 @@ Madrid was not searched again on 2026-12-24: its search was one day old.
 - The doubts fall into the same few kinds in every city: nightly shows for visitors dated by a
   "daily" rule; weekly jams dated by rule; club nights with a party name and no act; rows only
   on a site where anyone can post (Bandsintown, Eventbrite); towns farther out.
-- Sites that refuse a reader: Resident Advisor, Dice, See Tickets, Skiddle, and Songkick and
-  Bandsintown by their robots file. A weekly run must not lean on them.
+- Sites that refuse a reader: Resident Advisor, Dice, See Tickets and Skiddle. Bandsintown's
+  robots file bars by name the reader a Claude Code session uses, so the agents no longer open
+  it. Songkick's bars Anthropic's crawler (`ClaudeBot`) by name, not that reader, and leaves its
+  listing pages open to a reader it does not name: the sweep's own reads and the agents' reads
+  of it stay.
+- 12 rows found only on Bandsintown named a town, a fair or a district as their hall. A group
+  the owner takes in still passes the "real hall" rule: they were left out.
 - The sweep's Milano report had 26 rows read off Songkick genre pages with invented dates.
   That is a sweep bug to fix apart from this plan.
 
@@ -109,6 +145,24 @@ Madrid was not searched again on 2026-12-24: its search was one day old.
 - 2026-12-24: a night that starts after midnight keeps the date its page lists it under. The
   pages already file it under its evening (checked on four cities: Thursday to Saturday, never
   Sunday), so moving it a day back, as a first reading of Madrid's rule did, would be wrong.
+- 2026-12-24, owner, on the doubts of the first run. These stand for every week:
+  - Out: nightly shows for visitors dated by a "daily" rule (flamenco tablaos, fado houses).
+  - Out: weekly jams, open mics and residencies turned into dates by rule. A date must be on
+    the page.
+  - In: club and bar nights with a party name and no act (Opium Barcelona, The Club Milano,
+    The Blues Kitchen), and New Year's Eve dinners with music.
+  - In: rows found only on a site where anyone can post (Eventbrite, Bandsintown).
+  - In: towns farther out (Sabadell, Monza, Setúbal, Santa Maria da Feira, San Jose and the
+    like), each under its own name.
+  - In: Fnac in-store showcases, and a recital that repeats twice a week in a church.
+  - Out: a place that is not one clear spot (an organiser, a bare street address, a whole old
+    town, a name that fits several places) and a hall reported closed.
+  - Out, that week: the 24 single rows left over, and the doubts of the sweep-only towns.
+- 2026-12-24, owner: rows that rest on Songkick alone are written too.
+- 2026-12-24, my reading of those answers for the weeks to come: a festival given as one row is
+  out without asking (the owner's rule since Madrid). "Maybe not music", "the searcher was
+  unsure" and a sweep row the judge doubted are still shown each week: they are single rows,
+  not a kind.
 - 2026-12-24: the sweep-only towns (Torino and its five, Marseille, Girona) are written the same
   way as the deep cities, through the graph writer with the graph's hall names, and their
   reports dismissed. Approving a report by row numbers would write the halls as each page

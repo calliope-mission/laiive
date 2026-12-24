@@ -1,0 +1,105 @@
+{
+ "city": "San Francisco",
+ "currency": "USD",
+ "halls": {
+  "Make-Out Room": "Makeout Room",
+  "Audio": "Audio Nightclub",
+  "Monarch": "Monarch Lounge",
+  "Pier 23 Cafe": "Pier 23 Cafe Embarcadero",
+  "Pier 23 Cafe Restaurant & Bar": "Pier 23 Cafe Embarcadero",
+  "Cow Palace": "Cow Palace Daly City",
+  "Pier 80": "Pier 80 Warehouse",
+  "SFJAZZ Center - Joe Henderson Lab": [
+   "SFJAZZ Center",
+   "Joe Henderson Lab"
+  ],
+  "SFJAZZ Center - Miner Auditorium": [
+   "SFJAZZ Center",
+   "Miner Auditorium"
+  ],
+  "Miner Auditorium, SFJAZZ Center": [
+   "SFJAZZ Center",
+   "Miner Auditorium"
+  ],
+  "Miner Auditorium @ SFJAZZ Center": [
+   "SFJAZZ Center",
+   "Miner Auditorium"
+  ],
+  "Miner Auditorium": [
+   "SFJAZZ Center",
+   "Miner Auditorium"
+  ],
+  "Public Works Loft": [
+   "Public Works",
+   "Loft"
+  ],
+  "The Midway Gods and Monsters": [
+   "The Midway",
+   "Gods and Monsters"
+  ],
+  "Above DNA Lounge": [
+   "DNA Lounge",
+   "Above DNA"
+  ],
+  "Cornerstone Berkeley": "Cornerstone",
+  "Zanzi Oakland": "Zanzi",
+  "Yoshi's - Oakland": "Yoshi's",
+  "Yoshi's Oakland": "Yoshi's",
+  "The Grand Nightclub": "The Grand",
+  "Brava Theatre": "Brava Theater Center",
+  "Geoffreys Inner Circle": "Geoffrey's Inner Circle",
+  "Koret Auditorium, San Francisco Public Library": "Koret Auditorium, Main Library",
+  "Meski San Fransico": "Meski",
+  "Emporium": "Emporium Arcade Bar",
+  "Providence": "Providence Night Club",
+  "Zellerbach Hall, UC Berkeley": "Zellerbach Hall",
+  "Mr. Tipple's Recording Studio": "Mr. Tipple's",
+  "Dance Salsa and Bachata Fridays - Space 550": "Space 550",
+  "Fillmore San Francisco": "The Fillmore",
+  "Shed a at Pier 48": "Shed A At Pier 48",
+  "St. Mark's Lutheran Church - San Francisco": "St. Mark's Lutheran Church",
+  "St. Mark’s Lutheran Church": "St. Mark's Lutheran Church",
+  "First Congregational Church": "First Congregational Church of Berkeley",
+  "Saint Mary Magdalen Church": "St. Mary Magdalen Church",
+  "St. Mark’s Church": "St. Mark's Lutheran Church",
+  "First Church Berkeley UCC": "First Congregational Church of Berkeley",
+  "Cardiff Lounge": "Cardiff & Cocktails",
+  "Natural Batting Cage": "the natural"
+ },
+ "towns": {
+  "Daly City": "Daly City"
+ },
+ "out_towns": [
+  "Sacramento",
+  "Fresno",
+  "Arcata",
+  "Santa Rosa",
+  "Los Angeles",
+  "Manchester"
+ ],
+ "groups": [
+  {
+   "group": "a hall that may be closed (Marin Center auditorium until January 2027, Holy Names campus, Fortheculture, Everett & Jones)",
+   "verdict": "out",
+   "venue": "marin center veterans|valley center for the performing|fortheculture|everett and jones"
+  },
+  {
+   "group": "the place is only a street address or corner",
+   "verdict": "out",
+   "venue": "^(3rd & army|1649 hayes st|344 tully rd|715 harrison|150 san bruno)$"
+  },
+  {
+   "group": "a weekly night with no act named, turned into dates by rule (Salsa Crazy Mondays, White Rabbit's Wednesday Night Live)",
+   "verdict": "out",
+   "name": "salsa crazy mondays|wednesday night live"
+  }
+ ],
+ "out_halls": [
+  "Downtown First Thursdays",
+  "Somewhere",
+  "Rumba Timberas",
+  "The Chinatown Palace",
+  "The Ocean Room",
+  "The Underworld"
+ ]
+}

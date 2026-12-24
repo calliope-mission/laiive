@@ -1,0 +1,71 @@
+{
+ "city": "Porto",
+ "halls": {
+  "Casa Da Música": "Casa da Música",
+  "Casa Da Música - Sala 2": [
+   "Casa da Música",
+   "Sala 2"
+  ],
+  "Casa da Música, Sala 2": [
+   "Casa da Música",
+   "Sala 2"
+  ],
+  "Casa Da Música - Sala Suggia": [
+   "Casa da Música",
+   "Sala Suggia"
+  ],
+  "Casa da Música, Sala Suggia": [
+   "Casa da Música",
+   "Sala Suggia"
+  ],
+  "M.Ou.Co (Jam Sonor)": "M.Ou.Co",
+  "Mouco Hotel": "M.Ou.Co",
+  "Multiusos de Gondomar - Sala d'Ouro": [
+   "Multiusos de Gondomar",
+   "Sala d'Ouro"
+  ],
+  "Teatro Rivoli": "Teatro Municipal Rivoli",
+  "Teatro Rivoli - Understage": [
+   "Teatro Municipal Rivoli",
+   "Understage"
+  ],
+  "TMP Café, Teatro Rivoli": [
+   "Teatro Municipal Rivoli",
+   "TMP Café"
+  ],
+  "Pavilhão Rosa Mota": "Super Bock Arena - Pavilhão Rosa Mota",
+  "Radioclube Agramonte": "RCA - Radioclube Agramonte",
+  "Rádioclube Agramontre (RCA)": "RCA - Radioclube Agramonte",
+  "Era Uma Vez No Porto": "Era Uma Vez no Porto",
+  "Era uma vez no Porto": "Era Uma Vez no Porto",
+  "Igreja Catedral": "Sé Catedral do Porto"
+ },
+ "out_towns": [
+  "Santo Tirso",
+  "Penafiel",
+  "Lisboa"
+ ],
+ "groups": [
+  {
+   "group": "",
+   "verdict": "keep",
+   "name": "morricone|film orchestra|epic scores|amadeus"
+  },
+  {
+   "group": "Fnac in-store showcases (owner, 2026-12-24: in)",
+   "verdict": "keep",
+   "venue": "^fnac"
+  },
+  {
+   "group": "weekly jams from a directory (jamsessions.pt), dates made by rule",
+   "verdict": "out",
+   "source": "jamsessions\\.pt"
+  },
+  {
+   "group": "New Year's Eve parties with no named act",
+   "verdict": "keep",
+   "name": "r.veillon|passagem de ano|new year|nye",
+   "note": "label|no named|no line|unnamed|not announced"
+  }
+ ]
+}
