@@ -10,7 +10,7 @@ Run from `services/search`: `config.py` reads the root `.env` as `../../.env`.
 - Lint: `uv run --no-sync ruff check .` and `uv run --no-sync ruff format --check .`.
 - The service runs in a local Docker, never on Fly (owner, 2026-10-13): `make search-up` at the root builds it and starts it behind a local gateway. Its image carries headless Chromium for browser-only sources; give the container about 1 GB. Read the first trap before you start it.
 - A pipeline stage by hand, with `make search-up` running: the root targets `make discover`, `make profile-sources`, `make collect`, `make agendas` and `make pipeline-eval`. Each runs `uv run --no-sync python -m flows.city_discovery <stage>`; `--help` lists the stages.
-- A script runs as a module: `uv run --no-sync python -m agent.scripts.recheck_venue "<venue>"`. Both scripts write to a live system (Aura, Supabase), so the owner runs them. With no argument, `recheck_venue` only prints what it does.
+- A script runs as a module: `uv run --no-sync python -m agent.scripts.recheck_venue "<venue>"`. Both scripts write to a live system (Aura, Supabase), so the owner runs them. Of `agent.scripts.deep_search`, only `write --write` writes (to Aura), and only after the owner's OK. With no argument, `recheck_venue` only prints what it does.
 - The evals call a model. `evals/README.md` has the commands and what a run costs.
 
 ## Layout
@@ -19,10 +19,10 @@ Run from `services/search`: `config.py` reads the root `.env` as `../../.env`.
 - `agent/sweep.py`: the city sweep (`sweep_city`). It searches with `tavily.py` and reads each page with `page_reader.py`. Around it: `browser.py` reads the pages only a browser can, `preparse.py` resolves a club calendar's dates in code, `learning.py` ranks sources and queries, `reports.py` keeps the reports in Supabase, `stats.py` feeds the admin dashboard, `address_lookup.py` finds a venue's street address.
 - `agent/graph.py`: the only door to the graph. Writes go through `laiive_shared.neo4j_writer`.
 - `agent/pipeline/`: the city discovery pipeline. Six stages: `discover`, `profiling`, `collect`, `agendas`, `extract`, `evaluate`. Seven modules serve them: `city_profile` (what `agent/cities/<city>.json` holds), `registry`, `runs`, `review`, `dataset`, `providers`, `store`.
-- `agent/scripts/`: two owner-run scripts. No `ops/` folder before three scripts of that kind exist (`openspec/specs/repo-structure/spec.md`).
+- `agent/scripts/`: two owner-run scripts, and `deep_search/`, the merge, review and write steps of the weekly deeper search with one rules file per city (`docs/plans/deeper-searches.md`). No `ops/` folder before three scripts of that kind exist (`openspec/specs/repo-structure/spec.md`).
 - `flows/`: Prefect flows. They are HTTP clients of the gateway and import nothing from `agent/`. `serve.py` holds the schedules. `city_discovery.py` is also the command behind the make targets.
 - `evals/`: one folder per study, with its inputs, its truth, its runner and a `results/` folder for what the runner writes. All of it is tracked.
-- `tests/`: `conftest.py` and nine test files at the top, the sixteen pipeline tests in `tests/pipeline/`. `tests/fixtures/` holds six recorded provider answers that five of those read.
+- `tests/`: `conftest.py` and ten test files at the top, the sixteen pipeline tests in `tests/pipeline/`. `tests/fixtures/` holds six recorded provider answers that five of those read.
 - `data/`: the flyer dataset. Git-ignored, and mounted into the container.
 
 ## Conventions

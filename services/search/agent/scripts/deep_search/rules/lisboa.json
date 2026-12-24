@@ -1,0 +1,56 @@
+{
+ "city": "Lisboa",
+ "halls": {
+  "Coliseu dos Recreios (Coliseu Club)": [
+   "Coliseu dos Recreios",
+   "Coliseu Club"
+  ],
+  "Coliseu Club": [
+   "Coliseu dos Recreios",
+   "Coliseu Club"
+  ],
+  "KØMPLEX Lisbon": "Komplex",
+  "LuxFrágil": "Lux Frágil",
+  "Casino Estoril - Salão Preto e Prata": [
+   "Casino Estoril",
+   "Salão Preto e Prata"
+  ],
+  "Museu de Artes Decorativas Portuguesas (FRESS)": "Museu de Artes Decorativas Portuguesas",
+  "Tokyo Club Lisboa": "Tokyo",
+  "Collect - Cais do Sodre": "Collect - Cais do Sodré",
+  "DAMAS": "Damas",
+  "TEJÁ House": "Tejá House",
+  "Hard Rock Café Lisboa": "Hard Rock Cafe Lisboa",
+  "Praça do Comércio": "Terreiro do Paço"
+ },
+ "out_towns": [
+  "Porto",
+  "Guimarães",
+  "Viseu",
+  "Guimarães, Viseu",
+  "Coimbra",
+  "Braga"
+ ],
+ "groups": [
+  {
+   "group": "",
+   "verdict": "keep",
+   "name": "orchestra|filme concerto|indiana jones|jazz & poesia|poesia hom.nima"
+  },
+  {
+   "group": "fado shows sold every day by two houses (Lisboa em Fado, Fado in Chiado)",
+   "verdict": "out",
+   "venue": "lisboa em fado|cine theatro gymnasio"
+  },
+  {
+   "group": "weekly jams from a directory (jamsessions.pt), dates made by rule",
+   "verdict": "out",
+   "source": "jamsessions\\.pt"
+  },
+  {
+   "group": "weekly jams from a directory (jamsessions.pt), dates made by rule",
+   "verdict": "out",
+   "note": "jamsessions\\.pt|jam directory"
+  }
+ ]
+}
