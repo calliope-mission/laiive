@@ -1,6 +1,6 @@
 """API endpoints: sweep persists a report, approve replays from it."""
 
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
@@ -404,6 +404,31 @@ def _rows(session, marker, rows):
         return original_run(query, **params)
 
     session.run = run
+
+
+def test_backfill_embeds_a_large_backlog_a_batch_at_a_time(
+    mock_neo4j, mock_reports_http
+):
+    # 14,572 nodes had no embedding after the API key died on 2026-12-24. One
+    # embedding call takes 2,048 texts at most, so one call for all would fail.
+    _rows(
+        mock_neo4j.fake_session,
+        "n.embedding IS NULL AND n.uid IS NOT NULL",
+        [{"uid": f"u{i}"} for i in range(450)],
+    )
+    batches = []
+
+    def embed(session, embed_texts, model, uids=None):
+        batches.append(uids)
+        return len(uids)
+
+    with patch("agent.graph.backfill_embeddings", embed):
+        assert client.post("/backfill", json={"max_venues": 5}).status_code == 202
+
+    assert [len(b) for b in batches] == [200, 200, 50]
+    assert batches[2][-1] == "u449"
+    terminal = mock_reports_http.patch.call_args.kwargs["json"]
+    assert terminal["stats"]["embedded"] == 450
 
 
 def test_backfill_moves_a_city_off_its_province(
