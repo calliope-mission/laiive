@@ -223,11 +223,25 @@ release-dry-run:
 # The build context must be services/ (the Dockerfiles COPY shared/ + the service);
 # the redis app deploys from a stock image, so any context works.
 # Secrets first: fly-secrets-check reports missing key NAMES without touching Fly.
+#
+# PowerShell has no `sh` on its PATH, so make died there with "CreateProcess ...
+# cannot find the file" (owner, 2026-12-25). Git for Windows ships one: its
+# bin/sh.exe also puts sed and tail on the PATH for the script. Git Bash sets
+# MSYSTEM and has `sh` already. ProgramW6432, not ProgramFiles: this make is a
+# 32-bit program and gets "Program Files (x86)" for the latter. Git somewhere
+# else on the machine: `make fly-secrets SH="D:/Git/bin/sh.exe"`.
+SH ?= sh
+ifeq ($(OS),Windows_NT)
+ifndef MSYSTEM
+SH = "$(ProgramW6432)/Git/bin/sh.exe"
+endif
+endif
+
 fly-secrets-check:
-	sh deploy/fly/set-secrets.sh --check
+	$(SH) deploy/fly/set-secrets.sh --check
 
 fly-secrets:
-	sh deploy/fly/set-secrets.sh
+	$(SH) deploy/fly/set-secrets.sh
 
 # flyctl resolves BOTH --config and --dockerfile relative to the positional
 # build-context directory, not to the shell's cwd. Passing repo-root paths made
