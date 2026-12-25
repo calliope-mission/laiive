@@ -61,6 +61,8 @@ Owner, 2026-12-25, three asks in one message:
     when dates were.
 - [x] 4. Check the chip sentences against the live classifier (a refinement that keeps the
       city), in the five languages. Done 2026-12-25, see "Found on the way".
+- [x] 4b. No empty box under the map (owner, 2026-12-25, after the PR opened: "no black
+      under the map, but the chat"). The 50vh of padding at the end of the chat is gone.
 - [ ] 5. Owner checks on a phone: header stays, chat visible under the map, keyboard open.
 
 ## Found on the way (2026-12-25)
@@ -87,3 +89,11 @@ Owner, 2026-12-25, three asks in one message:
 - Measured after the change, 390 px wide: at 664 px tall the map is 217 px and the chat
   265 px, with the chip row shown; at 420 px tall, 107 px and 131 px. The header stays at
   the top in both, and an opened card lands at the top of the chat box.
+- The 50vh of padding at the end of the chat under the map is gone (owner, 2026-12-25).
+  It was there so the last card could scroll up to the map, and it let the reader scroll
+  the whole conversation away: 265 px of empty box at 664 px tall. Without it the box
+  never shows less than a boxful of chat. An opened card still reaches the top whenever it
+  is taller than the box (427 px in the check); a shorter one at the end of the list is in
+  full view lower down. This relaxes "its header sits right under the map" (2026-10-25)
+  for that one case.
+- The owner keeps the 45% map on a laptop too (2026-12-25, as I read the answer).

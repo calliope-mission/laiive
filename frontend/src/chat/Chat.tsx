@@ -189,8 +189,8 @@ export default function Chat() {
   useEffect(() => setPicked(null), [mapTurn]);
 
   // Opening a card brings it into view: in map mode to the top of the list,
-  // so its header sits right under the map (owner, 2026-10-25); in list
-  // mode only as far as needed.
+  // so its header sits right under the map (owner, 2026-10-25), or as near
+  // the top as the end of the list lets it; in list mode only as far as needed.
   const scrollToRef = useRef<string | null>(null);
   const show = (uid: string) => {
     setOpenUid(uid);
@@ -583,9 +583,12 @@ export default function Chat() {
               ref={scrollerRef}
               className="relative z-10 min-h-0 flex-1 overflow-y-auto bg-background px-3"
             >
-              {/* Half a screen of room under the last card, so an opened card
-                  near the end can still scroll up to sit under the map. */}
-              <div className="mx-auto flex max-w-3xl flex-col gap-2 pb-[50vh] pt-3">
+              {/* No empty room after the last line (owner, 2026-12-25: under
+                  the map there is the chat, never a black box). Half a screen
+                  of padding sat here so the last card could scroll up to the
+                  map, and it let the whole conversation scroll out of sight.
+                  A card too short to reach the top is in full view anyway. */}
+              <div className="mx-auto flex max-w-3xl flex-col gap-2 pt-3">
                 {isEmpty ? (
                   <div className="flex justify-center py-2">{examples}</div>
                 ) : (
@@ -607,7 +610,8 @@ export default function Chat() {
                     {unplaced > 0 && (
                       <p className="pt-1 text-md text-ink-dim">{t.chat.withoutPlace(unplaced)}</p>
                     )}
-                    <div ref={bottomRef} />
+                    {/* The end marker is the bottom padding too, as in the list. */}
+                    <div ref={bottomRef} className="h-2 flex-none" />
                   </>
                 )}
               </div>

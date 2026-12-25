@@ -94,6 +94,9 @@ describe("map mode", () => {
     expect(screen.getByText(en.map.tapPoint)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "BobSin" })).not.toBeInTheDocument();
     expect(localStorage.getItem("laiive-view")).toBe("map");
+    // And nothing after the chat: half a screen of padding sat at its end, and
+    // the box under the map could be scrolled empty (owner, 2026-12-25).
+    expect(document.querySelector('[class*="50vh"]')).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: en.chat.viewList }));
     expect(screen.getByRole("heading", { name: "BobSin" })).toBeInTheDocument();
