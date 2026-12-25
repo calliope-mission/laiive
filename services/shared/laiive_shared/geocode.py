@@ -20,7 +20,7 @@ from .normalize import norm
 logger = logging.getLogger(__name__)
 
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
-USER_AGENT = "laiive/0.2 (event platform; contact: arroscar@gmail.com)"
+USER_AGENT = "laiive/0.2 (event platform; contact: hola@laiive.com)"
 
 # How far a venue may sit from the centroid of the city it claims to be in
 # before the answer is rejected. Measured, not guessed: across the whole cached
@@ -99,10 +99,27 @@ class GeocodeResult:
         town = norm(city)
         if town in self.localities:
             return True
+        parts = [norm(part) for part in self.display_name.split(",")]
+        if self.country_code == "IT" and town in self._italian_places(parts):
+            return True
         area = METRO_AREAS.get(town)
-        return bool(area) and area in (
-            norm(part) for part in self.display_name.split(",")
-        )
+        return bool(area) and area in parts
+
+    @staticmethod
+    def _italian_places(parts: list[str]) -> list[str]:
+        """The places between an Italian answer's own name and its province.
+
+        In a hamlet Nominatim fills every town field with the hamlet, and the
+        comune is only in the display name: "Via Guglielmo Marconi, Petosino,
+        Sorisole, Bergamo, Lombardia, 24010, Italia" was refused as not in
+        Sorisole (2026-12-25). The province goes, or a street in Laxolo would
+        pass for Bergamo. With no province in the name the comune is what goes,
+        and the answer stays refused.
+        """
+        end = len(parts) - 1  # the country
+        if end > 0 and parts[end - 1][:5].isdigit():
+            end -= 1  # the postcode
+        return parts[1 : max(end - 2, 1)]  # the region and the province
 
     def bbox_diagonal_km(self) -> float | None:
         if self.bbox is None:
