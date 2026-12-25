@@ -457,9 +457,9 @@ export const translations: Record<Language, Translations> = {
       placeholder: "search your event here…",
       statusReading: "reading your question…",
       statusSearching: "searching for events…",
-      // One per city with events (owner): Bergamo open, Torino a week, Marseille
-      // and San Francisco a weekend, London a week. Marseille's asked for
-      // electronic music until 2026-11-06 and found too little. The city names
+      // One per city the weekly searches fill (owner, 2026-12-25): Madrid tonight,
+      // Barcelona and San Francisco a weekend, Milano and Lisboa a week, Bergamo
+      // open. Marseille, Torino and London had a chip until then. The city names
       // are the graph's own in every language, because the chips are sent verbatim.
       examples: [
         "concerts tonight in Madrid",
