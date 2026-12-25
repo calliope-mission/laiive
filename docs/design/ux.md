@@ -114,7 +114,7 @@ List/Map switch: container `--pill`, padding 4 px, radius 999; segments 36 px ta
 
 ## 5. Map mode (mockups: "street zoom" and "city zoom")
 
-Layout top → bottom: header (60) · **map** (384 px tall, runs straight down to the cards) · event cards (scroll) · search bar.
+Layout top → bottom: header (60) · **map** (384 px tall where there is room, never more than 45% of the space between header and search bar, owner 2026-12-25; runs straight down to the cards) · event cards (scroll) · search bar.
 
 The map has **no zoom buttons and no bars**; only these overlays:
 - **Genre chips** across the top (absolute, `top: 0`, padding `10px 12px 14px`, horizontal scroll, no scrollbar, background `linear-gradient(#141010, transparent)`).

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import Chat from "./Chat";
 import { translations } from "@/i18n/translations";
 import { LanguageProvider } from "@/i18n/useTranslation";
@@ -29,10 +29,6 @@ function open() {
     </MemoryRouter>,
   );
 }
-
-beforeAll(() => {
-  Element.prototype.scrollIntoView = () => undefined;
-});
 
 /**
  * Pink means "on" in the header (owner, 2026-10-15): the bookmark is pink

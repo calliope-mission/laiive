@@ -62,10 +62,18 @@ function open() {
   );
 }
 
-// The page scrolls to its last turn, and jsdom has no scrollIntoView.
-const scrollIntoView = vi.fn();
+// The chat scrolls its own box (scrollBox in Chat). jsdom has no scrollBy and
+// no layout either: every box sits at 0, so a card is given a place, 120px
+// under the top of the box.
+const scrollBy = vi.fn();
 beforeAll(() => {
-  Element.prototype.scrollIntoView = scrollIntoView;
+  Element.prototype.scrollBy = scrollBy;
+  const measure = Element.prototype.getBoundingClientRect;
+  Element.prototype.getBoundingClientRect = function (this: Element) {
+    return this.id.startsWith("event-")
+      ? ({ top: 120, bottom: 182, left: 0, right: 300, width: 300, height: 62 } as DOMRect)
+      : measure.call(this);
+  };
 });
 
 describe("map mode", () => {
@@ -114,21 +122,21 @@ describe("map mode", () => {
     api.fetchEventsByUid.mockResolvedValue([GIG]);
     open();
     await screen.findByTestId("map");
-    scrollIntoView.mockClear();
-    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => (cb(0), 0));
+    scrollBy.mockClear();
 
     fireEvent.click(screen.getByRole("button", { name: "tap" }));
-    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "start", behavior: "smooth" });
-    expect(scrollIntoView.mock.instances[scrollIntoView.mock.calls.length - 1]).toHaveAttribute(
-      "id",
-      "event-e1",
-    );
+    // The whole 120px: the card's top to the top of the box.
+    expect(scrollBy).toHaveBeenLastCalledWith({ top: 120, behavior: "smooth" });
+    // The box that moves is the list under the map, which holds the card, and
+    // never the page: that is what took the header away (owner, 2026-12-25).
+    const box = scrollBy.mock.instances[scrollBy.mock.calls.length - 1] as HTMLElement;
+    expect(box).toContainElement(document.getElementById("event-e1"));
+    expect(box).not.toContainElement(screen.getByTestId("map"));
     // Closed from the title, opened again from it: the same scroll.
     fireEvent.click(screen.getByRole("button", { name: "BobSin" }));
-    scrollIntoView.mockClear();
+    scrollBy.mockClear();
     fireEvent.click(screen.getByRole("button", { name: "BobSin" }));
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "smooth" });
-    vi.restoreAllMocks();
+    expect(scrollBy).toHaveBeenCalledWith({ top: 120, behavior: "smooth" });
   });
 
   it("a tap on a stacked point lists every night there, closed, and only those", async () => {
@@ -140,7 +148,10 @@ describe("map mode", () => {
     expect(await screen.findByTestId("map")).toHaveAttribute("data-points", "3");
 
     // The stub hands over what the map would: the nights at the tapped spot.
+    scrollBy.mockClear();
     fireEvent.click(screen.getByRole("button", { name: "tap all" }));
+    // The list comes up under the map, with no card open.
+    expect(scrollBy).toHaveBeenLastCalledWith({ top: 120, behavior: "smooth" });
     expect(screen.getByRole("button", { name: "BobSin" })).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("button", { name: "Twin Night" })).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("button", { name: "Across Town" })).toBeInTheDocument();

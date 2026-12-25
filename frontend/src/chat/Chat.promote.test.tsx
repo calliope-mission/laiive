@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import Chat from "./Chat";
 import { translations } from "@/i18n/translations";
 import { LanguageProvider } from "@/i18n/useTranslation";
@@ -33,11 +33,6 @@ function open() {
     </MemoryRouter>,
   );
 }
-
-beforeAll(() => {
-  // The chat scrolls to its last turn, and jsdom has no scrollIntoView.
-  Element.prototype.scrollIntoView = () => undefined;
-});
 
 // The page the link opens is covered in pro/Promote.test.tsx.
 describe("the welcome's promoter line", () => {
