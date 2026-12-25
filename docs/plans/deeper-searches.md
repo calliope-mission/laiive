@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: owner puts a working OpenAI key in `.env` and gives the OK to embed the 14,572 nodes left without a vector; then the weekly run of Thursday 2026-12-31
+next: the weekly run of Thursday 2026-12-31; Madrid needs a rules file first
 ---
 # Deeper searches
 
@@ -84,8 +84,8 @@ The week's sweep rows can come with the judge's verdicts (`sweep_review.json`, s
 - [x] The merge, review and write scripts in the repo, with the owner's answers as rules.
 - [x] The seven cities of 2026-12-24 written: 10,391 nights, and 52 more from the sweep-only
       towns (one was already in the graph). The 16 sweep reports of the day dismissed.
-- [ ] The nodes that write left without an embedding, embedded (see "The write of
-      2026-12-24"). Needs a working OpenAI key and the owner's OK.
+- [x] The nodes that write left without an embedding, embedded on 2026-12-25 (see "The
+      write of 2026-12-24").
 - [ ] Every week: the eight cities again. Log below.
 - [ ] A weekly run that needs no Claude Code session. To design with the owner. What a
       design must settle: where it runs (the local Docker, like the sweep), what reads the
@@ -135,8 +135,12 @@ Written is more than keep where the owner let a kind of doubt in.
 - The backfill embedded every missing node in one call. OpenAI takes 2,048 texts a call, so
   that would have failed on this backlog. It now works 200 nodes at a time
   (`_embed_missing` in `agent/graph.py`) and keeps what it has done if it stops.
-- To repair: a working key in `.env`, `make search-up`, then one backfill run (the admin
-  endpoint `POST /api/admin/search/backfill`, or wait for Monday 04:30). About 0.02 dollars.
+- Repaired on 2026-12-25, with the owner's new key and OK: two backfill runs through the
+  admin endpoint. The first stopped after 12,273 nodes when Aura's address did not resolve
+  for a moment, and kept them. The second did the other 2,299. No event, artist or hall is
+  without an embedding now. The second run also found the address of 24 halls.
+- For the next large write: test one row, then watch the writer's output for "Embedding
+  backfill failed" and stop if it appears. The writer does not stop by itself.
 
 ## What the first run of seven cities taught (2026-12-24)
 
