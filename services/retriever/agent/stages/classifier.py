@@ -725,7 +725,12 @@ def merge_previous(c: Classification, previous: list[Constraints]) -> Classifica
         for group in CARRIED_GROUPS:
             if any(name in c.cleared for name in group):
                 continue
-            if any(getattr(q, name) not in (None, False) for name in group):
+            # By identity: `0 in (None, False)` is true, so "only free ones"
+            # (price_max 0) read as left out and lost its price (2026-12-25).
+            if any(
+                getattr(q, name) is not None and getattr(q, name) is not False
+                for name in group
+            ):
                 continue
             for name in group:
                 setattr(q, name, getattr(before, name))

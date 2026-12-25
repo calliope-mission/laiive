@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import Chat from "./Chat";
 import { translations } from "@/i18n/translations";
 import { renderWith } from "@/test/renderWith";
@@ -27,9 +27,6 @@ vi.mock("@/components/AuthProvider", () => ({
 }));
 vi.mock("@/api/profile", () => ({ useProfile: () => ({ data: undefined }) }));
 
-beforeAll(() => {
-  Element.prototype.scrollIntoView = () => undefined;
-});
 beforeEach(() => {
   sessionStorage.clear();
   vi.clearAllMocks();

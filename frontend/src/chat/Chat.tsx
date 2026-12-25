@@ -23,6 +23,8 @@ import { AppHeader } from "@/components/AppHeader";
 import { Composer } from "@/components/Composer";
 import { Button } from "@/components/ui/Button";
 import { EventCardView, isVerified } from "@/components/EventCardView";
+import { FollowUps } from "@/chat/FollowUps";
+import { followUps } from "@/chat/followUpRules";
 import { GenreChips } from "@/chat/GenreChips";
 import { Markdown } from "@/components/Markdown";
 import { ViewSwitch } from "@/chat/ViewSwitch";
@@ -34,6 +36,7 @@ import { LINK } from "@/lib/link";
 import { dedupeEvents, formatDay } from "@/lib/eventText";
 import { genreFamily, type GenreFamily } from "@/lib/genreFamily";
 import { familiesOf, placeable } from "@/chat/mapFeatures";
+import { useVisibleViewport } from "@/chat/useVisibleViewport";
 
 /**
  * Loaded on the first tap of the map toggle: MapLibre is bigger than the rest
@@ -46,8 +49,32 @@ const MapView = lazy(() =>
 /** One array for "no events", so the map's effect does not fire on every render. */
 const NONE: EventCard[] = [];
 
+/**
+ * Scrolls the chat's own box, and only it, until `target` sits at an edge of
+ * it. `scrollIntoView` also scrolls every ancestor, the page included: with
+ * its default edge it pushed the conversation up under the map, and on a phone
+ * it could take the header off the screen (owner, 2026-12-25).
+ */
+function scrollBox(
+  box: HTMLElement | null,
+  target: Element | null,
+  edge: "start" | "end" | "nearest",
+) {
+  if (!box || !target) return;
+  const frame = box.getBoundingClientRect();
+  const rect = target.getBoundingClientRect();
+  // How far the target's top and bottom are past the box's own.
+  const above = rect.top - frame.top;
+  const below = rect.bottom - frame.bottom;
+  const nearest = above < 0 ? above : below > 0 ? Math.min(below, above) : 0;
+  const top = edge === "start" ? above : edge === "end" ? below : nearest;
+  // jsdom has no scrollBy.
+  if (top) box.scrollBy?.({ top, behavior: "smooth" });
+}
+
 export default function Chat() {
   const { t, language } = useTranslation();
+  useVisibleViewport();
 
   // Pipeline states the retriever emits, worded for humans.
   const statusLabel: Record<string, string> = {
@@ -85,9 +112,13 @@ export default function Chat() {
   const savedSet = useMemo(() => new Set(savedUids ?? []), [savedUids]);
   const toggleSaved = useToggleSaved(user?.id);
   const bottomRef = useRef<HTMLDivElement>(null);
+  // The box the conversation scrolls in: the list's, or the one under the map.
+  const scrollerRef = useRef<HTMLDivElement>(null);
 
+  // The end of the conversation at the bottom of its box, so the last lines
+  // are the ones on screen.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    scrollBox(scrollerRef.current, bottomRef.current, "end");
   }, [messages, status]);
 
   // Location is optional: "near me" queries need it, everything else does not,
@@ -171,17 +202,24 @@ export default function Chat() {
     const uid = scrollToRef.current;
     if (!uid) return;
     scrollToRef.current = null;
-    document
-      .getElementById(`event-${uid}`)
-      ?.scrollIntoView({ block: view === "map" ? "start" : "nearest", behavior: "smooth" });
+    scrollBox(
+      scrollerRef.current,
+      document.getElementById(`event-${uid}`),
+      view === "map" ? "start" : "nearest",
+    );
   });
   // A tap on a point: its nights become the list under the map. One night
-  // opens; several stay closed, a list to pick from (owner, 2026-10-25).
+  // opens; several stay closed, a list to pick from (owner, 2026-10-25). Either
+  // way the list comes up under the map: it sits below the conversation, which
+  // can fill the box by itself.
   const pick = (stack: EventCard[]) => {
     setPicked(stack);
     const only = stack.length === 1 ? stack[0] : undefined;
     if (only) show(only.uid);
-    else setOpenUid(null);
+    else {
+      setOpenUid(null);
+      scrollToRef.current = stack[0]?.uid ?? null;
+    }
   };
 
   const stop = () => {
@@ -354,6 +392,12 @@ export default function Chat() {
   const isEmpty = messages.length === 0 && !status;
   const lastIndex = messages.length - 1;
   const last = messages[lastIndex];
+  // What to ask next, offered once the last answer is whole: its id arrives
+  // when the stream ends, and the next question takes the row away.
+  const suggestions = useMemo(
+    () => (!isStreaming && last?.requestId ? followUps(last, new Date()) : []),
+    [isStreaming, last],
+  );
 
   // `others` is the answer the card belongs to, for its "also nearby" rows.
   const eventCard = (card: EventCard, others: EventCard[]) => (
@@ -471,7 +515,9 @@ export default function Chat() {
   );
 
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
+    // Fixed to the part of the screen the reader can see (useVisibleViewport),
+    // so neither a scroll of the page nor a phone's keyboard moves the header.
+    <div className="fixed inset-x-0 top-[var(--vv-top,0px)] flex h-[var(--vv-h,100dvh)] flex-col overflow-hidden bg-background">
       {/* The app header (mark, saved, account) with the List/Map switch: the
           map is the same answer drawn differently (owner, 2026-10-26; the
           switch sat on the results row and over the map before). */}
@@ -514,9 +560,12 @@ export default function Chat() {
 
         {view === "map" ? (
           <>
-            {/* The map (spec §5): 384px, straight down to the cards, with
-                only the genre chips over it. */}
-            <div className="relative h-[384px] flex-none bg-map-base [background-image:var(--map-wash)]">
+            {/* The map (spec §5): straight down to the cards, with only the
+                genre chips over it. 384px where there is room, and never more
+                than 45% of the space, so the chat under it keeps the larger
+                half on a phone (owner, 2026-12-25; a fixed 384px left it
+                144px, or none with the keyboard up). */}
+            <div className="relative h-[min(384px,45%)] flex-none bg-map-base [background-image:var(--map-wash)]">
               <Suspense fallback={<div className="h-full w-full" />}>
                 <MapView
                   events={visible}
@@ -530,7 +579,10 @@ export default function Chat() {
             </div>
             {/* The tapped point's nights as date-rail cards, a line asking for
                 the tap before one, then what hangs under the answer. */}
-            <div className="relative z-10 min-h-0 flex-1 overflow-y-auto bg-background px-3">
+            <div
+              ref={scrollerRef}
+              className="relative z-10 min-h-0 flex-1 overflow-y-auto bg-background px-3"
+            >
               {/* Half a screen of room under the last card, so an opened card
                   near the end can still scroll up to sit under the map. */}
               <div className="mx-auto flex max-w-3xl flex-col gap-2 pb-[50vh] pt-3">
@@ -562,7 +614,7 @@ export default function Chat() {
             </div>
           </>
         ) : (
-          <div className="relative z-0 min-h-0 flex-1 overflow-y-auto px-4 sm:px-5">
+          <div ref={scrollerRef} className="relative z-0 min-h-0 flex-1 overflow-y-auto px-4 sm:px-5">
             {isEmpty ? (
               <div className="flex h-full flex-col items-center justify-center gap-8">
                 {examples}
@@ -579,10 +631,12 @@ export default function Chat() {
                 )}
               </div>
             ) : (
-              <div className="mx-auto flex max-w-3xl flex-col gap-3.5 py-4">
+              <div className="mx-auto flex max-w-3xl flex-col gap-3.5 pt-4">
                 {conversation(true)}
                 {statusLine}
-                <div ref={bottomRef} />
+                {/* The end marker is the bottom padding too, so scrolling to
+                    it leaves that room under the last line. */}
+                <div ref={bottomRef} className="h-4 flex-none" />
               </div>
             )}
           </div>
@@ -590,6 +644,7 @@ export default function Chat() {
       </div>
 
       <div className="relative z-20 flex-shrink-0 border-t border-rule bg-chrome px-4 pb-[max(env(safe-area-inset-bottom),14px)] pt-3 sm:px-5">
+        <FollowUps items={suggestions} onAsk={(sentence) => void send(sentence)} />
         <Composer
           value={input}
           onChange={setInput}

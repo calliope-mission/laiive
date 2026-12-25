@@ -141,10 +141,18 @@ function repaint(map: MapLibre) {
 function fit(map: MapLibre, events: EventCard[], animate: boolean) {
   const bounds = boundsOf(events);
   if (!bounds) return;
+  // Room for the genre chips over the top edge, the licence line over the
+  // bottom, and for a dot right at the edge. Less of it on a short map (45% of
+  // a phone, less with the keyboard up): padding taller than the map leaves
+  // nothing to fit into, and MapLibre then does not move at all.
+  const height = map.getContainer().clientHeight;
   map.fitBounds(bounds, {
-    // Room for the genre chips over the top edge, the List/Map switch over
-    // the bottom right, and for a dot right at the edge.
-    padding: { top: 72, bottom: 64, left: 40, right: 40 },
+    padding: {
+      top: Math.min(72, Math.round(height * 0.3)),
+      bottom: Math.min(40, Math.round(height * 0.15)),
+      left: 40,
+      right: 40,
+    },
     // One point is a venue: a street, with its label. A city centre is not even that.
     maxZoom: placeable(events).every((e) => e.geocode_precision === "city_centroid")
       ? 12
