@@ -139,6 +139,76 @@ CATALAN_MONTHS = (
     "desembre",
 )
 
+# Madrid (owner, 2026-12-23): back on the weekly calendar, and in Spanish for
+# the first time; a city not in FOREIGN_CITIES is swept in Italian, inside
+# Italy. Same bypass of the learning store as the French set.
+SPANISH_TEMPLATES = [
+    "{city} agenda conciertos música en directo {month_year}",
+    "{city} salas de conciertos programación {month_year} entradas",
+    "qué hacer en {city} este fin de semana conciertos fiestas {month_year}",
+    "{city} sesiones club techno house DJ {month_year}",
+    "{city} jazz club conciertos {month_year}",
+    "{city} conciertos indie rock punk {month_year}",
+    "{city} festival música ciclo de conciertos {month_year}",
+    "conciertos {city} {month_year} entradas agenda",
+]
+
+SPANISH_MONTHS = (
+    "enero",
+    "febrero",
+    "marzo",
+    "abril",
+    "mayo",
+    "junio",
+    "julio",
+    "agosto",
+    "septiembre",
+    "octubre",
+    "noviembre",
+    "diciembre",
+)
+
+# Barcelona (owner, 2026-12-24: "Add catalan to barcelona search") is asked in
+# both its languages: the Spanish set reaches the halls' ticketing, and four
+# Catalan phrasings the council's and the neighbourhoods' own programmes, as
+# they do for Girona. Those four spell their month in Catalan, through a
+# placeholder of their own: "diciembre" inside a Catalan phrasing is the
+# mistake the note on strftime below is about.
+BARCELONA_TEMPLATES = SPANISH_TEMPLATES + [
+    "{city} agenda concerts música en directe {catalan_month_year}",
+    "{city} sales de concerts programació {catalan_month_year} entrades",
+    "què fer a {city} aquest cap de setmana concerts festes {catalan_month_year}",
+    "{city} festival música cicle de concerts {catalan_month_year}",
+]
+
+# Lisboa and Porto (owner, 2026-12-24), the first Portuguese cities. Same
+# bypass of the learning store as the French set.
+PORTUGUESE_TEMPLATES = [
+    "{city} agenda concertos música ao vivo {month_year}",
+    "{city} salas de concertos programação {month_year} bilhetes",
+    "o que fazer em {city} este fim de semana concertos festas {month_year}",
+    "{city} noite club techno house DJ {month_year}",
+    "{city} jazz clube concertos {month_year}",
+    "{city} concertos indie rock punk {month_year}",
+    "{city} festival música ciclo de concertos {month_year}",
+    "concertos {city} {month_year} bilhetes agenda",
+]
+
+PORTUGUESE_MONTHS = (
+    "janeiro",
+    "fevereiro",
+    "março",
+    "abril",
+    "maio",
+    "junho",
+    "julho",
+    "agosto",
+    "setembro",
+    "outubro",
+    "novembro",
+    "dezembro",
+)
+
 # San Francisco (owner, 2026-11-05): the first city outside Europe, swept
 # weekly and behind a "this weekend" chip. Same bypass of the learning store.
 # London (owner, 2026-11-05) shares them; both asked deeper for DJ sets, clubs,
@@ -171,10 +241,19 @@ FOREIGN_CITIES = {
     "Marseille": ("france", "fr", FRENCH_TEMPLATES, learning.FRENCH_MONTHS),
     "Girona": ("spain", "ca", CATALAN_TEMPLATES, CATALAN_MONTHS),
     "Banyoles": ("spain", "ca", CATALAN_TEMPLATES, CATALAN_MONTHS),
+    "Madrid": ("spain", "es", SPANISH_TEMPLATES, SPANISH_MONTHS),
+    # Barcelona (owner, 2026-12-24): Spanish and Catalan phrasings. "es" is
+    # the language a translated page is traded for (local_page).
+    "Barcelona": ("spain", "es", BARCELONA_TEMPLATES, SPANISH_MONTHS),
+    # The cities under the names the graph holds them by: the writer renames
+    # a city to what Nominatim calls it, so "Lisbon" would be swept under one
+    # name and stored under the other.
+    "Lisboa": ("portugal", "pt", PORTUGUESE_TEMPLATES, PORTUGUESE_MONTHS),
+    "Porto": ("portugal", "pt", PORTUGUESE_TEMPLATES, PORTUGUESE_MONTHS),
 }
 
 
-_LANGUAGE_SEGMENT = re.compile(r"^/(?:en|it|es|ca|fr|de)(?=/|$)", re.IGNORECASE)
+_LANGUAGE_SEGMENT = re.compile(r"^/(?:en|it|es|ca|fr|de|pt)(?=/|$)", re.IGNORECASE)
 
 
 def page_identity(url: str) -> str:
@@ -280,6 +359,7 @@ def sweep_city(city: str, max_pages: int | None = None) -> SweepResult:
     # the templates above exist to avoid. Not setlocale either, which is
     # process-global and not thread-safe.
     month_year = f"{months[now.month - 1]} {now.year}"
+    catalan_month_year = f"{CATALAN_MONTHS[now.month - 1]} {now.year}"
     include, exclude = learning.domain_filters(city)
 
     # One credit per call regardless of how many rows come back, so this counts
@@ -315,7 +395,9 @@ def sweep_city(city: str, max_pages: int | None = None) -> SweepResult:
     seen_urls: set[str] = set(vouched)
     url_query: dict[str, str] = {}
     for position, template in enumerate(templates):
-        query = template.format(city=city, month_year=month_year)
+        query = template.format(
+            city=city, month_year=month_year, catalan_month_year=catalan_month_year
+        )
         queries.append(template)
         tavily_calls += 1
         # Only the first slot is narrowed to what is already trusted. The rest

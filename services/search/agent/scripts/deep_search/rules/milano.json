@@ -1,0 +1,58 @@
+{
+ "city": "Milano",
+ "halls": {
+  "Circolo Arci Bellezza": "Arci Bellezza",
+  "ARCI Bellezza": "Arci Bellezza",
+  "La Bellezza Social Club": "Arci Bellezza",
+  "BIKO": "Biko",
+  "Rosetum": "Teatro Rosetum",
+  "Circolo Arci La Scighera": "La Scighera",
+  "Rock 'n' Roll Milano": "Rock'n'Roll Milano",
+  "Lime": "Lime Milano",
+  "mare culturale urbano (Cascina Torrette)": "Mare Culturale Urbano",
+  "mare culturale urbano - Cascina Torrette": "Mare Culturale Urbano",
+  "Circolo Arci Tambourine": "Tambourine",
+  "Piazza Duomo": "Piazza del Duomo",
+  "Sala Argentia": "Sala Argentia Cinema Teatro",
+  "Chiesa di Sant'Alessandro": "Chiesa di Sant'Alessandro in Zebedia",
+  "Conservatorio G. Verdi - Sala Puccini": [
+   "Conservatorio Giuseppe Verdi",
+   "Sala Puccini"
+  ],
+  "Conservatorio G. Verdi - Sala Verdi": [
+   "Conservatorio Giuseppe Verdi",
+   "Sala Verdi"
+  ],
+  "Repvblic Milano": "Republic Milano",
+  "Società Umanitaria (Sala degli Affreschi)": [
+   "Società Umanitaria",
+   "Sala degli Affreschi"
+  ],
+  "Auditorium di Milano": "Auditorium di Milano Fondazione Cariplo",
+  "Arena Milano – Unipol Dome": "Unipol Dome",
+  "The Club": "The Club Milano"
+ },
+ "out_towns": [
+  "Bergamo",
+  "Roma",
+  "Torino"
+ ],
+ "groups": [
+  {
+   "group": "",
+   "verdict": "keep",
+   "name": "morricone|elfman|organ concert|ugly in concerto|feste continua in musica"
+  },
+  {
+   "group": "a club's weekly nights with a party name and no act (The Club Milano)",
+   "verdict": "keep",
+   "venue": "^the club"
+  },
+  {
+   "group": "New Year's Eve dinners and parties with no named act",
+   "verdict": "keep",
+   "name": "cenone|capodanno|new year|nye|san silvestro",
+   "note": "dinner|cenone|no named|no line|no act"
+  }
+ ]
+}

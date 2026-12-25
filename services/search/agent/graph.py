@@ -163,6 +163,33 @@ CITY_REPIN_M = 2000.0
 GEOCODE_RETRY_DAYS = 7
 
 
+# One embedding call takes at most 2,048 texts, and a vector is 1,536 numbers:
+# the 14,572 nodes a dead API key left without one on 2026-12-24 fit neither
+# the call nor the container's memory in one piece. A batch is embedded and
+# stored before the next starts, so a run that fails half-way keeps its work.
+EMBED_BATCH = 200
+
+MISSING_EMBEDDING_UIDS = """
+MATCH (n) WHERE (n:Event OR n:Artist OR n:Venue)
+  AND n.embedding IS NULL AND n.uid IS NOT NULL
+RETURN n.uid AS uid
+"""
+
+
+def _embed_missing(session) -> int:
+    """Embed every node that has no embedding, a batch at a time."""
+    uids = [row["uid"] for row in session.run(MISSING_EMBEDDING_UIDS)]
+    embedded = 0
+    for start in range(0, len(uids), EMBED_BATCH):
+        embedded += backfill_embeddings(
+            session,
+            _embed_texts,
+            settings.embedding_model,
+            uids=uids[start : start + EMBED_BATCH],
+        )
+    return embedded
+
+
 def run_backfill(max_venues: int = 25) -> BackfillResult:
     """Fill missing embeddings and repair venue locations. Bounded, idempotent.
 
@@ -177,9 +204,7 @@ def run_backfill(max_venues: int = 25) -> BackfillResult:
     """
     result = BackfillResult()
     with _driver.session(database=settings.neo4j_database) as session:
-        result.embedded = backfill_embeddings(
-            session, _embed_texts, settings.embedding_model
-        )
+        result.embedded = _embed_missing(session)
 
         # ── Cities first: every venue distance below is measured from them ──
         # A City written off the plain lookup carries the province's point when

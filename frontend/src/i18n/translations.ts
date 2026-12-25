@@ -66,6 +66,20 @@ export interface Translations {
     locationDenied: string;
     /** Chip under an answer that reached only a few km: sent as the next message. */
     lookFurther: (km: number) => string;
+    /** The follow-up chips above the message box (chat/followUpRules.ts). Sent verbatim,
+     * like the examples, so each is a question in the reader's language. */
+    followUps: {
+      /** The row's name for a screen reader; never sent. */
+      label: string;
+      tonight: string;
+      tomorrow: string;
+      saturday: string;
+      free: string;
+      others: string;
+      anyGenre: string;
+      nextDays: string;
+      genre: (genre: string) => string;
+    };
     /** The header toggle, an icon and this word: the same answer as a map; aria-pressed says which. */
     mapView: string;
     /** The List/Map segmented switch (spec §4). */
@@ -443,16 +457,17 @@ export const translations: Record<Language, Translations> = {
       placeholder: "search your event here…",
       statusReading: "reading your question…",
       statusSearching: "searching for events…",
-      // One per city with events (owner): Bergamo open, Torino a week, Marseille
-      // and San Francisco a weekend, London a week. Marseille's asked for
-      // electronic music until 2026-11-06 and found too little. The city names
+      // One per city the weekly searches fill (owner, 2026-12-25): Madrid tonight,
+      // Barcelona and San Francisco a weekend, Milano and Lisboa a week, Bergamo
+      // open. Marseille, Torino and London had a chip until then. The city names
       // are the graph's own in every language, because the chips are sent verbatim.
       examples: [
-        "concerts this weekend in Marseille",
-        "concerts in Torino next week",
+        "concerts tonight in Madrid",
+        "concerts this weekend in Barcelona",
+        "concerts in Milano next week",
         "what's on in Bergamo?",
+        "concerts in Lisboa this week",
         "concerts this weekend in San Francisco",
-        "concerts in London this week",
       ],
       promoteAsk: "do you promote live music? are you a musician?",
       promoteCta: "click here",
@@ -477,6 +492,17 @@ export const translations: Record<Language, Translations> = {
       shareLocation: "use my location",
       locationDenied: "Your browser did not share the location. Type your city or town instead.",
       lookFurther: (km) => `Look up to ${km} km`,
+      followUps: {
+        label: "suggestions",
+        tonight: "only tonight",
+        tomorrow: "only tomorrow",
+        saturday: "only this Saturday",
+        free: "only free ones",
+        others: "show me other ones",
+        anyGenre: "any genre",
+        nextDays: "in the next 30 days",
+        genre: (genre) => `only ${genre}`,
+      },
       mapView: "map mode",
       viewList: "List",
       viewMap: "Map",
@@ -824,11 +850,12 @@ export const translations: Record<Language, Translations> = {
       statusReading: "leyendo tu pregunta…",
       statusSearching: "buscando eventos…",
       examples: [
-        "conciertos este fin de semana en Marseille",
-        "conciertos en Torino la semana que viene",
+        "conciertos esta noche en Madrid",
+        "conciertos este fin de semana en Barcelona",
+        "conciertos en Milano la semana que viene",
         "¿qué hay en Bergamo?",
+        "conciertos en Lisboa esta semana",
         "conciertos este fin de semana en San Francisco",
-        "conciertos en London esta semana",
       ],
       promoteAsk: "¿promueves música en directo? ¿eres músico?",
       promoteCta: "pulsa aquí",
@@ -853,6 +880,17 @@ export const translations: Record<Language, Translations> = {
       shareLocation: "usar mi ubicación",
       locationDenied: "Tu navegador no compartió la ubicación. Escribe tu ciudad o pueblo.",
       lookFurther: (km) => `Buscar hasta ${km} km`,
+      followUps: {
+        label: "sugerencias",
+        tonight: "solo esta noche",
+        tomorrow: "solo mañana",
+        saturday: "solo este sábado",
+        free: "solo los gratuitos",
+        others: "enséñame otros",
+        anyGenre: "cualquier género",
+        nextDays: "en los próximos 30 días",
+        genre: (genre) => `solo ${genre}`,
+      },
       mapView: "modo mapa",
       viewList: "Lista",
       viewMap: "Mapa",
@@ -1202,11 +1240,12 @@ export const translations: Record<Language, Translations> = {
       statusReading: "leggo la tua domanda…",
       statusSearching: "cerco eventi…",
       examples: [
-        "concerti questo fine settimana a Marseille",
-        "concerti a Torino la settimana prossima",
+        "concerti stasera a Madrid",
+        "concerti questo fine settimana a Barcelona",
+        "concerti a Milano la settimana prossima",
         "cosa c'è a Bergamo?",
+        "concerti a Lisboa questa settimana",
         "concerti questo fine settimana a San Francisco",
-        "concerti a London questa settimana",
       ],
       promoteAsk: "promuovi musica dal vivo? sei un musicista?",
       promoteCta: "clicca qui",
@@ -1231,6 +1270,19 @@ export const translations: Record<Language, Translations> = {
       shareLocation: "usa la mia posizione",
       locationDenied: "Il browser non ha condiviso la posizione. Scrivi la tua città o il tuo paese.",
       lookFurther: (km) => `Cerca fino a ${km} km`,
+      followUps: {
+        label: "suggerimenti",
+        tonight: "solo stasera",
+        tomorrow: "solo domani",
+        saturday: "solo questo sabato",
+        free: "solo quelli gratuiti",
+        others: "mostrami altri",
+        anyGenre: "qualsiasi genere",
+        nextDays: "nei prossimi 30 giorni",
+        // "soltanto", not "solo": the classifier read "solo jazz" as a solo
+        // set, every time it was tried (2026-12-25).
+        genre: (genre) => `soltanto ${genre}`,
+      },
       mapView: "modalità mappa",
       viewList: "Lista",
       viewMap: "Mappa",
@@ -1580,11 +1632,12 @@ export const translations: Record<Language, Translations> = {
       statusReading: "llegint la teva pregunta…",
       statusSearching: "cercant esdeveniments…",
       examples: [
-        "concerts aquest cap de setmana a Marseille",
-        "concerts a Torino la setmana que ve",
+        "concerts aquesta nit a Madrid",
+        "concerts aquest cap de setmana a Barcelona",
+        "concerts a Milano la setmana que ve",
         "què hi ha a Bergamo?",
+        "concerts a Lisboa aquesta setmana",
         "concerts aquest cap de setmana a San Francisco",
-        "concerts a London aquesta setmana",
       ],
       promoteAsk: "promous música en directe? ets músic?",
       promoteCta: "fes clic aquí",
@@ -1609,6 +1662,17 @@ export const translations: Record<Language, Translations> = {
       shareLocation: "fes servir la meva ubicació",
       locationDenied: "El navegador no ha compartit la ubicació. Escriu la teva ciutat o poble.",
       lookFurther: (km) => `Busca fins a ${km} km`,
+      followUps: {
+        label: "suggeriments",
+        tonight: "només aquesta nit",
+        tomorrow: "només demà",
+        saturday: "només aquest dissabte",
+        free: "només els gratuïts",
+        others: "ensenya-me'n d'altres",
+        anyGenre: "qualsevol gènere",
+        nextDays: "en els propers 30 dies",
+        genre: (genre) => `només ${genre}`,
+      },
       mapView: "mode mapa",
       viewList: "Llista",
       viewMap: "Mapa",
@@ -1958,11 +2022,12 @@ export const translations: Record<Language, Translations> = {
       statusReading: "je lis ta question…",
       statusSearching: "je cherche des événements…",
       examples: [
-        "concerts ce week-end à Marseille",
-        "concerts à Torino la semaine prochaine",
+        "concerts ce soir à Madrid",
+        "concerts ce week-end à Barcelona",
+        "concerts à Milano la semaine prochaine",
         "que faire à Bergamo ?",
+        "concerts à Lisboa cette semaine",
         "concerts ce week-end à San Francisco",
-        "concerts à London cette semaine",
       ],
       promoteAsk: "tu organises des concerts ? tu es musicien ?",
       promoteCta: "clique ici",
@@ -1987,6 +2052,17 @@ export const translations: Record<Language, Translations> = {
       shareLocation: "utiliser ma position",
       locationDenied: "Le navigateur n'a pas partagé ta position. Écris ta ville ou ton village.",
       lookFurther: (km) => `Chercher jusqu'à ${km} km`,
+      followUps: {
+        label: "suggestions",
+        tonight: "seulement ce soir",
+        tomorrow: "seulement demain",
+        saturday: "seulement ce samedi",
+        free: "seulement les gratuits",
+        others: "montre-m'en d'autres",
+        anyGenre: "n'importe quel genre",
+        nextDays: "dans les 30 prochains jours",
+        genre: (genre) => `seulement ${genre}`,
+      },
       mapView: "mode carte",
       viewList: "Liste",
       viewMap: "Carte",

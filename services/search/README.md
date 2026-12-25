@@ -57,12 +57,15 @@ Setup, in order:
 'backfill/backfill-nightly'` from a second shell created a Cloud flow run that
 the local `serve()` process picked up, executed against the local gateway, and
 completed in ~7s — the whole point of the rethink, proven end to end. Those
-were the names of that day. Today `serve.py` registers six city sweeps on
-Wednesday, three hours apart from 04:00 (`bergamo-province-weekly`,
-`torino-province-weekly`, `marseille-weekly`, `san-francisco-weekly`,
-`london-weekly`, `girona-weekly`: the `WEEKLY_SWEEPS` table) and `backfill-weekly`
-(Monday 04:30), Europe/Madrid, and the four schedules of the city discovery
-pipeline listed below.
+were the names of that day. Today `serve.py` registers five deployments, which
+is all Prefect Cloud's free plan holds. `city-sweep/weekly` carries the eleven
+city sweeps as its schedules, three hours apart (the `WEEKLY_SWEEPS` table):
+on Wednesday from 04:00 `bergamo-province-weekly`, `torino-province-weekly`,
+`marseille-weekly`, `san-francisco-weekly`, `london-weekly`, `girona-weekly`
+and `madrid-weekly`; on Thursday from 04:00 `barcelona-weekly`,
+`milano-weekly`, `lisboa-weekly` and `porto-weekly`. Beside it
+`backfill-weekly` (Monday 04:30), Europe/Madrid, and the three schedules of
+the city discovery pipeline listed below.
 
 Ad hoc local run without touching schedules: `uv run --env-file ../../.env`
 with the same env vars, then `python flows/city_sweep.py` directly.
@@ -90,13 +93,15 @@ A stage answers 202 with a job row (`discovery_runs`) the caller polls.
   `make pipeline-eval` (`CITY=bergamo` by default). The reviews are `/admin/reviews` (events, sources, runs) on the
   local frontend against the local gateway.
 - Schedules: `flows/serve.py` registers `bergamo-collect` (Tuesday and Friday
-  09:00), `bergamo-agendas-weekly` (Wednesday 09:00), `bergamo-discovery-review`
-  (the 1st every second month) and `bergamo-evaluate-weekly` (Monday 08:00),
-  Europe/Rome. They fire only while
+  09:00), `bergamo-agendas-weekly` (Wednesday 09:00) and
+  `bergamo-evaluate-weekly` (Monday 08:00), Europe/Rome. The discovery review
+  of the 1st of every second month is a hand run, `make discover`: the free
+  plan had no room for it. They fire only while
   `serve.py` and `make search-up` are up. To keep `serve.py` alive on the
   laptop, the owner registers it once with Windows Task Scheduler (run from
   the repo root; a hidden PowerShell at logon, restarted if it dies, run as
-  soon as the laptop is awake again):
+  soon as the laptop is awake again). The task keeps the folder it was
+  registered from: after the repository moves, register it again.
 
   ```powershell
   $root = (Get-Location).Path

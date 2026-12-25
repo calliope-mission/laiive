@@ -1,7 +1,7 @@
 import type { EventCard } from "@shared/protocol";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import Chat from "./Chat";
 import { translations } from "@/i18n/translations";
 import { LanguageProvider } from "@/i18n/useTranslation";
@@ -41,11 +41,6 @@ function openAt(url: string) {
     </MemoryRouter>,
   );
 }
-
-beforeAll(() => {
-  // The page scrolls to its last turn, and jsdom has no scrollIntoView.
-  Element.prototype.scrollIntoView = () => undefined;
-});
 
 describe("a shared link", () => {
   it("opens the chat on the card it points at", async () => {

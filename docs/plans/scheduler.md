@@ -1,11 +1,11 @@
 ---
-status: blocked
+status: active
 step: supply
-next: owner reads the auto-write note (Decisions, 2026-12-13), runs `prefect cloud login` (the saved key gets 401), then Start-ScheduledTask -TaskName "laiive flows"
+next: review and approve the first week's reports (auto-write is off): seven cities on Wednesday 30 December, then Barcelona, Milano, Lisboa and Porto for the first time on Thursday 31
 ---
 # Scheduler
 
-`services/search/flows/serve.py` is not running, so no sweep schedule fires.
+`services/search/flows/serve.py` runs since 2026-12-24, as the "laiive flows" task.
 
 ## Owner, saved for later (2026-10-14)
 - [x] Root `.env`: `GATEWAY_URL=http://127.0.0.1:8000` (it still points at Fly, so every
@@ -28,7 +28,7 @@ next: owner reads the auto-write note (Decisions, 2026-12-13), runs `prefect clo
       Owner, 2026-10-14: accept it; review the weekly report after each run.
 
 ## Steps
-- [ ] Run `serve.py` with `make search-up` running: search is local only (2026-10-13), so
+- [x] Run `serve.py` with `make search-up` running: search is local only (2026-10-13), so
       the Fly gateway cannot reach it, and the root `.env` now points the flows at the
       compose gateway. Checked 2026-10-14: an admin JWT through the local gateway gets 200.
       Owner, 2026-11-12: "start it". The "laiive flows" Task Scheduler task is registered
@@ -36,21 +36,106 @@ next: owner reads the auto-write note (Decisions, 2026-12-13), runs `prefect clo
       `services/search/data/serve.log`). Its first start stopped on Prefect Cloud's 401:
       the saved API key is no longer valid. Blocked on the owner's `prefect cloud login`,
       then `Start-ScheduledTask -TaskName "laiive flows"`.
+      Done 2026-12-24: the owner logged in and said "start the runs today". Two more
+      things stood in the way, both under Decisions: the task pointed at the folder the
+      repository had left, and Prefect Cloud's free plan holds five deployments.
+- [x] The city sweeps are one deployment (owner, 2026-12-24: "build option A"; branch
+      `feat/weekly-sweeps-one-deployment`). `city-sweep/weekly` carries every line of
+      `WEEKLY_SWEEPS` as a schedule with its own towns; `serve.deployments()` returns the
+      five and a test counts them against the limit. The discovery review is a hand run.
+- [x] Barcelona, Milano, Lisboa and Porto join the calendar (owner, 2026-12-24), on
+      Thursday from 04:00, three hours apart. Portuguese phrasings and months for the
+      last two, Spanish for Barcelona, Milano with the Italian ones; Songkick's page for
+      each. The date check now reads fevereiro, outubro and dezembro.
 - [x] The cities come back to the calendar (owner, 2026-12-13; branch
       `feat/weekly-sweep-calendar`). `serve.py` holds six Wednesday sweeps in one table
       (`WEEKLY_SWEEPS`), three hours apart, Europe/Madrid: `bergamo-province-weekly` 04:00,
       `torino-province-weekly` 07:00, `marseille-weekly` 10:00, `san-francisco-weekly` 13:00,
       `london-weekly` 16:00, `girona-weekly` 19:00. A test holds the table and
       `DEFAULT_CITIES` together. Nothing fires until the step above is done.
-- [ ] On first run, delete the stale `backfill-nightly` deployment in Prefect Cloud by hand.
+- [x] Madrid joins the calendar (owner, 2026-12-23; branch `feat/madrid-weekly-sweep`):
+      `madrid-weekly`, Wednesday 22:00, the seventh line of `WEEKLY_SWEEPS`. Madrid had no
+      settings of its own: a city missing from `FOREIGN_CITIES` is swept with the Italian
+      phrasings, inside Italy. It now has eight Spanish phrasings (`SPANISH_TEMPLATES`) and
+      two pages of Songkick's Madrid listing and of its electronic one, read in the browser.
+      Like the other six, nothing fires until `serve.py` runs.
+- [x] On first run, delete the stale `backfill-nightly` deployment in Prefect Cloud by hand.
       `torino-province-weekly`, `marseille-weekly` and `san-francisco-weekly` are registered
       again under their old names since 2026-12-13, so they should come back to life rather
       than show Late: check the list after the first start.
+      2026-12-24: `backfill-nightly` was already gone, and the three were never in the
+      cloud (the limit). The cloud now holds `city-sweep/weekly`, `backfill-weekly`,
+      `bergamo-collect`, `bergamo-agendas-weekly` and `bergamo-evaluate-weekly`.
+- [ ] First sweeps of Barcelona, Milano, Lisboa and Porto: read each report against the
+      review rules (`done/madrid-sweep.md`), and add the pages a city's first report
+      vouches for. Until then Songkick's is their only vouched page.
 - [ ] Per-city schedules and priorities, report retention, an alert when sweep quality drops
       below the baselines in `done/evals-and-monitoring.md`.
 - [ ] Optional: containerize `serve.py`.
 
 ## Decisions
+- The schedules run (2026-12-24, owner: "start the runs today"). What it took:
+  - 23 missed runs were deleted from Prefect Cloud first (owner: "Delete 22 late runs";
+    two of October were past due under the name Scheduled). A runner that starts picks
+    up every run that is past due: 13 Bergamo sweeps, 5 collects, 3 agendas, 2 backfills.
+  - The "laiive flows" task still pointed at the repository's former folder
+    (`...\AI\AI-SAFE-EARTH\laiive`), where nothing is left but the log its failed
+    starts wrote. Its action now names this folder. The README says to register it
+    again after a move.
+  - Prefect Cloud's free plan holds five deployments in a workspace ("Current limit: 5
+    deployments", its 403 to the sixth). `serve.py` asked for twelve and stopped at the
+    second, so no sweep but Bergamo's had ever been registered. Offered: one deployment
+    for the sweeps, a Prefect server on the laptop, or paying. Owner: the first.
+  - Five deployments, six flows: the discovery review gave its place (the 1st of every
+    second month, the rarest of them). It is `make discover` by hand; the next was due
+    on 2027-01-01. The cloud's `bergamo-province-weekly` and `bergamo-discovery-review`
+    deployments were deleted to make room; their past runs stay in the cloud.
+  - A schedule that joins on its own day runs that day: Porto's 13:00 was planned the
+    moment the task started at noon, against a search container built before Porto had
+    settings (it would have been swept in Italian, inside Italy, and written). That one
+    run was cancelled. The container was rebuilt from the branch afterwards.
+- Barcelona, Milano, Lisboa and Porto are swept every week (owner, 2026-12-24: "add
+  lisbon, porto, barcelona, and milano to the cities to focus on"). Barcelona comes back
+  after "no longer swept"; Berlin stays out.
+  - Names: Lisboa, not Lisbon. The writer renames a city to what Nominatim calls it, so
+    the sweep asks under the name the graph stores. Checked that day: Lisboa, Porto,
+    Barcelona and Milano each answer with their own city. The graph already holds a
+    Barcelona and a Milano.
+  - Slots: Thursday 04:00, 07:00, 10:00 and 13:00 Europe/Madrid. Wednesday is full.
+  - Barcelona is asked in Spanish, the language of its halls' ticketing, and in Catalan
+    (owner, later the same day: "Add catalan to barcelona search"): four of Girona's
+    phrasings, each with its month in Catalan, for the council's and the neighbourhoods'
+    own programmes. Twelve credits a sweep, as London.
+  - Sources: Songkick's page for each, read for its schema.org events like Madrid's.
+    Barcelona and Milano two pages of the listing and of its electronic one (two pages
+    end on 23 January and on 5 February); Lisboa and Porto one, which holds two months.
+  - None of the four was swept by hand first, unlike every city before. Their first
+    reports are Thursday's, 2026-12-31.
+  - Cost: 12 credits a week for Barcelona, 8 each for Lisboa and Porto, 5 for Milano,
+    so 33 on top of the 106: about 600 a month of the 1,000 free ones, before the
+    backfill.
+- Auto-write is off (owner, 2026-12-24: `SEARCH_SWEEP_AUTO_WRITE=false` in the root
+  `.env`, then `make search-up`; the container answers False). This replaces "accept it"
+  of 2026-10-14. Every scheduled sweep now leaves a report that waits for a hand approve:
+  eleven a week. What it answers: Madrid's first scheduled sweep would have opened twin
+  halls (`dedup.md`), and the four new cities have no review behind them.
+- Madrid is swept every week again (owner, 2026-12-23: "Launch a search for Madrid now,
+  include it at the list of cities that have usual searches"). This replaces "Madrid,
+  Barcelona and Berlin are no longer swept" for Madrid; Barcelona and Berlin stay out.
+  - Slot: Wednesday 22:00 Europe/Madrid, three hours after Girona.
+  - Sources: Songkick's Madrid listing holds about two weeks a page (fifty shows on
+    2026-12-23), so two pages are a month ahead. No other vouched page yet.
+  - The page reader is untouched: it already finds Spanish dates ("24 de diciembre").
+  - First sweep, by hand, the same day (report `fc104e79`): a dry run, as on 2026-12-13
+    (the search container rebuilt from the branch with `SEARCH_SWEEP_AUTO_WRITE=false`,
+    then put back). 8 Tavily credits, 28 pages read, 23 with events, 156 candidates: 155
+    new, 1 the graph holds. 125 of the new rows are Songkick's, 14 guiadelocio.es's, 6
+    conciertos.club's. Written the same day with a deeper search beside it: `madrid-sweep.md`.
+  - Seen in that report, for the review: "Wah!" at IFEMA 17 times (a dinner show, every
+    night); nights listed twice (Cupido, La Oreja de Van Gogh and Piano Jazz, each from
+    two sites; Marmozets beside Muse, whose opening act they are); a row named only
+    "Disney"; "Cabaret" starting at 08:46; many starts at 00:00, the hour unknown.
+  - Cost: 8 credits a week on top of the 98, about 460 a month of the 1,000 free ones.
 - The cities are back on the weekly calendar (owner, 2026-12-13, after every city was swept
   by hand that day: `done/sweeps-2026-12-13.md`). This replaces "Bergamo only" below.
   - Back as before: Torino, Marseille, San Francisco. New: London and Girona, hand runs

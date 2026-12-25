@@ -814,6 +814,17 @@ class TestFollowUp:
         q = merge_previous(self._turn(city="Torino"), self.BEFORE).sub_queries[0]
         assert q.city == "Torino" and q.venue is None and q.genre == "pop"
 
+    def test_free_is_a_price_and_not_a_blank(self):
+        """A follow-up's price_max 0 ("only free ones") equals False (2026-12-25)."""
+        q = merge_previous(self._turn(price_max=0), self.BEFORE).sub_queries[0]
+        assert q.price_max == 0 and q.city == "Bergamo" and q.genre == "pop"
+        # And it is not put back over a price the previous search had.
+        before = [Constraints(city="Bergamo", price_max=20)]
+        assert (
+            merge_previous(self._turn(price_max=0), before).sub_queries[0].price_max
+            == 0
+        )
+
     def test_cleared_stays_cleared(self):
         q = merge_previous(self._turn(cleared=["genre"]), self.BEFORE).sub_queries[0]
         assert q.genre is None and q.city == "Bergamo"

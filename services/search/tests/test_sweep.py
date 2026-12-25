@@ -3,6 +3,8 @@
 import json
 from unittest.mock import MagicMock
 
+import pytest
+
 from agent import page_reader, sweep
 from conftest import http_response
 
@@ -125,6 +127,72 @@ def test_girona_is_searched_in_catalan_in_spain(mock_tavily, monkeypatch):
             for b, t in zip(searches, sweep.CATALAN_TEMPLATES, strict=True)
         )
     assert recorded == []
+
+
+def test_madrid_is_searched_in_spanish_in_spain(mock_tavily, monkeypatch):
+    """Madrid was swept with the Italian phrasings, inside Italy, until
+    2026-12-23: a city missing from FOREIGN_CITIES is Italian."""
+    from datetime import datetime
+
+    from agent import learning
+
+    now = datetime.now()
+    month_year = f"{sweep.SPANISH_MONTHS[now.month - 1]} {now.year}"
+    recorded = []
+    monkeypatch.setattr(learning, "record_queries", recorded.append)
+    sweep.sweep_city("Madrid")
+    bodies = [c.kwargs["json"] for c in mock_tavily.post.call_args_list]
+    searches = [b for b in bodies if "query" in b]
+    assert len(searches) == len(sweep.SPANISH_TEMPLATES)
+    assert all(b["country"] == "spain" for b in searches)
+    assert all("Madrid" in b["query"] and month_year in b["query"] for b in searches)
+    assert recorded == []
+
+
+@pytest.mark.parametrize("city", ["Lisboa", "Porto"])
+def test_the_portuguese_cities_are_searched_in_portuguese(
+    city, mock_tavily, monkeypatch
+):
+    """Under the names the graph stores them by: the writer renames "Lisbon"
+    to what Nominatim calls it."""
+    from datetime import datetime
+
+    from agent import learning
+
+    now = datetime.now()
+    month_year = f"{sweep.PORTUGUESE_MONTHS[now.month - 1]} {now.year}"
+    recorded = []
+    monkeypatch.setattr(learning, "record_queries", recorded.append)
+    sweep.sweep_city(city)
+    bodies = [c.kwargs["json"] for c in mock_tavily.post.call_args_list]
+    searches = [b for b in bodies if "query" in b]
+    assert len(searches) == len(sweep.PORTUGUESE_TEMPLATES)
+    assert all(b["country"] == "portugal" for b in searches)
+    assert all(city in b["query"] and month_year in b["query"] for b in searches)
+    assert recorded == []
+
+
+def test_barcelona_is_searched_in_spanish_and_in_catalan(mock_tavily):
+    """Each phrasing with the month of its own language: December is
+    "diciembre" in the Spanish ones and "desembre" in the Catalan."""
+    from datetime import datetime
+
+    now = datetime.now()
+    spanish = f"{sweep.SPANISH_MONTHS[now.month - 1]} {now.year}"
+    catalan = f"{sweep.CATALAN_MONTHS[now.month - 1]} {now.year}"
+    sweep.sweep_city("Barcelona")
+    bodies = [c.kwargs["json"] for c in mock_tavily.post.call_args_list]
+    searches = [b for b in bodies if "query" in b]
+    assert all(b["country"] == "spain" for b in searches)
+    assert [b["query"] for b in searches] == [
+        template.format(city="Barcelona", month_year=spanish)
+        for template in sweep.SPANISH_TEMPLATES
+    ] + [
+        "Barcelona agenda concerts música en directe " + catalan,
+        f"Barcelona sales de concerts programació {catalan} entrades",
+        f"què fer a Barcelona aquest cap de setmana concerts festes {catalan}",
+        "Barcelona festival música cicle de concerts " + catalan,
+    ]
 
 
 def test_browser_sources_are_rendered_not_extracted(mock_tavily, mock_browser):

@@ -1,0 +1,199 @@
+---
+status: active
+step: supply
+next: the weekly run of Thursday 2026-12-31; Madrid needs a rules file first
+---
+# Deeper searches
+
+A deeper search is a search of one city run from Claude Code, next to the weekly sweep.
+Madrid's first one (2026-12-23) wrote 1,774 nights where the sweep of the same day found 155.
+
+Owner, 2026-12-24: Barcelona, Madrid, San Francisco, London, Milano, Lisboa, Porto and
+Bergamo get a deeper search every week. Claude Code runs it until a workflow repeats it
+without Claude Code.
+
+The step is `supply` (owner, 2026-12-24).
+
+## Why it finds more than the sweep
+
+- The sweep asks a search engine eight to twelve questions and reads the 25 pages that come
+  back. A hall that no answer names is never read.
+- The deeper search starts from the halls. It finds a city's halls, opens each hall's own
+  calendar and reads every night on it, month by month.
+- It costs no Tavily credit and no API call of ours: it runs on the Claude Code plan.
+- It cannot run in Prefect as it is: it needs a Claude Code session. That is the gap the
+  last step closes.
+
+## Method
+
+1. One search agent per part of the city's scene. Five for a big city: rock, pop and indie
+   halls and arenas; jazz, folk and small rooms; clubs and electronic nights; listing and
+   ticket sites; classical, opera and Candlelight. Four for Lisboa and Porto (listings and
+   classical together). Two for Bergamo (the city and its ring; the rest of the province).
+2. Each agent reads the same brief and writes a JSON list of rows: name, artists, date,
+   time, venue, address, town, prices, ticket link, source page, genre, kind, note.
+   A date counts only if the agent read it on a page.
+3. The rows of a city are merged. Twins go: against each other, against the week's sweep
+   report and against the graph's upcoming nights. Hall names are brought to the name the
+   graph already holds, so no hall is written twice under two spellings.
+4. The rows are reviewed against the owner's rules: music only; the city or a nearby town
+   under its own name; a real hall; a named night or act; a date read on a page; one row per
+   night, never one for a whole festival. Madrid's answers of 2026-12-23 stand: Candlelight,
+   house shows and staged opera are in; a set that starts after midnight is filed on the
+   evening before.
+5. The owner sees the counts and the doubts, grouped by kind of doubt, and answers.
+6. Only then the rows are written, through the graph writer (`agent/graph.py`). Every write
+   to Aura needs the owner's OK, each week.
+
+The window is the next nine weeks. The agents run on a smaller model (Sonnet) to spare the plan.
+
+## How to run a week
+
+The scripts are in `services/search/agent/scripts/deep_search/`; each one's first lines say
+what it reads and writes. A week's files go in `services/search/data/deep/<date>/`, which git
+ignores and the search container mounts as `/app/data/deep/<date>/`.
+
+1. `snapshot` (in the container): the graph's coming nights and halls, and the sweep reports
+   that wait. Read only.
+2. The search agents, one per part of each city, each given `brief.md`, the city, the part,
+   the window and an output file `<date>/<city>/parts/<part>.json`.
+3. `merge <date> <city>`, then `review <date> <city> --halls` to find one hall under two
+   spellings (each pair goes into `rules/<city>.json`), then `review <date> <city>`.
+4. An agent looks up the street address of every hall in `halls_no_address.json` and writes
+   `<city>/addresses.json`; a second agent spot-checks a sample of kept rows against their
+   pages. `review` again.
+5. `doubts <date>` builds one page with every doubtful row. The owner answers. An answer on
+   a kind of doubt goes into the city's rules file; an answer on one row goes into the week's
+   `<city>/decisions.json`. `review` again: no doubt may be left.
+6. `write <date> <cities>` checks the kept rows and writes nothing. With `--write`, and only
+   after the owner's OK, it writes them (in the container). It can stop and start again.
+
+`rules/<city>.json` holds what a city has taught: `city` and `currency`, `halls` (a spelling
+and the hall's one name, or name and stage), `out_halls` (names that are no hall), `out_towns`,
+`hall_town`, `hall_per_town`, and `groups` (a kind of row, by a pattern on its hall, name, note,
+source or town, and its verdict). A new city is a new rules file.
+
+The week's sweep rows can come with the judge's verdicts (`sweep_review.json`, see
+`sweep-judge.md`). Without them a sweep row counts as a doubt until a deep row confirms it.
+
+## Steps
+
+- [x] Madrid, 2026-12-23: 1,774 nights written after the owner's answers.
+- [x] The other seven cities, 2026-12-24: searched, merged, reviewed, doubts shown.
+- [x] The owner's answers on the doubts of 2026-12-24, and the OK to write (see Decisions).
+- [x] The merge, review and write scripts in the repo, with the owner's answers as rules.
+- [x] The seven cities of 2026-12-24 written: 10,391 nights, and 52 more from the sweep-only
+      towns (one was already in the graph). The 16 sweep reports of the day dismissed.
+- [x] The nodes that write left without an embedding, embedded on 2026-12-25 (see "The
+      write of 2026-12-24").
+- [ ] Every week: the eight cities again. Log below.
+- [ ] A weekly run that needs no Claude Code session. To design with the owner. What a
+      design must settle: where it runs (the local Docker, like the sweep), what reads the
+      halls' calendars (the discovery pipeline's `agendas` stage already does this for
+      Bergamo: a city file in `agent/cities/` plus the stage may be most of the answer),
+      what it costs per city, and who reviews (the judge of `sweep-judge.md`).
+
+## How the weekly run is kept up until then
+
+- A reminder inside the Claude Code session of 2026-12-24 fires every Thursday at 15:07 and
+  starts the search. It lives only while that session stays open, and it ends by itself
+  after 30 days (about 2027-01-23).
+- Claude Code's memory holds the instruction too, so a new session offers the search when
+  the week's run is missing.
+- Nothing else repeats it. If the laptop is off on Thursday, the week is skipped until a
+  session is opened.
+
+## Log
+
+| City | Last search | Rows read | New after twins | Keep | Doubt | Out | Written |
+|---|---|---|---|---|---|---|---|
+| Madrid | 2026-12-23 | | | 1,774 | | | 1,774 |
+| Barcelona | 2026-12-24 | 3,116 | 2,264 | 1,793 | 538 | 50 | 2,009 |
+| Milano | 2026-12-24 | 1,483 | 931 | 840 | 88 | 12 | 910 |
+| Lisboa | 2026-12-24 | 976 | 691 | 540 | 162 | 11 | 552 |
+| Porto | 2026-12-24 | 521 | 316 | 297 | 63 | 15 | 351 |
+| Bergamo | 2026-12-24 | 301 | 205 | 242 | 8 | 5 | 242 |
+| London | 2026-12-24 | 6,216 | 4,405 | 4,283 | 156 | 43 | 4,355 |
+| San Francisco | 2026-12-24 | 3,146 | 1,815 | 1,741 | 282 | 18 | 1,972 |
+
+Keep, doubt and out count the week's sweep rows too: they are merged in before the review.
+Madrid was not searched again on 2026-12-24: its search was one day old.
+Written is more than keep where the owner let a kind of doubt in.
+
+## The write of 2026-12-24
+
+- 10,444 rows went through the graph writer in about 2 hours 20 minutes: 10,443 created, one
+  already there (a Salt night from the Girona sweep). No row failed.
+- About 70 minutes in (18:47 UTC) OpenAI began to answer every call with "your API key has
+  been invalidated". The writer treats the embedding as best effort, so the nights were still
+  written, without one. Counted after the write: 7,060 of 14,844 events, 6,768 of 14,323
+  artists and 744 of 2,269 halls have no embedding.
+- What that costs: the chat finds these nights by city, date and hall. Its
+  search by meaning does not, until they are embedded.
+- The same dead key stopped the address lookup for 77 halls that Nominatim could not find.
+  They have no street address yet. The weekly backfill retries such halls, 100 a run.
+- The backfill embedded every missing node in one call. OpenAI takes 2,048 texts a call, so
+  that would have failed on this backlog. It now works 200 nodes at a time
+  (`_embed_missing` in `agent/graph.py`) and keeps what it has done if it stops.
+- Repaired on 2026-12-25, with the owner's new key and OK: two backfill runs through the
+  admin endpoint. The first stopped after 12,273 nodes when Aura's address did not resolve
+  for a moment, and kept them. The second did the other 2,299. No event, artist or hall is
+  without an embedding now. The second run also found the address of 24 halls.
+- For the next large write: test one row, then watch the writer's output for "Embedding
+  backfill failed" and stop if it appears. The writer does not stop by itself.
+
+## What the first run of seven cities taught (2026-12-24)
+
+- 30 search agents, about 50 minutes each. The merge and the review took as long again.
+- A spot check of 185 kept rows against their pages or a second source found 165 right,
+  4 wrong (one hour, one hall that was really the organiser, one comedian, one DJ taken for a
+  namesake) and 16 it could not check, 11 of them small Bergamo bars that publish on social
+  media only.
+- Halls with no street address would each cost a Tavily search at write time. An agent looked
+  them up first: 439 of 503 found, and the lookup also caught halls filed under
+  the wrong town, names that were no hall at all, and two halls reported closed.
+- The doubts fall into the same few kinds in every city: nightly shows for visitors dated by a
+  "daily" rule; weekly jams dated by rule; club nights with a party name and no act; rows only
+  on a site where anyone can post (Bandsintown, Eventbrite); towns farther out.
+- Sites that refuse a reader: Resident Advisor, Dice, See Tickets and Skiddle. Bandsintown's
+  robots file bars by name the reader a Claude Code session uses, so the agents no longer open
+  it. Songkick's bars Anthropic's crawler (`ClaudeBot`) by name, not that reader, and leaves its
+  listing pages open to a reader it does not name: the sweep's own reads and the agents' reads
+  of it stay.
+- 12 rows found only on Bandsintown named a town, a fair or a district as their hall. A group
+  the owner takes in still passes the "real hall" rule: they were left out.
+- The sweep's Milano report had 26 rows read off Songkick genre pages with invented dates.
+  That is a sweep bug to fix apart from this plan.
+
+## Decisions
+
+- 2026-12-24, owner: the eight cities, weekly, from Claude Code until automated.
+- 2026-12-24: a night that starts after midnight keeps the date its page lists it under. The
+  pages already file it under its evening (checked on four cities: Thursday to Saturday, never
+  Sunday), so moving it a day back, as a first reading of Madrid's rule did, would be wrong.
+- 2026-12-24, owner, on the doubts of the first run. These stand for every week:
+  - Out: nightly shows for visitors dated by a "daily" rule (flamenco tablaos, fado houses).
+  - Out: weekly jams, open mics and residencies turned into dates by rule. A date must be on
+    the page.
+  - In: club and bar nights with a party name and no act (Opium Barcelona, The Club Milano,
+    The Blues Kitchen), and New Year's Eve dinners with music.
+  - In: rows found only on a site where anyone can post (Eventbrite, Bandsintown).
+  - In: towns farther out (Sabadell, Monza, Setúbal, Santa Maria da Feira, San Jose and the
+    like), each under its own name.
+  - In: Fnac in-store showcases, and a recital that repeats twice a week in a church.
+  - Out: a place that is not one clear spot (an organiser, a bare street address, a whole old
+    town, a name that fits several places) and a hall reported closed.
+  - Out, that week: the 24 single rows left over, and the doubts of the sweep-only towns.
+- 2026-12-24, owner: rows that rest on Songkick alone are written too, and so are rows that
+  rest on Bandsintown alone. The search agents still do not open Bandsintown: its robots file
+  bars them by name. Those rows come from search results and from the sweep.
+- 2026-12-24, my reading of those answers for the weeks to come: a festival given as one row is
+  out without asking (the owner's rule since Madrid). "Maybe not music", "the searcher was
+  unsure" and a sweep row the judge doubted are still shown each week: they are single rows,
+  not a kind.
+- 2026-12-24: the sweep-only towns (Torino and its five, Marseille, Girona) are written the same
+  way as the deep cities, through the graph writer with the graph's hall names, and their
+  reports dismissed. Approving a report by row numbers would write the halls as each page
+  spells them and make twin halls.
+- 2026-12-24: in Bergamo's province a hall is its name inside its village. "Chiesa Parrocchiale"
+  is a different church in each one.

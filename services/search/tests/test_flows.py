@@ -164,6 +164,11 @@ class TestProvinceCoverage:
             (city_sweep.SAN_FRANCISCO, "San Francisco"),
             (city_sweep.LONDON, "London"),
             (city_sweep.GIRONA, "Girona"),
+            (city_sweep.MADRID, "Madrid"),
+            (city_sweep.BARCELONA, "Barcelona"),
+            (city_sweep.MILANO, "Milano"),
+            (city_sweep.LISBOA, "Lisboa"),
+            (city_sweep.PORTO, "Porto"),
         ],
     )
     def test_list_is_clean_and_led_by_its_capital(self, province, capital):
@@ -179,6 +184,10 @@ class TestProvinceCoverage:
             (city_sweep.SAN_FRANCISCO, "en"),
             (city_sweep.LONDON, "en"),
             (city_sweep.GIRONA, "ca"),
+            (city_sweep.MADRID, "es"),
+            (city_sweep.BARCELONA, "es"),
+            (city_sweep.LISBOA, "pt"),
+            (city_sweep.PORTO, "pt"),
         ],
     )
     def test_a_foreign_list_is_swept_in_its_language(self, towns, language):
@@ -195,18 +204,38 @@ class TestProvinceCoverage:
         one list and the default four, so an ad-hoc run swept towns the owner
         had taken off, and nothing here said so. Sorted lists, not sets: a town
         on two lists would be swept twice a week."""
-        scheduled = [town for _, towns, _ in serve.WEEKLY_SWEEPS for town in towns]
+        scheduled = [town for _, towns, _, _ in serve.WEEKLY_SWEEPS for town in towns]
         assert sorted(scheduled) == sorted(city_sweep.DEFAULT_CITIES)
         assert len(set(scheduled)) == len(scheduled)
 
     def test_no_two_sweeps_share_a_name_or_a_slot(self):
-        """Two deployments of one name are one deployment to Prefect, and two
+        """Two schedules of one name are one schedule to Prefect, and two
         sweeps in one hour stack Tavily, OpenAI and the search container."""
-        names = [name for name, _, _ in serve.WEEKLY_SWEEPS]
-        hours = [hour for _, _, hour in serve.WEEKLY_SWEEPS]
+        names = [name for name, _, _, _ in serve.WEEKLY_SWEEPS]
+        slots = [(day, hour) for _, _, day, hour in serve.WEEKLY_SWEEPS]
         assert len(set(names)) == len(names)
-        assert len(set(hours)) == len(hours)
-        assert all(0 <= hour <= 23 for hour in hours)
+        assert len(set(slots)) == len(slots)
+        assert all(0 <= day <= 6 and 0 <= hour <= 23 for day, hour in slots)
+
+    def test_the_calendar_fits_prefect_clouds_free_plan(self):
+        """Twelve deployments were asked of a plan that holds five, and
+        `serve()` stopped at the second: nothing ran (2026-12-24)."""
+        deployments = serve.deployments()
+        assert len(deployments) <= serve.DEPLOYMENT_LIMIT
+        names = [deployment.name for deployment in deployments]
+        assert len(set(names)) == len(names)
+
+    def test_every_sweep_is_a_schedule_of_the_one_deployment(self):
+        """Each line of the table is one schedule carrying its own towns, at
+        its own hour: a schedule without them would sweep every city."""
+        (weekly,) = [d for d in serve.deployments() if d.name == "weekly"]
+        assert [
+            (s.slug, s.parameters["cities"], s.schedule.cron, s.schedule.timezone)
+            for s in weekly.schedules
+        ] == [
+            (name, towns, f"0 {hour} * * {day}", "Europe/Madrid")
+            for name, towns, day, hour in serve.WEEKLY_SWEEPS
+        ]
 
     def test_the_swept_cities_carry_no_province_suffix(self):
         """ "Ponteranica, BG" is a second City node holding events the plain

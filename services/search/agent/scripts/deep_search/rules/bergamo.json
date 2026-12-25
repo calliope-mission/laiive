@@ -1,0 +1,60 @@
+{
+ "city": "Bergamo",
+ "hall_per_town": true,
+ "halls": {
+  "Sala Piatti": "Sala Alfredo Piatti",
+  "Bar Belfud": "Baita Belfud",
+  "Teatro Colognola": "Cineteatro Colognola",
+  "Cineteatro \"G. Gavazzeni\"": "Cineteatro Gavazzeni",
+  "Daste Bergamo": "Daste",
+  "Daste Bistrò": "Daste",
+  "Teatro Gaetano Donizetti": "Teatro Donizetti",
+  "Teatro Donizetti Bergamo": "Teatro Donizetti",
+  "Khalè": "Khalè Music Bistrot",
+  "TNT - Teatro Nuovo Treviglio": "TEATRO NUOVO TREVIGLIO",
+  "Teatro Nuovo Treviglio - TNT": "TEATRO NUOVO TREVIGLIO",
+  "Torcio's": "Torcio's Pizza Drink&Food",
+  "Druso": "DRUSO",
+  "Teatro Sociale": "Teatro Sociale, Città Alta Bergamo",
+  "ChorusLife Arena": "Chorus Life Arena",
+  "ChorusLife": "Chorus Life Arena",
+  "Quei Bravi Ragazzi": "Quei Bravi Ragazzi Risto-Pub",
+  "NXT Station Bergamo": "NXT Station",
+  "Teatro Filodrammatici": "Teatro Filodrammatici Treviglio",
+  "Chiesa di Sant'Andrea Apostolo": "Chiesa di Sant'Andrea",
+  "DRUSO CIRCUS": "DRUSO",
+  "club": "Ink Club",
+  "Associazione Ink Club": "Ink Club",
+  "BOLGIA LAB ROOM": [
+   "Bolgia",
+   "Lab Room"
+  ]
+ },
+ "out_towns": [
+  "Milano",
+  "Brescia",
+  "Lecco",
+  "Monza",
+  "Cremona",
+  "Crema"
+ ],
+ "groups": [
+  {
+   "group": "the place is a whole old town or its streets, not one spot",
+   "verdict": "out",
+   "venue": "^(centro storico|vie d)"
+  },
+  {
+   "group": "the source page gives two towns for this church (Onore and Oneta)",
+   "verdict": "out",
+   "venue": "santa maria assunta",
+   "town": "onore"
+  }
+ ],
+ "hall_town": {
+  "DRUSO": "Ranica",
+  "Joe Koala": "Osio Sopra",
+  "Ink Club": "Bergamo",
+  "Bolgia": "Osio Sopra"
+ }
+}
