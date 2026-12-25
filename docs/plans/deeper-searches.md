@@ -56,7 +56,8 @@ ignores and the search container mounts as `/app/data/deep/<date>/`.
 1. `snapshot` (in the container): the graph's coming nights and halls, and the sweep reports
    that wait. Read only.
 2. The search agents, one per part of each city, each given `brief.md`, the city, the part,
-   the window and an output file `<date>/<city>/parts/<part>.json`.
+   the window, the `sources` of the city's rules file when it has any (pages every agent of
+   that city reads first), and an output file `<date>/<city>/parts/<part>.json`.
 3. `merge <date> <city>`, then `review <date> <city> --halls` to find one hall under two
    spellings (each pair goes into `rules/<city>.json`), then `review <date> <city>`.
 4. An agent looks up the street address of every hall in `halls_no_address.json` and writes
@@ -70,7 +71,8 @@ ignores and the search container mounts as `/app/data/deep/<date>/`.
 
 `rules/<city>.json` holds what a city has taught: `city` and `currency`, `halls` (a spelling
 and the hall's one name, or name and stage), `out_halls` (names that are no hall), `out_towns`,
-`hall_town`, `hall_per_town`, and `groups` (a kind of row, by a pattern on its hall, name, note,
+`hall_town`, `hall_per_town`, `sources` (pages to hand to the search agents; no script reads
+them), and `groups` (a kind of row, by a pattern on its hall, name, note,
 source or town, and its verdict). A new city is a new rules file.
 
 The week's sweep rows can come with the judge's verdicts (`sweep_review.json`, see
@@ -195,5 +197,9 @@ Written is more than keep where the owner let a kind of doubt in.
   way as the deep cities, through the graph writer with the graph's hall names, and their
   reports dismissed. Approving a report by row numbers would write the halls as each page
   spells them and make twin halls.
+- 2026-12-25, owner: eventibergamo.it joins Bergamo's weekly search. Its concert and DJ pages
+  held 204 coming nights that day, 86 and 118. It is not in the automatic sweep: the sweep's
+  JSON-LD reader keeps only rows in the city itself, which drops Sorisole and Ranica, and the
+  sweep writes without a review.
 - 2026-12-24: in Bergamo's province a hall is its name inside its village. "Chiesa Parrocchiale"
   is a different church in each one.

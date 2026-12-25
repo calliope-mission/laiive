@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: owner merges PR #367; the pusher gets the rule with the next deploy
+next: the pusher gets the rule with the next deploy (PR #367 merged 2026-12-25)
 ---
 # Halls in a hamlet are refused as "not in town"
 
