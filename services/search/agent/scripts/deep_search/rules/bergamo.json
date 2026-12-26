@@ -1,6 +1,16 @@
 {
  "city": "Bergamo",
  "hall_per_town": true,
+ "sources": [
+  {
+   "url": "https://eventibergamo.it/concerti/",
+   "note": "Concerts of the whole province, about two weeks ahead. The page's JSON-LD (ItemList) holds each night: startDate, hall, town, price. No street address. Each hall also has its own page under /locale/."
+  },
+  {
+   "url": "https://eventibergamo.it/categoria/dj/",
+   "note": "The same for DJ sets and parties. Mostly read off Instagram posts by the site: one night listed twice under two names is one row."
+  }
+ ],
  "halls": {
   "Sala Piatti": "Sala Alfredo Piatti",
   "Bar Belfud": "Baita Belfud",
@@ -24,6 +34,10 @@
   "Chiesa di Sant'Andrea Apostolo": "Chiesa di Sant'Andrea",
   "DRUSO CIRCUS": "DRUSO",
   "club": "Ink Club",
+  "Ninfea Social Club": "Ninfea",
+  "Paci Paciana": "CSA Pacì Paciana",
+  "C.S.A Pacì Paciana": "CSA Pacì Paciana",
+  "C.S.A. Pacì Paciana": "CSA Pacì Paciana",
   "Associazione Ink Club": "Ink Club",
   "BOLGIA LAB ROOM": [
    "Bolgia",

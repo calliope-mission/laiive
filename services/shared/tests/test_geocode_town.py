@@ -162,3 +162,74 @@ def test_a_london_street_is_in_london_though_its_town_is_a_borough():
     )
     assert soho.in_town("London") is True
     assert soho.in_town("Bergamo") is False
+
+
+@pytest.mark.parametrize(
+    ("display_name", "localities", "city", "expected"),
+    [
+        # The comune is in no address field, only in the display name.
+        (
+            "Via Guglielmo Marconi, Brughiera, Petosino, Sorisole, Bergamo, Lombardia, 24010, Italia",
+            ("petosino", "brughiera"),
+            "Sorisole",
+            True,
+        ),
+        # The same answer is not in the city its province is named after.
+        (
+            "Via Guglielmo Marconi, Brughiera, Petosino, Sorisole, Bergamo, Lombardia, 24010, Italia",
+            ("petosino", "brughiera"),
+            "Bergamo",
+            False,
+        ),
+        # No postcode in the name.
+        (
+            "Via G. Quarenghi, La torre, Laxolo, Val Brembilla, Bergamo, Lombardia, Italia",
+            ("laxolo", "la torre"),
+            "Bergamo",
+            False,
+        ),
+        (
+            "26, Via Eugenio Villoresi, Vittoria, Sesto San Giovanni, Zona Omogenea Milano Nord, Milano, Lombardia, 20099, Italia",
+            ("sesto san giovanni",),
+            "Milano",
+            False,
+        ),
+        # No province in the name: the comune is cut in its place.
+        (
+            "Via Roma, Frazione, Comune, Lombardia, 24010, Italia",
+            ("frazione",),
+            "Comune",
+            False,
+        ),
+        # A place that carries the town's name is not in the town for that.
+        (
+            "Serina, Via Roma, Frazione, Zogno, Bergamo, Lombardia, 24019, Italia",
+            ("frazione",),
+            "Serina",
+            False,
+        ),
+    ],
+)
+def test_an_italian_hamlet_is_in_its_comune_never_in_its_province(
+    display_name, localities, city, expected
+):
+    answer = GeocodeResult(
+        lat=45.73,
+        lng=9.63,
+        country_code="IT",
+        display_name=display_name,
+        localities=localities,
+    )
+    assert answer.in_town(city) is expected
+
+
+def test_only_an_italian_answer_is_read_by_its_display_name():
+    """Istres is Vitrolles' arrondissement, and it is in the display name."""
+    answer = GeocodeResult(
+        lat=43.41,
+        lng=5.21,
+        country_code="FR",
+        display_name="Espace 233, Vitrolles, Istres, Bouches-du-Rhône, Provence, France",
+        localities=("vitrolles",),
+    )
+    assert answer.in_town("Istres") is False
