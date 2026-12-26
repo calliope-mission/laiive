@@ -270,13 +270,21 @@ export default function Auth() {
 /**
  * A `?next=` value that can only ever point back into this app.
  *
- * Anything not starting with a single slash is refused, which rules out
- * absolute URLs (`https://evil.example`) and protocol-relative ones
- * (`//evil.example`, which a browser resolves to another origin). Without this
- * the parameter is an open redirect that a sign-in screen is the ideal place
- * to have — the victim arrives already expecting to be sent somewhere.
+ * The browser's own parser decides, not the look of the text: it reads `/\evil.example`
+ * and a tab or newline between two slashes as `//evil.example`, another origin. What comes
+ * back is the path it resolved, and never one that starts with two slashes, which would be
+ * read as another origin the next time (`/./\evil.example` resolves to one). Without this
+ * the parameter is an open redirect that a sign-in screen is the ideal place to have: the
+ * victim arrives already expecting to be sent somewhere.
  */
 function safeNext(next: string | null): string | null {
-  if (!next || !next.startsWith("/") || next.startsWith("//")) return null;
-  return next;
+  if (!next?.startsWith("/")) return null;
+  let url: URL;
+  try {
+    url = new URL(next, window.location.origin);
+  } catch {
+    return null;
+  }
+  if (url.origin !== window.location.origin || url.pathname.startsWith("//")) return null;
+  return url.pathname + url.search + url.hash;
 }
