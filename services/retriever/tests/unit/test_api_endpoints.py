@@ -288,6 +288,17 @@ class TestTranscribe:
         assert response.status_code == 413
         fake.audio.transcriptions.create.assert_not_called()
 
+    def test_a_form_with_thousands_of_fields_is_refused(self, client):
+        """Anyone can post here. Starlette before 1.3.1 read such a form with no
+        limit: 10 MB took the memory of the whole machine (GHSA-82w8-qh3p-5jfq)."""
+        response = client.post(
+            "/transcribe",
+            content=b"a&" * 5000,
+            headers={"content-type": "application/x-www-form-urlencoded"},
+        )
+        assert response.status_code == 400
+        assert "fields" in response.json()["detail"].lower()
+
     def test_unsupported_format_is_400(self, client):
         fake = MagicMock()
         with patch.object(api_module, "get_openai_client", return_value=fake):

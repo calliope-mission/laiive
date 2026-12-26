@@ -26,6 +26,40 @@ def _frames(body: str) -> list[tuple[str, str]]:
     return frames
 
 
+def _pdf(*pages: str) -> bytes:
+    """A small PDF with one line of text on each page, written by hand: pypdf
+    reads PDFs, it has no call that draws text."""
+    kids = " ".join(f"{4 + 2 * i} 0 R" for i in range(len(pages)))
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>".encode(),
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica"
+        b" /Encoding /WinAnsiEncoding >>",
+    ]
+    for i, line in enumerate(pages):
+        stream = f"BT /F1 12 Tf 20 100 Td ({line}) Tj ET".encode("cp1252")
+        objects.append(
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200]"
+            f" /Resources << /Font << /F1 3 0 R >> >>"
+            f" /Contents {5 + 2 * i} 0 R >>".encode()
+        )
+        objects.append(
+            f"<< /Length {len(stream)} >>\nstream\n".encode() + stream + b"\nendstream"
+        )
+    out, offsets = b"%PDF-1.4\n", []
+    for number, body in enumerate(objects, start=1):
+        offsets.append(len(out))
+        out += f"{number} 0 obj\n".encode() + body + b"\nendobj\n"
+    size = len(objects) + 1
+    table = "".join(f"{offset:010d} 00000 n \n" for offset in offsets)
+    return (
+        out
+        + f"xref\n0 {size}\n0000000000 65535 f \n{table}".encode()
+        + f"trailer\n<< /Size {size} /Root 1 0 R >>\n".encode()
+        + f"startxref\n{len(out)}\n%%EOF\n".encode()
+    )
+
+
 class TestHealthEndpoints:
     def test_health(self, client, mock_neo4j):
         data = client.get("/health").json()
@@ -356,6 +390,16 @@ class TestIngest:
         assert response.status_code == 400
         assert "image" in response.json()["detail"].lower()
 
+    def test_pdf_text_is_read_from_every_page(self, client):
+        pdf = _pdf("Ana Beck Quartet, Café Central", "Friday 21:00, 15 EUR")
+        response = self._upload(client, "flyer.pdf", "application/pdf", pdf)
+        assert response.status_code == 200
+        text = response.json()["text"]
+        assert text.splitlines() == [
+            "Ana Beck Quartet, Café Central",
+            "Friday 21:00, 15 EUR",
+        ]
+
     def test_corrupt_pdf_is_a_client_error_not_a_502(self, client):
         pdf = b"%PDF-1.4\nnot really a pdf"
         response = self._upload(client, "flyer.pdf", "application/pdf", pdf)
@@ -376,6 +420,17 @@ class TestIngest:
     def test_empty_result_is_422(self, client):
         response = self._upload(client, "blank.txt", "text/plain", b"   ")
         assert response.status_code == 422
+
+    def test_a_form_with_thousands_of_fields_is_refused(self, client):
+        """Starlette before 1.3.1 read such a form with no limit, and it took
+        the memory of the whole machine (GHSA-82w8-qh3p-5jfq)."""
+        response = client.post(
+            "/ingest",
+            content=b"a&" * 5000,
+            headers={"content-type": "application/x-www-form-urlencoded"},
+        )
+        assert response.status_code == 400
+        assert "fields" in response.json()["detail"].lower()
 
     def test_requires_a_file_or_url(self, client):
         assert client.post("/ingest").status_code == 400
