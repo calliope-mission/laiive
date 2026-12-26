@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: urgent-product-fix
-next: merge the PR, then release and deploy the retriever and the pusher
+next: nothing; live since 2026-12-26 (v0.27.0)
 ---
 # One upload request can take down the chat
 
@@ -26,7 +26,8 @@ Found 2026-12-26 while reading the 31 "high" Dependabot alerts of the retriever 
       text of a two-page PDF is read (green on `pypdf` 6 and on 7).
 - [x] Retriever: `fastapi` 0.141.1, `starlette` 1.6.0, `urllib3` 2.8.1, `protobuf` 7.37.1.
 - [x] Pusher: `fastapi` 0.141.1, `starlette` 1.6.0, `python-multipart` 0.0.37, `pypdf` 7.4.2.
-- [ ] Both services deployed with the next release.
+- [x] Both services deployed (2026-12-26, v0.27.0). On production a form with 5,000 fields gets a 400
+      in 0.2 s, and a chat turn and a voice upload answer as before.
 
 ## Decisions
 
