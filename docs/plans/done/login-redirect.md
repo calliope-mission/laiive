@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: urgent-product-fix
-next: ship it with the next release, then try one bad link on the live site
+next: nothing; live since 2026-12-26 (v0.27.1)
 ---
 # A link to our sign-in page can send people to another site
 
@@ -14,7 +14,7 @@ Found 2026-12-26 while reading the frontend's 5 "high" Dependabot alerts.
   `https://evil.example`. A tab, a newline or a dot segment did the same.
 - With Google the page does not leave the site, but the router throws.
 - It gives away no session. It helps phishing: the link is really on laiive.com.
-- Seen with the real router in a simulated browser window. Not tried on production.
+- Seen with the real router in a simulated browser window.
 
 ## Steps
 
@@ -24,7 +24,9 @@ Found 2026-12-26 while reading the frontend's 5 "high" Dependabot alerts.
       another origin or a path that starts with two slashes.
 - [x] `dompurify` updated inside its range (GHSA-hrxw-jjj6-2g2j). We do not use the option it
       needs; the update closes the alert.
-- [ ] Released, and one bad link tried on the live site.
+- [x] Released (2026-12-26, v0.27.1). In Chrome on laiive.com three bad links now keep `/` as the
+      place to go after a Google sign-in, and an invitation path is kept whole. The build before
+      it kept the bad link. The login service was blocked in that test, so nobody signed in.
 
 ## Decisions
 
