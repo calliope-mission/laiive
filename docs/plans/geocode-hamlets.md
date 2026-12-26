@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: make check and the PR to develop; then the backfill run that re-pins the 5 halls (owner's OK)
+next: the pusher gets the rule with the next deploy (PR #367 merged 2026-12-25)
 ---
 # Halls in a hamlet are refused as "not in town"
 
@@ -44,11 +44,17 @@ refused, as before. The rule can miss a hall; it does not take the province for 
 ## Steps
 
 - [x] 1. The rule in `in_town`, with tests.
-- [ ] 2. Suites of shared, pusher and search, then `make check` and a PR to `develop`.
-- [ ] 3. Rebuild the local search container, then one backfill run to re-pin the 5 halls
-      (writes to Aura: owner's OK). The pusher gets the rule with the next deploy.
+- [x] 2. Suites of shared, pusher and search, then `make check` and a PR to `develop` (#367).
+- [x] 3. The local search container rebuilt, then one backfill run of 100 halls (owner's OK,
+      2026-12-25). The 5 halls are on their streets; Ninfea moved 2.4 km. 8 other halls, with
+      no address in the graph, got a real pin in the same run. 85 of the 185 halls due wait for the
+      next runs.
+- [ ] 4. The pusher deployed with the rule, at the next release.
+
+A pin is on the street, not at the door, when the map does not know the house number: that is
+so for Ninfea.
 
 ## Decisions
 
 - 2026-12-25, owner: the step is `supply`; the rule, for Italy only.
-- 2026-12-25, owner: the geocoder's client name carries a project address, not a personal one.
+- 2026-12-25, owner: the geocoder's client name is `hola@laiive.com`, not a personal address.
