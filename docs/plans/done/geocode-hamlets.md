@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: supply
-next: the pusher gets the rule with the next deploy (PR #367 merged 2026-12-25)
+next: nothing; the pusher has the rule since 2026-12-26 (v0.27.0)
 ---
 # Halls in a hamlet are refused as "not in town"
 
@@ -49,7 +49,7 @@ refused, as before. The rule can miss a hall; it does not take the province for 
       2026-12-25). The 5 halls are on their streets; Ninfea moved 2.4 km. 8 other halls, with
       no address in the graph, got a real pin in the same run. 85 of the 185 halls due wait for the
       next runs.
-- [ ] 4. The pusher deployed with the rule, at the next release.
+- [x] 4. The pusher deployed with the rule (2026-12-26, v0.27.0).
 
 A pin is on the street, not at the door, when the map does not know the house number: that is
 so for Ninfea.
