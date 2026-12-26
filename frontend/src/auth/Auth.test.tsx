@@ -117,6 +117,31 @@ describe("?next= — where a screen that sent you here wants you back", () => {
     expect(takeDestination()).toBe("/");
   });
 
+  it.each([
+    ["a backslash", "/\\evil.example/steal"],
+    ["a backslash and a slash", "/\\/evil.example/steal"],
+    ["a tab", "/\t/evil.example/steal"],
+    ["a newline", "/\n/evil.example/steal"],
+    ["a dot segment", "/./\\evil.example/steal"],
+    ["a parent segment", "/invite/..//evil.example/steal"],
+    ["a host no URL can have", "/\\["],
+  ])("refuses another site written with %s", async (_, next) => {
+    // A browser reads each of these as `//evil.example`, or as no address at all.
+    const user = userEvent.setup();
+    renderAuthAt(`/auth?next=${encodeURIComponent(next)}`);
+
+    await user.click(screen.getByRole("button", { name: en.auth.google }));
+    expect(takeDestination()).toBe("/");
+  });
+
+  it("keeps the query and the fragment of a path inside the app", async () => {
+    const user = userEvent.setup();
+    renderAuthAt(`/auth?next=${encodeURIComponent("/account?tab=saved&q=a%20b#top")}`);
+
+    await user.click(screen.getByRole("button", { name: en.auth.google }));
+    expect(takeDestination()).toBe("/account?tab=saved&q=a%20b#top");
+  });
+
   it("ignores an absolute URL and falls back to the ordinary destination", async () => {
     const user = userEvent.setup();
     renderAuthAt(`/auth?kind=pro&next=${encodeURIComponent("https://evil.example")}`);

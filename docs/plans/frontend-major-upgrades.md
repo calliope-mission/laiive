@@ -33,3 +33,6 @@ need a major upgrade. Gateway is already clean.
 - One major per PR, so a broken page points at one package.
 - Nothing ships to users except react-router, so steps 1, 2 and 4 carry no user-facing
   security risk today; they are hygiene and future-proofing.
+- 2026-12-26: react-router 6 also has a redirect alert (GHSA-wrjc-x8rr-h8h6, a backslash read as a
+  second slash), fixed only in 7. The one place a link could reach it, `?next=` on the sign-in
+  page, now checks the address itself (`login-redirect.md`), so step 3 is still not urgent.
