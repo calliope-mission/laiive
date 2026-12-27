@@ -223,6 +223,71 @@ def _group_params(group: EventGroupDraft | None) -> dict:
     }
 
 
+def same_town(one: str, other: str, geocoder: NominatimGeocoder | None = None) -> bool:
+    """Whether two city names mean one town.
+
+    The graph holds the geocoder's spelling and a draft may hold another
+    (Torino, Turin), so names that differ are compared under the name the
+    geocoder gives each. Without a geocoder, or an answer from it, different
+    names are different towns: a night listed twice can be merged later, while
+    a night handed to another town's promoter is lost to its own.
+    """
+    if norm(clean_city_name(one)) == norm(clean_city_name(other)):
+        return True
+    if geocoder is None:
+        return False
+
+    def canonical(city: str) -> str:
+        city = clean_city_name(city)
+        found = geocoder.geocode_city(city)
+        return norm(
+            (canonical_city_name(found.display_name, city) if found else "") or city
+        )
+
+    return canonical(one) == canonical(other)
+
+
+def _same_night(
+    session,
+    *,
+    name_norm: str,
+    venue_norm: str,
+    start_at: str,
+    city: str,
+    geocoder: NominatimGeocoder | None,
+    exclude_uid: str = "",
+) -> dict | None:
+    """The event already on this name, day, venue and town, or None.
+
+    The town is part of the key because it is part of the venue's own: a Teatro
+    Sociale stands in Bergamo, in Como and in Mantova, and two of them can
+    hold a "Concerto di Capodanno" on the same night. Read here rather than filtered
+    in the query, so a hit under another spelling of the town is still found
+    and only such a hit costs a geocode. A venue with no town on record
+    matches, as nothing says it is elsewhere.
+    """
+    rows = list(
+        session.run(
+            """
+            MATCH (e:Event {name_norm: $name_norm})-[:HOSTED_AT]->(v:Venue {name_norm: $venue_norm})
+            WHERE date(e.start_at) = date(datetime($start_at)) AND e.uid <> $exclude_uid
+            OPTIONAL MATCH (v)-[:LOCATED_IN]->(c:City)
+            RETURN e.uid AS uid, e.name AS name, e.owner_id AS owner_id, c.name AS city
+            """,
+            name_norm=name_norm,
+            venue_norm=venue_norm,
+            start_at=start_at,
+            exclude_uid=exclude_uid,
+        )
+    )
+    # The town's own spelling first: it needs no geocode.
+    rows.sort(key=lambda row: norm(row["city"] or "") != norm(city))
+    for row in rows:
+        if not city or not row["city"] or same_town(city, row["city"], geocoder):
+            return row
+    return None
+
+
 def write_event(
     session,
     draft: EventDraft,
@@ -339,7 +404,7 @@ def write_event(
     city = ident.city
     warnings: list[str] = []
 
-    # ── Dedup probe: same name + calendar day + venue ────────────────────────
+    # ── Dedup probe: same name + calendar day + venue + town ─────────────────
     #
     # A hit is not automatically a refusal. The sweep writes events nobody has
     # confirmed, and the card says so in as many words ("The promoter has not
@@ -348,16 +413,14 @@ def write_event(
     # version. So an unowned listing is *adopted* by the promoter rather than
     # duplicated beside it or replaced under it.
     try:
-        existing = session.run(
-            """
-            MATCH (e:Event {name_norm: $name_norm})-[:HOSTED_AT]->(v:Venue {name_norm: $venue_norm})
-            WHERE date(e.start_at) = date(datetime($start_at))
-            RETURN e.uid AS uid, e.name AS name, e.owner_id AS owner_id LIMIT 1
-            """,
+        existing = _same_night(
+            session,
             name_norm=norm(name),
             venue_norm=ident.name_norm,
             start_at=start_at.isoformat(),
-        ).single()
+            city=city,
+            geocoder=geocoder,
+        )
     except Exception as e:
         logger.error("Dedup probe failed: %s", e)
         return WriteResult(status="error", message=str(e))
@@ -1240,17 +1303,15 @@ def update_event(
         params.get("venue_norm") or current["cur_venue_norm"]
     ):
         try:
-            clash = session.run(
-                """
-                MATCH (e:Event {name_norm: $name_norm})-[:HOSTED_AT]->(v:Venue {name_norm: $venue_norm})
-                WHERE date(e.start_at) = date(datetime($start_at)) AND e.uid <> $uid
-                RETURN e.uid AS uid, e.name AS name, e.owner_id AS owner_id LIMIT 1
-                """,
+            clash = _same_night(
+                session,
                 name_norm=params.get("name_norm") or norm(current["cur_name"]),
                 venue_norm=params.get("venue_norm") or current["cur_venue_norm"],
                 start_at=params.get("start_at") or current["cur_start_at"],
-                uid=uid,
-            ).single()
+                city=current["cur_city"] or "",
+                geocoder=geocoder,
+                exclude_uid=uid,
+            )
         except Exception as e:
             logger.error("Edit dedup probe failed: %s", e)
             return UpdateResult(status="error", uid=uid, message=str(e))

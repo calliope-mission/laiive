@@ -124,7 +124,7 @@ class TestUpdateEvent:
         session = self._session()
         result = update_event(session, "e-1", {"name": "Jazz Night Special"})
         assert result.status == "updated"
-        probe = next(q for q, _ in session.queries if "e.uid <> $uid" in q)
+        probe = next(q for q, _ in session.queries if "e.uid <> $exclude_uid" in q)
         assert "e.owner_id AS owner_id" in probe
         # name is in the composite text, so the vector must be invalidated
         assert any("embedding = NULL" in q for q, _ in session.queries)
@@ -333,9 +333,23 @@ class TestMoveEventToAnotherVenue:
         )
         result = update_event(session, "e-1", {"venue": "Sala Piatti"})
         assert result.status == "duplicate"
-        probe, params = next((q, p) for q, p in session.queries if "e.uid <> $uid" in q)
+        probe, params = next(
+            (q, p) for q, p in session.queries if "e.uid <> $exclude_uid" in q
+        )
         assert params["venue_norm"] == "sala piatti"
         assert not any("AS updated_uid" in q for q, _ in session.queries)
+
+    def test_a_night_of_the_same_name_in_another_town_is_no_clash(self):
+        session = self._session(
+            dedup_hit={
+                "uid": "other",
+                "name": "Jazz Night",
+                "owner_id": None,
+                "city": "Bergamo",
+            }
+        )
+        result = update_event(session, "e-1", {"venue": "Sala Piatti"})
+        assert result.status == "updated"
 
     def test_the_same_door_is_a_noop_that_points_at_the_venue_edit(self):
         session = self._session()
