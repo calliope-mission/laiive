@@ -1,5 +1,6 @@
 """API endpoints: sweep persists a report, approve replays from it."""
 
+import json
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -95,6 +96,37 @@ def test_sweep_writes_its_new_candidates_by_default(
     assert patches[-1]["write_results"][0]["status"] == "created"
     writes = [q for q, _ in mock_neo4j.fake_session.queries if "CREATE (e:Event" in q]
     assert len(writes) == 1
+
+
+def test_sweep_keeps_the_text_of_the_pages_it_read(mock_reports_http, data_dir):
+    """The judge is measured on it (docs/plans/sweep-judge.md, step 1b): every
+    candidate finds the text it was read off, and the report stays small."""
+    assert client.post("/sweep", json={"city": "Berlin"}).status_code == 202
+    report = mock_reports_http.patch.call_args_list[0].kwargs["json"]
+    saved = json.loads((data_dir / "sweep_pages" / f"{REPORT_ID}.json").read_text())
+
+    assert (saved["report_id"], saved["city"]) == (REPORT_ID, "Berlin")
+    texts = {page["url"]: page["text"] for page in saved["pages"]}
+    assert (
+        texts[report["candidates"][0]["source_url"]]
+        == "Test Artist plays Test Venue on 2027-04-01, 15 EUR"
+    )
+    assert report["stats"]["pages_saved"] == len(saved["pages"]) == 1
+    assert "pages" not in report
+
+
+def test_a_failed_page_save_never_costs_the_report(mock_reports_http, monkeypatch):
+    from agent import pages
+
+    def full_disk(*args):
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr(pages, "save", full_disk)
+    assert client.post("/sweep", json={"city": "Berlin"}).status_code == 202
+    report = mock_reports_http.patch.call_args_list[0].kwargs["json"]
+    assert report["status"] == "dry_run"
+    assert len(report["candidates"]) == 1
+    assert report["stats"]["pages_saved"] == 0
 
 
 def test_sweep_worker_failure_marks_the_report_failed(mock_reports_http, monkeypatch):

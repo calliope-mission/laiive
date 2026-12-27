@@ -55,6 +55,12 @@ so i can approve many at a time)".
       page text, so this is measured on the reports of 2026-12-24 onward, once the owner
       has reviewed them, with the page text saved beside each report. Owner picks the
       model on these numbers.
+      - [x] The page text is kept (2026-12-27): `agent/pages.py` writes the text of every
+            page a sweep read to `services/search/data/sweep_pages/<report id>.json`, on
+            the laptop. Not in Supabase: only a study reads it, and a column needs a
+            migration. A report's `pages_saved` says how many were kept. Sweeps keep it
+            only once `make search-up` has rebuilt the container; the reports before
+            that have none, so the measure starts at the first sweep after it.
 - [ ] 2. The judge in the search service, in shadow: it marks every row of a report and
       writes nothing. Two weeks beside the owner's own approvals.
 - [ ] 3. The grouped doubts in the admin console.

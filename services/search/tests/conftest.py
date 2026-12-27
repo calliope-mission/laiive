@@ -76,6 +76,15 @@ def http_response(status_code=200, payload=None, text=""):
 
 
 @pytest.fixture(autouse=True)
+def data_dir(tmp_path, monkeypatch):
+    """What a run keeps on disk (flyers, page texts) goes to a throwaway folder."""
+    from config import settings
+
+    monkeypatch.setattr(settings, "data_dir", str(tmp_path))
+    return tmp_path
+
+
+@pytest.fixture(autouse=True)
 def mock_address_lookup():
     """No OpenAI call from the venue-address fallback.
 

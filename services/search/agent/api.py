@@ -25,7 +25,7 @@ from laiive_shared.normalize import source_domain
 from loguru import logger
 from pydantic import BaseModel, Field
 
-from agent import graph, learning, reports, stats
+from agent import graph, learning, pages, reports, stats
 from agent import sweep as city_sweep
 from agent.pipeline import routes as pipeline_routes
 from config import settings
@@ -89,6 +89,7 @@ def _run_sweep(report_id: str, city: str, max_pages: int | None) -> None:
     # Plain def — BackgroundTasks runs it in the threadpool after the 202.
     try:
         result = city_sweep.sweep_city(city, max_pages)
+        result.stats["pages_saved"] = _save_pages(report_id, result)
         reports.update_report(
             report_id,
             {
@@ -115,6 +116,17 @@ def _run_sweep(report_id: str, city: str, max_pages: int | None) -> None:
         return
     if written is None:
         logger.warning(f"Report {report_id} was approved before the auto-write")
+
+
+def _save_pages(report_id: str, result: city_sweep.SweepResult) -> int:
+    """How many page texts were kept. A full disk costs the study its text and
+    never the report, so 0 on the report's stats is how the loss shows."""
+    try:
+        pages.save(report_id, result.city, result.pages)
+    except Exception as e:  # noqa: BLE001 - the report matters more than its pages
+        logger.error(f"Report {report_id}: its page text was not saved: {e}")
+        return 0
+    return len(result.pages)
 
 
 def _new_candidates(candidates: list[dict]) -> list[tuple[int, dict]]:
