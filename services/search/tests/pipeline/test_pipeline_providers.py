@@ -1,14 +1,17 @@
 """SerpApi and Apify wrappers over the Phase 1 fixtures: the shapes the
 providers actually answered, read into the models the stages consume."""
 
+import gzip
 import json
+import tracemalloc
 from pathlib import Path
 from unittest.mock import MagicMock
 
+import httpx
 import pytest
 
 from agent.pipeline import providers
-from conftest import http_response
+from conftest import http_response, site_answer
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
@@ -175,48 +178,92 @@ class TestImages:
     def test_download_reads_type_from_bytes_when_header_is_blank(
         self, mock_providers_http
     ):
-        response = MagicMock()
-        response.content = b"\xff\xd8\xff\xe0" + b"0" * 10
-        response.headers = {}
-        response.raise_for_status = MagicMock()
-        mock_providers_http.get.return_value = response
+        jpeg = b"\xff\xd8\xff\xe0" + b"0" * 10
+        mock_providers_http.site.side_effect = site_answer(jpeg)
         data, media = providers.download("https://cdn.example/x.jpg")
-        assert media == "image/jpeg" and data == response.content
-        assert mock_providers_http.get.call_args.kwargs["headers"]["User-Agent"] == (
-            providers.IMAGE_USER_AGENT
-        )
+        assert media == "image/jpeg" and data == jpeg
+        request = mock_providers_http.site.call_args.args[0]
+        assert request.headers["User-Agent"] == providers.IMAGE_USER_AGENT
 
     def test_download_retries_a_wire_error(self, mock_providers_http, monkeypatch):
-        import httpx
-
         monkeypatch.setattr(providers.time, "sleep", MagicMock())
-        response = MagicMock()
-        response.content = b"\x89PNG\r\n\x1a\n" + b"0" * 10
-        response.headers = {"content-type": "image/png"}
-        mock_providers_http.get.side_effect = [httpx.ConnectError("dns"), response]
+        png = b"\x89PNG\r\n\x1a\n" + b"0" * 10
+        mock_providers_http.site.side_effect = [
+            httpx.ConnectError("dns"),
+            site_answer(png, content_type="image/png")(None),
+        ]
         data, media = providers.download("https://cdn.example/x.png")
-        assert media == "image/png" and mock_providers_http.get.call_count == 2
+        assert media == "image/png" and mock_providers_http.site.call_count == 2
 
     def test_download_gives_up_after_the_attempts(
         self, mock_providers_http, monkeypatch
     ):
-        import httpx
-
         monkeypatch.setattr(providers.time, "sleep", MagicMock())
-        mock_providers_http.get.side_effect = httpx.ConnectError("dns")
+        mock_providers_http.site.side_effect = httpx.ConnectError("dns")
         with pytest.raises(httpx.ConnectError):
             providers.download("https://cdn.example/x.png")
-        assert mock_providers_http.get.call_count == providers.DOWNLOAD_ATTEMPTS
+        assert mock_providers_http.site.call_count == providers.DOWNLOAD_ATTEMPTS
 
     def test_download_refuses_a_huge_file(self, mock_providers_http):
-        response = MagicMock()
-        response.content = b"0" * 100
-        response.headers = {"content-type": "image/png"}
-        mock_providers_http.get.return_value = response
+        mock_providers_http.site.side_effect = site_answer(b"0" * 100)
         with pytest.raises(providers.ProviderError, match="over the"):
             providers.download("https://cdn.example/x.png", max_bytes=10)
+        data, _ = providers.download("https://cdn.example/x.png", max_bytes=100)
+        assert len(data) == 100
 
     def test_media_type(self):
         assert providers.media_type(b"RIFF\x00\x00\x00\x00WEBPVP8 ") == "image/webp"
         assert providers.media_type(b"\x89PNG\r\n\x1a\n") == "image/png"
         assert providers.media_type(b"nope") == "application/octet-stream"
+
+
+class TestPages:
+    """What a stranger's site may answer with (fetch_text and download)."""
+
+    def test_a_packed_page_is_unpacked_in_its_own_charset(self, mock_providers_http):
+        mock_providers_http.site.side_effect = site_answer(
+            gzip.compress("Pacì Paciana".encode("latin-1")),
+            content_encoding="gzip",
+            content_type="text/html; charset=iso-8859-1",
+        )
+        assert providers.fetch_text("https://club.example/") == "Pacì Paciana"
+
+    @pytest.mark.parametrize("status_code", [200, 302])
+    def test_a_small_page_that_unpacks_to_a_huge_one_stays_small(
+        self, mock_providers_http, status_code
+    ):
+        """100 MB in 100 KB, as the page itself and as the body of a redirect."""
+        bomb = site_answer(
+            gzip.compress(bytes(100 * 1024 * 1024)),
+            status_code,
+            content_encoding="gzip",
+            location="https://club.example/next",
+        )
+        ok = site_answer(b"the page")
+        mock_providers_http.site.side_effect = lambda request: (
+            ok(request) if request.url.path == "/next" else bomb(request)
+        )
+        tracemalloc.start()
+        try:
+            text = providers.fetch_text("https://club.example/")
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+        assert text == ("" if status_code == 200 else "the page")
+        assert peak < 4 * providers.MAX_PAGE_BYTES
+
+    def test_a_packing_we_did_not_ask_for_is_refused(self, mock_providers_http):
+        mock_providers_http.site.side_effect = site_answer(
+            b"x", content_encoding="gzip, gzip"
+        )
+        with pytest.raises(providers.ProviderError, match="not as gzip"):
+            providers.download("https://cdn.example/x.png")
+
+    def test_a_relative_redirect_is_followed_and_a_loop_ends(self, mock_providers_http):
+        loop = site_answer(status_code=302, location="/again")
+        mock_providers_http.site.side_effect = loop
+        with pytest.raises(providers.ProviderError, match="redirects"):
+            providers.download("https://cdn.example/x.png")
+        assert mock_providers_http.site.call_count == providers.MAX_REDIRECTS + 1
+        last = mock_providers_http.site.call_args.args[0]
+        assert str(last.url) == "https://cdn.example/again"

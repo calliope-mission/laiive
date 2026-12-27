@@ -4,14 +4,13 @@ post, seen posts skipped, every image saved once to the dataset."""
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
 
 from agent.api import app
 from agent.pipeline import collect, dataset
-from conftest import http_response
+from conftest import http_response, site_answer
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 NOW = datetime(2026, 11, 10, 12, 0, tzinfo=UTC)
@@ -101,14 +100,10 @@ def world(mock_store_http, mock_providers_http):
     mock_providers_http.post.return_value = http_response(201, {"data": run})
 
     def providers_get(url, *args, **kwargs):
-        if "datasets" in url:
-            return http_response(200, ITEMS)
-        response = MagicMock()
-        response.content = JPEG
-        response.headers = {"content-type": "image/jpeg"}
-        return response
+        return http_response(200, ITEMS if "datasets" in url else {})
 
     mock_providers_http.get.side_effect = providers_get
+    mock_providers_http.site.side_effect = site_answer(JPEG, content_type="image/jpeg")
     mock_providers_http.seen = seen
     return mock_providers_http
 
@@ -270,12 +265,10 @@ class TestCollect:
         world.post.assert_not_called()
 
     def test_a_lost_image_does_not_lose_the_post(self, world, mock_store_http, keys):
-        def providers_get(url, *args, **kwargs):
-            if "datasets" in url:
-                return http_response(200, ITEMS[:1])
-            raise RuntimeError("cdn 403")
-
-        world.get.side_effect = providers_get
+        world.get.side_effect = lambda url, *args, **kwargs: http_response(
+            200, ITEMS[:1] if "datasets" in url else {}
+        )
+        world.site.side_effect = site_answer(status_code=403)
         summary = collect.collect("bergamo", now=NOW)
         assert summary["new_posts"] == 1 and summary["images"] == 0
         assert summary["posts_list"][0]["images"] == []
