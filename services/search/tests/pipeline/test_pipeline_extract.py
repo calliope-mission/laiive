@@ -645,6 +645,108 @@ class TestStage:
         assert extract.approval_rates(["a", "b"]) == {"a": 0.8}
 
 
+class TestSeen:
+    """A post is seen once it is read, not once it is collected (2026-12-25:
+    an expired key left 722 posts marked and never read)."""
+
+    def seen(self, store_http) -> list[str]:
+        return [
+            row["post_id"]
+            for c in store_http.post.call_args_list
+            if "/rest/v1/seen_posts" in c.args[0]
+            for row in c.kwargs["json"]
+        ]
+
+    def posts(self, *names: str) -> list[dict]:
+        """Newest first, as the actor returns them, caption only."""
+        return [
+            post_of(
+                "DfZuXEsIVlQ",
+                shortcode=name,
+                caption=name,
+                timestamp=f"2026-11-{20 - i:02d}T10:00:00.000Z",
+                images=[],
+            )
+            for i, name in enumerate(names)
+        ]
+
+    def answers(self, mock_openai, broken: set[str]):
+        """Every caption reads as no event, except those the model refuses."""
+
+        def create(**kwargs):
+            prompt = kwargs["messages"][0]["content"]
+            if any(name in prompt for name in broken):
+                raise RuntimeError("401 expired_secret_key")
+            return good
+
+        caption_says(mock_openai, [])
+        good = mock_openai.chat.completions.create.return_value
+        mock_openai.chat.completions.create.side_effect = create
+
+    def test_an_expired_key_marks_nothing_and_fails_the_job(
+        self, bergamo, mock_store_http, mock_openai
+    ):
+        names = ["post-e", "post-d", "post-c", "post-b", "post-a"]
+        self.answers(mock_openai, set(names))
+        with pytest.raises(RuntimeError, match="expired"):
+            extract.extract_posts(bergamo, self.posts(*names), SOURCES, now=NOW)
+        assert self.seen(mock_store_http) == []
+        assert (
+            mock_openai.chat.completions.create.call_count
+            == extract.MAX_FAILED_IN_A_ROW
+        )
+
+    def test_a_single_post_that_fails_fails_the_job(
+        self, bergamo, mock_store_http, mock_openai
+    ):
+        self.answers(mock_openai, {"post-a"})
+        with pytest.raises(RuntimeError):
+            extract.extract_posts(bergamo, self.posts("post-a"), SOURCES, now=NOW)
+        assert self.seen(mock_store_http) == []
+
+    def test_an_outage_midway_leaves_only_newer_posts(
+        self, bergamo, mock_store_http, mock_openai
+    ):
+        names = ["post-f", "post-e", "post-d", "post-c", "post-b", "post-a"]
+        self.answers(mock_openai, {"post-f", "post-e", "post-d"})
+        with pytest.raises(RuntimeError):
+            extract.extract_posts(bergamo, self.posts(*names), SOURCES, now=NOW)
+        assert self.seen(mock_store_http) == ["post-a", "post-b", "post-c"]
+
+    def test_one_bad_post_does_not_stop_the_others(
+        self, bergamo, mock_store_http, mock_openai
+    ):
+        self.answers(mock_openai, {"post-b"})
+        summary = extract.extract_posts(
+            bergamo, self.posts("post-c", "post-b", "post-a"), SOURCES, now=NOW
+        )
+        assert self.seen(mock_store_http) == ["post-a", "post-c"]
+        assert summary["unread"] == 1
+
+    def test_no_caption_budget_leaves_the_rest_for_later(
+        self, bergamo, mock_store_http, mock_openai, monkeypatch
+    ):
+        monkeypatch.setattr(
+            runs, "BUDGETS", {**runs.BUDGETS, "openai": {"run": 1, "month": 9}}
+        )
+        self.answers(mock_openai, set())
+        summary = extract.extract_posts(
+            bergamo, self.posts("post-c", "post-b", "post-a"), SOURCES, now=NOW
+        )
+        assert self.seen(mock_store_http) == ["post-a"]
+        assert summary["unread"] == 2
+
+    def test_a_poster_not_read_is_not_seen_when_the_caption_says_nothing(
+        self, bergamo, mock_store_http, mock_openai, poster, mock_anthropic
+    ):
+        caption_says(mock_openai, [])
+        poster("DfZuXEsIVlQ")
+        mock_anthropic.messages.create.side_effect = RuntimeError("401")
+        post = post_of("DfZuXEsIVlQ")
+        summary = extract.extract_posts(bergamo, [post], SOURCES, now=NOW)
+        assert self.seen(mock_store_http) == [] and summary["unread"] == 1
+
+
 class TestReread:
     """The queue read again (owner, 2026-11-13): each item rebuilt from its
     stored caption and poster read, the bio link for "link in bio"."""

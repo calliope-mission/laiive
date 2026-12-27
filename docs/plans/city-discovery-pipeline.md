@@ -929,3 +929,8 @@ four times the estimate; the owner decides between fewer sources and fewer flyer
   invisible to Phoenix and `daily_costs`; Tavily is the only provider counted today
   (`search_reports.stats.tavily_credits`, budget 1000 in `stats.py`). The run registry
   must count every provider itself.
+- 2026-12-27. A post is marked in `seen_posts` once Stage 4 has read it, not once Stage 3 has
+  collected it. On 2026-12-25 a model key had expired: both tries of the collect job paid Apify,
+  marked 722 posts and read none. Stage 4 now reads oldest first, leaves a post it could not
+  read for the next run (`unread` in the summary), and fails the job after three in a row. The
+  owner lets the 722 go; they stay marked.

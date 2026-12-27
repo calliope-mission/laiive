@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: urgent-product-fix
-next: rebuild the local search container and restart flows/serve.py after the merge
+next: nothing; the container and the scheduler run it since 2026-12-27
 ---
 # One bad web page can fill the memory of the laptop
 
@@ -23,7 +23,7 @@ Found 2026-12-27 while reading the 9 critical and "high" Dependabot alerts of se
       redirects itself without reading them.
 - [x] Tests with real packed bodies, a bomb as the page and as a redirect.
 - [x] `urllib3` 2.8.1, `httpx2` 2.18.2, `oauthlib` 4.0.1, `semver` 3.2.2.
-- [ ] Container rebuilt, scheduler restarted.
+- [x] Container rebuilt, scheduler restarted (2026-12-27).
 
 ## Decisions
 

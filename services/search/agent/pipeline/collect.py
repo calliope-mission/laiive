@@ -7,7 +7,8 @@ twice-a-week run pays for a few new posts per source and not for its whole
 feed; a source never read gets a first look back of LOOKBACK_DAYS. Posts
 already in seen_posts are skipped; the rest have their images downloaded
 at once, because the CDN URLs the actor returns expire in hours, and saved
-to the dataset. What comes out is the list of new posts for Stage 4.
+to the dataset. What comes out is the list of new posts for Stage 4, which
+marks each one in seen_posts once it has been read (extract.mark_seen).
 
 The dated web agendas are Stage 3b (agendas.py), once a week.
 """
@@ -182,7 +183,6 @@ def collect(
             except providers.ProviderError as e:
                 logger.warning(f"collect {profile.id}: bio links not read: {e}")
         result["bio_links"] = len(bio_links)
-        seen_rows = []
         for row, post in fresh:
             saved: list[dict] = []
             for index, url in enumerate(post.images[:IMAGES_PER_POST]):
@@ -205,15 +205,6 @@ def collect(
                 except Exception as e:  # noqa: BLE001 - one lost image is not a lost post
                     logger.warning(f"{post.url}: image {index} not saved: {e}")
             images += len(saved)
-            seen_rows.append(
-                {
-                    "source_id": row["domain"],
-                    "platform": "instagram",
-                    "post_id": post.shortcode,
-                    "posted_at": post.timestamp,
-                    "run_id": run.id,
-                }
-            )
             posts_out.append(
                 {
                     "source_id": row["domain"],
@@ -240,7 +231,6 @@ def collect(
                     ],
                 }
             )
-        store.upsert(TABLE, seen_rows)
         result.update(posts=len(posts), new_posts=len(fresh), images=images)
         run.found(results=len(posts), candidates=len(fresh))
         logger.info(
