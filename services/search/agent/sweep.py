@@ -17,6 +17,7 @@ from loguru import logger
 from pydantic import BaseModel
 
 from agent import browser, graph, learning, page_reader, preparse, tavily
+from agent.pages import SweptPage
 from config import settings
 
 # One phrasing reaches one kind of site, and the language of the phrasing picks
@@ -319,6 +320,8 @@ class SweepResult(BaseModel):
     city: str
     candidates: list[Candidate] = []
     stats: dict = {}
+    # What each page said, for agent/pages.py; never part of the report itself.
+    pages: list[SweptPage] = []
 
 
 def plan_queries() -> list[str]:
@@ -470,6 +473,7 @@ def sweep_city(city: str, max_pages: int | None = None) -> SweepResult:
 
     drafts: list[tuple[EventDraft, str]] = []
     pages_with_events = 0
+    read: list[SweptPage] = []
     events_per_query: dict[str, int] = {}
     # Per-page bookkeeping, folded into the store at the end of the sweep.
     observed: dict[str, dict] = {}
@@ -494,6 +498,7 @@ def sweep_city(city: str, max_pages: int | None = None) -> SweepResult:
                 logger.warning(f"{hit.url}: no date fits {unresolved}")
         if is_vouched and learning.day_headings(domain):
             text = preparse.stamp_day_headings(text, datetime.now().date())
+        read.append(SweptPage(url=hit.url, text=text))
         found = page_reader.extract_events_from_page(
             text,
             url=hit.url,
@@ -620,6 +625,7 @@ def sweep_city(city: str, max_pages: int | None = None) -> SweepResult:
     return SweepResult(
         city=city,
         candidates=candidates,
+        pages=read,
         stats={
             "queries": len(queries),
             "tavily_credits": tavily_calls,
