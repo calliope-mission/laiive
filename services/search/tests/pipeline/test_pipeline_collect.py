@@ -200,8 +200,9 @@ class TestCollect:
         kept = [p for p in ITEMS if "circoloalbafo" not in (p.get("inputUrl") or "")]
         assert summary["posts"] == len(ITEMS)
         assert summary["new_posts"] == len(kept) == len(summary["posts_list"])
-        seen = upserted(mock_store_http, "seen_posts")
-        assert {(r["source_id"], r["post_id"]) for r in seen} == {
+        # Stage 4 marks a post once it is read; a collected one is not seen yet.
+        assert upserted(mock_store_http, "seen_posts") == []
+        assert {(p["source_id"], p["shortcode"]) for p in summary["posts_list"]} == {
             (
                 "instagram.com/bolgia.official"
                 if "bolgia" in p["inputUrl"]
@@ -280,6 +281,9 @@ class TestCollect:
         assert closed["status"] == "done"
         assert closed["result"]["new_posts"] > 0
         assert "posts_list" not in closed["result"]
+        extracted = closed["result"]["extract"]
+        seen = upserted(mock_store_http, "seen_posts")
+        assert len(seen) == extracted["posts"] - extracted["unread"] > 0
 
 
 class TestDataset:
