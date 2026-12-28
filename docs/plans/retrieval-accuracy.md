@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: the owner runs `make evals` on fix/vibe-search-filters-first and merges its PR; then step 2, a failed search is said as one
+next: step 2, a failed search is said as one, once the PR of fix/vibe-search-filters-first is merged
 ---
 # Retrieval accuracy (program phase 5)
 
@@ -10,10 +10,10 @@ No change ships without a recall or precision number from the evals step.
 ## Steps
 In the owner's order of 2026-12-28, one PR each.
 
-- [ ] 1. Vibe search filters first, then ranks. `build_vector_query` asked the index for the 20
+- [x] 1. Vibe search filters first, then ranks. `build_vector_query` asked the index for the 20
       nearest events of the whole graph, over ones included, and filtered those by city and date.
       Now the constraints filter and `vector.similarity.cosine` scores what is left; `vector_k`
-      is gone. No Aura write. Left: the owner's `make evals`, PR.
+      is gone. No Aura write. Done 2026-12-28.
       Test: two vector cases with a `crowd`, 25 nearer events that are over or in another city.
 - [ ] 2. A failed search is said as one (owner, 2026-12-17, `agentic-architecture.md` session 1).
       Today an embedding or query error, or one unreachable plan of two, goes to
@@ -70,8 +70,15 @@ In the owner's order of 2026-12-28, one PR each.
     The threshold is not changed here.
   - Time per read, median from the dev box, old against new: London (4,331 upcoming) 0.12 and
     0.48 s, Barcelona 0.13 and 0.28 s, Bergamo 0.12 and 0.14 s, no place named 0.15 and 1.19 s.
-- Same month as above: 61 asks had one sub-query and one had two, so running them in parallel
-  would help almost nobody yet.
+  - After the change, the same 42 asks through the executor: 12 empty, none with an error.
+  - The owner's `make evals`, experiment `20261228T184213Z`, $0.083, against `20261228T142603Z`:
+    retrieval_vector 8 of 8 (6 of 6), turns 25 passed, 1 failed, 6 known gaps (24, 1, 7),
+    answer_quality 16 of 18 (18 of 18), the other suites the same. The three reds
+    (`empty-suggests-the-counted-way-out`, `other-ones-get-different-ones`,
+    `everything-in-bergamo`) are the language detector reading a plainly English reply as
+    Italian; none ran the vibe search.
+- The month 2026-11-17 to 2026-12-17 (`done/chat-and-voice-limits.md`): 61 asks had one
+  sub-query and one had two, so running them in parallel would help almost nobody yet.
 
 ## Decisions
 - Owner, 2026-12-28: the order above. The vibe search first; parallel sub-queries last, and only
