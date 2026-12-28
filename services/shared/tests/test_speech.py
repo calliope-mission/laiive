@@ -59,6 +59,12 @@ class TestTranscribe:
         assert kwargs["model"] == "whisper-1"
         assert kwargs["file"] == ("note.m4a", b"audio-bytes")
 
+    def test_a_recording_gets_a_minute_not_the_chat_models_limit(self):
+        client = fake_client()
+        transcribe(client, b"audio-bytes", "note.m4a", "whisper-1")
+        kwargs = client.audio.transcriptions.create.call_args.kwargs
+        assert kwargs["timeout"] == 60.0
+
     def test_does_not_call_the_api_when_validation_fails(self):
         client = fake_client()
         with pytest.raises(AudioTooLarge):

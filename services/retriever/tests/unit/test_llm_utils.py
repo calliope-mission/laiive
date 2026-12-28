@@ -97,6 +97,15 @@ def test_factory_routes_by_model_name():
     assert isinstance(get_openai_client(), OpenAI)
 
 
+@patch.object(
+    llm_utils.settings, "anthropic_api_key", "test-key"
+)  # pragma: allowlist secret
+def test_every_client_waits_20_seconds_a_try_and_retries_once():
+    for client in (get_openai_client(), get_openai_client("claude-haiku-5-5").client):
+        assert (client.timeout, client.max_retries) == (20.0, 1)
+    assert get_openai_client("gpt-6-luna", 600.0).timeout == 600.0
+
+
 def test_claude_without_a_key_fails_at_startup():
     with patch.object(llm_utils.settings, "anthropic_api_key", ""):
         with pytest.raises(RuntimeError, match="ANTHROPIC_API_KEY"):
