@@ -10,7 +10,7 @@ READ_TIMEOUT_S = 8.0
 # The network drops an idle connection and tells nobody, so the next read waits
 # 15 s on each dead one. Seen live after 15 idle minutes from the dev box; in
 # production 12 of the 17 turns that came 30 to 60 minutes after the last read
-# were slow (docs/plans/chat-and-voice-limits.md, Findings). The driver's default
+# were slow (docs/plans/done/chat-and-voice-limits.md, Findings). The driver's default
 # is an hour. A new connection costs about half a second. The driver's
 # `liveness_check_timeout` is no cure: its check waits on the dead one too.
 CONNECTION_LIFETIME_S = 5 * 60

@@ -23,7 +23,7 @@ _openai = OpenAI(api_key=settings.openai_api_key)
 
 # The network drops an idle connection and tells nobody, and the driver keeps one
 # for an hour by default: a save after a quiet spell waited 15 s on it. The same
-# number as the retriever's (docs/plans/chat-and-voice-limits.md, Findings).
+# number as the retriever's (docs/plans/done/chat-and-voice-limits.md, Findings).
 CONNECTION_LIFETIME_S = 5 * 60
 
 

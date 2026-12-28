@@ -263,7 +263,7 @@ class Constraints(BaseModel):
 
 
 # Each search costs graph reads, and a vibe or a long-tail one a model call, so
-# the ask cannot set how many run (docs/plans/chat-and-voice-limits.md, step 5;
+# the ask cannot set how many run (docs/plans/done/chat-and-voice-limits.md, step 5;
 # owner, 2026-12-17). Of 62 production asks none had more than two.
 MAX_SUB_QUERIES = 4
 

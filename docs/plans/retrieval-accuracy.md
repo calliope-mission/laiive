@@ -16,7 +16,7 @@ No change ships without a recall or precision number from the evals step.
 - [ ] Retire the model-written Cypher path (owner, 2026-12-17, `agentic-architecture.md`
       session 1). It replaces this item: "`QueryBuilderTool`: schema-aware few-shot, `EXPLAIN`
       before execute, one repair on error or zero rows, standard return shape, cache by
-      question shape". First, `chat-and-voice-limits.md` step 1 counts the path's share of
+      question shape". First, `done/chat-and-voice-limits.md` step 1 counts the path's share of
       plans; if it is not rare, back to the owner. Goes: `needs_custom_cypher` (field, prompt
       line, classifier prompt v17), the router branch, `_execute_llm_cypher`,
       `flexible_rows_to_cards`, `query_builder.py` and its tests, `validate_read_only`,

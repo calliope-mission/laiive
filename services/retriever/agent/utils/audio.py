@@ -2,7 +2,7 @@
 
 Whisper bills by the second, and the size cap in laiive_shared.speech does not
 bound seconds: 8 MiB of low-bitrate audio is hours of it
-(docs/plans/chat-and-voice-limits.md, step 3).
+(docs/plans/done/chat-and-voice-limits.md, step 3).
 """
 
 import subprocess
