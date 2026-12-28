@@ -47,11 +47,31 @@ const ask = async (failure: unknown) => {
   await act(async () => void fireEvent.keyDown(field, { key: "Enter" }));
 };
 
+describe("a reply from the model", () => {
+  it("shows a link as its words", async () => {
+    mocks.streamChat.mockImplementation(async (_history, { handlers }) => {
+      handlers.onDelta("Tickets [here](https://evil.example/pay)");
+      return "r1";
+    });
+    renderWith(<Chat />);
+    const field = screen.getByPlaceholderText(en.chat.placeholder);
+    fireEvent.change(field, { target: { value: "jazz tonight?" } });
+    await act(async () => void fireEvent.keyDown(field, { key: "Enter" }));
+    expect(await screen.findByText("Tickets here")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "here" })).not.toBeInTheDocument();
+  });
+});
+
 describe("past the day's ceiling", () => {
   it("asks a visitor to sign in", async () => {
     await ask(daily);
     expect(await screen.findByText(/free questions for today/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Sign in →" })).toHaveAttribute("href", "/auth");
+  });
+
+  it("keeps the sign-in link in the other notices", async () => {
+    await ask(new ApiError(401, "expired"));
+    expect(await screen.findByRole("link", { name: "Sign in again →" })).toHaveAttribute("href", "/auth");
   });
 
   it("tells an account to come back tomorrow", async () => {
