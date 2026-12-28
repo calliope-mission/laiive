@@ -1,0 +1,175 @@
+{
+ "city": "Madrid",
+ "sources": [
+  {
+   "url": "https://madridenvivo.com/agenda-de-conciertos-y-espectaculo/?fecha=DD-MM-YYYY",
+   "note": "The halls' own association: the biggest single source, 43 halls. One page per day, so one read per day of the window; its robots file asks for 10 seconds between reads. For the listings agent only."
+  },
+  {
+   "url": "https://conciertos.club/madrid",
+   "note": "All of Madrid's coming concerts on one page of 3 MB, about 55 halls, Candlelight included. For the listings agent only. Do not open /flamenco or /promotores: its robots file closes them."
+  },
+  {
+   "url": "https://www.technoairlines.com/events/madrid",
+   "note": "Club nights, one page a month (add /YYYY-MM), 39 clubs. For the clubs agent only. The line-up can be partial and the street address is missing."
+  },
+  {
+   "url": "https://xceed.me/en/madrid/events",
+   "note": "Club nights with addresses and prices. For the clubs agent only. A price of 0 is a free guest list, not a free night: write null."
+  }
+ ],
+ "halls": {
+  "Movistar Arena": "Movistar Arena",
+  "Movistar Arena Madrid": "Movistar Arena",
+  "WiZink Center": "Movistar Arena",
+  "La Sala del Movistar Arena": "La Sala del Movistar Arena",
+  "Movistar Arena, La Sala": "La Sala del Movistar Arena",
+  "Café Berlín (Berlín Club)": "Café Berlín",
+  "Berlín Club": "Café Berlín",
+  "Ochoymedio": "Sala But",
+  "Ochoymedio - Old Location": "Sala But",
+  "Ochoymedio Club": "Sala But",
+  "Mon": "Sala Mon Live",
+  "Mon Live": "Sala Mon Live",
+  "Bassmnt Club": "The Bassement",
+  "Bassmnt": "The Bassement",
+  "Sala Lab/Wagon": "Sala Wagon",
+  "Sala Wagon": "Sala Wagon",
+  "LAB": "LAB theClub",
+  "LAB theClub": "LAB theClub",
+  "Joy Eslava": "Teatro Eslava",
+  "Sala Vilanos": "Sala Villanos",
+  "Mondo": "Mondo Disko",
+  "Hangar48 Club": "Hangar 48",
+  "Hangar48": "Hangar 48",
+  "Tempo Audiophile Club": "Tempo Club",
+  "Babylon Club": "Babylon Jazz Club",
+  "Babylon Club Madrid": "Babylon Jazz Club",
+  "Revi Space": "Revi Live",
+  "Fabrik": "Fabrik",
+  "Sala Siroco (ARTLAB)": [
+   "Sala Siroco",
+   "ARTLAB"
+  ],
+  "Café Central": "Café Central Ateneo",
+  "Café Central Ateneo": "Café Central Ateneo",
+  "La Cátedra (Auditorio), Café Central Ateneo": [
+   "Café Central Ateneo",
+   "La Cátedra"
+  ],
+  "Ateneo de Madrid": "Ateneo de Madrid",
+  "Auditorio Nacional": "Auditorio Nacional de Música",
+  "Auditorio Nacional, Sala Sinfónica": [
+   "Auditorio Nacional de Música",
+   "Sala Sinfónica"
+  ],
+  "Auditorio Nacional de Música, Sala Sinfónica": [
+   "Auditorio Nacional de Música",
+   "Sala Sinfónica"
+  ],
+  "Auditorio Nacional, Sala de Cámara": [
+   "Auditorio Nacional de Música",
+   "Sala de Cámara"
+  ],
+  "Auditorio Nacional de Música, Sala de Cámara": [
+   "Auditorio Nacional de Música",
+   "Sala de Cámara"
+  ],
+  "The Music Station": "The Music Station",
+  "Music Station Príncipe Pío": "The Music Station",
+  "Gran Teatro CaixaBank Príncipe Pío": "Gran Teatro CaixaBank Príncipe Pío",
+  "Caixa Forum": "CaixaForum Madrid",
+  "Contemporánea Condeduque": "Centro de Cultura Contemporánea Condeduque",
+  "Condeduque": "Centro de Cultura Contemporánea Condeduque",
+  "Plaza Matadero (Matadero Madrid)": [
+   "Matadero Madrid",
+   "Plaza Matadero"
+  ],
+  "Nave 10 Matadero": [
+   "Matadero Madrid",
+   "Nave 10"
+  ],
+  "Balcón de la Casa de la Villa": "Casa de La Villa. Ayuntamiento de Madrid",
+  "Teatro Capitol": "Cine & Teatro Capitol",
+  "Teatro Alcalá": "Nuevo Teatro Alcalá",
+  "Palacio Vistalegre (Arena)": "Palacio Vistalegre",
+  "Palacio Vistalegre Arena": "Palacio Vistalegre",
+  "Enrique Tierno Galván Park": "Parque Enrique Tierno Galván",
+  "Iglesia Parroquial de San Jerónimo el Real": "Parroquia de San Jerónimo el Real (Los Jerónimos)",
+  "Iglesia Parroquial de San Jerónimo el Real (escalinata)": "Parroquia de San Jerónimo el Real (Los Jerónimos)"
+ },
+ "hall_town": {
+  "Fabrik": "Humanes de Madrid"
+ },
+ "doubt_towns": [
+  "Toledo",
+  "Guadalajara",
+  "Segovia",
+  "Ávila"
+ ],
+ "out_towns": [
+  "Barcelona",
+  "Valencia",
+  "Sevilla",
+  "Zaragoza",
+  "Bilbao"
+ ],
+ "groups": [
+  {
+   "group": "flamenco shows for visitors, led by dancers (the tablaos, Teatro Real's Flamenco Real)",
+   "verdict": "out",
+   "venue": "tablao"
+  },
+  {
+   "group": "flamenco shows for visitors, led by dancers (the tablaos, Teatro Real's Flamenco Real)",
+   "verdict": "out",
+   "note": "flamenco real"
+  },
+  {
+   "group": "an evening of folk or Spanish dance with musicians",
+   "verdict": "out",
+   "note": "with a dancer|with dancers|dancer with|led by dancers|dance (company|group)"
+  },
+  {
+   "group": "a house's nightly listing with no act named (La Coquette, El Café de la Ópera, Rincón del Arte Nuevo, Jazzville)",
+   "verdict": "out",
+   "name": "^(concierto de (blues|jazz|versiones)|noches? de (versiones|covers|piano bar|piano jazz)|piano jazz|micro abierto|jam session( jazz)?)$"
+  },
+  {
+   "group": "a whole festival as one row (Mad Cool)",
+   "verdict": "out",
+   "name": "^mad cool"
+  },
+  {
+   "group": "Candlelight concerts with no performers named (owner, 2026-12-23: in)",
+   "verdict": "keep",
+   "name": "candlelight"
+  },
+  {
+   "group": "Wah!, the nightly dinner show at IFEMA (owner, 2026-12-23: in)",
+   "verdict": "keep",
+   "name": "^wah\\b"
+  },
+  {
+   "group": "staged opera and zarzuela (owner, 2026-12-23: in)",
+   "verdict": "keep",
+   "note": "staged (opera|zarzuela)"
+  },
+  {
+   "group": "house shows with no performers named (owner, 2026-12-23: in)",
+   "verdict": "keep",
+   "note": "house residency show"
+  },
+  {
+   "group": "weekly nights and jams that the hall's own calendar lists one by one, each with its date",
+   "verdict": "keep",
+   "source": "moeclub\\.com|berlincafe\\.es|recoletosjazz\\.com|intrusobar\\.com|shokomadrid\\.com|tempoclub\\.es",
+   "note": "^(?!.*(by rule|generated|inferred|pattern)).*(weekly|recurring)"
+  },
+  {
+   "group": "clubs whose street address no page gives (Lasociaciøn, X Private Club)",
+   "verdict": "doubt",
+   "venue": "^lasociaci|^x private club"
+  }
+ ]
+}

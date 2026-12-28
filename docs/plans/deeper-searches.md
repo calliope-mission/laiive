@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: the weekly run of Thursday 2026-12-31; Madrid needs a rules file first
+next: the weekly run of Thursday 2026-12-31, all eight cities (Madrid has its rules file since 2026-12-28)
 ---
 # Deeper searches
 
@@ -88,6 +88,7 @@ The week's sweep rows can come with the judge's verdicts (`sweep_review.json`, s
       towns (one was already in the graph). The 16 sweep reports of the day dismissed.
 - [x] The nodes that write left without an embedding, embedded on 2026-12-25 (see "The
       write of 2026-12-24").
+- [x] Madrid's rules file, 2026-12-28 (see "Madrid's rules").
 - [ ] Every week: the eight cities again. Log below.
 - [ ] A weekly run that needs no Claude Code session. To design with the owner. What a
       design must settle: where it runs (the local Docker, like the sweep), what reads the
@@ -166,6 +167,27 @@ Written is more than keep where the owner let a kind of doubt in.
   the owner takes in still passes the "real hall" rule: they were left out.
 - The sweep's Milano report had 26 rows read off Songkick genre pages with invented dates.
   That is a sweep bug to fix apart from this plan.
+
+## Madrid's rules (2026-12-28)
+
+- Made from the files of the search of 2026-12-23, which ran before the scripts existed, and from
+  the owner's answers of that day (`done/madrid-sweep.md`).
+- Tested by running that day's 2,648 rows through today's scripts. Every hall gets the name it was
+  written under. Of about 1,650 rows accepted then, eight become doubts and one is out (a night
+  named after its hall).
+- Two fixes in `merge.py` came out of the test. "madrid" joins the words that do not tell one hall
+  from another. The merge also looks in the graph under the towns of `hall_town`: Fabrik's nights
+  are held under Humanes de Madrid, and eight of them would have been written twice.
+- Run against the graph that now holds that search, 64 of the 2,648 rows still pass as new. 43 of
+  them fall on a night when their hall already has one in the graph: some are a second show, others
+  the same show under another wording ("CDVR x SANSIBAR", "CDVR with Sansibar"). The other cities
+  use the same matcher. Before a write, read the kept rows whose hall already has a night that day.
+- My reading, for the owner to correct: weekly jams and nights stay when the hall's own calendar
+  lists each with its date (Moe, Café Berlín, Recoletos, Intruso, Shôko, Tempo), as they were
+  written on 2026-12-23. Fulanita de Tal is in: conciertos.club lists it as a concert room.
+  Lasociaciøn and X Private Club are a doubt: no page gives their street.
+- Not handed to the agents: inverfest.com and laganzua.net. Their robots files bar Anthropic's
+  crawler by name; the halls' own pages hold most of the same nights.
 
 ## Decisions
 

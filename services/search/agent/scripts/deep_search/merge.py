@@ -18,6 +18,7 @@ import json
 import re
 import unicodedata
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 from datetime import date, timedelta
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -47,7 +48,7 @@ TOWN_ALIASES = {
 NOISE = set(
     "sala club teatro teatre the el la il lo le les los las els de del di da do dos das "
     "e y i and cafe bar music live auditorium auditorio auditori theatre theater hall old "
-    "location circolo arci milano milan barcelona bcn lisboa lisbon porto bergamo london "
+    "location circolo arci milano milan madrid barcelona bcn lisboa lisbon porto bergamo london "
     "san francisco sf venue room".split()
 )
 NOT_MUSIC = re.compile(
@@ -275,9 +276,15 @@ def merge_city(
     graph: dict,
     first_day: date,
     last_day: date,
+    hall_towns: Iterable[str] = (),
 ) -> dict:
-    """Drop the twins and flag what is left. `city` is the name the sweep and the graph use."""
+    """Drop the twins and flag what is left. `city` is the name the sweep and the graph use.
+
+    `hall_towns` are the towns the rules file puts a hall in. The graph holds
+    that hall's nights there, whatever town the searchers wrote.
+    """
     here = {plain(row.get("town") or "") for row in deep} | {plain(city)}
+    here |= {plain(town) for town in hall_towns}
     base = [
         {
             "origin": "graph",
@@ -382,12 +389,19 @@ def main() -> int:
     parser.add_argument("--to", dest="last", type=date.fromisoformat)
     args = parser.parse_args()
     last = args.last or args.first + timedelta(weeks=WEEKS_AHEAD)
-    city = load_rules(args.city)["city"]
+    rules = load_rules(args.city)
+    city = rules["city"]
     report = pick_report(read_json(args.work / "reports.json", []), city)
     sweep = sweep_rows(report, read_json(args.work / "sweep_review.json", {}))
     deep = load_parts(args.work / args.city / "parts")
     merged = merge_city(
-        city, deep, sweep, read_json(args.work / "graph.json"), args.first, last
+        city,
+        deep,
+        sweep,
+        read_json(args.work / "graph.json"),
+        args.first,
+        last,
+        rules.get("hall_town", {}).values(),
     )
     merged["report_id"] = report["id"] if report else None
     out = args.work / args.city / "merged.json"
