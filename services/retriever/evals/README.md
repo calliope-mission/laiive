@@ -165,6 +165,8 @@ Each case row also says what it cost: `ms` (the test body), and, from the token 
 on its traced model calls, `calls`, `tokens` (prompt, completion, reasoning, cached) and
 `usd` at the prices in `agent/scripts/evals/traces.PRICES`, the same Phoenix costs the trace
 with. The language detector's calls are the harness's, apart in `harness` (calls, usd).
+It runs on `gpt-6-luna` since 2026-12-28: `gpt-4o-mini` read English replies that name
+Italian towns as Italian (28 wrong of 102 reads of 17 replies, Luna none).
 A model with no price counts its tokens, not its dollars (`uncosted_calls`). An
 untraced run (Phoenix down) has `ms` only. The summary prints the sums per suite and
 for the run; they are not stored, since `eval_runs` has no column for them.

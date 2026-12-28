@@ -10,14 +10,11 @@ the suite's own play and rules.
 from datetime import datetime
 
 from laiive_shared import SearchContext
-from laiive_shared.language import detect_language
 
 from agent.pipeline import Pipeline, TurnResult
 from config import settings
 from evals.checks import turn_problems
-from tests.support.eval_collector import (
-    DETECTOR,
-)  # the harness's own model, counted apart
+from tests.support.eval_collector import reply_language
 from tests.support.graph_fixture import _FrozenGeocoder, event_start
 
 
@@ -66,7 +63,7 @@ def judge(
     when the case checks it and there is a reply)."""
     got = {hint_of.get(card.uid, card.uid) for card in result.cards}
     language = (
-        detect_language(client, DETECTOR, result.text)
+        reply_language(client, result.text)
         if case.get("check_language", True) and result.text.strip()
         else None
     )

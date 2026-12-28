@@ -85,8 +85,6 @@
     {
       "id": "follow-up-city-keeps-the-genre",
       "source": "conversation_logs 2026-09-19, thumbs down: 'and in Bergamo?' after rock in Torino",
-      "check_language": false,
-      "label_note": "the detector reads a two-clause English reply naming Bergamo and Grassobbio as Italian (2026-11-07), a fact about the detector",
       "language": "en", "timezone": "Europe/Rome",
       "turns": ["rock concerts in Torino", "and in Bergamo?"],
       "expect": {"shows": ["bgm-rock-1"], "hides": ["bgm-jazz-1", "bgm-ink-1", "tor-rock-1"]}
@@ -155,8 +153,6 @@
       "id": "clubbing-means-a-club-night",
       "known_gap": "'clubbing' brings back the rock gig at Le Molotov, a venue typed club, next to the club night (3 of 3, 2026-11-07)",
       "source": "conversation_logs 2026-10-15, thumbs down: nightclubbing in Marseille",
-      "check_language": false,
-      "label_note": "the detector reads a short English reply naming Marseille as French (2026-11-07), a fact about the detector",
       "language": "en", "timezone": "Europe/Paris",
       "turns": ["where can I go clubbing in Marseille?"],
       "expect": {"shows": ["mrs-electronic-1"], "hides": ["mrs-rock-1"]}
@@ -222,8 +218,6 @@
     {
       "id": "this-weekend-in-torino",
       "source": "conversation_logs 2026-08-26 and 2026-11-05: this weekend in a city",
-      "check_language": false,
-      "label_note": "the detector reads a one-sentence English reply naming Torino and Venaria Reale as Italian (2026-11-09, a Monday, 3 of 3), a fact about the detector",
       "language": "en", "timezone": "Europe/Rome",
       "turns": ["what's on in Torino this weekend?"],
       "expect": {"shows": ["tor-rock-1", "tor-jazz-1", "tor-indie-1", "tor-c2c-1", "tor-c2c-2", "tor-c2c-3", "tor-late-1"], "when": "this_weekend"}
