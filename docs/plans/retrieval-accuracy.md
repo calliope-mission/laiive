@@ -1,19 +1,32 @@
 ---
-status: todo
+status: active
 step: retrieval
-next: run sub-queries in parallel and fuse with reciprocal rank fusion
+next: step 2, a failed search is said as one, once the PR of fix/vibe-search-filters-first is merged
 ---
 # Retrieval accuracy (program phase 5)
 
 No change ships without a recall or precision number from the evals step.
 
-- [ ] `pipeline.run_turn` runs sub-queries serially. Run them in a thread pool (never
-      `async def` around blocking work) and fuse with reciprocal rank fusion over time,
-      distance, geocode precision, text and vector score.
-- [ ] `router.route` picks one leg, and `free_text` beats structured constraints. A plan should
-      carry several legs whose results fuse.
-- [ ] Full-text index over event name/description and artist names, as its own leg.
-- [ ] Retire the model-written Cypher path (owner, 2026-12-17, `agentic-architecture.md`
+## Steps
+In the owner's order of 2026-12-28, one PR each.
+
+- [x] 1. Vibe search filters first, then ranks. `build_vector_query` asked the index for the 20
+      nearest events of the whole graph, over ones included, and filtered those by city and date.
+      Now the constraints filter and `vector.similarity.cosine` scores what is left; `vector_k`
+      is gone. No Aura write. Done 2026-12-28.
+      Test: two vector cases with a `crowd`, 25 nearer events that are over or in another city.
+- [ ] 2. A failed search is said as one (owner, 2026-12-17, `agentic-architecture.md` session 1).
+      Today an embedding or query error, or one unreachable plan of two, goes to
+      `result.errors`, which the composer never reads, so the reply says nothing is on
+      (`pipeline.py:428-430, 506-513`, `composer.py:69-70`). The composer gets a note per
+      failed search ("it could not be checked; never say nothing is on"). Failures reach the
+      chat as codes it words in the reader's language, as `graph_unavailable` does; the
+      classifier's and the composer's failures too (today an English toast and an English
+      sentence). The 2026-10-08 rule stays: only connection errors skip the composer
+      (`answers-and-direct-sweeps.md`). Test: a pipeline unit test (an embedding error reaches
+      the notes), a composer eval case (a failed search is never "nothing on"), a frontend test
+      per code.
+- [ ] 3. Retire the model-written Cypher path (owner, 2026-12-17, `agentic-architecture.md`
       session 1). It replaces this item: "`QueryBuilderTool`: schema-aware few-shot, `EXPLAIN`
       before execute, one repair on error or zero rows, standard return shape, cache by
       question shape". First, `done/chat-and-voice-limits.md` step 1 counts the path's share of
@@ -27,7 +40,12 @@ No change ships without a recall or precision number from the evals step.
       never tested on Aura, reads have no time limit, counts are dropped, and the
       query-generation set was flaky on develop (qg_002 and qg_003 failed in 4 of 7 runs,
       2026-10-20, `done/event-groups-and-scenarios.md`).
-- [ ] Empty-result ladder: drop the weakest constraint, widen dates, widen radius; report each
+      The condition is met: none of the month's 54 queries was model-written
+      (2026-11-17 to 2026-12-17, `done/chat-and-voice-limits.md`, Findings).
+- [ ] 4a. `router.route` picks one leg, and `free_text` beats structured constraints. A plan should
+      carry several legs whose results fuse.
+- [ ] 4b. Full-text index over event name/description and artist names, as its own leg.
+- [ ] 5. Empty-result ladder: drop the weakest constraint, widen dates, widen radius; report each
       rung through `Outcome.note`.
       First rung done 2026-10-14 in `conversation-improvements.md` step 3: a thin answer
       counts each constraint dropped on its own (`Executor.alternatives`) and the reply
@@ -37,14 +55,31 @@ No change ships without a recall or precision number from the evals step.
       concrete way to widen, from what the ladder found ("no rock in Torino this week;
       3 next week"). The replay's "rock in Torino" and "DJ in Bergamo" turns had no
       entries in the graph; today's reply says "none" but suggests blindly.
-- [ ] A failed search is said as one (owner, 2026-12-17, `agentic-architecture.md` session 1).
-      Today an embedding or query error, or one unreachable plan of two, goes to
-      `result.errors`, which the composer never reads, so the reply says nothing is on
-      (`pipeline.py:428-430, 506-513`, `composer.py:69-70`). The composer gets a note per
-      failed search ("it could not be checked; never say nothing is on"). Failures reach the
-      chat as codes it words in the reader's language, as `graph_unavailable` does; the
-      classifier's and the composer's failures too (today an English toast and an English
-      sentence). The 2026-10-08 rule stays: only connection errors skip the composer
-      (`answers-and-direct-sweeps.md`). Test: a pipeline unit test (an embedding error reaches
-      the notes), a composer eval case (a failed search is never "nothing on"), a frontend test
-      per code.
+- [ ] 6. `pipeline.run_turn` runs sub-queries serially. Run them in a thread pool (never
+      `async def` around blocking work) and fuse with reciprocal rank fusion over time,
+      distance, geocode precision, text and vector score.
+
+## Findings
+- 2026-12-28, the vibe search on the live graph, read only (14,850 events, 11,912 upcoming, all
+  with an embedding): 6 vibe asks in London, Barcelona, Madrid, San Francisco, Milano, Lisboa and
+  Bergamo. 26 of the 42 came back empty, and 14 of those 26 had events at or over the 0.70 score.
+  "Intimate candle-lit jazz" in Barcelona: 0, with 109 over the score.
+  - The score is loose: over it means near, not right. Two vaguer asks ("somewhere small, just a
+    voice and a guitar", "something to dance to with friends") stay empty in most of the cities
+    with the filter first, because nothing reaches 0.70.
+    The threshold is not changed here.
+  - Time per read, median from the dev box, old against new: London (4,331 upcoming) 0.12 and
+    0.48 s, Barcelona 0.13 and 0.28 s, Bergamo 0.12 and 0.14 s, no place named 0.15 and 1.19 s.
+  - After the change, the same 42 asks through the executor: 12 empty, none with an error.
+  - The owner's `make evals`, experiment `20261228T184213Z`, $0.083, against `20261228T142603Z`:
+    retrieval_vector 8 of 8 (6 of 6), turns 25 passed, 1 failed, 6 known gaps (24, 1, 7),
+    answer_quality 16 of 18 (18 of 18), the other suites the same. The three reds
+    (`empty-suggests-the-counted-way-out`, `other-ones-get-different-ones`,
+    `everything-in-bergamo`) are the language detector reading a plainly English reply as
+    Italian; none ran the vibe search.
+- The month 2026-11-17 to 2026-12-17 (`done/chat-and-voice-limits.md`): 61 asks had one
+  sub-query and one had two, so running them in parallel would help almost nobody yet.
+
+## Decisions
+- Owner, 2026-12-28: the order above. The vibe search first; parallel sub-queries last, and only
+  if traffic shows a need.

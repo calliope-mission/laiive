@@ -405,7 +405,7 @@ of search measured. Bergamo (province) is the first city profile.
         start `serve.py` so Tuesday's and Friday's collects run.
       - [x] Owner's answers (2026-11-12): "2.profile them. 3dont reject htem. 4 go with
         all the runs, but flyier read just if needed. 5start it". (1, the retriever's 20 km
-        ring, is `wider-city-radius.md`, PR #311.)
+        ring, is `done/wider-city-radius.md`, PR #311.)
         - Fence (3): no code rejects a night by its town; out-of-province nights stay in
           the queue for the owner.
         - Caps (4): `runs.BUDGETS` run caps raised for every collect, flyers 60 → 250 and

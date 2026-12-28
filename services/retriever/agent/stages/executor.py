@@ -2,7 +2,7 @@
 
 Common shapes run as parameterized Cypher templates (no LLM, no injection
 surface); "near me" runs point.distance with progressive radius; fuzzy/vibe
-asks run vector kNN over event embeddings; the long tail falls back to
+asks rank what the filters leave by event embedding; the long tail falls back to
 LLM-generated Cypher that still passes the read-only guard.
 
 Every path returns the same standard row shape and is mapped to EventCards
@@ -416,18 +416,26 @@ def build_bbox_query(
 
 
 def build_vector_query(c: Constraints) -> tuple[str, dict]:
+    """The events the constraints allow, ranked by likeness to the vibe.
+
+    Filtered first, then every one left is scored. Asking the vector index for
+    its nearest 20 and filtering those lost whole cities: the 20 nearest of
+    14,850 events were over or elsewhere, and "candle-lit jazz" in Barcelona
+    came back empty (live, 2026-12-28, docs/plans/retrieval-accuracy.md).
+    """
+    # ponytail: exact scoring grows with the events left. 4,331 in London took
+    # 0.5 s and all 11,912 upcoming 1.2 s; past about 50,000 upcoming, an ask
+    # with no place needs the index back.
     where, params = _constraint_clauses(c)
     params.update(
-        k=settings.vector_k,
         threshold=settings.vector_score_threshold,
         limit=settings.max_results_limit,
     )
     cypher = (
-        "CALL db.index.vector.queryNodes('event_embedding', $k, $embedding)\n"
-        "YIELD node AS e, score\n"
-        "WHERE score >= $threshold\n"
-        "MATCH (e)-[:HOSTED_AT]->(v:Venue)-[:LOCATED_IN]->(c:City)\n"
+        "MATCH (e:Event)-[:HOSTED_AT]->(v:Venue)-[:LOCATED_IN]->(c:City)\n"
         "WHERE " + "\n  AND ".join(where) + "\n"
+        "WITH e, v, c, vector.similarity.cosine(e.embedding, $embedding) AS score\n"
+        "WHERE score >= $threshold\n"
         "WITH e, v, c, score ORDER BY score DESC LIMIT $limit\n"
         + STANDARD_RETURN.format(extra_with=", score", extra_return="")
     )
