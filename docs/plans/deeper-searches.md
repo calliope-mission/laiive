@@ -182,9 +182,7 @@ Written is more than keep where the owner let a kind of doubt in.
   them fall on a night when their hall already has one in the graph: some are a second show, others
   the same show under another wording ("CDVR x SANSIBAR", "CDVR with Sansibar"). The other cities
   use the same matcher. Before a write, read the kept rows whose hall already has a night that day.
-- My reading, for the owner to correct: weekly jams and nights stay when the hall's own calendar
-  lists each with its date (Moe, Café Berlín, Recoletos, Intruso, Shôko, Tempo), as they were
-  written on 2026-12-23. Fulanita de Tal is in: conciertos.club lists it as a concert room.
+- Fulanita de Tal is in (my reading): conciertos.club lists it as a concert room.
   Lasociaciøn and X Private Club are a doubt: no page gives their street.
 - Not handed to the agents: inverfest.com and laganzua.net. Their robots files bar Anthropic's
   crawler by name; the halls' own pages hold most of the same nights.
@@ -223,5 +221,8 @@ Written is more than keep where the owner let a kind of doubt in.
   held 204 coming nights that day, 86 and 118. It is not in the automatic sweep: the sweep's
   JSON-LD reader keeps only rows in the city itself, which drops Sorisole and Ranica, and the
   sweep writes without a review.
+- 2026-12-28, owner, on Madrid's weekly jams and club nights: only the ones the hall's own
+  calendar lists, each with its date (Moe, Café Berlín, Recoletos, Intruso, Shôko, Tempo). A
+  weekly night known only from a listing site, or dated by a rule, stays out.
 - 2026-12-24: in Bergamo's province a hall is its name inside its village. "Chiesa Parrocchiale"
   is a different church in each one.
