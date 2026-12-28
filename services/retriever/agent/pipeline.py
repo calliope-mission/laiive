@@ -34,6 +34,7 @@ from .stages.classifier import (
     now_in,
     previous_searches,
     profile_from,
+    search_name,
     widen_day,
     wider_ring,
 )
@@ -121,6 +122,15 @@ def alternatives_note(count: int, found: list[str]) -> str:
     return (
         f"{matched}; the graph was counted another way: {', '.join(found)}; "
         "suggest only a way that has events, with its count, and never one with none"
+    )
+
+
+def failed_note(c: Constraints) -> str:
+    """A search that broke says nothing about what is on (owner, 2026-12-17):
+    unsaid, the reply read "nothing on" for a fault of ours."""
+    return (
+        f"the search for {search_name(c)!r} broke and could not be checked; say so "
+        "and suggest trying again in a moment; never say or hint that nothing is on"
     )
 
 
@@ -338,29 +348,37 @@ class Pipeline:
             )
         else:
             yield Status(state="classifying")
-            with stage(tracer, turn, "classify") as span:
-                result.classification = self.classifier.classify(
-                    user_message,
-                    history,
-                    has_location=bool(location),
-                    timezone=timezone,
-                    previous=previous_searches(previous),
-                    profile=places,
+            try:
+                with stage(tracer, turn, "classify") as span:
+                    result.classification = self.classifier.classify(
+                        user_message,
+                        history,
+                        has_location=bool(location),
+                        timezone=timezone,
+                        previous=previous_searches(previous),
+                        profile=places,
+                    )
+                    span.set_attributes(
+                        {
+                            "laiive.query_type": result.classification.query_type,
+                            "laiive.moment": result.classification.moment,
+                            "laiive.language": result.classification.language,
+                            "laiive.sub_queries": json.dumps(
+                                [
+                                    c.model_dump(mode="json", exclude_none=True)
+                                    for c in result.classification.sub_queries
+                                ],
+                                ensure_ascii=False,
+                            ),
+                        }
+                    )
+            except Exception as e:  # noqa: BLE001 - said in the chat, by its code
+                logger.error(f"Classifier failed: {e}")
+                result.errors.append(f"classifier: {e}")
+                yield Error(
+                    code="question_unread", message="The question could not be read."
                 )
-                span.set_attributes(
-                    {
-                        "laiive.query_type": result.classification.query_type,
-                        "laiive.moment": result.classification.moment,
-                        "laiive.language": result.classification.language,
-                        "laiive.sub_queries": json.dumps(
-                            [
-                                c.model_dump(mode="json", exclude_none=True)
-                                for c in result.classification.sub_queries
-                            ],
-                            ensure_ascii=False,
-                        ),
-                    }
-                )
+                return
             left_out = left_out_note(result.classification)
             if left_out:
                 result.notes.append(left_out)
@@ -435,6 +453,7 @@ class Pipeline:
                         result.notes.append(outcome.note)
                     if outcome.error:
                         result.errors.append(outcome.error)
+                        result.notes.append(failed_note(plan.constraints))
                         logger.warning(f"Sub-query failed: {outcome.error}")
                     unreachable += outcome.unavailable
                     capped |= len(outcome.cards) >= settings.fetch_results_limit
@@ -457,8 +476,14 @@ class Pipeline:
                     return
                 # Cards go out the moment results exist, before any prose.
                 verified_first(result.cards)
-                if len(result.cards) < settings.location_min_events and all(
-                    plan.kind in (PlanKind.TEMPLATE, PlanKind.NEARBY) for plan in plans
+                # Not after a failed search: "nothing matched" is not known.
+                if (
+                    not result.errors
+                    and len(result.cards) < settings.location_min_events
+                    and all(
+                        plan.kind in (PlanKind.TEMPLATE, PlanKind.NEARBY)
+                        for plan in plans
+                    )
                 ):
                     # A thin answer counts its ways out, so the suggestion is
                     # one the graph can keep (retrieval-accuracy's ladder, first
@@ -502,7 +527,7 @@ class Pipeline:
         user_message: str,
         history: list[dict] | None,
         result: TurnResult,
-    ) -> Iterator[MessageDelta]:
+    ) -> Iterator[MessageDelta | Error]:
         """Compose, one token per yield.
 
         The only stage that outlives a `yield`, so its span cannot be held open
@@ -518,6 +543,7 @@ class Pipeline:
                 result.cards,
                 unsafe=result.unsafe,
                 notes=result.notes,
+                search_failed=bool(result.errors),
             )
             while True:
                 with use_span(span, end_on_exit=False):
@@ -527,6 +553,11 @@ class Pipeline:
                         break
                 result.text += delta
                 yield MessageDelta(text=delta)
+        except Exception as e:  # noqa: BLE001 - the cards stand; the chat says the rest
+            logger.error(f"Composer failed: {e}")
+            span.record_exception(e)
+            result.errors.append(f"composer: {e}")
+            yield Error(code="reply_failed", message="The reply could not be written.")
         finally:
             span.set_attribute("laiive.text_length", len(result.text))
             span.end()

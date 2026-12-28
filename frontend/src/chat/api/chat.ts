@@ -36,7 +36,8 @@ export interface StreamHandlers {
   onEvents?: (events: EventCard[], capped: boolean) => void;
   onContext?: (searches: Record<string, unknown>[], shown: string[]) => void;
   onDelta?: (text: string) => void;
-  onError?: (message: string, code: string) => void;
+  /** The failure's code: the caller words it, the server's message is English. */
+  onError?: (code: string) => void;
 }
 
 /** How much of the conversation goes with a question: every message is paid for
@@ -140,7 +141,7 @@ function dispatch(frame: ProtocolFrame, handlers: StreamHandlers): void {
       handlers.onDelta?.(frame.data.text);
       break;
     case "error":
-      handlers.onError?.(frame.data.message, frame.data.code);
+      handlers.onError?.(frame.data.code);
       break;
     default:
       // form.extracted belongs to the pusher flow; done needs no handling —

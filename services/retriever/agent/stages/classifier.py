@@ -1077,12 +1077,12 @@ def cap_searches(c: Classification) -> Classification:
     dropped = c.sub_queries[MAX_SUB_QUERIES:]
     if dropped:
         c.sub_queries = c.sub_queries[:MAX_SUB_QUERIES]
-        c._left_out = [_search_name(q) for q in dropped]
+        c._left_out = [search_name(q) for q in dropped]
         logger.warning(f"{len(dropped)} searches over the cap left out")
     return c
 
 
-def _search_name(q: Constraints) -> str:
+def search_name(q: Constraints) -> str:
     """A few words for a search: what tells it apart from its neighbours."""
     named = (q.genre, q.artist, q.group, q.venue, q.city, q.country_code)
     words = " ".join(v for v in named if v) or q.free_text or q.query_text or "one more"

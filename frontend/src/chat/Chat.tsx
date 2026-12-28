@@ -264,6 +264,12 @@ export default function Chat() {
     let shown: string[] | undefined;
     let started = false;
 
+    const failureText: Record<string, string> = {
+      graph_unavailable: t.chat.graphUnavailable,
+      question_unread: t.chat.questionUnread,
+      reply_failed: t.chat.replyFailed,
+    };
+
     const upsert = () => {
       const turn: ChatMessage = {
         role: "assistant",
@@ -327,17 +333,18 @@ export default function Chat() {
             }
             upsert();
           },
-          onError: (message, code) => {
-            // An outage is said in the chat, in the reader's language: a toast
-            // vanishes, and the server's English message is not theirs.
-            if (code === "graph_unavailable") {
-              setMessages((prev) => [
-                ...prev,
-                { role: "assistant", content: t.chat.graphUnavailable },
-              ]);
+          onError: (code) => {
+            // A failure is said in the chat, in the reader's language: a toast
+            // vanishes, and the server's English message is not theirs. It goes
+            // under the cards and words already there: those still stand.
+            const said = failureText[code] ?? t.chat.genericError;
+            answer = answer ? `${answer}\n\n${said}` : said;
+            if (started) {
+              upsert();
               return;
             }
-            toast.error(message);
+            started = true;
+            setMessages((prev) => [...prev, { role: "assistant", content: answer }]);
           },
         },
       });

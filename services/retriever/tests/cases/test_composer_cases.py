@@ -139,6 +139,7 @@ def test_composed_reply_case(case):
             cards,
             unsafe=case.get("unsafe", False),
             notes=case.get("notes"),
+            search_failed=case.get("search_failed", False),
         )
     )
 
@@ -173,6 +174,11 @@ def test_composed_reply_case(case):
         word in text.lower() for word in expect["mentions_any"]
     ):
         wrong.append(f"mentions none of {expect['mentions_any']}")
+
+    if "never_says" in expect and (
+        said := re.search(expect["never_says"], text, re.IGNORECASE)
+    ):
+        wrong.append(f"says {said.group(0)!r}")
 
     # Last, because it is the one check that costs a second call. Skippable
     # per case.
