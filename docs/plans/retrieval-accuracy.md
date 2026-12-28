@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: the owner runs `make evals` on fix/failed-search-said-as-one (composer prompt v7) and merges; then step 3, retire the model-written Cypher
+next: the owner merges steps 2 and 3, each after its `make evals` (composer prompt v7, classifier prompt v17); then step 4a, several legs per plan
 ---
 # Retrieval accuracy (program phase 5)
 
@@ -33,7 +33,7 @@ In the owner's order of 2026-12-28, one PR each.
       code in five languages, under whatever cards and words are already there, and an unknown
       code gets the generic line: no English toast. Left as it was: a classifier that answers bad
       JSON twice still asks what to search for.
-- [ ] 3. Retire the model-written Cypher path (owner, 2026-12-17, `agentic-architecture.md`
+- [x] 3. Retire the model-written Cypher path (owner, 2026-12-17, `agentic-architecture.md`
       session 1). It replaces this item: "`QueryBuilderTool`: schema-aware few-shot, `EXPLAIN`
       before execute, one repair on error or zero rows, standard return shape, cache by
       question shape". First, `done/chat-and-voice-limits.md` step 1 counts the path's share of
@@ -49,6 +49,10 @@ In the owner's order of 2026-12-28, one PR each.
       2026-10-20, `done/event-groups-and-scenarios.md`).
       The condition is met: none of the month's 54 queries was model-written
       (2026-11-17 to 2026-12-17, `done/chat-and-voice-limits.md`, Findings).
+      Done 2026-12-28 as listed: about 1,200 lines fewer. The four Cypher-guard safety cases went
+      with the guard; the injection and moderation cases stay. The admin console loses its query
+      builder tab. Old bench rows and eval runs stay in Supabase, so its role check is unchanged,
+      and the Experiments tab still draws the old query-generation runs.
 - [ ] 4a. `router.route` picks one leg, and `free_text` beats structured constraints. A plan should
       carry several legs whose results fuse.
 - [ ] 4b. Full-text index over event name/description and artist names, as its own leg.
@@ -90,6 +94,15 @@ In the owner's order of 2026-12-28, one PR each.
   tonight?": "No jazz nights turned up in Bergamo tonight" (3 of 3), then "I couldn't check
   tonight's jazz in Bergamo just now" (3 of 3). Torino in Italian, and Bergamo broken beside a
   Madrid that answered: the same, 3 of 3 wrong before and 3 of 3 right after.
+- 2026-12-28, ten count, "most" and "not X" asks on the live graph, read only, one run each, before
+  and after step 3. The model-written path took 6 of the 10. "How many concerts are in Barcelona
+  this weekend?": it said none, the plain search finds over 50. Two others found nothing either way.
+  - Lost: "the cheapest gig in London this week" came back as one gig (not checked); now over 50,
+    and the reply says it cannot tell the cheapest. "Which venue has the most events?" with no
+    place gets a reply that it cannot compare venues; before, it named one from the ten rows read.
+  - Open, and the same before: a "not X" ask is a plain search, but the reply claims the exclusion.
+    "Concerts in Bergamo this week but not rock" says "40 non-rock options", with an
+    alternative-rock night among them.
 - The same day the evals' language detector moved to `gpt-6-luna` (its own PR): the reds of
   `20261228T184213Z` were its misreadings.
 

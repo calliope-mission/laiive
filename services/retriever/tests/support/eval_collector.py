@@ -56,13 +56,11 @@ TOKENS = {
 
 # (test file, function prefix) -> suite. The corpus-shape tests in the same
 # files (counts, prompt versions, the known-gap lists) are not cases and stay
-# out. Two tests over one case (query generation) land on one case row.
+# out.
 SUITES = (
     ("test_classifier_cases.py", "test_classifier_case", "classifier"),
     ("test_composer_cases.py", "test_composed_reply_case", "answer_quality"),
     ("test_clarifier_cases.py", "test_clarifier_case", "clarifier"),
-    ("test_eval_cases.py", "test_generated_cypher_", "query_generation"),
-    ("test_eval_cases.py", "test_cypher_guard_case", "safety"),
     ("test_eval_cases.py", "test_injection_case", "safety"),
     ("test_eval_cases.py", "test_moderation_case", "safety"),
     ("test_retrieval_cases.py", "test_recall_case", "retrieval"),
@@ -296,8 +294,8 @@ class CaseSpans(SpanProcessor):
     def on_end(self, span) -> None:
         """E4: a model call in a case's trace adds its tokens to the case.
         Runs as the span closes, before any exporter sees it."""
-        # ponytail: a fixture's calls are in no case's trace, as in T2; only the
-        # query-generation suite has one (its 5 Cypher calls, about $0.001).
+        # ponytail: a fixture's calls are in no case's trace, as in T2; no suite
+        # has one today.
         case = self.collector.traces.get(span.context.trace_id)
         attrs = span.attributes or {}
         if case is None or TOKENS["prompt"] not in attrs:
@@ -332,7 +330,6 @@ def suite_versions() -> dict[str, dict]:
     from agent.stages.clarifier import CLARIFIER_PROMPT_VERSION
     from agent.stages.classifier import CLASSIFIER_PROMPT_VERSION
     from agent.stages.composer import COMPOSER_PROMPT_VERSION
-    from agent.tools.query_builder import QUERY_BUILDER_PROMPT_VERSION
     from config import settings
 
     return {
@@ -348,10 +345,6 @@ def suite_versions() -> dict[str, dict]:
             "prompt_version": COMPOSER_PROMPT_VERSION,
             "model": settings.composer_model,
         },
-        "query_generation": {
-            "prompt_version": QUERY_BUILDER_PROMPT_VERSION,
-            "model": settings.query_builder_model,
-        },
         "retrieval_vector": {
             "prompt_version": None,
             "model": settings.embeddings_model,
@@ -360,10 +353,8 @@ def suite_versions() -> dict[str, dict]:
         # setups differ in the console by exactly what was changed.
         "turns": {
             "prompt_version": f"classifier {CLASSIFIER_PROMPT_VERSION}, "
-            f"query_builder {QUERY_BUILDER_PROMPT_VERSION}, "
             f"composer {COMPOSER_PROMPT_VERSION}",
             "model": f"classifier {settings.classifier_model}, "
-            f"query_builder {settings.query_builder_model}, "
             f"composer {settings.composer_model}",
         },
     }

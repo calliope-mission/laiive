@@ -371,6 +371,7 @@ export function useAi(days: number) {
 export interface BenchRun {
   ran_at: string;
   bench: string;
+  /** "query_builder" is on old rows only: the role is retired. */
   role: "classifier" | "query_builder" | "composer";
   model: string;
   label: string | null;

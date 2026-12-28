@@ -76,7 +76,6 @@ def executor(frozen_graph):
         embed_fn=lambda text: (_ for _ in ()).throw(
             AssertionError("no leg here should embed")
         ),
-        query_builder=None,
         geocoder=_FrozenGeocoder(),
     )
 

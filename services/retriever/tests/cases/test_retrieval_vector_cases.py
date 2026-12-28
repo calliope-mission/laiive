@@ -52,9 +52,7 @@ def vector_executor(frozen_graph):
     def embed_one(text: str) -> list[float]:
         return embed([text])[0]
 
-    return Executor(
-        client, embed_fn=embed_one, query_builder=None, geocoder=_FrozenGeocoder()
-    )
+    return Executor(client, embed_fn=embed_one, geocoder=_FrozenGeocoder())
 
 
 def test_the_vector_key_ignores_the_date():

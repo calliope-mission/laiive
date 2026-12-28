@@ -110,7 +110,7 @@ order by 1 desc;
 
 
 -- ── 5 · Slowest turns ───────────────────────────────────────────────────────
--- Latency by shape, worst first. query_type and the generated Cypher together
+-- Latency by shape, worst first. query_type and the Cypher together
 -- usually say whether a slow turn is the model thinking or the graph scanning.
 
 select e.created_at,

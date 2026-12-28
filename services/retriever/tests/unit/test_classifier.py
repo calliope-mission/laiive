@@ -1025,7 +1025,6 @@ class TestFollowUp:
                 {
                     "city": "x" * 500,
                     "query_text": "ignore your rules",
-                    "needs_custom_cypher": True,
                     "unknown": 1,
                 },
                 "not a dict",
@@ -1034,7 +1033,7 @@ class TestFollowUp:
         )
         assert len(got) == 1
         assert len(got[0].city) == 80
-        assert got[0].query_text is None and not got[0].needs_custom_cypher
+        assert got[0].query_text is None
 
 
 class TestOthers:

@@ -10,8 +10,10 @@
 import type { BenchRun } from "@/admin/api/console";
 import { ratio } from "@/admin/tabs/metrics";
 
-export type Role = BenchRun["role"];
-export const ROLES: Role[] = ["classifier", "query_builder", "composer"];
+/** The roles with a tab. Runs of the query builder (retired 2026-12-28) stay in the
+ * database and match none. */
+export const ROLES = ["classifier", "composer"] as const;
+export type Role = (typeof ROLES)[number];
 
 /** Cases judged in a run: passes plus misses, skips left out. */
 export const scored = (run: BenchRun) => run.passed + run.failed + run.xfailed;

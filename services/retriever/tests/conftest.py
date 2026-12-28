@@ -20,7 +20,7 @@ os.environ["SUPABASE_SERVICE_ROLE_KEY"] = ""
 os.environ["PHOENIX_ENABLED"] = "false"
 
 
-# ── the frozen graph (evals: retrieval + cypher) ─────────────────────────────
+# ── the frozen graph (evals: retrieval) ─────────────────────────────
 #
 # Session-scoped: seeding writes eighteen events through the real writer, which
 # is a second or two, and every case reads the same graph without changing it.

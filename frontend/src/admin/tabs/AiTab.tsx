@@ -131,7 +131,7 @@ function AiReport({ ai }: { ai: Ai }) {
   const success = rates(r.success, r.turns);
   const labeled = ratio(r.labels.right, r.labels.right + r.labels.wrong);
   const intent = suitesRate(ai, ["classifier"]);
-  const query = suitesRate(ai, ["query_generation", "retrieval", "retrieval_vector"]);
+  const query = suitesRate(ai, ["retrieval", "retrieval_vector"]);
   const multi = tagRate(classifier, "multi_turn");
   const clarifier = suitesRate(ai, ["clarifier"]);
   const askBack = tagRate(classifier, "clarification");

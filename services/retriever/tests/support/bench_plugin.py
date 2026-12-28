@@ -41,9 +41,7 @@ OPENROUTER_URL = "https://openrouter.ai/api/v1"
 ROUTER_TIMEOUT_S = 120.0
 
 # The test a call belongs to. Set around the whole protocol, so a fixture's
-# calls count too: the query-generation fixture generates every case's Cypher
-# during the first case's setup, so that case carries all five calls.
-# ponytail: per-case cost is lumpy there; split it if the fixture ever goes per case.
+# calls count too.
 CURRENT_TEST: contextvars.ContextVar[str | None] = contextvars.ContextVar(
     "bench_test", default=None
 )
@@ -342,7 +340,7 @@ class BenchPlugin:
         report = yield
         self.collector.record(item, report)
         # ponytail: checked between tests, so a run overshoots by at most one
-        # test's calls (the query-generation fixture's five at once).
+        # test's calls.
         if report.when == "teardown" and not self.stopped:
             if self.log.cost > self.job["budget_usd"]:
                 self.stopped = f"budget: ${self.log.cost:.4f} spent, ${self.job['budget_usd']:.4f} left"

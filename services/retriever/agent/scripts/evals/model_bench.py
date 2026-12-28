@@ -36,16 +36,11 @@ MODELS_FILE = RETRIEVER / "evals" / "models.toml"
 CATALOG_URL = "https://openrouter.ai/api/v1/models"
 TIMEOUT_S = 180
 
-# role -> (setting, pytest args). The query-generation pick keeps the two
-# generated-Cypher tests and leaves the safety cases out.
+# role -> (setting, pytest args).
 ROLES = {
     "classifier": (
         "CLASSIFIER_MODEL",
         ["tests/cases/test_classifier_cases.py", "tests/cases/test_clarifier_cases.py"],
-    ),
-    "query_builder": (
-        "QUERY_BUILDER_MODEL",
-        ["tests/cases/test_eval_cases.py", "-k", "generated_cypher"],
     ),
     "composer": ("COMPOSER_MODEL", ["tests/cases/test_composer_cases.py"]),
 }
@@ -341,16 +336,13 @@ def run(args, out_dir: Path = BENCH_DIR) -> int:
         (warnings if args.dry_run else errors).append(
             "OPENROUTER_API_KEY is not set in the root .env"
         )
-    needs_graph = any(r == "query_builder" for r, _, _ in planned) or (
-        args.with_turns and any(r == "composer" for r, _, _ in planned)
-    )
+    needs_graph = args.with_turns and any(r == "composer" for r, _, _ in planned)
     if needs_graph:
         from tests.support import graph_fixture
 
         if not graph_fixture.reachable():
             (warnings if args.dry_run else errors).append(
-                "the frozen graph is down (make test-graph-up): query generation and "
-                "turns need it"
+                "the frozen graph is down (make test-graph-up): the turns need it"
             )
 
     pairs = len({(r, m["id"]) for r, m, _ in planned})
@@ -461,7 +453,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("command", nargs="?", default="run", choices=["run", "post"])
     parser.add_argument("--config", default=str(MODELS_FILE), help="the models file")
-    parser.add_argument("--roles", help="comma list: classifier,query_builder,composer")
+    parser.add_argument("--roles", help="comma list: classifier,composer")
     parser.add_argument(
         "--models", help="comma list of OpenRouter slugs; overrides the file"
     )

@@ -24,8 +24,8 @@ baseline = true
 
 [[model]]
 id = "vendor/new"
-roles = ["composer", "query_builder"]
-reasoning = { query_builder = "low", composer = "none" }
+roles = ["composer", "classifier"]
+reasoning = { classifier = "low", composer = "none" }
 """
 
 
@@ -36,13 +36,13 @@ def models_file(tmp_path):
     return path
 
 
-def test_the_shipped_file_plans_81_runs():
+def test_the_shipped_file_plans_51_runs():
     defaults, models = mb.load_models()
     assert defaults == {"repeats": 3, "data_collection": "deny"}
-    assert len(models) == 13
-    assert len(mb.plan(models, repeats=defaults["repeats"])) == 81
+    assert len(models) == 12
+    assert len(mb.plan(models, repeats=defaults["repeats"])) == 51
     baselines = sorted(r for m in models for r in m["baseline"])
-    assert baselines == ["classifier", "composer", "query_builder"]  # one each
+    assert baselines == ["classifier", "composer"]  # one each
 
 
 def test_the_file_reads_one_word_or_a_table_of_reasoning(models_file):
@@ -51,7 +51,7 @@ def test_the_file_reads_one_word_or_a_table_of_reasoning(models_file):
     assert base["reasoning"] == {"classifier": "default", "composer": "default"}
     assert base["label"] == "Base" and base["baseline"] == ["classifier", "composer"]
     assert new["label"] == "vendor/new"
-    assert new["reasoning"] == {"composer": "none", "query_builder": "low"}
+    assert new["reasoning"] == {"composer": "none", "classifier": "low"}
 
 
 @pytest.mark.parametrize(
@@ -74,8 +74,8 @@ def test_the_plan_runs_role_by_role_and_models_override_the_file(models_file):
     assert [(r, m["id"], n) for r, m, n in planned] == [
         ("classifier", "vendor/base", 1),
         ("classifier", "vendor/base", 2),
-        ("query_builder", "vendor/new", 1),
-        ("query_builder", "vendor/new", 2),
+        ("classifier", "vendor/new", 1),
+        ("classifier", "vendor/new", 2),
         ("composer", "vendor/base", 1),
         ("composer", "vendor/base", 2),
         ("composer", "vendor/new", 1),
@@ -146,17 +146,16 @@ def test_prices_are_per_million():
 
 def test_the_run_sets_only_the_role_under_test(monkeypatch, tmp_path):
     monkeypatch.setenv("COMPOSER_MODEL", "left-over-export")
-    monkeypatch.setenv("QUERY_BUILDER_MODEL", "another")
     env = mb.child_env("classifier", "v/m", tmp_path / "j", tmp_path / "c")
     assert env["CLASSIFIER_MODEL"] == "v/m"
-    assert "COMPOSER_MODEL" not in env and "QUERY_BUILDER_MODEL" not in env
+    assert "COMPOSER_MODEL" not in env
     assert env["BENCH_JOB"].endswith("j") and env["BENCH_CALLS_FILE"].endswith("c")
 
 
 def test_the_role_under_test_drops_production_reasoning(tmp_path):
     env = mb.child_env("composer", "v/m", tmp_path / "j", tmp_path / "c")
     assert env["COMPOSER_REASONING"] == ""
-    assert "QUERY_BUILDER_REASONING" not in env or env["QUERY_BUILDER_REASONING"]
+    assert "CLASSIFIER_REASONING" not in env or env["CLASSIFIER_REASONING"]
 
 
 def test_turns_join_the_composer_only_when_asked():
@@ -165,7 +164,6 @@ def test_turns_join_the_composer_only_when_asked():
         "tests/cases/test_composer_cases.py",
         "tests/cases/test_turn_cases.py",
     ]
-    assert mb.pytest_args("query_builder", True)[-2:] == ["-k", "generated_cypher"]
 
 
 def args(models_file, **extra):

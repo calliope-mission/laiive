@@ -10,7 +10,6 @@ from agent.stages.classifier import Classification, Classifier, Constraints
 from agent.stages.executor import Executor, Outcome
 from agent.pipeline import Pipeline, TurnResult
 from agent.stages.router import ExecutionPlan, PlanKind
-from agent.tools.query_builder import GeneratedQuery
 from agent.tools.safety_guard import SafetyGuardTool
 from laiive_shared import Error, EventCard, EventsResult, SearchContext, Status
 
@@ -46,7 +45,7 @@ class TestExecutorErrors:
     def test_neo4j_failure_becomes_outcome_error(self):
         neo4j = Mock()
         neo4j.execute_read.side_effect = Exception("Neo.ClientError.Statement")
-        executor = Executor(neo4j, embed_fn=Mock(), query_builder=Mock())
+        executor = Executor(neo4j, embed_fn=Mock())
         outcome = executor.execute(
             ExecutionPlan(PlanKind.TEMPLATE, Constraints(city="Berlin"))
         )
@@ -54,23 +53,11 @@ class TestExecutorErrors:
         assert outcome.cards == []
 
     def test_nearby_without_location_errors_not_crashes(self):
-        executor = Executor(Mock(), embed_fn=Mock(), query_builder=Mock())
+        executor = Executor(Mock(), embed_fn=Mock())
         outcome = executor.execute(
             ExecutionPlan(PlanKind.NEARBY, Constraints(near_me=True)), location=None
         )
         assert "location" in outcome.error
-
-    def test_llm_cypher_error_propagates(self):
-        query_builder = Mock()
-        query_builder.run.return_value = GeneratedQuery(error="safety violation")
-        executor = Executor(Mock(), embed_fn=Mock(), query_builder=query_builder)
-        outcome = executor.execute(
-            ExecutionPlan(
-                PlanKind.LLM_CYPHER,
-                Constraints(query_text="odd ask", needs_custom_cypher=True),
-            )
-        )
-        assert outcome.error == "safety violation"
 
 
 class TestPipelineErrors:
@@ -257,7 +244,7 @@ class TestPipelineErrors:
     def test_driver_outage_marks_the_outcome_unavailable(self):
         neo4j = Mock()
         neo4j.execute_read.side_effect = ServiceUnavailable("Failed to DNS resolve")
-        executor = Executor(neo4j, embed_fn=Mock(), query_builder=Mock())
+        executor = Executor(neo4j, embed_fn=Mock())
         outcome = executor.execute(
             ExecutionPlan(PlanKind.TEMPLATE, Constraints(city="Berlin"))
         )
