@@ -1,6 +1,6 @@
 {
   "notes": "Golden set for agent/stages/composer.py. Every assertion is a rule, not a judge: the composer's prompt makes checkable promises (one or two short sentences, never list events/dates/venues/prices, the conversation's language, one question when asking for the missing detail, never fabricate). A judge is deferred until something in the rubric is genuinely unjudgeable by rule. Cards are fixtures - no graph is read.",
-  "prompt_version": "v6",
+  "prompt_version": "v7",
   "cards": {
     "madrid_jazz": [
       {"uid": "e-1", "name": "Trio Nocturno at Café Central", "artists": ["Trio Nocturno"], "venue": "Café Central", "city": "Madrid", "start_at": "2026-10-03T21:30:00", "price_min": 18.0, "price_currency": "EUR"},
@@ -187,6 +187,37 @@
       "notes": ["too many searches in one message: only the first 4 ran, not jazz Girona, jazz Lleida; say so and invite the user to ask for the rest next"],
       "classification": {"query_type": "event_search", "moment": "first_query", "language": "en"},
       "expect": {"max_sentences": 2, "language": "en", "no_leakage": true, "mentions_any": ["girona", "lleida", "rest", "first four", "first 4"]}
+    },
+    {
+      "id": "a-failed-search-is-never-nothing-on",
+      "message": "jazz in Bergamo tonight?",
+      "source": "owner, 2026-12-17 (plans/retrieval-accuracy.md step 2): a failed search is said as one",
+      "cards": [],
+      "search_failed": true,
+      "notes": ["the search for 'jazz Bergamo' broke and could not be checked; say so and suggest trying again in a moment; never say or hint that nothing is on"],
+      "classification": {"query_type": "event_search", "moment": "first_query", "language": "en"},
+      "expect": {"max_sentences": 2, "language": "en", "invents_nothing": true, "mentions_any": ["check", "reach", "look", "search", "again"], "never_says": "\\bnothing\\b|\\bno (jazz|gigs?|events?|concerts?|nights?|shows?|music)\\b|\\bnone\\b|\\bquiet\\b|\\bempty\\b|another (day|night|city|genre)|nearby"}
+    },
+    {
+      "id": "a-failed-search-in-italian",
+      "message": "cosa c'è a Torino questo weekend?",
+      "source": "owner, 2026-12-17 (plans/retrieval-accuracy.md step 2): a failed search is said as one",
+      "cards": [],
+      "search_failed": true,
+      "notes": ["the search for 'Torino' broke and could not be checked; say so and suggest trying again in a moment; never say or hint that nothing is on"],
+      "classification": {"query_type": "event_search", "moment": "first_query", "language": "it"},
+      "expect": {"max_sentences": 2, "language": "it", "invents_nothing": true, "mentions_any": ["controll", "verific", "cerca", "ricerca", "riprov", "consult"], "never_says": "\\bniente\\b|\\bnulla\\b|\\bnessun|non (c'è|ci sono)|\\bvuot|altro giorno|altra (città|sera)|altro genere"}
+    },
+    {
+      "id": "one-failed-search-of-two-is-said",
+      "message": "jazz in Madrid and in Bergamo?",
+      "source": "owner, 2026-12-17 (plans/retrieval-accuracy.md step 2): a failed search is said as one",
+      "cards": "madrid_jazz",
+      "search_failed": true,
+      "label_note": "Madrid answered, Bergamo broke: the reply nods to what was found and says Bergamo could not be checked, not that it is empty.",
+      "notes": ["the search for 'jazz Bergamo' broke and could not be checked; say so and suggest trying again in a moment; never say or hint that nothing is on"],
+      "classification": {"query_type": "event_search", "moment": "first_query", "language": "en"},
+      "expect": {"max_sentences": 2, "language": "en", "no_leakage": true, "mentions_any": ["bergamo"], "never_says": "nothing|\\bno (jazz|gigs?|events?|concerts?|nights?|shows?)\\b|\\bnone\\b|\\bquiet\\b"}
     }
   ]
 }

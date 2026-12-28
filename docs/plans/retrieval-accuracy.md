@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: step 2, a failed search is said as one, once the PR of fix/vibe-search-filters-first is merged
+next: the owner runs `make evals` on fix/failed-search-said-as-one (composer prompt v7) and merges; then step 3, retire the model-written Cypher
 ---
 # Retrieval accuracy (program phase 5)
 
@@ -15,7 +15,7 @@ In the owner's order of 2026-12-28, one PR each.
       Now the constraints filter and `vector.similarity.cosine` scores what is left; `vector_k`
       is gone. No Aura write. Done 2026-12-28.
       Test: two vector cases with a `crowd`, 25 nearer events that are over or in another city.
-- [ ] 2. A failed search is said as one (owner, 2026-12-17, `agentic-architecture.md` session 1).
+- [x] 2. A failed search is said as one (owner, 2026-12-17, `agentic-architecture.md` session 1).
       Today an embedding or query error, or one unreachable plan of two, goes to
       `result.errors`, which the composer never reads, so the reply says nothing is on
       (`pipeline.py:428-430, 506-513`, `composer.py:69-70`). The composer gets a note per
@@ -26,6 +26,13 @@ In the owner's order of 2026-12-28, one PR each.
       (`answers-and-direct-sweeps.md`). Test: a pipeline unit test (an embedding error reaches
       the notes), a composer eval case (a failed search is never "nothing on"), a frontend test
       per code.
+      Built 2026-12-28. A broken search adds a note naming it, and with no cards the reply's
+      situation is `search_failed`, not `empty` (composer prompt v7). No way out is counted after
+      one: "nothing matched" is not known. A dead classifier sends the code `question_unread`, a
+      dead composer `reply_failed`; both also land in `eval_records.errors`. The chat words every
+      code in five languages, under whatever cards and words are already there, and an unknown
+      code gets the generic line: no English toast. Left as it was: a classifier that answers bad
+      JSON twice still asks what to search for.
 - [ ] 3. Retire the model-written Cypher path (owner, 2026-12-17, `agentic-architecture.md`
       session 1). It replaces this item: "`QueryBuilderTool`: schema-aware few-shot, `EXPLAIN`
       before execute, one repair on error or zero rows, standard return shape, cache by
@@ -79,6 +86,12 @@ In the owner's order of 2026-12-28, one PR each.
     Italian; none ran the vibe search.
 - The month 2026-11-17 to 2026-12-17 (`done/chat-and-voice-limits.md`): 61 asks had one
   sub-query and one had two, so running them in parallel would help almost nobody yet.
+- 2026-12-28, three replies each to a broken search, composer v6 then v7. "Jazz in Bergamo
+  tonight?": "No jazz nights turned up in Bergamo tonight" (3 of 3), then "I couldn't check
+  tonight's jazz in Bergamo just now" (3 of 3). Torino in Italian, and Bergamo broken beside a
+  Madrid that answered: the same, 3 of 3 wrong before and 3 of 3 right after.
+- The same day the evals' language detector moved to `gpt-6-luna` (its own PR): the reds of
+  `20261228T184213Z` were its misreadings.
 
 ## Decisions
 - Owner, 2026-12-28: the order above. The vibe search first; parallel sub-queries last, and only

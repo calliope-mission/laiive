@@ -12,7 +12,7 @@ from agent.pipeline import Pipeline, TurnResult
 from agent.stages.router import ExecutionPlan, PlanKind
 from agent.tools.query_builder import GeneratedQuery
 from agent.tools.safety_guard import SafetyGuardTool
-from laiive_shared import SearchContext, Status
+from laiive_shared import Error, EventCard, EventsResult, SearchContext, Status
 
 
 def make_response(content: str):
@@ -102,6 +102,93 @@ class TestPipelineErrors:
         list(pipeline.run_turn("jazz in berlin", result=result))
         assert result.errors == ["db down"]
         assert result.text == "still here"  # the composer ALWAYS runs
+        # It is told the search broke, and no way out is counted for it.
+        told = pipeline.composer.compose_stream.call_args.kwargs
+        assert told["search_failed"] is True
+        assert any("'Berlin' broke" in note for note in told["notes"])
+        pipeline.executor.alternatives.assert_not_called()
+
+    def test_an_embedding_error_reaches_the_reply_as_a_failed_search(self):
+        pipeline = self._pipeline()
+        pipeline.classifier = Mock()
+        pipeline.classifier.classify.return_value = Classification(
+            query_type="event_search",
+            moment="first_query",
+            sub_queries=[Constraints(city="Madrid", free_text="candle-lit jazz")],
+        )
+        pipeline.executor.embed = Mock(side_effect=RuntimeError("no embedding"))
+        pipeline.composer = Mock()
+        pipeline.composer.compose_stream.return_value = iter(["Try again."])
+
+        result = TurnResult()
+        list(pipeline.run_turn("candle-lit jazz in madrid", result=result))
+        assert result.errors == ["no embedding"]
+        told = pipeline.composer.compose_stream.call_args.kwargs
+        assert told["search_failed"] is True
+        assert any("could not be checked" in note for note in told["notes"])
+
+    def test_one_unreachable_search_of_two_is_said_and_the_other_stands(self):
+        pipeline = self._pipeline()
+        pipeline.classifier = Mock()
+        pipeline.classifier.classify.return_value = Classification(
+            query_type="event_search",
+            moment="first_query",
+            sub_queries=[Constraints(city="Madrid"), Constraints(city="Bergamo")],
+        )
+        pipeline.executor = Mock()
+        pipeline.executor.execute.side_effect = [
+            Outcome(cards=[EventCard(uid="e1", name="Trio")]),
+            Outcome(error="dns", unavailable=True),
+        ]
+        pipeline.composer = Mock()
+        pipeline.composer.compose_stream.return_value = iter(["One in Madrid."])
+
+        result = TurnResult()
+        frames = list(pipeline.run_turn("madrid and bergamo", result=result))
+        assert not any(isinstance(f, Error) for f in frames)
+        assert [c.uid for c in result.cards] == ["e1"]
+        broken = [n for n in result.notes if "broke" in n]
+        assert len(broken) == 1 and "'Bergamo'" in broken[0]
+
+    def test_a_dead_classifier_is_a_code_the_chat_words(self):
+        pipeline = self._pipeline()
+        pipeline.classifier = Mock()
+        pipeline.classifier.classify.side_effect = TimeoutError("20 s")
+        pipeline.composer = Mock()
+
+        result = TurnResult()
+        frames = list(pipeline.run_turn("jazz in berlin", result=result))
+        assert frames[-1].code == "question_unread"
+        assert result.errors == ["classifier: 20 s"]
+        pipeline.composer.compose_stream.assert_not_called()
+
+    def test_a_dead_composer_is_a_code_and_the_cards_stand(self):
+        pipeline = self._pipeline()
+        pipeline.classifier = Mock()
+        pipeline.classifier.classify.return_value = Classification(
+            query_type="event_search",
+            moment="first_query",
+            sub_queries=[Constraints(city="Berlin")],
+        )
+        pipeline.executor = Mock()
+        pipeline.executor.alternatives.return_value = []
+        pipeline.executor.execute.return_value = Outcome(
+            cards=[EventCard(uid="e1", name="Trio")]
+        )
+
+        def dies(*_, **__):
+            yield "One gig"
+            raise TimeoutError("20 s")
+
+        pipeline.composer = Mock()
+        pipeline.composer.compose_stream.side_effect = dies
+
+        result = TurnResult()
+        frames = list(pipeline.run_turn("jazz in berlin", result=result))
+        assert frames[-1].code == "reply_failed"
+        assert any(isinstance(f, EventsResult) and f.events for f in frames)
+        assert result.text == "One gig"
+        assert result.errors == ["composer: 20 s"]
 
     def test_unreachable_graph_is_an_error_frame_not_a_quiet_city(self):
         pipeline = self._pipeline()

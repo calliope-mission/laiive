@@ -237,8 +237,8 @@ def summarise(job: dict, rows: list[dict], calls: list[dict], *, partial: bool) 
         for case in row["cases"]:
             spent = per_case.get((row["suite"], case["id"]), {})
             outcome = case["outcome"]
-            # The callers swallow a failed call (the composer's "hit a snag"
-            # reply, the classifier's fallback), and that fallback can pass a
+            # A caller may swallow a failed call (the clarifier skips, the
+            # language check answers "en"), and that fallback can pass a
             # rule check: a case whose model call failed is a miss, never a pass.
             if spent.get("error") and outcome in ("passed", "xpassed"):
                 outcome = "failed"
