@@ -40,7 +40,7 @@ export interface StreamHandlers {
 }
 
 /** How much of the conversation goes with a question: every message is paid for
- * again by each model call of the turn (docs/plans/chat-and-voice-limits.md). */
+ * again by each model call of the turn (docs/plans/done/chat-and-voice-limits.md). */
 const SENT_MESSAGES = 20;
 
 /** The last messages, opening with a question: a cut that lands on an answer

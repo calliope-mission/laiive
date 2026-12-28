@@ -40,7 +40,7 @@ Rules:
 JSON only. No prose."""
 
 # One model call per doubt, and a message can hold any number of odd names
-# (docs/plans/chat-and-voice-limits.md, step 5). Past it a name stays as typed,
+# (docs/plans/done/chat-and-voice-limits.md, step 5). Past it a name stays as typed,
 # with the resolver's note. In production a turn has needed one at most.
 MAX_CALLS = 3
 

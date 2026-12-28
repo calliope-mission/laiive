@@ -20,7 +20,7 @@ COMPOSER_PROMPT_VERSION = "v6"
 
 # The prompt asks for two sentences and the longest production reply was 52
 # tokens; this stops the one that runs on, mid-sentence if it must
-# (docs/plans/chat-and-voice-limits.md, step 5). Reasoning tokens count too, so
+# (docs/plans/done/chat-and-voice-limits.md, step 5). Reasoning tokens count too, so
 # a COMPOSER_REASONING other than "none" needs a higher number.
 MAX_REPLY_TOKENS = 300
 

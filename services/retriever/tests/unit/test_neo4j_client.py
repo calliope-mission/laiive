@@ -1,4 +1,4 @@
-"""The graph client's time limits (docs/plans/chat-and-voice-limits.md, step 6)."""
+"""The graph client's time limits (docs/plans/done/chat-and-voice-limits.md, step 6)."""
 
 import time
 from unittest.mock import patch
