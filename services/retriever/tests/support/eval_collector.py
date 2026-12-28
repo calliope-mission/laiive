@@ -16,17 +16,34 @@ import json
 import subprocess
 import time
 from collections import Counter
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from pathlib import Path
 
+from laiive_shared.language import detect_language
 from opentelemetry.sdk.trace import SpanProcessor
 
 RUNS_DIR = Path(__file__).resolve().parents[2] / "evals" / "runs"
 
 # The harness checks a reply's language with its own model: not a model under
 # test, so it stays put when CLASSIFIER_MODEL moves to a model OpenAI lacks, and
-# its calls are counted apart from the case's (E4).
-DETECTOR = "gpt-4o-mini-2024-07-18"
+# its calls are counted apart from the case's (E4). Luna since 2026-12-28:
+# gpt-4o-mini read English replies naming Bergamo or Torino as Italian (28 wrong
+# of 102 reads, Luna none), and runs went red on good replies.
+DETECTOR = "gpt-6-luna"
+# Set around the detector's call: the composer runs on the same model, so the
+# name alone no longer says whose call it was.
+_HARNESS: ContextVar[bool] = ContextVar("harness_call", default=False)
+
+
+def reply_language(client, text: str) -> str:
+    """The language a reply is written in, read by the harness's own model."""
+    token = _HARNESS.set(True)
+    try:
+        return detect_language(client, DETECTOR, text, "none")
+    finally:
+        _HARNESS.reset(token)
+
 
 # OpenInference's names for an LLM span's token counts, the OpenAI and the
 # Anthropic instrumentors alike (Claude's spans carry the first two only).
@@ -130,9 +147,10 @@ class Collector:
         # The setup the run measures, built before the first test (X2).
         self.manifest: dict = {}
         self.label: str | None = None
-        # E4: trace id -> case, and per case per model the calls and tokens.
+        # E4: trace id -> case, and per case the calls and tokens by model and
+        # whether the harness made them.
         self.traces: dict[int, tuple[str, str]] = {}
-        self.calls: dict[tuple[str, str], dict[str, Counter]] = {}
+        self.calls: dict[tuple[str, str], dict[tuple[str, bool], Counter]] = {}
 
     def start(self, item) -> None:
         """The case whose test body starts now; `None` for a test that is not one."""
@@ -215,14 +233,14 @@ class Collector:
         harness: Counter[str] = Counter()
         usd = harness_usd = 0.0
         uncosted = 0
-        for model, spent in self.calls.get((suite, cid), {}).items():
+        for (model, is_harness), spent in self.calls.get((suite, cid), {}).items():
             price = PRICES.get(model)
             cost = (
                 None
                 if price is None
                 else (spent["prompt"] * price[0] + spent["completion"] * price[1]) / 1e6
             )
-            if model == DETECTOR:
+            if is_harness:
                 harness.update(spent)
                 harness_usd += cost or 0.0
                 continue
@@ -285,7 +303,9 @@ class CaseSpans(SpanProcessor):
         if case is None or TOKENS["prompt"] not in attrs:
             return
         model = str(attrs.get("llm.model_name") or attrs.get("embedding.model_name"))
-        spent = self.collector.calls.setdefault(case, {}).setdefault(model, Counter())
+        spent = self.collector.calls.setdefault(case, {}).setdefault(
+            (model, _HARNESS.get()), Counter()
+        )
         spent.update(
             {
                 "calls": 1,

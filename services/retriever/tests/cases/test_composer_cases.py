@@ -23,14 +23,11 @@ from pathlib import Path
 
 import pytest
 from laiive_shared import EventCard
-from laiive_shared.language import detect_language
 
 from agent.stages.classifier import Classification
 from agent.stages.composer import COMPOSER_PROMPT_VERSION, Composer
 from agent.utils.llm_utils import get_openai_client
-from tests.support.eval_collector import (
-    DETECTOR,
-)  # the harness's own model, counted apart
+from tests.support.eval_collector import reply_language
 
 CASES_FILE = json.loads(
     (
@@ -178,10 +175,9 @@ def test_composed_reply_case(case):
         wrong.append(f"mentions none of {expect['mentions_any']}")
 
     # Last, because it is the one check that costs a second call. Skippable
-    # per case: the detector reads a short English reply carrying "Malasana"
-    # and "bossa" as Spanish, and that is a fact about the detector.
+    # per case.
     if case.get("check_language", True):
-        language = detect_language(client, DETECTOR, text)
+        language = reply_language(client, text)
         if language != expect["language"]:
             wrong.append(f"answered in {language}, not {expect['language']}")
 
