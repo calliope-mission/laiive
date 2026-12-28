@@ -52,6 +52,7 @@ def final_of(rows, rules=None, halls=(), **more):
 
 def test_a_hall_key_drops_the_words_every_hall_has():
     assert merge.vkey("Sala Apolo Barcelona") == merge.vkey("Apolo") == "apolo"
+    assert merge.vkey("Sala But Madrid") == merge.vkey("Sala But") == "but"
     assert merge.vkey("The Club") == "the club"  # nothing left: the plain name stands
 
 
@@ -64,6 +65,15 @@ def test_a_night_the_graph_holds_is_dropped_as_a_twin():
     assert merged["dropped"][0]["why"].startswith(
         "twin: same day, name and hall (graph)"
     )
+
+
+def test_a_hall_filed_under_its_own_town_is_checked_there_too():
+    # Fabrik is in Humanes de Madrid; a listing of Madrid calls it a Madrid club.
+    row = dict(deep("CODE 182", "2027-02-13", "FABRIK"), town="Madrid")
+    held = graph([("CODE 182", "2027-02-13T20:00:00", "Fabrik", "Humanes de Madrid")])
+    towns = merge.load_rules("madrid")["hall_town"].values()
+    merged = merge.merge_city("Madrid", [row], [], held, FIRST, LAST, towns)
+    assert merged["kept"] == []
 
 
 def test_a_set_after_midnight_is_the_twin_of_the_evening_before():
@@ -145,6 +155,33 @@ def test_a_hall_name_set_in_the_rules_is_final_and_may_name_a_stage():
         "Hard Club",
         "Sala 2",
     )
+
+
+def test_madrids_two_movistar_halls_stay_two():
+    halls = ["Movistar Arena", "La Sala del Movistar Arena"]
+    rows = [deep(f"Act {n}", "2027-01-10", hall, n=n) for n, hall in enumerate(halls)]
+    final = final_of(
+        [dict(row, town="Madrid") for row in rows],
+        merge.load_rules("madrid"),
+        halls=[(hall, "Madrid") for hall in halls],
+    )
+    assert [item["draft"]["venue"] for item in final] == halls
+
+
+@pytest.mark.parametrize(
+    "source, note, verdict",
+    [
+        ("https://moeclub.com/agenda", "weekly jam session", "keep"),
+        ("https://moeclub.com/agenda", "weekly jam, dates made by rule", "out"),
+        ("https://listing.example", "weekly jam session", "out"),
+    ],
+)
+def test_a_weekly_jam_of_madrid_stays_if_the_halls_calendar_dates_it(
+    source, note, verdict
+):
+    row = dict(deep("La Otra Jam", "2027-01-10", "Moe Club", note=note), town="Madrid")
+    final = final_of([dict(row, source_url=source)], merge.load_rules("madrid"))
+    assert final[0]["verdict"] == verdict
 
 
 def test_a_night_after_midnight_keeps_its_listed_date():
