@@ -1,7 +1,7 @@
 ---
 status: active
 step: urgent-product-fix
-next: step 7, the three small fixes, once step 6 (`feat/time-limits`) is merged
+next: step 8, the comparison: the worst case recomputed, `make evals` against the baseline, the audit skill on the retriever
 ---
 # Chat and voice limits
 
@@ -117,22 +117,26 @@ test. No step writes to Aura or Supabase.
     (was the driver's hour), 5 s to connect, 10 s to get a connection, 5 s of retries. The
     recording's 60 s sit on the call in `laiive_shared/speech.py`, so the pusher has them too.
     The optimizer and the feedback read ask for 600 s: their calls are long.
-- [ ] 7. Three small fixes. The request accepts only `user` and `assistant` roles
+- [x] 7. Three small fixes. Done 2026-12-28. The request accepts only `user` and `assistant` roles
       (`services/retriever/agent/api.py:139`). The chat renders its replies without links; the
       cards keep theirs (`frontend/src/chat/Chat.tsx:377`; `ProSubmit.tsx` also uses `Markdown`
       and is session 2's question). A turn whose moderation call failed carries a flag on its span;
       moderation still fails open (`services/retriever/agent/tools/safety_guard.py:100-102`).
       Test: an API test (a `system` role gets 422), a frontend test (a reply with a markdown link
       renders no link), a unit test of the flag.
+  - As built: `moderate` answers None when the call failed, and the turn's span carries
+    `laiive.moderation_failed`.
+  - The page's own notices ("Sign in →", "Sign in again →") are markdown links in the same list
+    of messages. They carry `notice` and keep their link; a reply written by a model never does.
+    `ProSubmit.tsx` keeps its links until session 2.
 - [ ] 8. Compare: the worst case per address recomputed from the shipped limits, written under
       Findings; `make evals` against the baseline; then the audit skill re-run on
       `services/retriever` (`agentic-architecture.md`, "How a session runs", point 8).
 
 ## Left open after step 6 (2026-12-23)
-- Live: v0.25.0 (steps 1 to 5 and the voice that sends itself). Step 6 is on `feat/time-limits`;
-  once merged it needs a release and a Fly deploy of the retriever and the pusher.
-- For the owner to decide: the same 5 minute connection lifetime on the pusher's driver
-  (`services/pusher/agent/graph.py`), so saving an event after a quiet spell does not wait 15 s.
+- Step 6 merged in #381 and deployed on 2026-12-28 (retriever and pusher), released in v0.28.0.
+- The pusher's driver keeps a connection 5 minutes too (owner, 2026-12-28), so saving an event
+  after a quiet spell does not wait 15 s. In the same PR as step 7; both need a release.
 - The paid extraction case `es-tomorrow` failed in one run on 2026-12-23. Cause not looked at.
 - `README.md` ("Releasing"), `docs/deploy.md` and the root `CLAUDE.md` still say to push the
   version commit and the back-merge directly; the rulesets take PRs only. What worked for

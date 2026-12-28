@@ -253,6 +253,17 @@ def test_a_client_disconnect_still_ends_the_turn_span(spans, pipe):
     assert [s.name for s in spans.get_finished_spans() if s.name == "turn"] == ["turn"]
 
 
+@pytest.mark.parametrize("verdict, flag", [(None, True), (False, None)])
+def test_a_turn_nobody_could_moderate_says_so(spans, pipe, monkeypatch, verdict, flag):
+    monkeypatch.setattr(pipe.safety, "moderate", lambda message: verdict)
+
+    drain_like_starlette(pipe.run_turn("jazz in madrid"))
+
+    turn = by_name(spans)["turn"].attributes
+    assert turn.get("laiive.moderation_failed") is flag
+    assert turn["laiive.unsafe"] is False  # it fails open
+
+
 def test_an_unsafe_turn_skips_straight_to_compose(spans, pipe):
     pipe.safety = type(
         "Blocked",

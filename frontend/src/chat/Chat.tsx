@@ -365,7 +365,7 @@ export default function Chat() {
     if (isDailyLimit(error)) {
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: user ? t.chat.dailyLimit : t.chat.dailyLimitAnon },
+        { role: "assistant", notice: true, content: user ? t.chat.dailyLimit : t.chat.dailyLimitAnon },
       ]);
       return;
     }
@@ -374,6 +374,7 @@ export default function Chat() {
         ...prev,
         {
           role: "assistant",
+          notice: true,
           content: user ? t.chat.rateLimited : t.chat.rateLimitedAnon,
         },
       ]);
@@ -382,7 +383,7 @@ export default function Chat() {
     if (error instanceof ApiError && error.status === 401) {
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: t.chat.sessionExpired },
+        { role: "assistant", notice: true, content: t.chat.sessionExpired },
       ]);
       return;
     }
@@ -427,6 +428,7 @@ export default function Chat() {
       {message.content && (
         <Markdown
           text={message.content}
+          links={message.notice}
           className="whitespace-pre-wrap text-md leading-[1.45] text-foreground"
         />
       )}

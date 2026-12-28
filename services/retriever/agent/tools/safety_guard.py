@@ -89,9 +89,9 @@ class SafetyGuardTool:
 
     # ── Content moderation (OpenAI, free endpoint) ─────────────────────────
 
-    def moderate(self, text: str) -> bool:
-        """True when the text is flagged. Fails open — search must not die
-        because moderation did."""
+    def moderate(self, text: str) -> bool | None:
+        """True when the text is flagged, None when it could not be checked.
+        Fails open — search must not die because moderation did."""
         try:
             result = self.client.moderations.create(
                 model="omni-moderation-latest", input=text[:4000]
@@ -99,4 +99,4 @@ class SafetyGuardTool:
             return bool(result.results[0].flagged)
         except Exception as e:
             logger.warning(f"Moderation call failed (continuing unmoderated): {e}")
-            return False
+            return None

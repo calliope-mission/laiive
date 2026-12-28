@@ -354,6 +354,7 @@ export default function ProSubmit() {
               <Markdown
                 key={index}
                 text={message.content}
+                links
                 className="max-w-[85%] whitespace-pre-wrap text-xl leading-[1.55] text-pro-fg"
               />
             ),
