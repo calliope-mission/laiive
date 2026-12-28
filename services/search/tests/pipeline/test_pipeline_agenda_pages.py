@@ -10,7 +10,7 @@ import pytest
 from agent.pipeline import profiling, runs
 from agent.pipeline.city_profile import Channel
 from agent.tavily import SearchHit
-from conftest import http_response
+from conftest import http_response, site_answer
 
 NOW = datetime(2026, 11, 10, 12, 0, tzinfo=UTC)
 
@@ -66,10 +66,10 @@ class TestAgendaCandidates:
         pages = profiling.agenda_candidates("https://www.dastebergamo.com/")
         assert pages[0] == "https://www.dastebergamo.com/eventi/"
         assert pages[-1] == "https://www.dastebergamo.com/"
-        mock_providers_http.get.assert_not_called()
+        mock_providers_http.site.assert_not_called()
 
     def test_an_unknown_site_is_read_for_its_links(self, mock_providers_http):
-        mock_providers_http.get.return_value = http_response(200, text=HOME)
+        mock_providers_http.site.side_effect = site_answer(HOME.encode())
         pages = profiling.agenda_candidates("https://www.example-club.it/?fbclid=abc")
         assert pages == [
             "https://www.example-club.it/event-list",
@@ -78,7 +78,7 @@ class TestAgendaCandidates:
         ]
 
     def test_a_site_that_refuses_is_only_itself(self, mock_providers_http):
-        mock_providers_http.get.side_effect = RuntimeError("403")
+        mock_providers_http.site.side_effect = site_answer(status_code=403)
         assert profiling.agenda_candidates("https://closed.it/") == [
             "https://closed.it/"
         ]
@@ -89,7 +89,7 @@ class TestCheckWebsites:
         self, open_runs, mock_providers_http, monkeypatch
     ):
         tavily_run, _, _ = open_runs
-        mock_providers_http.get.return_value = http_response(200, text=HOME)
+        mock_providers_http.site.side_effect = site_answer(HOME.encode())
         asked: list[list[str]] = []
 
         def extract(urls, depth="basic"):
@@ -171,7 +171,7 @@ class TestWebsitesOnly:
         mock_store_http.get.side_effect = lambda url, *a, **k: http_response(
             200, rows if "search_sources" in url else []
         )
-        mock_providers_http.get.return_value = http_response(200, text=HOME)
+        mock_providers_http.site.side_effect = site_answer(HOME.encode())
         monkeypatch.setattr(
             profiling.tavily,
             "extract",

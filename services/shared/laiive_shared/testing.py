@@ -62,10 +62,13 @@ class FakeSession:
         # owner_id to decide adoption. Matched on the columns rather than on the
         # whole RETURN line: adding one used to slip past these branches
         # silently, and the fake then answered the write with an empty row.
-        if "RETURN e.uid AS uid, e.name AS name LIMIT 1" in query:
-            return FakeResult(single=self.dedup_hit)
-        if "e.owner_id AS owner_id" in query:
-            return FakeResult(single=self.dedup_hit)
+        # Both read rows and compare towns in Python. A hit that names no city
+        # is a venue with no town on record, which matches.
+        if "e.owner_id AS owner_id" in query or "AS at_venue" in query:
+            hit = self.dedup_hit
+            return FakeResult(
+                rows=[{"city": None, "at_venue": True, **hit}] if hit else []
+            )
         if "db.index.vector.queryNodes" in query:
             return FakeResult(single=self.vector_hit)
         if "AS artist_uids" in query:  # the write, creating or adopting

@@ -177,3 +177,81 @@ def test_a_group_met_under_another_of_its_names_is_the_same_group(frozen_graph):
                 "MATCH (n) WHERE n.name STARTS WITH 'Alias Night' OR n.name IN "
                 "['Alias Act', 'Alias Hall', 'Aliastown', 'Club Two'] DETACH DELETE n"
             )
+
+
+def test_the_same_concert_in_two_towns_is_two_events(frozen_graph):
+    """A Teatro Sociale stands in more than one town and each has its New Year
+    concert. The writer matched name, day and hall only, so the promoter in one
+    town took over the other's listing, which then hung on both halls."""
+    from laiive_shared import EventDraft
+    from laiive_shared.geocode import GeocodeResult
+    from laiive_shared.neo4j_writer import update_event, write_event
+
+    from tests.support import graph_fixture
+
+    class Geocoder(graph_fixture._FrozenGeocoder):
+        def geocode(self, query):
+            name = {"Twintown": "Twinburg", "Twinburg": "Twinburg"}.get(query, query)
+            return GeocodeResult(
+                lat=45.8, lng=9.0, country_code="IT", display_name=f"{name}, Italia"
+            )
+
+        geocode_city = geocode
+
+    geo = Geocoder()
+    here = EventDraft(
+        name="Twin Concert",
+        artists=["Twin Act"],
+        start_at="2020-01-01T17:00:00",
+        venue="Twin Hall",
+        address="Via Twin 1",
+        city="Twinburg",
+        price_min=10.0,
+    )
+    there = here.model_copy(update={"city": "Othertown"})
+
+    with graph_fixture.driver() as d, d.session() as s:
+
+        def towns(uid):
+            return sorted(
+                r["city"]
+                for r in s.run(
+                    "MATCH (:Event {uid: $uid})-[:HOSTED_AT]->(:Venue)"
+                    "-[:LOCATED_IN]->(c:City) RETURN c.name AS city",
+                    uid=uid,
+                )
+            )
+
+        def publish(draft, owner):
+            return write_event(
+                s, draft, source="pro_submission", owner_id=owner, geocoder=geo
+            )
+
+        try:
+            swept = write_event(s, here, source="admin_search", geocoder=geo)
+            other = publish(there, "u-other")
+            assert other.status == "created"
+            assert towns(swept.uid) == ["Twinburg"]
+            assert towns(other.uid) == ["Othertown"]
+
+            # Its own promoter still takes the listing over, whichever way they
+            # spell the town, and a second one is told it is taken.
+            own = publish(here.model_copy(update={"city": "Twintown"}), "u-own")
+            assert (own.status, own.uid) == ("adopted", swept.uid)
+            assert towns(swept.uid) == ["Twinburg"]
+            assert publish(here, "u-late").status == "duplicate"
+
+            # An edit clashes inside its own town only.
+            def renamed(city):
+                uid = publish(
+                    here.model_copy(update={"name": "Twin Draft", "city": city}), "u"
+                ).uid
+                return update_event(s, uid, {"name": "Twin Concert"}, geocoder=geo)
+
+            assert renamed("Twinburg").status == "duplicate"
+            assert renamed("Thirdtown").status == "updated"
+        finally:
+            s.run(
+                "MATCH (n) WHERE n.name IN ['Twin Concert', 'Twin Draft', 'Twin Act', 'Twin Hall', "
+                "'Twinburg', 'Othertown', 'Thirdtown'] DETACH DELETE n"
+            )

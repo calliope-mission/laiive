@@ -21,6 +21,7 @@ from laiive_shared.neo4j_writer import (
     backfill_embeddings,
     event_name,
     parse_start_at,
+    same_town,
 )
 from laiive_shared.neo4j_writer import write_event as _shared_write_event
 from laiive_shared.normalize import norm
@@ -80,7 +81,8 @@ def probe_duplicate(draft: EventDraft) -> GraphMatch | None:
     Keyed on the venue alone, the first direct sweep wrote ~20 such twins. So a
     sweep also treats the same name on the same day anywhere in the same city as
     the same event. The shared writer stays strict: a promoter is never refused
-    because a listing elsewhere in town shares their event's name.
+    because a listing elsewhere in town shares their event's name. In both, a
+    hall of the same name in another town is another hall.
     """
     start_at = parse_start_at(draft.start_at or "")
     if start_at is None or not (draft.venue or draft.city):
@@ -94,22 +96,32 @@ def probe_duplicate(draft: EventDraft) -> GraphMatch | None:
     with _driver.session(
         database=settings.neo4j_database, default_access_mode=READ_ACCESS
     ) as session:
-        record = session.run(
-            """
-            MATCH (e:Event {name_norm: $name_norm})-[:HOSTED_AT]->(v:Venue)
-            WHERE date(e.start_at) = date(datetime($start_at))
-              AND (v.name_norm = $venue_norm
-                   OR EXISTS { (v)-[:LOCATED_IN]->(:City {name_norm: $city_norm}) })
-            RETURN e.uid AS uid, e.name AS name LIMIT 1
-            """,
-            name_norm=norm(name),
-            venue_norm=norm(draft.venue or ""),
-            city_norm=norm(draft.city or ""),
-            start_at=start_at.isoformat(),
-        ).single()
-    if record is None:
-        return None
-    return GraphMatch(uid=record["uid"], name=record["name"])
+        rows = list(
+            session.run(
+                """
+                MATCH (e:Event {name_norm: $name_norm})-[:HOSTED_AT]->(v:Venue)
+                WHERE date(e.start_at) = date(datetime($start_at))
+                OPTIONAL MATCH (v)-[:LOCATED_IN]->(c:City)
+                RETURN e.uid AS uid, e.name AS name, c.name AS city,
+                       v.name_norm = $venue_norm AS at_venue
+                """,
+                name_norm=norm(name),
+                venue_norm=norm(draft.venue or ""),
+                start_at=start_at.isoformat(),
+            )
+        )
+    city = draft.city or ""
+    # In this town first, whatever the hall is called.
+    for row in rows:
+        if city and row["city"] and norm(row["city"]) == norm(city):
+            return GraphMatch(uid=row["uid"], name=row["name"])
+    # Then the same hall, when its town is this one under another spelling.
+    for row in rows:
+        if row["at_venue"] and (
+            not city or not row["city"] or same_town(city, row["city"], _geocoder)
+        ):
+            return GraphMatch(uid=row["uid"], name=row["name"])
+    return None
 
 
 def similar_event(draft: EventDraft) -> GraphMatch | None:

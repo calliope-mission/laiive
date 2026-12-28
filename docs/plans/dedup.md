@@ -6,6 +6,13 @@ next: owner reviews services/pusher/evals/dedup_review.csv
 # Dedup (pro settings phase 4)
 
 ## Steps
+- [x] The town is part of the key (2026-12-27, from the repository audit). The writer, an
+      edit and the sweep's probe matched name, day and hall name only, so a promoter
+      publishing "Concerto di Capodanno" at the Teatro Sociale of one town took over the
+      listing of another town's Teatro Sociale. `same_town` compares the two names, and
+      the geocoder's name for each when they differ (Turin, Torino). The cost: a hall
+      listed under the next town's name no longer matches by itself. In a sweep the
+      "similar" mark can still catch it; a promoter's publish makes a second listing.
 - [ ] Owner fills `verdict` + `should_instead` for the 52 cases in
       `services/pusher/evals/dedup_review.csv`.
 - [ ] Convert to `datasets/dedup/test_cases.json`, the acceptance suite.

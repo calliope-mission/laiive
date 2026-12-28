@@ -1,8 +1,24 @@
-from neo4j import GraphDatabase, READ_ACCESS
+from neo4j import GraphDatabase, READ_ACCESS, Query, unit_of_work
 from neo4j.time import DateTime, Date, Time, Duration
 import time
 from config import settings
 from loguru import logger
+
+# The server stops a read that runs longer. It was passed to `run` as a keyword,
+# which the driver takes as a query parameter called $timeout: nothing was limited.
+READ_TIMEOUT_S = 8.0
+# The network drops an idle connection and tells nobody, so the next read waits
+# 15 s on each dead one. Seen live after 15 idle minutes from the dev box; in
+# production 12 of the 17 turns that came 30 to 60 minutes after the last read
+# were slow (docs/plans/chat-and-voice-limits.md, Findings). The driver's default
+# is an hour. A new connection costs about half a second. The driver's
+# `liveness_check_timeout` is no cure: its check waits on the dead one too.
+CONNECTION_LIFETIME_S = 5 * 60
+# A graph that cannot be reached: while Aura was paused each read tried for the
+# driver's default 30 s, and a turn makes several.
+CONNECT_TIMEOUT_S = 5
+ACQUIRE_TIMEOUT_S = 10
+RETRY_FOR_S = 5
 
 
 def convert_neo4j_types(value):
@@ -22,7 +38,9 @@ class Neo4jClient:
         self._driver = GraphDatabase.driver(
             settings.neo4j_uri,
             auth=(settings.neo4j_user, settings.neo4j_password),
-            connection_timeout=10,
+            connection_timeout=CONNECT_TIMEOUT_S,
+            max_connection_lifetime=CONNECTION_LIFETIME_S,
+            max_transaction_retry_time=RETRY_FOR_S,
             # Per *process*, and the retriever is the one service that runs
             # several replicas — the cap is a share of Aura's connection
             # budget, not this pod's appetite. A turn holds a session for one
@@ -31,7 +49,7 @@ class Neo4jClient:
             # Free's real ceiling is undocumented: lower it if load testing
             # produces ServiceUnavailable or acquisition timeouts.
             max_connection_pool_size=settings.neo4j_max_pool_size,
-            connection_acquisition_timeout=60,
+            connection_acquisition_timeout=ACQUIRE_TIMEOUT_S,
         )
         self._schema_cache: str | None = None
 
@@ -44,7 +62,9 @@ class Neo4jClient:
             with self._driver.session(
                 database=settings.neo4j_database, default_access_mode=READ_ACCESS
             ) as session:
-                result = session.run(cypher, params or {}, timeout=8.0)
+                result = session.run(
+                    Query(cypher, timeout=READ_TIMEOUT_S), params or {}
+                )
                 return [convert_neo4j_types(r.data()) for r in result]
         finally:
             logger.debug(
@@ -62,17 +82,17 @@ class Neo4jClient:
         routing table refreshes and leader switches, which tenacity does not.
         A waking Aura is the case that matters here.
         """
+
+        @unit_of_work(timeout=READ_TIMEOUT_S)
+        def read(tx):
+            return [convert_neo4j_types(r.data()) for r in tx.run(cypher, params or {})]
+
         start = time.perf_counter()
         try:
             with self._driver.session(
                 database=settings.neo4j_database, default_access_mode=READ_ACCESS
             ) as session:
-                return session.execute_read(
-                    lambda tx: [
-                        convert_neo4j_types(r.data())
-                        for r in tx.run(cypher, params or {}, timeout=8.0)
-                    ]
-                )
+                return session.execute_read(read)
         finally:
             logger.debug(
                 f"Neo4j read took {int((time.perf_counter() - start) * 1000)}ms"

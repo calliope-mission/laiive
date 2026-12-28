@@ -4,6 +4,7 @@ import json
 from unittest.mock import MagicMock
 
 import pytest
+from laiive_shared.geocode import GeocodeResult
 
 from agent import page_reader, sweep
 from conftest import http_response
@@ -300,6 +301,30 @@ def test_sweep_marks_exact_duplicate(mock_neo4j):
     candidate = result.candidates[0]
     assert candidate.dedup_status == "exists"
     assert candidate.matched_uid == "abc"
+
+
+def test_the_same_hall_name_in_another_town_is_not_a_duplicate(
+    mock_neo4j, mock_geocoder
+):
+    mock_geocoder.geocode_city.side_effect = lambda city: GeocodeResult(
+        lat=0.0, lng=0.0, country_code="", display_name=city
+    )
+    mock_neo4j.fake_session.dedup_hit = {
+        "uid": "abc",
+        "name": "Test Night",
+        "city": "Bergamo",
+    }
+    assert sweep.sweep_city("Berlin").candidates[0].dedup_status == "new"
+
+
+def test_the_same_night_at_another_hall_in_town_is_a_duplicate(mock_neo4j):
+    mock_neo4j.fake_session.dedup_hit = {
+        "uid": "abc",
+        "name": "Test Night",
+        "city": "Berlin",
+        "at_venue": False,
+    }
+    assert sweep.sweep_city("Berlin").candidates[0].dedup_status == "exists"
 
 
 def test_sweep_marks_vector_similar(mock_neo4j):

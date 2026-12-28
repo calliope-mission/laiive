@@ -12,6 +12,7 @@ Tests patch `_http` (tests/conftest.py).
 from __future__ import annotations
 
 import time
+import zlib
 from typing import Any
 
 import httpx
@@ -35,20 +36,46 @@ APIFY_USD_PER_PROFILE = 0.005
 IMAGE_USER_AGENT = "laiive-collector/0.1"
 DOWNLOAD_ATTEMPTS = 3
 DOWNLOAD_RETRY_SECONDS = 2.0
+MAX_PAGE_BYTES = 8 * 1024 * 1024
+MAX_REDIRECTS = 10
+
+
+def _read(url: str, max_bytes: int, timeout: float) -> tuple[bytes, httpx.Response]:
+    """What any site answers, never more than `max_bytes` of it in memory.
+
+    httpx unpacks a body before anyone can count it: a gzip page of 300 KB took
+    900 MB (2026-12-27). So only gzip is asked for and it is unpacked here, up to
+    the cap. Redirects are followed here too, because httpx reads their bodies.
+    """
+    headers = {"User-Agent": IMAGE_USER_AGENT, "Accept-Encoding": "gzip"}
+    for _ in range(MAX_REDIRECTS + 1):
+        with _http.stream(
+            "GET", url, headers=headers, follow_redirects=False, timeout=timeout
+        ) as response:
+            if response.next_request is not None:
+                url = str(response.next_request.url)
+                continue
+            response.raise_for_status()
+            encoding = response.headers.get("content-encoding", "").strip().lower()
+            if encoding not in ("", "identity", "gzip"):
+                raise ProviderError(f"{url}: packed as {encoding}, not as gzip")
+            gunzip = zlib.decompressobj(wbits=31) if encoding == "gzip" else None
+            body = bytearray()
+            for chunk in response.iter_raw():
+                room = max_bytes + 1 - len(body)
+                body += gunzip.decompress(chunk, room) if gunzip else chunk[:room]
+                if len(body) > max_bytes:
+                    raise ProviderError(f"{url}: over the {max_bytes} byte cap")
+            return bytes(body), response
+    raise ProviderError(f"{url}: more than {MAX_REDIRECTS} redirects")
 
 
 def fetch_text(url: str) -> str:
     """A page's own HTML, for its links; "" when it will not be had. A site
     that refuses is a site without an agenda sub-page, nothing more."""
     try:
-        response = _http.get(
-            url,
-            headers={"User-Agent": IMAGE_USER_AGENT},
-            follow_redirects=True,
-            timeout=20.0,
-        )
-        response.raise_for_status()
-        return str(response.text or "")
+        body, response = _read(url, MAX_PAGE_BYTES, timeout=20.0)
+        return body.decode(response.encoding or "utf-8", errors="replace")
     except Exception as e:  # noqa: BLE001 - the home page is a hint, not a need
         logger.info(f"{url}: not fetched for its links: {e}")
         return ""
@@ -359,21 +386,12 @@ def download(url: str, *, max_bytes: int = 4 * 1024 * 1024) -> tuple[bytes, str]
     """
     for attempt in range(DOWNLOAD_ATTEMPTS):
         try:
-            response = _http.get(
-                url,
-                headers={"User-Agent": IMAGE_USER_AGENT},
-                follow_redirects=True,
-                timeout=30.0,
-            )
+            data, response = _read(url, max_bytes, timeout=30.0)
             break
         except httpx.TransportError:
             if attempt == DOWNLOAD_ATTEMPTS - 1:
                 raise
             time.sleep(DOWNLOAD_RETRY_SECONDS)
-    response.raise_for_status()
-    data = response.content
-    if len(data) > max_bytes:
-        raise ProviderError(f"image of {len(data)} bytes is over the {max_bytes} cap")
     media = response.headers.get("content-type", "").split(";")[
         0
     ].strip() or media_type(data)

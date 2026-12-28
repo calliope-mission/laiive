@@ -920,6 +920,28 @@ def enqueue(
     return str(row["status"])
 
 
+# One post that cannot be read is left for the next run; this many in a row is
+# an outage (an expired key, Supabase down), and the job fails.
+MAX_FAILED_IN_A_ROW = 3
+SEEN_TABLE = "seen_posts"  # collect.TABLE; collect imports this module
+
+
+def mark_seen(post: dict, job_id: str | None) -> None:
+    """The next collect skips this post: called once it has been read."""
+    store.upsert(
+        SEEN_TABLE,
+        [
+            {
+                "source_id": post.get("source_id"),
+                "platform": "instagram",
+                "post_id": post.get("shortcode"),
+                "posted_at": post.get("timestamp"),
+                "run_id": job_id,
+            }
+        ],
+    )
+
+
 def extract_posts(
     profile: CityProfile,
     posts: list[dict],
@@ -928,7 +950,13 @@ def extract_posts(
     job_id: str | None = None,
     now: datetime | None = None,
 ) -> dict:
-    """Every collected post into review items; the stage's summary."""
+    """Every collected post into review items; the stage's summary.
+
+    A post is seen once it has been read, not once it is collected: on
+    2026-12-25 a key had expired, and 722 posts marked by the collector were
+    never read. Oldest first, because the next collect asks only for posts
+    newer than the last one seen: what a stopped run leaves is then newer.
+    """
     now = now or datetime.now()
     counts = {
         "posts": len(posts),
@@ -941,7 +969,9 @@ def extract_posts(
         "not_music": 0,
         "flyers_read": 0,
         "captions_read": 0,
+        "unread": 0,
     }
+    posts = sorted(posts, key=lambda p: p.get("timestamp") or "")
     rates = approval_rates(
         sorted({p["source_id"] for p in posts if p.get("source_id")})
     )
@@ -952,8 +982,12 @@ def extract_posts(
         Run(profile.id, "extract", "flyer_read", "anthropic", request) as flyer_run,
     ):
         caption_run.result = flyer_run.result = counts
-        for post in posts:
+
+        def read_post(post: dict) -> bool:
+            """One post into the queue; False when it could not be read."""
             entries = read_caption(post, caption_run)
+            if caption_run.stopped:
+                return False
             if post.get("caption"):
                 counts["captions_read"] += 1
             read = None
@@ -961,10 +995,13 @@ def extract_posts(
                 read = read_poster(post, flyer_run)
                 if read is not None:
                     counts["flyers_read"] += 1
+                elif not entries and post.get("images"):
+                    # The caption says nothing and the poster was not read.
+                    return False
             merged = merge(entries, read, post, profile, now)
             if merged is None:
                 counts["undated"] += 1
-                continue
+                return True
             draft, record, doubts = merged
             enqueue(
                 profile,
@@ -986,6 +1023,25 @@ def extract_posts(
                 job_id=job_id,
                 now=now,
             )
+            return True
+
+        failed_in_a_row = 0
+        for index, post in enumerate(posts):
+            try:
+                if read_post(post):
+                    mark_seen(post, job_id)
+                else:
+                    counts["unread"] += 1
+                failed_in_a_row = 0
+            except Exception as e:  # noqa: BLE001 - one bad post is not a lost run
+                counts["unread"] += 1
+                failed_in_a_row += 1
+                if failed_in_a_row in (MAX_FAILED_IN_A_ROW, len(posts)):
+                    raise
+                logger.warning(f"{post.get('url')}: not read, left for later: {e}")
+            if caption_run.stopped:  # no budget: the rest waits for the next run
+                counts["unread"] += len(posts) - index - 1
+                break
         caption_run.found(
             results=counts["captions_read"],
             candidates=counts["items"],
@@ -996,9 +1052,6 @@ def extract_posts(
 
 
 # ── reading the queue again ──────────────────────────────────────────────────
-
-SEEN_TABLE = "seen_posts"  # collect.TABLE; collect imports this module
-
 
 PRICE_FIELDS = ("price_min", "price_max", "price_currency")
 # Instagram's bold and italic "fonts": the Mathematical Alphanumeric Symbols

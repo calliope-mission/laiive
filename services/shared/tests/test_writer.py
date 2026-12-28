@@ -1,3 +1,4 @@
+import pytest
 from laiive_shared.cards import EventDraft, missing_required
 from laiive_shared.geocode import GeocodeResult, NominatimGeocoder
 from laiive_shared.neo4j_writer import (
@@ -179,6 +180,66 @@ def test_promoter_adopts_an_unowned_listing_in_place():
     assert write_params["source"] == "pro_submission"
     # status is not in the SET list: re-publishing must not un-cancel a night.
     assert "e.status" not in write_query
+
+
+def _place(name, lat, lng):
+    return GeocodeResult(lat=lat, lng=lng, country_code="IT", display_name=name)
+
+
+TURIN = FakeGeocoder(
+    {
+        "Turin": _place("Torino, Piemonte, Italia", 45.07, 7.68),
+        "Torino": _place("Torino, Piemonte, Italia", 45.07, 7.68),
+        "Como": _place("Como, Lombardia, Italia", 45.81, 9.08),
+    }
+)
+
+
+def _swept_in(city, owner_id=None):
+    return FakeSession(
+        dedup_hit={
+            "uid": "existing-uid",
+            "name": "Ana Beck Quartet",
+            "owner_id": owner_id,
+            "city": city,
+        }
+    )
+
+
+@pytest.mark.parametrize("geocoder", [TURIN, None])
+def test_the_same_night_in_another_town_is_another_event(geocoder):
+    # Two towns have a hall of the same name and the same concert that night:
+    # a promoter must neither take over the other's listing nor be refused by it.
+    for owner_id in (None, "u-9"):
+        result = write_event(
+            _swept_in("Como", owner_id),
+            DRAFT.model_copy(update={"city": "Torino"}),
+            source="pro_submission",
+            owner_id="u-1",
+            geocoder=geocoder,
+        )
+        assert result.status == "created"
+        assert result.uid != "existing-uid"
+
+
+def test_the_same_town_under_another_spelling_is_still_the_same_event():
+    result = write_event(
+        _swept_in("Torino"),
+        DRAFT.model_copy(update={"city": "Turin"}),
+        source="pro_submission",
+        owner_id="u-1",
+        geocoder=TURIN,
+    )
+    assert (result.status, result.uid) == ("adopted", "existing-uid")
+
+
+def test_a_province_suffix_does_not_make_another_town():
+    result = write_event(
+        _swept_in("Ponteranica, BG"),
+        DRAFT.model_copy(update={"city": "Ponteranica"}),
+        source="pro_submission",
+    )
+    assert result.status == "adopted"
 
 
 def test_created_event_carries_identity_and_provenance():

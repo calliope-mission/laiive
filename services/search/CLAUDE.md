@@ -16,14 +16,14 @@ Run from `services/search`: `config.py` reads the root `.env` as `../../.env`.
 ## Layout
 
 - `agent/api.py`: the app. It serves the sweep, its reports, the backfill and the stats, and mounts `agent/pipeline/routes.py` under `/discovery`.
-- `agent/sweep.py`: the city sweep (`sweep_city`). It searches with `tavily.py` and reads each page with `page_reader.py`. Around it: `browser.py` reads the pages only a browser can, `preparse.py` resolves a club calendar's dates in code, `learning.py` ranks sources and queries, `reports.py` keeps the reports in Supabase, `stats.py` feeds the admin dashboard, `address_lookup.py` finds a venue's street address.
+- `agent/sweep.py`: the city sweep (`sweep_city`). It searches with `tavily.py` and reads each page with `page_reader.py`. Around it: `browser.py` reads the pages only a browser can, `preparse.py` resolves a club calendar's dates in code, `learning.py` ranks sources and queries, `reports.py` keeps the reports in Supabase, `pages.py` the text of the pages behind each one in `data/sweep_pages/`, `stats.py` feeds the admin dashboard, `address_lookup.py` finds a venue's street address.
 - `agent/graph.py`: the only door to the graph. Writes go through `laiive_shared.neo4j_writer`.
 - `agent/pipeline/`: the city discovery pipeline. Six stages: `discover`, `profiling`, `collect`, `agendas`, `extract`, `evaluate`. Seven modules serve them: `city_profile` (what `agent/cities/<city>.json` holds), `registry`, `runs`, `review`, `dataset`, `providers`, `store`.
 - `agent/scripts/`: two owner-run scripts, and `deep_search/`, the merge, review and write steps of the weekly deeper search with one rules file per city (`docs/plans/deeper-searches.md`). No `ops/` folder before three scripts of that kind exist (`openspec/specs/repo-structure/spec.md`).
 - `flows/`: Prefect flows. They are HTTP clients of the gateway and import nothing from `agent/`. `serve.py` holds the schedules. `city_discovery.py` is also the command behind the make targets.
 - `evals/`: one folder per study, with its inputs, its truth, its runner and a `results/` folder for what the runner writes. All of it is tracked.
 - `tests/`: `conftest.py` and ten test files at the top, the sixteen pipeline tests in `tests/pipeline/`. `tests/fixtures/` holds six recorded provider answers that five of those read.
-- `data/`: the flyer dataset. Git-ignored, and mounted into the container.
+- `data/`: the flyer dataset, the deeper searches' work folders and the sweeps' page text. Git-ignored, and mounted into the container.
 
 ## Conventions
 

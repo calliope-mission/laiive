@@ -25,6 +25,7 @@ import json
 import os
 from unittest.mock import MagicMock, patch
 
+import httpx
 import pytest
 from laiive_shared.testing import FakeSession
 
@@ -72,6 +73,15 @@ def http_response(status_code=200, payload=None, text=""):
     response.json.return_value = payload
     response.text = text or json.dumps(payload or {})
     return response
+
+
+@pytest.fixture(autouse=True)
+def data_dir(tmp_path, monkeypatch):
+    """What a run keeps on disk (flyers, page texts) goes to a throwaway folder."""
+    from config import settings
+
+    monkeypatch.setattr(settings, "data_dir", str(tmp_path))
+    return tmp_path
 
 
 @pytest.fixture(autouse=True)
@@ -274,11 +284,24 @@ def mock_anthropic():
         yield client
 
 
+def site_answer(body=b"", status_code=200, **headers):
+    """A site's answer as it comes over the wire, not unpacked: for http.site."""
+    names = {name.replace("_", "-"): value for name, value in headers.items()}
+    return lambda request: httpx.Response(
+        status_code, headers=names, stream=httpx.ByteStream(body)
+    )
+
+
 @pytest.fixture(autouse=True)
 def mock_providers_http():
     """No SerpApi, Apify or CDN from tests. Answers nothing: a test that wants
-    places or posts sets http.get / http.post itself."""
+    places or posts sets http.get / http.post itself. A page or an image is
+    streamed through a real httpx client, and http.site answers its request."""
     http = MagicMock()
+    http.site = MagicMock(side_effect=site_answer())
+    http.stream.side_effect = httpx.Client(
+        transport=httpx.MockTransport(http.site)
+    ).stream
     http.get.return_value = http_response(200, {})
     http.post.return_value = http_response(201, {"data": {}})
     with patch("agent.pipeline.providers._http", http):
