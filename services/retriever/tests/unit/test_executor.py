@@ -203,9 +203,13 @@ class TestVectorQuery:
         cypher, params = build_vector_query(
             Constraints(free_text="candle-lit jazz", city="Madrid")
         )
-        assert "db.index.vector.queryNodes('event_embedding'" in cypher
         assert "score >= $threshold" in cypher
-        assert "c.name_norm = $city_norm" in cypher
+        # Filtered before it is scored: the index's nearest 20 were mostly
+        # over or in another city.
+        assert "queryNodes" not in cypher
+        assert cypher.index("c.name_norm = $city_norm") < cypher.index(
+            "vector.similarity.cosine"
+        )
 
 
 class TestCardMapping:

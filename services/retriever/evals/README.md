@@ -65,8 +65,9 @@ harness to invoke: the twelve cases are loaded by pytest, from
   festival cluster), seeded into a throwaway Neo4j by `tests/support/graph_fixture.py`;
   `test_cases.json` holds twenty-four recall cases for the template and nearby legs (venue,
   artist, start hour, date window, format, an explicit radius and the 50 km cap; one
-  `known_gap`, xfailed); `vector_cases.json` holds six for the vector leg, two of them a
-  named festival; `embeddings.json` holds the frozen vectors that make the vector leg free
+  `known_gap`, xfailed); `vector_cases.json` holds eight for the vector leg, two of them a
+  named festival and two with a `crowd` (25 nearer events that are over or in another city,
+  which is how the live graph loses an answer that thirty events cannot); `embeddings.json` holds the frozen vectors that make the vector leg free
   to run. Venue spelling has its own graph-tier file, `tests/cases/test_resolver_cases.py`.
   Plan: `docs/plans/done/venue-artist-evals.md` (2026-10-18).
 

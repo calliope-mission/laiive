@@ -13,7 +13,7 @@ from .classifier import Classification, Constraints
 class PlanKind(StrEnum):
     TEMPLATE = "template"  # parameterized Cypher for the common shapes
     NEARBY = "nearby"  # point.distance with progressive radius
-    VECTOR = "vector"  # kNN over event embeddings for fuzzy/vibe asks
+    VECTOR = "vector"  # ranked by event embedding, for fuzzy/vibe asks
     LLM_CYPHER = "llm_cypher"  # long tail: LLM-generated, read-only-validated
 
 

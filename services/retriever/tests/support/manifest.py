@@ -28,7 +28,6 @@ LABELS = ("test_cases", "cards")
 RETRIEVAL = (
     "fetch_results_limit",
     "location_min_events",
-    "vector_k",
     "vector_score_threshold",
     "location_radius_steps",
 )

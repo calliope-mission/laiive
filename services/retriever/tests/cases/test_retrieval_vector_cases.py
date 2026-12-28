@@ -7,9 +7,14 @@ here reproducible — embedding live would make the same case score differently
 on different days, and a moving number is not a measurement.
 
 Scored as recall@k, not as an exact set: the leg ranks by cosine similarity,
-so "the right event is in the top five" is the question, except for the last
-case, where the right answer is *nothing* and the similarity threshold is what
-has to deliver it.
+so "the right event is in the top five" is the question, except for the case
+where the right answer is *nothing* and the similarity threshold is what has to
+deliver it.
+
+A case with a `crowd` also adds 25 events nearer to the question than anything
+in the fixture, all of them out of the ask (over, or in another city). Thirty
+events cannot show what thousands do: the live graph lost the right answer
+behind such a crowd (docs/plans/retrieval-accuracy.md).
 """
 
 import json
@@ -22,6 +27,7 @@ from agent.stages.router import ExecutionPlan, PlanKind
 from config import settings
 from tests.support.graph_fixture import (
     DATASET,
+    TEST_DATABASE,
     _FrozenGeocoder,
     frozen_embeddings,
     text_key,
@@ -70,18 +76,56 @@ def test_every_question_has_a_frozen_vector():
     assert vectors["model"] == settings.embeddings_model
 
 
+CROWD = 25
+
+
+@pytest.fixture
+def crowd(request, frozen_graph):
+    """The case's crowd, removed again: the graph is shared by the session."""
+    case = request.getfixturevalue("case")
+    if "crowd" not in case:
+        yield
+        return
+    client, _ = frozen_graph
+    uids = [f"crowd-{i}" for i in range(CROWD)]
+    with client._driver.session(database=TEST_DATABASE) as session:
+        try:
+            made = session.run(
+                "MATCH (v:Venue)-[:LOCATED_IN]->(:City {name: $city})\n"
+                "WITH v LIMIT 1 UNWIND $uids AS uid\n"
+                "CREATE (e:Event {uid: uid, name: uid, name_norm: uid,\n"
+                "  status: 'scheduled', source: 'seed', embedding: $embedding,\n"
+                "  start_at: datetime() + duration({days: $in_days})})\n"
+                "CREATE (e)-[:HOSTED_AT]->(v) RETURN count(e) AS n",
+                uids=uids,
+                embedding=frozen_embeddings()([case["free_text"]])[0],
+                **case["crowd"],
+            ).single()["n"]
+            assert made == CROWD
+            session.run("CALL db.awaitIndexes(30)").consume()
+            yield
+        finally:
+            session.run(
+                "MATCH (e:Event) WHERE e.uid IN $uids DETACH DELETE e", uids=uids
+            ).consume()
+
+
 @pytest.mark.parametrize("case", CASES, ids=[c["id"] for c in CASES])
-def test_vector_recall_case(case, vector_executor, frozen_graph):
+def test_vector_recall_case(case, vector_executor, frozen_graph, crowd):
     _, uids = frozen_graph
     hint_of = {uid: hint for hint, uid in uids.items()}
 
     outcome = vector_executor.execute(
-        ExecutionPlan(PlanKind.VECTOR, Constraints(free_text=case["free_text"]))
+        ExecutionPlan(
+            PlanKind.VECTOR,
+            Constraints(free_text=case["free_text"], **case.get("constraints", {})),
+        )
     )
     assert not outcome.error, outcome.error
 
     ranked = [hint_of.get(card.uid, card.uid) for card in outcome.cards]
     top_k = ranked[: case["k"]]
+    assert not [hint for hint in ranked if hint.startswith("crowd-")], ranked
 
     if case["expect"]:
         hits = len(set(case["expect"]) & set(top_k))

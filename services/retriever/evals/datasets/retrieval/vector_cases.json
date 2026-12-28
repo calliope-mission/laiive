@@ -51,6 +51,42 @@
       "expect": ["tor-c2c-1", "tor-c2c-2", "tor-c2c-3"],
       "min_recall": 0.34,
       "why": "what locals type; the acronym is in every description, and whether two letters and a digit carry in the embedding is the question - a red here is the finding"
+    },
+    {
+      "id": "a-vibe-in-a-city-past-a-crowd-of-old-gigs",
+      "source": "live graph, 2026-12-28 (plans/retrieval-accuracy.md)",
+      "free_text": "somewhere small and intimate, just a voice and a guitar",
+      "constraints": {
+        "city": "Barcelona"
+      },
+      "crowd": {
+        "city": "Barcelona",
+        "in_days": -30
+      },
+      "k": 5,
+      "expect": [
+        "bcn-acoustic-1"
+      ],
+      "min_recall": 1.0,
+      "why": "25 gigs that are over match the words better; the one still to come must not be lost behind them"
+    },
+    {
+      "id": "a-vibe-in-a-city-past-a-crowd-elsewhere",
+      "source": "live graph, 2026-12-28 (plans/retrieval-accuracy.md)",
+      "free_text": "candle-lit jazz piano, quiet enough to talk over",
+      "constraints": {
+        "city": "Madrid"
+      },
+      "crowd": {
+        "city": "Barcelona",
+        "in_days": 7
+      },
+      "k": 5,
+      "expect": [
+        "mad-jazz-1"
+      ],
+      "min_recall": 1.0,
+      "why": "25 gigs in another city match the words better; candle-lit jazz in Madrid returned nothing live"
     }
   ]
 }
