@@ -1,7 +1,7 @@
 ---
 status: done
 step: urgent-product-fix
-next: nothing; live since 2026-12-28 (v0.28.1). The owner may lower the anonymous total (Left open)
+next: nothing; live since 2026-12-28 (v0.28.1). The anonymous total is 200 a day in production (Decisions)
 ---
 # Chat and voice limits
 
@@ -137,9 +137,9 @@ test. No step writes to Aura or Supabase.
 ## Left open (2026-12-28)
 - Live: step 6 in v0.28.0 (#381); step 7 and the pusher's 5 minute connection (owner,
   2026-12-28) in v0.28.1 (#384).
-- For the owner to decide: the total of 1,000 anonymous chat turns a day. A full day of the
-  largest turns costs about $33, a month's budget; the real peak is 10 a day. It is one Fly
-  setting, `DAILY_CHAT_ANON_MAX` on the gateway, no code.
+- For the owner to decide: the share of one anonymous address, still 100 turns a day. With the
+  total at 200, two addresses can use up the day for every visitor; it took ten before.
+  `DAILY_CHAT_ADDRESS_MAX` on the gateway.
 - The ceilings on recordings are still a guess: read the voice spans after a month.
 - The paid extraction case `es-tomorrow` failed in one run on 2026-12-23. Cause not looked at.
 - `README.md` ("Releasing"), `docs/deploy.md` and the root `CLAUDE.md` still say to push the
@@ -243,6 +243,10 @@ test. No step writes to Aura or Supabase.
     `eval_runs.py` now refuses a run that is already stored.
 
 ## Decisions
+- Owner, 2026-12-28: 200 chat turns a day for all anonymous visitors together, not 1,000. A full
+  day of the largest turns then costs about $7, not $33; the real peak is 10 a day. Set as a Fly
+  secret on `laiive-gateway` (`DAILY_CHAT_ANON_MAX`); the default in the code stays 1,000. The
+  tables under Findings show the limits as shipped, before this.
 - Owner, 2026-12-22: the daily ceilings of step 4 are 1,000 chat turns and 100 recordings for all
   anonymous visitors together, 200 turns and 50 recordings for one signed-in account, and
   100 turns and 10 recordings for one anonymous address. The
