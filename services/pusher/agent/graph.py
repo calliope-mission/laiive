@@ -21,12 +21,18 @@ from config import settings
 
 _openai = OpenAI(api_key=settings.openai_api_key)
 
+# The network drops an idle connection and tells nobody, and the driver keeps one
+# for an hour by default: a save after a quiet spell waited 15 s on it. The same
+# number as the retriever's (docs/plans/chat-and-voice-limits.md, Findings).
+CONNECTION_LIFETIME_S = 5 * 60
+
 
 def _build_driver():
     return GraphDatabase.driver(
         settings.neo4j_uri,
         auth=(settings.neo4j_user, settings.neo4j_password),
         connection_timeout=10,
+        max_connection_lifetime=CONNECTION_LIFETIME_S,
         # One writer replica, one write at a time per request — a small pool keeps
         # this service's share of Aura's connection budget out of the retriever's way.
         max_connection_pool_size=settings.neo4j_max_pool_size,
