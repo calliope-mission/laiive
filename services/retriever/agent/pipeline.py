@@ -324,9 +324,13 @@ class Pipeline:
             location = self.executor.home_location(places.home_place)
         if settings.enable_moderation:
             with stage(tracer, turn, "moderate"):
-                result.unsafe = self.safety.detect_injection(
-                    user_message
-                ) or self.safety.moderate(user_message)
+                result.unsafe = self.safety.detect_injection(user_message)
+                if not result.unsafe:
+                    flagged = self.safety.moderate(user_message)
+                    result.unsafe = bool(flagged)
+                    if flagged is None:
+                        # The turn goes on unchecked; the trace says so.
+                        turn.set_attribute("laiive.moderation_failed", True)
 
         if result.unsafe:
             result.classification = Classification(

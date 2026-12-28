@@ -6,6 +6,8 @@ import { readProtocolStream, type ProtocolFrame } from "@/api/sse";
 export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
+  /** The page's own words, not a model's: only these may carry a link. */
+  notice?: boolean;
   /** Cards that arrived with this answer (assistant turns only). */
   events?: EventCard[];
   /** The search hit its fetch limit: there are more than `events`. */

@@ -6,7 +6,7 @@ whole flap recovery and needed a process restart. write_event now heals that
 in-process; these pin the retry to transient errors only.
 """
 
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from laiive_shared import EventDraft
 from laiive_shared.neo4j_writer import UpdateResult, WriteResult
@@ -15,6 +15,13 @@ from agent import graph
 
 FLAP = WriteResult(status="error", message="Unable to retrieve routing information")
 OK = WriteResult(status="created", uid="e-1", name="X")
+
+
+def test_no_connection_is_kept_long_enough_to_die_idle():
+    with patch.object(graph, "GraphDatabase") as database:
+        graph._build_driver()
+    # Well under the 15 idle minutes after which a connection was found dead.
+    assert database.driver.call_args.kwargs["max_connection_lifetime"] == 5 * 60
 
 
 def test_transient_error_rebuilds_the_driver_and_retries(monkeypatch):

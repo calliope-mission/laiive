@@ -155,9 +155,10 @@ class TestChatStreamRequests:
     def test_no_messages_is_400(self, client):
         assert client.post("/chat/stream", json={"messages": []}).status_code == 400
 
-    def test_invalid_role_is_422(self, client):
+    @pytest.mark.parametrize("role", ["nope", "system"])
+    def test_invalid_role_is_422(self, client, role):
         response = client.post(
-            "/chat/stream", json={"messages": [{"role": "nope", "content": "x"}]}
+            "/chat/stream", json={"messages": [{"role": role, "content": "x"}]}
         )
         assert response.status_code == 422
 

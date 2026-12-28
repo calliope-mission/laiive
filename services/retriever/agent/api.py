@@ -138,7 +138,8 @@ class UserLocation(BaseModel):
 
 
 class Message(BaseModel):
-    role: Literal["user", "assistant", "system"]
+    # Never "system": the caller would be writing instructions to the models.
+    role: Literal["user", "assistant"]
     content: str
 
 
