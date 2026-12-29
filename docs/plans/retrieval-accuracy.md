@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: the owner runs `make evals` on steps 4a2 and 4b and merges them; then the slow name check (Findings, 2026-12-29), if the owner agrees, and step 5
+next: the owner merges step 4b (#398) and decides if the slow name check (Findings, 2026-12-29) comes before step 5
 ---
 # Retrieval accuracy (program phase 5)
 
@@ -206,6 +206,10 @@ In the owner's order of 2026-12-28, one PR each.
   surname are missed (15 of 23 found); a prompt line did not change it. An event's own name with no
   artist in it is still read as a genre or a mood ("swing my friend milano" is genre swing). Three
   short Italian or name-only asks were answered in English or Spanish.
+- 2026-12-29, the owner's `make evals LABEL=names-in-titles` for steps 4a2 and 4b, experiment
+  `20261229T121624Z`, commit `3ddbe37`, $0.099: 307 passed, 5 xfailed, 3 xpassed, 0 failed. Against
+  `20261229T102928Z` no case got worse, `named-event` went from known gap to passed, and the 8 new
+  cases pass.
 
 ## Decisions
 - 2026-12-29, step 4b: no full-text index while a scan of the titles is this cheap (14,850
