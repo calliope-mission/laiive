@@ -2,8 +2,8 @@
 
 Common shapes run as parameterized Cypher templates (no LLM, no injection
 surface); "near me" runs point.distance with progressive radius; fuzzy/vibe
-asks rank what the filters leave by event embedding; the long tail falls back to
-LLM-generated Cypher that still passes the read-only guard.
+asks rank what the filters leave by event embedding. No model writes a query
+(owner, 2026-12-17): a count or an exclusion ask gets the plain search.
 
 Every path returns the same standard row shape and is mapped to EventCards
 here — the frontend never parses prose.
@@ -613,56 +613,6 @@ def rows_to_cards(rows: list[dict]) -> list[EventCard]:
     return cards
 
 
-def _get(row: dict, *keys: str):
-    for key in keys:
-        if (value := row.get(key)) is not None:
-            return value
-    return None
-
-
-def flexible_rows_to_cards(rows: list[dict]) -> list[EventCard]:
-    """Best-effort mapping for LLM-generated Cypher rows with arbitrary aliases."""
-    cards = []
-    for row in rows:
-        event = row.get("event") if isinstance(row.get("event"), dict) else row.get("e")
-        props = event if isinstance(event, dict) else row
-        name = _get(props, "name", "event_name", "e.name")
-        if not name:
-            continue
-        artists = (
-            _get(row, "artists", "artist") or _get(props, "artists", "artist") or []
-        )
-        if isinstance(artists, str):
-            artists = [artists]
-        venue = _get(row, "venue", "venue_name", "v.name") or _get(props, "venue")
-        if isinstance(venue, dict):
-            venue = venue.get("name")
-        city = _get(row, "city", "city_name", "c.name") or _get(props, "city")
-        if isinstance(city, dict):
-            city = city.get("name")
-        cards.append(
-            EventCard(
-                uid=str(_get(props, "uid") or ""),
-                name=str(name),
-                artists=[str(a) for a in artists if a],
-                venue=venue,
-                city=city,
-                venue_type=_get(row, "venue_type") or _get(props, "venue_type"),
-                start_at=str(_get(props, "start_at") or "") or None,
-                timezone=_get(row, "timezone") or _get(props, "timezone"),
-                price_min=_get(props, "price_min", "price_amount"),
-                price_max=_get(props, "price_max"),
-                price_currency=_get(props, "price_currency"),
-                description=_get(props, "description"),
-                ticket_url=_get(props, "ticket_url", "url"),
-                source=str(_get(props, "source") or "unknown"),
-                source_url=_get(props, "source_url"),
-                source_domain=_get(props, "source_domain"),
-            )
-        )
-    return cards
-
-
 @dataclass
 class Outcome:
     cards: list[EventCard] = field(default_factory=list)
@@ -680,18 +630,16 @@ class Outcome:
 
 
 class Executor:
-    def __init__(self, neo4j_client, embed_fn, query_builder, geocoder=None):
+    def __init__(self, neo4j_client, embed_fn, geocoder=None):
         """
         Args:
             neo4j_client: read-access client with execute_read(cypher, params).
             embed_fn: text → embedding vector (for the vector leg).
-            query_builder: LLM Cypher generator for the long tail.
             geocoder: resolves a named place to a bounding box when the city
                 template finds nothing. Omitted → the fallback never runs.
         """
         self.neo4j = neo4j_client
         self.embed = embed_fn
-        self.query_builder = query_builder
         self.geocoder = geocoder
 
     def execute(
@@ -704,7 +652,7 @@ class Executor:
         if plan.kind in (PlanKind.TEMPLATE, PlanKind.NEARBY):
             outcome = self._widen_genre(plan, outcome, location, timezone)
         after, before = plan.constraints.start_after, plan.constraints.start_before
-        if (after or before) and plan.kind != PlanKind.LLM_CYPHER and not outcome.error:
+        if (after or before) and not outcome.error:
             # The hour filter also drops every listing with no start time
             # (121 upcoming on 2026-10-14), which the reply has to own.
             if after and before:
@@ -808,16 +756,13 @@ class Executor:
             if plan.kind == PlanKind.NEARBY:
                 return self._execute_nearby(plan.constraints, location)
 
-            if plan.kind == PlanKind.VECTOR:
-                cypher, params = build_vector_query(plan.constraints)
-                params["embedding"] = self.embed(
-                    plan.constraints.free_text or plan.constraints.query_text or ""
-                )
-                return Outcome(
-                    rows_to_cards(self.neo4j.execute_read(cypher, params)), cypher
-                )
-
-            return self._execute_llm_cypher(plan.constraints, timezone)
+            cypher, params = build_vector_query(plan.constraints)
+            params["embedding"] = self.embed(
+                plan.constraints.free_text or plan.constraints.query_text or ""
+            )
+            return Outcome(
+                rows_to_cards(self.neo4j.execute_read(cypher, params)), cypher
+            )
         except Exception as e:
             logger.error(f"Execution failed for {plan.kind}: {e}")
             return Outcome(
@@ -1107,11 +1052,3 @@ class Executor:
                 continue
             found.append(f"{rows[0]['n'] if rows else 0} {label}")
         return found
-
-    def _execute_llm_cypher(
-        self, c: Constraints, timezone: str | None = None
-    ) -> Outcome:
-        generated = self.query_builder.run(c.query_text or "", timezone)
-        if generated.error:
-            return Outcome(error=generated.error, cypher=generated.cypher or None)
-        return Outcome(flexible_rows_to_cards(generated.rows), generated.cypher)

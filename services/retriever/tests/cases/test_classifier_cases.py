@@ -58,8 +58,7 @@ PARAMS = [
 
 
 def test_the_corpus_matches_the_live_prompt_version():
-    """Same machine link as the query-generation set: a prompt bump has to be
-    read against these twenty cases rather than silently outdating them."""
+    """A prompt bump has to be read against these twenty cases rather than silently outdating them."""
     assert CASES_FILE["prompt_version"] == CLASSIFIER_PROMPT_VERSION, (
         f"corpus describes prompt {CASES_FILE['prompt_version']}, classifier.py "
         f"is on {CLASSIFIER_PROMPT_VERSION} - re-read the {len(CASES)} cases "

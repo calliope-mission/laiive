@@ -43,7 +43,6 @@ from .stages.composer import COMPOSER_PROMPT_VERSION, Composer
 from .stages.executor import Executor
 from .stages.resolver import Resolver
 from .stages.router import PlanKind, route
-from .tools.query_builder import QUERY_BUILDER_PROMPT_VERSION, QueryBuilderTool
 from .tools.safety_guard import SafetyGuardTool
 from .utils.llm_utils import get_openai_client
 
@@ -183,7 +182,6 @@ def search_context(
             exclude_defaults=True,
             exclude={
                 "query_text",
-                "needs_custom_cypher",
                 "when",
                 "distance",
                 "others",
@@ -205,7 +203,6 @@ class Pipeline:
         self.classifier = Classifier(chat)
         self.composer = Composer(self.client)
         self.safety = SafetyGuardTool(self.client)
-        self.query_builder = QueryBuilderTool(neo4j_client=neo4j_client)
         # Read-only use: the named-place fallback resolves a neighbourhood to a
         # bounding box. Same store as the writers, so it mostly answers from
         # cache and shares their one-request-per-second gate rather than adding
@@ -213,7 +210,6 @@ class Pipeline:
         self.executor = Executor(
             neo4j_client,
             self._embed,
-            self.query_builder,
             geocoder=NominatimGeocoder(
                 cache_path=settings.geocode_cache_path,
                 store=RedisGeocodeStore(settings.redis_url)
@@ -272,11 +268,9 @@ class Pipeline:
                 "laiive.has_profile": places is not None,
                 "laiive.history_turns": len(history or []),
                 "laiive.model.classifier": settings.classifier_model,
-                "laiive.model.query_builder": settings.query_builder_model,
                 "laiive.model.composer": settings.composer_model,
                 "laiive.prompt.classifier": CLASSIFIER_PROMPT_VERSION,
                 "laiive.prompt.clarifier": CLARIFIER_PROMPT_VERSION,
-                "laiive.prompt.query_builder": QUERY_BUILDER_PROMPT_VERSION,
                 "laiive.prompt.composer": COMPOSER_PROMPT_VERSION,
                 # OpenInference's attribute. Phoenix 20.15 links a trace to a
                 # session from any one span, and this is the root, so the

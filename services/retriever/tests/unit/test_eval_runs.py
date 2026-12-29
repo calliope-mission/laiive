@@ -43,12 +43,6 @@ def test_a_nodeid_names_its_suite_and_case():
     )
     assert (
         eval_collector.suite_of(
-            "tests/cases/test_eval_cases.py::test_generated_cypher_returns_the_right_events[q1]"
-        )
-        == "query_generation"
-    )
-    assert (
-        eval_collector.suite_of(
             "tests/cases/test_resolver_cases.py::test_a_misspelled_city_and_artist"
         )
         == "resolver"
@@ -107,14 +101,14 @@ def test_the_collector_keeps_the_worse_verdict_and_tags_the_case():
     )
     collector.record(
         _item(
-            "tests/cases/test_eval_cases.py::test_generated_cypher_avoids_forbidden_shapes[q]",
+            "tests/cases/test_eval_cases.py::test_injection_case[q]",
             {},
         ),
         _report(passed=True),
     )
     collector.record(
         _item(
-            "tests/cases/test_eval_cases.py::test_generated_cypher_returns_the_right_events[q]",
+            "tests/cases/test_eval_cases.py::test_moderation_case[q]",
             {},
         ),
         _report(failed=True),
@@ -149,10 +143,10 @@ def test_the_collector_keeps_the_worse_verdict_and_tags_the_case():
 
     assert [row["suite"] for row in rows] == [
         "classifier",
-        "query_generation",
         "retrieval",
+        "safety",
     ]
-    classifier, query_gen, retrieval = rows
+    classifier, retrieval, safety = rows
     assert retrieval["cases"] == [
         {"id": "r1", "outcome": "passed", "tags": ["leg:nearby"], "ms": 500}
     ]
@@ -171,13 +165,13 @@ def test_the_collector_keeps_the_worse_verdict_and_tags_the_case():
     }
     assert classifier["duration_ms"] == 1000
     assert all(row["experiment_id"] == collector.run_id for row in rows)
-    # Three of the nine suites ran: a point, not a whole run.
+    # Three of the eight suites ran: a point, not a whole run.
     assert collector.partial(interrupted=False)
     # Two tests on one case: the worse verdict, both bodies' time.
-    assert query_gen["failed"] == 1 and query_gen["cases"] == [
+    assert safety["failed"] == 1 and safety["cases"] == [
         {"id": "q", "outcome": "failed", "tags": [], "ms": 1000}
     ]
-    assert query_gen["prompt_version"] is None
+    assert safety["prompt_version"] is None
 
 
 def test_the_run_is_written_as_json_and_the_script_finds_the_newest(tmp_path):

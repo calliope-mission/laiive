@@ -14,7 +14,6 @@ class PlanKind(StrEnum):
     TEMPLATE = "template"  # parameterized Cypher for the common shapes
     NEARBY = "nearby"  # point.distance with progressive radius
     VECTOR = "vector"  # ranked by event embedding, for fuzzy/vibe asks
-    LLM_CYPHER = "llm_cypher"  # long tail: LLM-generated, read-only-validated
 
 
 @dataclass(frozen=True)
@@ -32,9 +31,7 @@ def route(classification: Classification, has_location: bool) -> list[ExecutionP
 
     plans: list[ExecutionPlan] = []
     for c in classification.sub_queries:
-        if c.needs_custom_cypher:
-            plans.append(ExecutionPlan(PlanKind.LLM_CYPHER, c))
-        elif c.near_me:
+        if c.near_me:
             # Without a location this sub-query cannot run — the classifier
             # marks such turns ambiguous and asks for a place instead.
             if has_location:

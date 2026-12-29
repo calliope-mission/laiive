@@ -95,7 +95,7 @@ class Clarifier:
             mode="json",
             exclude_none=True,
             exclude_defaults=True,
-            exclude={"query_text", "needs_custom_cypher", "doubts"},
+            exclude={"query_text", "doubts"},
         )
         context = (
             f"The search as read so far: {json.dumps(search, ensure_ascii=False)}\n"

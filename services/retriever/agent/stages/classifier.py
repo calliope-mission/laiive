@@ -22,7 +22,7 @@ from config import settings
 
 from ..utils.llm_utils import get_openai_client, sampling
 
-CLASSIFIER_PROMPT_VERSION = "v16"
+CLASSIFIER_PROMPT_VERSION = "v17"
 
 CLASSIFIER_SYSTEM_PROMPT = """You are the query classifier of a live music events assistant backed by a graph database.
 
@@ -59,8 +59,7 @@ Constraints object (every field optional, omit or null when not constrained):
   "distance": "wider" | "closer",  // a follow-up asking to look further out or closer in, with NO number
   "others": boolean,           // "other ones?", "otros", "altri", "d'autres", "not these": events other than the ones just shown
   "free_text": string,         // fuzzy/vibe ask for semantic search, e.g. "intimate candle-lit jazz"
-  "price_max": number,
-  "needs_custom_cypher": boolean  // aggregations or asks the fields above cannot express
+  "price_max": number
 }}
 
 Rules:
@@ -195,7 +194,6 @@ class Constraints(BaseModel):
     others: bool = False
     free_text: Optional[str] = None
     price_max: Optional[float] = None
-    needs_custom_cypher: bool = False
     # Set by the executor only, when the asked genre came back thin: genres
     # the graph scores close to it (NEAR) that the search also accepts.
     near_genres: list[str] = []
@@ -206,7 +204,7 @@ class Constraints(BaseModel):
     # nearest names it holds, for the clarifier (docs/plans/done/name-clarifier.md).
     doubts: list[dict] = []
 
-    @field_validator("near_me", "needs_custom_cypher", "others", mode="before")
+    @field_validator("near_me", "others", mode="before")
     @classmethod
     def _null_bool_is_false(cls, v):
         return False if v is None else v
@@ -407,8 +405,7 @@ def previous_searches(raw: list[dict] | None) -> list[Constraints]:
 
     Hostile input: the chat is ours, but the request is anyone's. Only the
     carried fields and the ring survive, as validated Constraints with short
-    strings; never `needs_custom_cypher` or `query_text`, which steer the
-    LLM-written query.
+    strings; never `query_text`, which is this turn's words.
     """
     keep = {name for group in CARRIED_GROUPS for name in group} | {"found_within_km"}
     out = []
@@ -1128,7 +1125,7 @@ def enforce(
     drops it), so the turn asks where instead of answering "nothing found". A
     search that says nothing about where ("events today") needs the user's
     position just the same (owner, 2026-10-10): it is near me. An artist, venue
-    or country is a place; an aggregation (needs_custom_cypher) is left alone.
+    or country is a place.
     """
     if c.moment in ("refinement", "new_topic") and not has_history:
         c.moment = "first_query"
@@ -1165,7 +1162,6 @@ def enforce(
             c.query_type == "event_search"
             and not has_location
             and not (q.city or q.country_code or q.venue or q.artist or q.group)
-            and not q.needs_custom_cypher
             and not q.is_empty()
         ):
             q.near_me = True

@@ -43,15 +43,15 @@ def test_free_text_routes_to_vector():
     assert [p.kind for p in route(c, has_location=False)] == [PlanKind.VECTOR]
 
 
-def test_custom_cypher_flag_wins():
+def test_a_count_ask_gets_the_plain_search():
+    """No model writes a query (owner, 2026-12-17): "how many techno nights in
+    Berlin?" searches techno in Berlin."""
     c = classify(
         sub_queries=[
-            Constraints(
-                query_text="how many venues host techno?", needs_custom_cypher=True
-            )
+            Constraints(query_text="how many techno?", genre="techno", city="Berlin")
         ]
     )
-    assert [p.kind for p in route(c, has_location=False)] == [PlanKind.LLM_CYPHER]
+    assert [p.kind for p in route(c, has_location=False)] == [PlanKind.TEMPLATE]
 
 
 def test_multi_intent_produces_one_plan_each():

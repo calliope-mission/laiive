@@ -1,4 +1,4 @@
-"""Safety: OpenAI moderation for content, regex guard for generated Cypher.
+"""Safety: OpenAI moderation for content, a regex screen for injection.
 
 The OpenRouter/LlamaGuard layer is gone (05-decisions R3): a client bug meant
 it never actually executed, and OpenAI's moderation endpoint is free and in
@@ -13,7 +13,7 @@ from ..utils.llm_utils import get_openai_client
 
 
 class SafetyGuardTool:
-    """Validates Cypher for read-only-ness and user content via moderation."""
+    """Screens what the user wrote, before any model reads it."""
 
     def __init__(self, client=None):
         self._client = client
@@ -23,49 +23,6 @@ class SafetyGuardTool:
         if self._client is None:
             self._client = get_openai_client()
         return self._client
-
-    # ── Cypher guard (regex, no LLM) ────────────────────────────────────────
-
-    def validate_read_only(self, cypher: str) -> tuple[bool, list[str]]:
-        """Returns (is_safe, violations) for a generated Cypher query."""
-        violations = []
-        cleaned = self._remove_comments_and_strings(cypher)
-        upper = cleaned.upper()
-
-        forbidden = [
-            (r"\bCREATE\b", "CREATE"),
-            (r"\bDELETE\b", "DELETE"),
-            (r"\bMERGE\b", "MERGE"),
-            (r"\bSET\b", "SET"),
-            (r"\bREMOVE\b", "REMOVE"),
-            (r"\bDROP\b", "DROP"),
-            (r"\bDETACH\s+DELETE\b", "DETACH DELETE"),
-        ]
-        for pattern, keyword in forbidden:
-            if re.search(pattern, upper):
-                violations.append(keyword)
-
-        dangerous_apoc = [
-            r"apoc\.export",
-            r"apoc\.import",
-            r"apoc\.trigger",
-            r"apoc\.periodic\.commit",
-            r"apoc\.cypher\.runFile",
-            r"apoc\.load\.driver",
-        ]
-        for pattern in dangerous_apoc:
-            if re.search(pattern, cypher, re.IGNORECASE):
-                violations.append(f"Dangerous APOC procedure: {pattern}")
-
-        return len(violations) == 0, violations
-
-    @staticmethod
-    def _remove_comments_and_strings(cypher: str) -> str:
-        cypher = re.sub(r"//.*?$", "", cypher, flags=re.MULTILINE)
-        cypher = re.sub(r"/\*.*?\*/", "", cypher, flags=re.DOTALL)
-        cypher = re.sub(r"'[^']*'", "''", cypher)
-        cypher = re.sub(r'"[^"]*"', '""', cypher)
-        return cypher
 
     # ── Prompt-injection heuristics (no LLM) ───────────────────────────────
 

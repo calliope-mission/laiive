@@ -13,7 +13,6 @@ from agent.stages.executor import (
     build_template_query,
     build_vector_query,
     pad_bbox,
-    flexible_rows_to_cards,
     rows_to_cards,
 )
 from agent.stages.router import ExecutionPlan, PlanKind
@@ -221,31 +220,12 @@ class TestCardMapping:
         assert card.distance_km == 0.36
         assert card.source == "seed"
 
-    def test_flexible_mapping_of_llm_rows(self):
-        rows = [
-            {
-                "event": {
-                    "uid": "e9",
-                    "name": "Jazz al Palau",
-                    "start_at": "2026-09-01",
-                },
-                "venue_name": "Palau",
-                "city": "Barcelona",
-                "artists": "Marta Sánchez Trio",
-            },
-            {"no_name": True},  # unmappable row is skipped
-        ]
-        cards = flexible_rows_to_cards(rows)
-        assert len(cards) == 1
-        assert cards[0].name == "Jazz al Palau"
-        assert cards[0].artists == ["Marta Sánchez Trio"]
-
 
 class TestExecutorDispatch:
     def test_template_plan_executes_and_maps(self):
         neo4j = Mock()
         neo4j.execute_read.return_value = [STANDARD_ROW]
-        executor = Executor(neo4j, embed_fn=Mock(), query_builder=Mock())
+        executor = Executor(neo4j, embed_fn=Mock())
         outcome = executor.execute(
             ExecutionPlan(PlanKind.TEMPLATE, Constraints(city="Berlin"))
         )
@@ -256,7 +236,7 @@ class TestExecutorDispatch:
     def test_a_start_hour_tells_the_reply_what_was_left_out(self):
         neo4j = Mock()
         neo4j.execute_read.return_value = FIVE_ROWS
-        executor = Executor(neo4j, embed_fn=Mock(), query_builder=Mock())
+        executor = Executor(neo4j, embed_fn=Mock())
         outcome = executor.execute(
             ExecutionPlan(
                 PlanKind.TEMPLATE, Constraints(city="Berlin", start_after="22:00")
@@ -268,7 +248,7 @@ class TestExecutorDispatch:
     def test_an_end_hour_names_the_window_in_the_note(self):
         neo4j = Mock()
         neo4j.execute_read.return_value = FIVE_ROWS
-        executor = Executor(neo4j, embed_fn=Mock(), query_builder=Mock())
+        executor = Executor(neo4j, embed_fn=Mock())
         before = executor.execute(
             ExecutionPlan(
                 PlanKind.TEMPLATE, Constraints(city="Berlin", start_before="21:00")
@@ -287,7 +267,7 @@ class TestExecutorDispatch:
         neo4j = Mock()
         neo4j.execute_read.return_value = []
         embed = Mock(return_value=[0.1] * 1536)
-        executor = Executor(neo4j, embed_fn=embed, query_builder=Mock())
+        executor = Executor(neo4j, embed_fn=embed)
         executor.execute(
             ExecutionPlan(PlanKind.VECTOR, Constraints(free_text="dreamy shoegaze"))
         )
@@ -300,7 +280,7 @@ class TestExecutorDispatch:
     def nearby(self, rows, **constraints):
         neo4j = Mock()
         neo4j.execute_read.return_value = rows
-        executor = Executor(neo4j, embed_fn=Mock(), query_builder=Mock())
+        executor = Executor(neo4j, embed_fn=Mock())
         plan = ExecutionPlan(PlanKind.NEARBY, Constraints(near_me=True, **constraints))
         return executor.execute(plan, location=self.HERE), neo4j
 
@@ -425,7 +405,7 @@ class TestNamedPlaceFallback:
         neo4j = Mock()
         # Any read past the scripted ones finds nothing (the widening steps).
         neo4j.execute_read.side_effect = [*rows, *[[]] * 10]
-        ex = Executor(neo4j, embed_fn=Mock(), query_builder=Mock(), geocoder=geocoder)
+        ex = Executor(neo4j, embed_fn=Mock(), geocoder=geocoder)
         return ex, neo4j
 
     def run(self, ex, city="Kreuzberg", **kwargs):
@@ -740,7 +720,7 @@ class TestAroundAPlace:
         neo4j.execute_read.side_effect = [*rows, *[[]] * 10]
         geocoder = Mock()
         geocoder.geocode.return_value = place
-        return Executor(neo4j, Mock(), Mock(), geocoder=geocoder), neo4j
+        return Executor(neo4j, Mock(), geocoder=geocoder), neo4j
 
     def run(self, ex, **kwargs):
         return ex.execute(
@@ -819,7 +799,7 @@ class TestAroundAPlace:
         assert ex.home_location("Nowhere") is None
         neo4j = Mock()
         neo4j.execute_read.side_effect = Exception("down")
-        assert Executor(neo4j, Mock(), Mock()).home_location("Bergamo") is None
+        assert Executor(neo4j, Mock()).home_location("Bergamo") is None
 
     def test_a_search_from_home_says_whose_place_it_is(self):
         ex, _ = self.executor([FIVE_ROWS])
@@ -852,7 +832,7 @@ class TestAlternatives:
             [{"n": 4}],
             [{"n": 2}],
         ]
-        ex = Executor(neo4j, Mock(), Mock())
+        ex = Executor(neo4j, Mock())
         profile = Profile(
             home_place="Bergamo",
             usual_places=["Torino", "Girona"],
@@ -874,7 +854,7 @@ class TestAlternatives:
     def test_a_liked_genre_is_counted_and_a_home_search_is_not_repeated(self):
         neo4j = Mock()
         neo4j.execute_read.side_effect = [[{"n": 0}], [{"n": 3}], [{"n": 6}]]
-        ex = Executor(neo4j, Mock(), Mock())
+        ex = Executor(neo4j, Mock())
         profile = Profile(
             home_place="Bergamo", usual_places=["Torino"], interests=["techno", "jazz"]
         )
@@ -896,7 +876,7 @@ class TestAlternatives:
         the reply called them jazz; jazz is now counted by name."""
         neo4j = Mock()
         neo4j.execute_read.side_effect = [[{"n": 8}], [{"n": 3}]]
-        ex = Executor(neo4j, Mock(), Mock())
+        ex = Executor(neo4j, Mock())
         profile = Profile(interests=["techno", "jazz"])
         c = Constraints(city="Bergamo", genre="techno")
         assert ex.alternatives(c, PlanKind.TEMPLATE, None, profile) == [
@@ -908,7 +888,7 @@ class TestAlternatives:
     def test_without_a_profile_nothing_changes(self):
         neo4j = Mock()
         neo4j.execute_read.side_effect = [[{"n": 4}]]
-        ex = Executor(neo4j, Mock(), Mock())
+        ex = Executor(neo4j, Mock())
         assert ex.alternatives(
             Constraints(city="Torino", genre="rock"), PlanKind.TEMPLATE, None
         ) == ["4 any genre"]
@@ -916,7 +896,7 @@ class TestAlternatives:
     def test_each_constraint_is_dropped_in_turn_and_counted(self):
         neo4j = Mock()
         neo4j.execute_read.side_effect = [[{"n": 0}], [{"n": 4}], [{"n": 7}]]
-        ex = Executor(neo4j, Mock(), Mock())
+        ex = Executor(neo4j, Mock())
         c = Constraints(
             city="Torino",
             genre="rock",
@@ -942,7 +922,7 @@ class TestAlternatives:
         suggests the weekend or further, from a count."""
         neo4j = Mock()
         neo4j.execute_read.side_effect = [[{"n": 3}], [{"n": 5}], [{"n": 9}]]
-        ex = Executor(neo4j, Mock(), Mock())
+        ex = Executor(neo4j, Mock())
         saturday = Constraints(
             venue="Druso",
             date_from="2026-11-07T00:00:00",
@@ -974,7 +954,7 @@ class TestAlternatives:
     def test_a_pinned_ring_is_widened_to_the_cap_only_near_me(self):
         neo4j = Mock()
         neo4j.execute_read.return_value = [{"n": 9}]
-        ex = Executor(neo4j, Mock(), Mock())
+        ex = Executor(neo4j, Mock())
         pinned = Constraints(near_me=True, radius_km=3.0)
         assert ex.alternatives(pinned, PlanKind.NEARBY, self.HERE) == ["9 within 50 km"]
         assert neo4j.execute_read.call_args[0][1]["radius_m"] == 50000
@@ -987,7 +967,7 @@ class TestAlternatives:
     def test_an_unknown_venue_or_artist_counts_the_place_without_it(self):
         neo4j = Mock()
         neo4j.execute_read.return_value = [{"n": 12}]
-        ex = Executor(neo4j, Mock(), Mock())
+        ex = Executor(neo4j, Mock())
         c = Constraints(city="Bergamo", venue="The Cavern", artist="Nobody")
         assert ex.alternatives(c, PlanKind.TEMPLATE, None) == [
             "12 any venue",
@@ -1002,7 +982,7 @@ class TestAlternatives:
     def test_an_end_hour_is_dropped_together_with_the_start_hour(self):
         neo4j = Mock()
         neo4j.execute_read.return_value = [{"n": 6}]
-        ex = Executor(neo4j, Mock(), Mock())
+        ex = Executor(neo4j, Mock())
         c = Constraints(city="Torino", start_after="20:00", start_before="23:00")
         assert ex.alternatives(c, PlanKind.TEMPLATE, None) == ["6 any start time"]
         params = neo4j.execute_read.call_args[0][1]
@@ -1011,7 +991,7 @@ class TestAlternatives:
     def test_a_failed_count_is_skipped_not_fatal(self):
         neo4j = Mock()
         neo4j.execute_read.side_effect = Exception("boom")
-        ex = Executor(neo4j, Mock(), Mock())
+        ex = Executor(neo4j, Mock())
         assert ex.alternatives(Constraints(genre="rock"), PlanKind.TEMPLATE, None) == []
 
     def test_the_count_query_shares_the_circle_predicates(self):
@@ -1043,7 +1023,7 @@ class TestCloseGenres:
         plan = ExecutionPlan(
             PlanKind.NEARBY, Constraints(near_me=True, radius_km=10, **kwargs)
         )
-        return Executor(neo4j, Mock(), Mock()).execute(plan, self.HERE), neo4j
+        return Executor(neo4j, Mock()).execute(plan, self.HERE), neo4j
 
     def test_a_thin_genre_adds_its_close_genres_and_says_so(self):
         near = [{"slug": "punk-rock", "score": 0.67}]

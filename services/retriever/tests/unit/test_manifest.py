@@ -61,19 +61,18 @@ def test_a_model_a_setting_or_the_commit_is_another_arm():
 
 def test_the_manifest_of_this_tree_names_every_role_and_dataset_and_no_key():
     with (
-        patch.object(settings, "query_builder_reasoning", "low"),
+        patch.object(settings, "classifier_reasoning", "low"),
         patch.object(settings, "composer_reasoning", ""),
     ):
         current = manifest.current()
     assert set(current["roles"]) == {
         "classifier",
         "clarifier",
-        "query_builder",
         "composer",
     }
     # What the client is sent: a reasoning model takes no temperature.
-    builder, composer = current["roles"]["query_builder"], current["roles"]["composer"]
-    assert builder["reasoning"] == "low" and builder["temperature"] is None
+    classifier, composer = current["roles"]["classifier"], current["roles"]["composer"]
+    assert classifier["reasoning"] == "low" and classifier["temperature"] is None
     assert composer["reasoning"] is None
     assert composer["temperature"] == settings.llm_temperature_composer
     assert composer["model"] == settings.composer_model
