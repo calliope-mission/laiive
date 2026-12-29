@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: the owner merges 3c (#395), then runs `make evals` on 4a and merges it; then step 4b, whose index on Aura needs the owner's OK
+next: the owner decides if the `venue_type` filter is fixed before step 4b (Findings, 2026-12-29); 4b's index on Aura needs the owner's OK
 ---
 # Retrieval accuracy (program phase 5)
 
@@ -165,6 +165,10 @@ In the owner's order of 2026-12-28, one PR each.
 - Open, seen the same day: the classifier sometimes adds `venue_type: club` to "un posto dove
   ballare" (2 of 3 runs, 9 results against 50), and 8,734 of 11,792 upcoming events are
   at a venue with no type, so that filter hides most of them.
+- 2026-12-29, the owner's `make evals LABEL=mood-sort` for steps 3c and 4a, experiment
+  `20261229T102928Z`, commit `e09c4b0`, $0.094: 295 passed, 6 xfailed, 3 xpassed, 0 failed. Against
+  `20261229T093507Z` no case got worse and `searches-left-out-are-said` passes again. Both steps
+  are merged (#395, #396).
 
 ## Decisions
 - 2026-12-29, step 3b: an event with no genre is kept when a genre is left out. Dropping them
