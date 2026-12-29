@@ -14,7 +14,13 @@ from typing import Literal, Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from laiive_shared import DEFAULT_LANGUAGE, DETECTION_RULE, normalize_language
-from laiive_shared.normalize import EVENT_FORMATS, genre_family, genre_slug, norm
+from laiive_shared.normalize import (
+    EVENT_FORMATS,
+    event_format,
+    genre_family,
+    genre_slug,
+    norm,
+)
 from loguru import logger
 from pydantic import BaseModel, PrivateAttr, ValidationError, field_validator
 
@@ -172,15 +178,39 @@ Rules:
 - JSON only. No prose, no markdown fences."""
 
 
-def _left_out_word(text: str) -> str:
-    """A genre's slug, or the event format the words name: "no tribute bands"
-    came back as "tribute-band" one run in three (2026-12-29), which is on no
-    event, while the format is "tribute"."""
-    words = "-".join(norm(text).replace("-", " ").split())
-    for kind in EVENT_FORMATS:
-        if words in (kind, f"{kind}s") or words.startswith(f"{kind}-"):
+def named_format(text: str | None, whole: bool = False) -> str:
+    """The event format these words name, "" for none. "No tribute bands" came
+    back as "tribute-band" one run in three (2026-12-29), which is on no event,
+    while the format is "tribute". `whole` takes nothing beside the name: "jam
+    sessions" and not "party on a boat"."""
+    if (kind := event_format(text)) not in ("", "other"):
+        return kind
+    words = "-".join(norm(text or "").replace("-", " ").split())
+    words = "party" if words == "parties" else words
+    for kind in EVENT_FORMATS[:-1]:  # the last is "other"
+        if words in (kind, f"{kind}s"):
             return kind
-    return genre_slug(text) or words
+        if not whole and words.startswith(f"{kind}-"):
+            return kind
+    return ""
+
+
+def _left_out_word(text: str) -> str:
+    """A genre's slug, or the event format the words name."""
+    return named_format(text) or genre_slug(text) or norm(text)
+
+
+def format_is_no_vibe(c: "Classification") -> "Classification":
+    """A kind of night the model filed as a vibe is asked for as a genre is.
+
+    Live, 2026-12-29: "jam sessions in Barcelona", "open mic in London" and
+    "parties this weekend" came back as free_text, 2 of 2 each, so they were
+    ranked by likeness while hundreds of events state the format.
+    """
+    for q in c.sub_queries:
+        if not q.genre and (kind := named_format(q.free_text, whole=True)):
+            q.genre, q.free_text = kind, None
+    return c
 
 
 class Constraints(BaseModel):
@@ -1163,10 +1193,13 @@ def left_out_note(c: Classification) -> str | None:
     """What the reply is told about the searches that did not run."""
     if not c._left_out:
         return None
+    # Only the ones that did not run: told of "the first 4" too, the reply said a
+    # town was not searched that was, 4 times in 20, and 0 in 30 without
+    # (2026-12-29).
     names = ", ".join(c._left_out[:MAX_SUB_QUERIES])
     return (
-        f"too many searches in one message: only the first {MAX_SUB_QUERIES} ran, "
-        f"not {names}; say so and invite the user to ask for the rest next"
+        f"not searched, too many in one message: {names}; say so and invite the "
+        f"user to ask for them next"
     )
 
 
@@ -1339,6 +1372,7 @@ class Classifier:
                 c = typed_hours(c, previous or [], user_message)
                 c = drop_unasked(c, profile, user_message, previous)
                 c = venue_name_is_not_a_filter(c, user_message)
+                c = format_is_no_vibe(c)
                 c = drop_repeated(c, previous or [], user_message)
                 c = merge_previous(c, previous or [])
                 c = settle_genres(c, previous or [])

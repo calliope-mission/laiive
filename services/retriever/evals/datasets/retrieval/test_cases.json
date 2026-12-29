@@ -284,6 +284,14 @@
       "why": "leaving rock out leaves indie-rock out too, the way asking for rock finds it"
     },
     {
+      "id": "a-venue-but-no-dj-sets",
+      "leg": "template",
+      "source": "live graph, 2026-12-29 (plans/retrieval-accuracy.md)",
+      "constraints": {"venue": "Druso", "not_genres": ["dj-set"]},
+      "expect": ["bgm-rock-1", "bgm-jazz-1", "bgm-metal-1"],
+      "why": "a word that is a genre and a format is matched as either, and nights that state no format are none of the two"
+    },
+    {
       "id": "a-city-but-no-festivals",
       "leg": "template",
       "source": "live graph, 2026-12-28 (plans/retrieval-accuracy.md)",

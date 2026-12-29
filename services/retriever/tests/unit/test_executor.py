@@ -640,9 +640,18 @@ class TestGenresLeftOut:
         ):
             assert "$not0_genres" in cypher and params["not0_genres"] == ["rock"]
 
-    def test_a_format_that_is_also_a_genre_slug_goes_by_the_format(self):
-        cypher, params = build_template_query(Constraints(not_genres=["dj-set"]))
-        assert params["not0_format"] == "dj-set" and "not0_genres" not in params
+    def test_a_format_that_is_also_a_genre_slug_goes_by_either(self):
+        """Asked for or left out: 1,227 upcoming DJ sets, 15 of them by genre."""
+        cypher, params = build_template_query(
+            Constraints(genre="dj-set", not_genres=["jam-session"])
+        )
+        assert params["format"] == "dj-set" and params["genres"] == ["dj-set"]
+        assert params["not0_format"] == "jam-session"
+        assert params["not0_genres"] == ["jam-session"]
+        assert "coalesce(e.format, '') = $format" in cypher
+        assert cypher.count("NOT (") == 1
+        _, params = build_template_query(Constraints(genre="tribute-band"))
+        assert params["format"] == "tribute"
 
     def test_a_word_that_is_no_genre_leaves_nothing_out(self):
         cypher, _ = build_template_query(Constraints(not_genres=["live"]))

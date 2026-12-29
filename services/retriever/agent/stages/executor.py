@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 
 from laiive_shared import EventCard
 from laiive_shared.geocode import CENTROID_COLLAPSE_M
-from laiive_shared.normalize import event_format, genre_family, genre_slug, norm
+from laiive_shared.normalize import genre_family, genre_slug, norm
 from loguru import logger
 from neo4j.exceptions import ServiceUnavailable, SessionExpired
 
@@ -25,6 +25,7 @@ from .classifier import (
     Constraints,
     Profile,
     is_left_out,
+    named_format,
     widen_day,
     wider_ring,
 )
@@ -160,12 +161,10 @@ def _genre_clause(
     genre out, so it must never be NULL: `NOT NULL` would drop the event too.
     `prefix` keeps the parameters of several conditions apart.
     """
-    kind = event_format(genre)
-    is_format = kind not in ("", "other", "concert")
-    genres = genre_family(genre) + (near or [])
-    # A few formats are also genre slugs ("dj-set"). Leaving one out goes by the
-    # format, which over a thousand events state and hardly any carry as a genre.
-    if genres and not (prefix and is_format):
+    # A few words are both ("dj-set"), and then either will do: 1,227 upcoming
+    # events stated that format and 15 carried it as a genre (2026-12-29).
+    either = []
+    if genres := genre_family(genre) + (near or []):
         # Extraction emits a composite slug whenever the page names more than
         # one style, and an exact match makes those invisible: 'pop-rock' is on
         # four artists and four events, and answers neither "rock" nor "pop".
@@ -186,28 +185,28 @@ def _genre_clause(
             "OR g.slug CONTAINS '-' + asked + '-')"
         )
         params[f"{prefix}genres"] = genres
-        return (
-            f"(EXISTS {{ MATCH (e)-[:HAS_GENRE]->(g:Genre) WHERE {genre_match} }} OR "
+        either += [
+            f"EXISTS {{ MATCH (e)-[:HAS_GENRE]->(g:Genre) WHERE {genre_match} }}",
             f"EXISTS {{ MATCH (g:Genre)<-[:HAS_GENRE]-(:Artist)-[:PERFORMS_AT]->(e) "
-            f"WHERE {genre_match} }})"
+            f"WHERE {genre_match} }}",
+        ]
+    if (kind := named_format(genre)) not in ("", "concert"):
+        # "tribute bands" names a format, not a genre (owner, 2026-10-13). The
+        # tag is also matched as a genre: events swept before formats existed
+        # carry it as one. A concert is not filtered on: most never say so.
+        # A night of a festival group is a festival night, whatever its own
+        # format says (docs/plans/done/event-groups-and-scenarios.md).
+        params[f"{prefix}format"] = kind
+        params[f"{prefix}group_kinds"] = (
+            ["festival", "distributed_festival"] if kind == "festival" else []
         )
-    if not is_format:
-        return None
-    # "tribute bands" names a format, not a genre (owner, 2026-10-13). The
-    # tag is also matched as a genre: events swept before formats existed
-    # carry it as one. A concert is not filtered on: most never say so.
-    # A night of a festival group is a festival night, whatever its own
-    # format says (docs/plans/done/event-groups-and-scenarios.md).
-    params[f"{prefix}format"] = kind
-    params[f"{prefix}group_kinds"] = (
-        ["festival", "distributed_festival"] if kind == "festival" else []
-    )
-    return (
-        f"(coalesce(e.format, '') = ${prefix}format OR "
-        f"EXISTS {{ MATCH (e)-[:HAS_GENRE]->(:Genre {{slug: ${prefix}format}}) }} OR "
-        "EXISTS { MATCH (e)-[:PART_OF]->(fg:EventGroup) "
-        f"WHERE coalesce(fg.kind, '') IN ${prefix}group_kinds }})"
-    )
+        either += [
+            f"coalesce(e.format, '') = ${prefix}format",
+            f"EXISTS {{ MATCH (e)-[:HAS_GENRE]->(:Genre {{slug: ${prefix}format}}) }}",
+            "EXISTS { MATCH (e)-[:PART_OF]->(fg:EventGroup) "
+            f"WHERE coalesce(fg.kind, '') IN ${prefix}group_kinds }}",
+        ]
+    return f"({' OR '.join(either)})" if either else None
 
 
 def _left_out_genres_note(c: Constraints, cards: list[EventCard]) -> str | None:
@@ -217,15 +216,14 @@ def _left_out_genres_note(c: Constraints, cards: list[EventCard]) -> str | None:
     events carry no genre (5,701 of 11,803 on 2026-12-29), so "40 non-rock
     nights" is more than the graph can say.
     """
-    read: dict = {}
-    words = [w for w in c.not_genres if _genre_clause(w, read, prefix="not_")]
+    words = [w for w in c.not_genres if _genre_clause(w, {})]
     if not words:
         return None
     names = " or ".join(w.replace("-", " ") for w in words)
     note = f"events filed as {names} were left out"
     untold = sum(not card.genres for card in cards)
     # A kind of night ("tribute") is no genre, so a missing genre hides nothing.
-    if untold and "not_genres" in read:
+    if untold and not all(named_format(w) for w in words):
         note += (
             f", but {untold} of these {len(cards)} list no genre: say {names} is left "
             f"out and that some nights list no genre, never 'non-{names}'"
