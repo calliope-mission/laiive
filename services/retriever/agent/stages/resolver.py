@@ -20,7 +20,7 @@ import re
 from laiive_shared.normalize import canonical_city_name, norm
 from loguru import logger
 
-from .classifier import Classification, Constraints, Profile
+from .classifier import Classification, Constraints, Profile, named_format
 
 # "bergmao" scores Bergamo 0.86 and "marsella" Marseille 0.82; "lecco" scores
 # Lecce 0.80, which is why a city is asked of Nominatim before it is fuzzed.
@@ -100,6 +100,13 @@ def same_name(asked: str, name: str) -> bool:
     return shared or _ratio(" ".join(a), " ".join(b)) >= FIRST_WORD_CUTOFF
 
 
+def title_regex(name: str) -> str:
+    """Matches an event's name_norm that says this name as whole words: "low" is
+    not in "slow", and "queen" is in "candlelight: queen & the beatles"."""
+    words = re.escape(norm(name))
+    return rf"(?s).*(?<![\p{{L}}\p{{N}}]){words}(?![\p{{L}}\p{{N}}]).*"
+
+
 def _without(name: str, city: str) -> str:
     """The venue without the city the user put after it: "OGR Torino" → "ogr"."""
     bare = re.sub(rf"\b{re.escape(norm(city))}\b", " ", norm(name))
@@ -170,6 +177,17 @@ class Resolver:
                     f"read {q.venue!r} as the festival {group!r}; confirm it in passing"
                 )
                 q.group, q.venue = group, None
+            elif (
+                not q.artist
+                and closest(q.venue, artists)[1] != "exact"
+                and self._in_a_title(q.venue, q.city)
+            ):
+                # A series sounds like a place: "The Jazz Room" in Barcelona.
+                note = (
+                    f"no venue is called {q.venue!r}, but events are: confirm in "
+                    f"passing that these have it in their name"
+                )
+                q.artist, q.venue = q.venue, None
             elif not q.artist and (other := closest(q.venue, artists)[0]):
                 # The model guesses the kind of a name it does not know
                 # (prompt v12); the graph knows it under the other one.
@@ -185,7 +203,11 @@ class Resolver:
                 notes.append(note)
         if q.artist:
             name, note = self._entity("artist", q.artist, artists)
-            if name:
+            titled = (note or not name) and self._in_a_title(q.artist)
+            if name and note and titled:
+                # Typed as the titles spell it, so it is no misspelling.
+                note = None
+            elif name:
                 q.artist = name
             elif not q.group and (group := self._group_name(q.artist)):
                 note = f"read {q.artist!r} as the festival {group!r}; confirm it in passing"
@@ -199,12 +221,36 @@ class Resolver:
                 # tonight" came as an artist near me and searched 50 km around
                 # Bergamo for a Torino club (replay, 2026-10-19).
                 q.near_me = False
+            elif titled:
+                # "Candlelight: Coldplay" is filed under its quartet, or under
+                # nobody (docs/plans/retrieval-accuracy.md, step 4b).
+                note = None
             else:
                 note = f"no artist called {q.artist!r} is known; say so"
                 q.doubts.append(self._doubt("artist", q.artist, q.city, note, towns))
             if note:
                 notes.append(note)
+        if q.artist and named_format(q.genre or "") == "tribute":
+            # "A Queen tribute": the name finds it. 58 of the 87 upcoming nights
+            # with Queen in their name are not marked as a tribute (2026-12-29).
+            q.genre = None
         return notes
+
+    def _in_a_title(self, asked: str, city: str | None = None) -> bool:
+        """Whether an event still to come says this name in its own."""
+        return bool(
+            self.neo4j.execute_read(
+                "MATCH (e:Event)-[:HOSTED_AT]->(:Venue)-[:LOCATED_IN]->(c:City)\n"
+                "WHERE e.status = 'scheduled' AND e.start_at >= datetime()\n"
+                "  AND ($city_norm IS NULL OR c.name_norm = $city_norm)\n"
+                "  AND e.name_norm =~ $title\n"
+                "RETURN e.uid AS uid LIMIT 1",
+                {
+                    "title": title_regex(asked),
+                    "city_norm": norm(city) if city else None,
+                },
+            )
+        )
 
     def _group_name(self, asked: str) -> str | None:
         """The group a name or an alias names ("C2C" is Club to Club), as

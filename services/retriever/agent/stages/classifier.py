@@ -28,7 +28,7 @@ from config import settings
 
 from ..utils.llm_utils import get_openai_client, sampling
 
-CLASSIFIER_PROMPT_VERSION = "v18"
+CLASSIFIER_PROMPT_VERSION = "v19"
 
 CLASSIFIER_SYSTEM_PROMPT = """You are the query classifier of a live music events assistant backed by a graph database.
 
@@ -148,6 +148,13 @@ Rules:
   marseille" is venue "molotof", city "Marseille"). When you cannot tell
   whether a name is an act or a place, file it as the artist rather than
   leaving it out: code checks every name against the database.
+- Whoever the MUSIC is by is the `artist` too: a composer, or the act a tribute
+  or a candlelight night is about. "a candlelight concert with music by Nino
+  Rota" / "con le musiche di Nino Rota" is artist "Nino Rota", free_text
+  "candlelight concert"; "Dire Straits tribute in Lyon" is artist "Dire
+  Straits", city "Lyon". Never leave that name in `free_text` alone.
+- "Where is X?" / "dov'è X?" / "¿dónde es X?" asks for the event's place: it
+  is not near_me.
 - A named festival, town celebration, convention or programme is a `group`,
   never a venue or an artist. A name is a group only when the message calls
   it one (festival, fest, festa, fira, programma, programme, convention) or

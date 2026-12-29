@@ -47,7 +47,6 @@
     },
     {
       "id": "named-event",
-      "known_gap": "an event asked by its own name finds nothing: the reply says there is no Morricone event, and the Candlelight night never comes back (3 of 3, 2026-11-07)",
       "source": "conversation_logs 2026-09-22, thumbs down three times: the Candlelight Morricone night was never found",
       "language": "it", "timezone": "Europe/Rome",
       "turns": ["dov'è il concerto candlelight con le musiche di morricone?"],

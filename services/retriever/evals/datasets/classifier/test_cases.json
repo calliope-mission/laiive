@@ -1,6 +1,6 @@
 {
   "notes": "Golden set for agent/stages/classifier.py. Labels are what a reader of the message would expect, not a transcript of what the model currently answers - a case the model fails is a finding, not a broken test. Every case runs with timezone Europe/Madrid, so 'today' and 'tomorrow' are that clock's. Values: a string asserts equality (case-insensitive), null asserts the field is empty, 'any' asserts it is filled, 'today'/'tomorrow' assert that date. A case with 'now' runs on that fixed Madrid clock, so its dates are exact.",
-  "prompt_version": "v18",
+  "prompt_version": "v19",
   "test_cases": [
     {
       "id": "tonight-in-madrid",
@@ -1637,6 +1637,26 @@
           "not_genres": null
         }
       }
+    },
+    {
+      "id": "music-by-a-composer-it",
+      "message": "dov'è il concerto candlelight con le musiche di morricone?",
+      "source": "live graph, 2026-12-29 (plans/retrieval-accuracy.md)",
+      "label_note": "Read as a mood near the user 3 times in 10 with v18, so the reply asked for a city.",
+      "expect": {"query_type": "event_search", "language": "it", "sub_query_count": 1, "constraints": {"artist": "any", "near_me": false, "city": null}}
+    },
+    {
+      "id": "a-tribute-to-an-act",
+      "message": "Pink Floyd tribute band near Bergamo",
+      "source": "live graph, 2026-12-29 (plans/retrieval-accuracy.md)",
+      "label_note": "The name was left in free_text, so 46 nights of any tribute band came back.",
+      "expect": {"query_type": "event_search", "sub_query_count": 1, "constraints": {"artist": "Pink Floyd", "city": "Bergamo"}}
+    },
+    {
+      "id": "a-tribute-with-no-name-is-a-genre",
+      "message": "any tribute bands in Milano this month?",
+      "source": "live graph, 2026-12-29 (plans/retrieval-accuracy.md)",
+      "expect": {"query_type": "event_search", "sub_query_count": 1, "constraints": {"genre": "any", "artist": null, "city": "Milano"}}
     }
   ]
 }

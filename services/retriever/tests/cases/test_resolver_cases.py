@@ -183,6 +183,12 @@ def test_a_name_filed_under_the_wrong_kind_is_moved(resolver, filed, name, field
     assert notes == [f"read {name!r} as the {field} {want!r}; confirm it in passing"]
 
 
+def test_a_name_only_the_titles_hold_is_known(resolver):
+    """The Candlelight night is filed under its quartet, not under Morricone."""
+    q, notes = read(resolver, artist="Morricone", city="Bergamo")
+    assert (q.artist, q.doubts, notes) == ("Morricone", [], [])
+
+
 def test_a_misspelled_city_and_artist(resolver):
     q, notes = read(resolver, city="bergmao", artist="trio nocturnos")
     assert q.city == "Bergamo" and q.artist == "Trio Nocturno"

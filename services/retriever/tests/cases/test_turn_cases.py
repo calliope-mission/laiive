@@ -69,7 +69,6 @@ def test_the_corpus_is_well_formed():
 # A fix turns its case green (XPASS) and its id leaves this list.
 KNOWN_GAPS = [
     "venue-branch-in-town",
-    "named-event",
     "towns-around-not-the-city",
     "djs-mean-electronic",
     "clubbing-means-a-club-night",

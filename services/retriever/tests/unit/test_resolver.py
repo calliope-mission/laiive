@@ -1,12 +1,13 @@
 """The resolver reads names against the graph — the graph is a Mock here;
 the frozen-graph cases are in test_resolver_cases.py."""
 
+import re
 from unittest.mock import Mock
 
 from laiive_shared.geocode import GeocodeResult
 
 from agent.stages.classifier import Classification, Constraints, Profile
-from agent.stages.resolver import Resolver, closest, same_name
+from agent.stages.resolver import Resolver, closest, same_name, title_regex
 
 CITIES = ["Madrid", "Bergamo", "Lecce", "Marseille", "Torino"]
 VENUES = {
@@ -24,12 +25,17 @@ VENUES = {
 ARTISTS = ["Klangfeld", "Trio Nocturno", "Forge"]
 # The names people use for a place that are not in its name.
 ALIASES = {"Chorus Life Arena": ["Palabau"]}
+# Names that upcoming events say in their own ("Candlelight: Coldplay").
+IN_TITLES = ["coldplay", "the jazz room", "klangfelt"]
 
 
 def graph():
     neo4j = Mock()
 
     def read(cypher, params=None):
+        if "$title" in cypher:
+            said = any(re.escape(name) in params["title"] for name in IN_TITLES)
+            return [{"uid": "e1"}] if said else []
         if "EventGroup" in cypher:
             return [{"name": "Club to Club", "aliases": ["C2C"]}]
         if "(c:City)" in cypher and "Venue" not in cypher:
@@ -53,6 +59,36 @@ def resolve(geocoder=None, **fields):
     )
     notes = Resolver(graph(), geocoder=geocoder).resolve(c)
     return c.sub_queries[0], notes
+
+
+class TestTitles:
+    """A name that sits in event titles only is no unknown name (step 4b)."""
+
+    def test_an_act_nobody_is_filed_under_is_searched_without_a_doubt(self):
+        q, notes = resolve(artist="Coldplay", city="Madrid")
+        assert (q.artist, q.doubts, notes) == ("Coldplay", [], [])
+
+    def test_a_series_filed_as_a_venue_is_looked_for_in_the_titles(self):
+        q, notes = resolve(venue="The Jazz Room", city="Madrid")
+        assert (q.artist, q.venue, q.doubts) == ("The Jazz Room", None, [])
+        assert "no venue is called 'The Jazz Room', but events are" in notes[0]
+
+    def test_a_name_the_titles_spell_is_no_misspelling(self):
+        q, notes = resolve(artist="Klangfelt")
+        assert (q.artist, notes) == ("Klangfelt", [])
+
+    def test_a_tribute_to_someone_is_found_by_the_name_alone(self):
+        for word in ("tribute", "tribute-band"):
+            assert resolve(artist="Coldplay", genre=word)[0].genre is None
+        assert resolve(genre="tribute")[0].genre == "tribute"
+        assert resolve(artist="Coldplay", genre="jazz")[0].genre == "jazz"
+
+    def test_the_title_has_to_say_it_as_whole_words(self):
+        pattern = title_regex("Mr. Low")
+        assert re.escape("mr. low") in pattern
+        python = pattern.replace(r"[\p{L}\p{N}]", r"\w")
+        assert re.match(python, "nye: mr. low & friends")
+        assert not re.match(python, "mr. lowell")
 
 
 class TestAliases:

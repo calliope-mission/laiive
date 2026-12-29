@@ -29,6 +29,7 @@ from .classifier import (
     widen_day,
     wider_ring,
 )
+from .resolver import title_regex
 from .router import ExecutionPlan, PlanKind
 
 # From this hour an asked start is an evening one, and the small hours before
@@ -81,6 +82,21 @@ UNTYPED_LIKE = {
 }
 
 
+PLAYS = (
+    "EXISTS { MATCH (pa:Artist)-[:PERFORMS_AT]->(e) "
+    "WHERE pa.name_norm CONTAINS $artist_norm }"
+)
+
+
+# The artist's own nights, then those that only name them, then the names it is
+# a part of: "ABBA" is in "Shabba", who came first (live, 2026-12-29).
+PLAYS_RANK = (
+    "CASE WHEN EXISTS { MATCH (pa:Artist)-[:PERFORMS_AT]->(e) "
+    "WHERE pa.name_norm =~ $artist_title } THEN 2 "
+    "WHEN e.name_norm =~ $artist_title THEN 1 ELSE 0 END"
+)
+
+
 def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
     """WHERE fragments + params shared by the template, nearby, and vector paths."""
     where = ["e.status = 'scheduled'"]
@@ -115,11 +131,14 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
         )
         params["group_norm"] = norm(c.group)
     if c.artist:
-        where.append(
-            "EXISTS { MATCH (pa:Artist)-[:PERFORMS_AT]->(e) "
-            "WHERE pa.name_norm CONTAINS $artist_norm }"
-        )
+        # Or in the event's name: "Candlelight: Coldplay" is filed under its
+        # quartet or nobody. 54 upcoming events said Coldplay and 5 were filed
+        # under it; a description added 2 events over 24 names, so it is not
+        # read, and a scan of every title costs 0.02 s, so there is no
+        # full-text index (2026-12-29, step 4b).
+        where.append(f"({PLAYS} OR e.name_norm =~ $artist_title)")
         params["artist_norm"] = norm(c.artist)
+        params["artist_title"] = title_regex(c.artist)
     if c.genre and (clause := _genre_clause(c.genre, params, near=c.near_genres)):
         where.append(clause)
     for i, word in enumerate(c.not_genres):
@@ -296,15 +315,17 @@ def _hour_clauses(c: Constraints, params: dict) -> list[str]:
 
 
 def _best_first(c: Constraints, embedding: list[float] | None) -> str:
-    """The order before date or distance, "" for none: the venues known to be of
-    the kind asked for, then the closest to the vibe. With a kind and no vibe the
+    """The order before date or distance, "" for none: the nights the artist
+    plays before those that only name them, the venues known to be of the kind
+    asked for, then the closest to the vibe. With a kind and no vibe the
     known ones keep their date or distance order."""
     known = (
         "coalesce(venue_type = $venue_type, false)"
         if c.venue_type in UNTYPED_LIKE
         else None
     )
-    order = f"{known} DESC, " if known else ""
+    order = "plays DESC, " if c.artist else ""
+    order += f"{known} DESC, " if known else ""
     if embedding is None:
         return order
     if known and not c.free_text:
@@ -312,15 +333,29 @@ def _best_first(c: Constraints, embedding: list[float] | None) -> str:
     return order + "vibe DESC, "
 
 
+def _standard_return(
+    c: Constraints, embedding: list[float] | None, distance: str = ""
+) -> str:
+    """The standard RETURN with the columns _best_first and a distance sort by."""
+    extra_with, extra_return = distance, ", distance_m" if distance else ""
+    if embedding is not None:
+        extra_with, extra_return = extra_with + VIBE_WITH, extra_return + ", vibe"
+    if c.artist:
+        extra_with += f",\n     {PLAYS_RANK} AS plays"
+        extra_return += ", plays"
+    return STANDARD_RETURN.format(extra_with=extra_with, extra_return=extra_return)
+
+
 def _by_date_or_vibe(
     c: Constraints, params: dict, embedding: list[float] | None
 ) -> str:
     """The RETURN and the order of a search with no distance."""
-    order = f"ORDER BY {_best_first(c, embedding)}start_at LIMIT $limit"
-    if embedding is None:
-        return STANDARD_RETURN.format(extra_with="", extra_return="") + order
-    params["embedding"] = embedding
-    return STANDARD_RETURN.format(extra_with=VIBE_WITH, extra_return=", vibe") + order
+    if embedding is not None:
+        params["embedding"] = embedding
+    return (
+        _standard_return(c, embedding)
+        + f"ORDER BY {_best_first(c, embedding)}start_at LIMIT $limit"
+    )
 
 
 def build_template_query(
@@ -408,12 +443,12 @@ def build_nearby_query(
         "WHERE "
         + "\n  AND ".join(where)
         + "\n"
-        + STANDARD_RETURN.format(
-            extra_with=(
+        + _standard_return(
+            c,
+            embedding,
+            distance=(
                 ",\n     point.distance(v.location, point({latitude: $lat, longitude: $lng})) AS distance_m"
-                + (VIBE_WITH if embedding is not None else "")
             ),
-            extra_return=", distance_m" + (", vibe" if embedding is not None else ""),
         )
         + f"ORDER BY {order}LIMIT $limit"
     )
@@ -447,6 +482,20 @@ def repeats_last(cards: list[EventCard]) -> list[EventCard]:
         (again if show in seen else first).append(card)
         seen.add(show)
     return first + again
+
+
+def title_note(artist: str, cards: list[EventCard]) -> str | None:
+    """A night named after an artist is often a tribute; the reply says so."""
+    named = sum(
+        not any(norm(artist) in norm(a) for a in card.artists) for card in cards
+    )
+    if not named:
+        return None
+    return (
+        f"{named} of these {len(cards)} only have {artist!r} in the event's name and "
+        f"do not list them as playing: say they may be tributes or nights around "
+        f"{artist!r}, never that {artist!r} plays there"
+    )
 
 
 def venue_kind_note(kind: str, cards: list[EventCard]) -> str | None:
@@ -827,6 +876,9 @@ class Executor:
             outcome = self._widen_genre(plan, outcome, location, embedding)
             if vibe and embedding is not None:
                 outcome.cards = repeats_last(outcome.cards)
+            if artist := plan.constraints.artist:
+                if note := title_note(artist, outcome.cards):
+                    outcome.note = f"{outcome.note}; {note}" if outcome.note else note
             if kind in UNTYPED_LIKE:
                 outcome.cards.sort(key=lambda card: card.venue_type != kind)
                 if note := venue_kind_note(kind, outcome.cards):
@@ -1037,7 +1089,7 @@ class Executor:
             return None
         found.note = (
             f"searched within {found.within_km:g} km of {c.city!r}"
-            f"{', nearest first' if embedding is None else ''}, so some events are in nearby towns: say so, and say which town"
+            f"{'' if _best_first(c, embedding) else ', nearest first'}, so some events are in nearby towns: say so, and say which town"
             + offer_wider(found.within_km)
         )
         return found
@@ -1104,7 +1156,7 @@ class Executor:
         )
         found.note = (
             f"searched around {where}: {inside} {found.within_km:g} km"
-            f"{', nearest first' if embedding is None else ''}; say the distance"
+            f"{'' if _best_first(c, embedding) else ', nearest first'}; say the distance"
             + offer_wider(found.within_km)
         )
         return found
