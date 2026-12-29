@@ -25,6 +25,7 @@ Run from `services/retriever`: `config.py` reads the root `.env` as `../../.env`
 ## Conventions
 
 - The names in an ask (city, venue, artist) are checked against the graph in code first (`agent/stages/resolver.py`, difflib + Nominatim, 2026-10-14). Only a doubt code cannot settle (a name the graph holds as both an act and a venue, or under neither; a town nobody knows) goes to one small model call, `agent/stages/clarifier.py` (owner, 2026-10-18). Code owns every radius and date; the model only names things.
+- A vibe ("something intimate") sorts what the other words find and never drops an event; the 0.70 threshold is only for a festival name the graph does not hold and for a vibe with nothing beside it (`agent/stages/router.py`, 2026-12-29).
 - No model writes Cypher (owner, 2026-12-17): the path was retired on 2026-12-28 after a month with none of 54 queries using it (`docs/plans/retrieval-accuracy.md` step 3). An ask the constraints cannot express, a count for one, gets the plain search.
 - A new test goes in `unit/` unless it reads `evals/datasets/`.
 - A prompt sits beside its `*_PROMPT_VERSION`. Change the prompt, bump the version, run the evals.

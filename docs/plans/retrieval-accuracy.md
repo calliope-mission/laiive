@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: the owner merges step 3c; then step 4a, several legs per plan
+next: the owner merges 3c (#395), then runs `make evals` on 4a and merges it; then step 4b, whose index on Aura needs the owner's OK
 ---
 # Retrieval accuracy (program phase 5)
 
@@ -66,8 +66,19 @@ In the owner's order of 2026-12-28, one PR each.
       a format ("dj-set", "jam-session") matches either. A kind of night the classifier files as a
       vibe ("jam sessions", "open mic", "parties") is asked for as a genre (`format_is_no_vibe`).
       The note about searches over the cap names only the ones that did not run. Done 2026-12-29.
-- [ ] 4a. `router.route` picks one leg, and `free_text` beats structured constraints. A plan should
+- [x] 4a. `router.route` picks one leg, and `free_text` beats structured constraints. A plan should
       carry several legs whose results fuse.
+      Built 2026-12-29 as a sort, not a fusion: the measurements below say the vibe score orders
+      well and cuts badly. Beside a city, a genre, a date or a position, the vibe sorts what the
+      template or nearby search finds (`build_template_query`, `build_nearby_query`, the box) and
+      drops nothing; "near me" no longer ignores it. A town's own 20 km come before better fits
+      further out, and the other nights of a show come after the rest (`repeats_last`). The
+      likeness search with its 0.70 stays for a festival name the graph does not hold
+      (`free_text_is_name`) and for a vibe with nothing beside it. If the vibe cannot be embedded,
+      the plain results stand and the reply says so. No prompt change.
+      Owner, 2026-12-29: when nothing fits the mood, show the normal results and say so. So the
+      reply says the closest come first, never that the events are that (`vibe_note`).
+      Test: three graph cases (same events, best fit on top), one turn, one composer case, unit.
 - [ ] 4b. Full-text index over event name/description and artist names, as its own leg.
 - [ ] 5. Empty-result ladder: drop the weakest constraint, widen dates, widen radius; report each
       rung through `Outcome.note`.
@@ -141,6 +152,19 @@ In the owner's order of 2026-12-28, one PR each.
   replies all passed the check, but 4 said a town was not searched that was. 0 of 30 after 3c.
 - Open: only genres and formats can be left out. "Not in Bergamo" is still the known gap
   `towns-around-not-the-city`, and a venue or an artist has no "not" either.
+- 2026-12-29, before step 4a, live graph, read only, 19 vibe asks once each: 12 of 16 about a city
+  found nothing while the same filters without the vibe found 6 to 50 events in all 16; 3 of 3
+  "near me" asks ignored the vibe. The score is no yes or no: "intimate candle-lit" kept 0 of 80
+  jazz nights in Barcelona at 0.70, and 30 once the word "jazz" was added, because they are jazz.
+- 2026-12-29, the sort of step 4a, 18 asks, the first ten shows of each rated by `gpt-6-luna` twice
+  (clashes 0, unclear 1, fits 2) without knowing the order they came from: 0.78 by date, 1.21 by
+  vibe. Four other wordings of the embedded text scored 1.16 to 1.29, none better on clearly more
+  asks than it was worse on, so the user's words are embedded as they are. Weak spots: a single
+  word ("intimate" in Barcelona brings adult parties first, 0.45 against 0.80 by date; "chill" 0.35
+  against 1.00) and "just a voice and a guitar" in Madrid (0.05 against 0.35).
+- Open, seen the same day: the classifier sometimes adds `venue_type: club` to "un posto dove
+  ballare" (2 of 3 runs, 9 results against 50), and 8,734 of 11,792 upcoming events are
+  at a venue with no type, so that filter hides most of them.
 
 ## Decisions
 - 2026-12-29, step 3b: an event with no genre is kept when a genre is left out. Dropping them

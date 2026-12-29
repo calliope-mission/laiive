@@ -245,6 +245,9 @@ class Constraints(BaseModel):
     # "Other ones?": the same search, minus what the last answer showed.
     others: bool = False
     free_text: Optional[str] = None
+    # Set by the resolver and the clarifier: free_text is the name of a festival
+    # the graph does not hold, so it is looked for, not used to sort (router).
+    free_text_is_name: bool = False
     price_max: Optional[float] = None
     # Set by the executor only, when the asked genre came back thin: genres
     # the graph scores close to it (NEAR) that the search also accepts.
@@ -256,7 +259,7 @@ class Constraints(BaseModel):
     # nearest names it holds, for the clarifier (docs/plans/done/name-clarifier.md).
     doubts: list[dict] = []
 
-    @field_validator("near_me", "others", mode="before")
+    @field_validator("near_me", "others", "free_text_is_name", mode="before")
     @classmethod
     def _null_bool_is_false(cls, v):
         return False if v is None else v
@@ -371,7 +374,7 @@ CARRIED_GROUPS = [
     ("artist",),
     ("group",),
     ("venue_type",),
-    ("free_text",),
+    ("free_text", "free_text_is_name"),
     ("price_max",),
 ]
 # Client-carried text is capped before it reaches a prompt or a query.

@@ -211,6 +211,61 @@ class TestVectorQuery:
         )
 
 
+class TestVibe:
+    """A vibe sorts what the other words find, and drops nothing (step 4a)."""
+
+    HERE = {"latitude": 52.52, "longitude": 13.405}
+
+    def run(self, kind, rows, embed=None, **constraints):
+        neo4j = Mock()
+        neo4j.execute_read.return_value = rows
+        embed = embed or Mock(return_value=[0.1])
+        plan = ExecutionPlan(kind, Constraints(free_text="intimate", **constraints))
+        return Executor(neo4j, embed_fn=embed).execute(plan, self.HERE), neo4j
+
+    def test_it_sorts_and_has_no_threshold(self):
+        outcome, neo4j = self.run(PlanKind.TEMPLATE, FIVE_ROWS, venue="Sala")
+        cypher, params = neo4j.execute_read.call_args[0]
+        assert "ORDER BY vibe DESC, start_at" in cypher and "threshold" not in params
+        assert params["embedding"] == [0.1] and params["limit"] == 50
+        assert "only sorted, the closest to 'intimate' first" in outcome.note
+
+    def test_a_town_comes_before_the_better_fits_an_hour_away(self):
+        cypher, params = build_nearby_query(Constraints(), 45.0, 9.0, 50, [0.1], 20)
+        assert "distance_m > $from_m), vibe DESC" in cypher
+        assert params["from_m"] == 20000
+        cypher, params = build_nearby_query(Constraints(), 45.0, 9.0, 50)
+        assert "vibe" not in cypher and "embedding" not in params
+
+    def test_near_me_is_no_longer_said_to_be_nearest_first(self):
+        rows = [
+            {**STANDARD_ROW, "uid": f"e{i}", "name": f"n{i}", "distance_m": 100.0}
+            for i in range(5)
+        ]
+        outcome, _ = self.run(PlanKind.NEARBY, rows, near_me=True)
+        assert len(outcome.cards) == 5
+        assert "nearest first" not in outcome.note and "within" in outcome.note
+
+    def test_a_failed_embedding_still_answers_and_says_so(self):
+        outcome, neo4j = self.run(
+            PlanKind.TEMPLATE,
+            FIVE_ROWS,
+            embed=Mock(side_effect=RuntimeError("no embedding")),
+            venue="Sala",
+        )
+        assert outcome.cards and not outcome.error
+        assert "ORDER BY start_at" in neo4j.execute_read.call_args[0][0]
+        assert "could not be used to sort" in outcome.note
+
+    def test_the_other_nights_of_a_show_come_after_the_rest(self):
+        rows = [
+            {**STANDARD_ROW, "uid": uid, "name": name}
+            for uid, name in (("a1", "A"), ("a2", "A"), ("b1", "B"), ("a3", "A"))
+        ]
+        outcome, _ = self.run(PlanKind.TEMPLATE, rows, venue="Sala")
+        assert [c.uid for c in outcome.cards] == ["a1", "b1", "a2", "a3"]
+
+
 class TestCardMapping:
     def test_standard_row_to_card(self):
         card = rows_to_cards([dict(STANDARD_ROW, distance_m=365.0)])[0]

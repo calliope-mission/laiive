@@ -101,14 +101,16 @@ class TestPipelineErrors:
         pipeline.classifier.classify.return_value = Classification(
             query_type="event_search",
             moment="first_query",
-            sub_queries=[Constraints(city="Madrid", free_text="candle-lit jazz")],
+            sub_queries=[
+                Constraints(city="Madrid", free_text="C2C", free_text_is_name=True)
+            ],
         )
         pipeline.executor.embed = Mock(side_effect=RuntimeError("no embedding"))
         pipeline.composer = Mock()
         pipeline.composer.compose_stream.return_value = iter(["Try again."])
 
         result = TurnResult()
-        list(pipeline.run_turn("candle-lit jazz in madrid", result=result))
+        list(pipeline.run_turn("C2C in madrid", result=result))
         assert result.errors == ["no embedding"]
         told = pipeline.composer.compose_stream.call_args.kwargs
         assert told["search_failed"] is True

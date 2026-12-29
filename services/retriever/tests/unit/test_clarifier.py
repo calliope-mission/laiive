@@ -105,6 +105,7 @@ class TestApply:
             Decision(kind="free_text", name="Club to Club", note="a festival."),
         )
         assert (q.venue, q.free_text) == (None, "Club to Club")
+        assert q.free_text_is_name
         assert note == "a festival; confirm it in passing"
 
 

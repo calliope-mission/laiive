@@ -427,7 +427,7 @@ class Pipeline:
                     with stage(
                         tracer, turn, "execute", {"laiive.plan_kind": str(plan.kind)}
                     ) as span:
-                        outcome = self.executor.execute(plan, location, timezone)
+                        outcome = self.executor.execute(plan, location)
                         # The ring that answered, for the chat and the next turn.
                         plan.constraints.found_within_km = outcome.within_km
                         span.set_attributes(

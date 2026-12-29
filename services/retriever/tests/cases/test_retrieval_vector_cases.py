@@ -108,6 +108,34 @@ def crowd(request, frozen_graph):
             ).consume()
 
 
+@pytest.mark.parametrize(
+    "plan, first, count",
+    [
+        # Beside a city or a position the vibe only sorts: the best fit is on
+        # top and every other night that matches is still there.
+        ((PlanKind.TEMPLATE, {"city": "Madrid"}), "mad-jazz-1", 8),
+        ((PlanKind.NEARBY, {"near_me": True}), "mad-jazz-1", 8),
+        ((PlanKind.TEMPLATE, {"city": "Madrid", "genre": "rock"}), None, 2),
+    ],
+)
+def test_a_vibe_sorts_and_drops_nothing(
+    vector_executor, frozen_graph, plan, first, count
+):
+    _, uids = frozen_graph
+    kind, asked = plan
+    here = {"latitude": 40.4145, "longitude": -3.7003}  # Café Central
+    text = "candle-lit jazz piano, quiet enough to talk over"
+    plain = vector_executor.execute(ExecutionPlan(kind, Constraints(**asked)), here)
+    by_vibe = vector_executor.execute(
+        ExecutionPlan(kind, Constraints(free_text=text, **asked)), here
+    )
+    assert not by_vibe.error, by_vibe.error
+    assert {c.uid for c in by_vibe.cards} == {c.uid for c in plain.cards}
+    assert len(by_vibe.cards) == count
+    if first:
+        assert by_vibe.cards[0].uid == uids[first]
+
+
 @pytest.mark.parametrize("case", CASES, ids=[c["id"] for c in CASES])
 def test_vector_recall_case(case, vector_executor, frozen_graph, crowd):
     _, uids = frozen_graph

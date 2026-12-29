@@ -238,6 +238,7 @@ class Resolver:
             q.artist = artist
             return [f"read {asked!r} as the artist {artist!r}; confirm it in passing"]
         q.free_text = " ".join(filter(None, (q.free_text, asked)))
+        q.free_text_is_name = True
         return [f"no festival called {asked!r} is known; say so if nothing matches"]
 
     def _venue_rows(self, city: str | None) -> list[dict]:

@@ -107,6 +107,7 @@ def test_an_unknown_festival_goes_to_the_vector_leg(resolver):
     """Not in the graph as a group: its name may still be in a description."""
     q, notes = read(resolver, city="Torino", group="Kappa FuturFestival")
     assert (q.group, q.free_text) == (None, "Kappa FuturFestival")
+    assert q.free_text_is_name
     assert notes == [
         "no festival called 'Kappa FuturFestival' is known; say so if nothing matches"
     ]

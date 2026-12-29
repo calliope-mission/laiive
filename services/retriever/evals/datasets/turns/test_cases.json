@@ -97,6 +97,13 @@
       "expect": {"shows": ["bgm-jazz-1"], "hides": ["bgm-rock-1"]}
     },
     {
+      "id": "a-vibe-in-a-city",
+      "source": "live graph, 2026-12-29 (plans/retrieval-accuracy.md step 4a): 12 of 16 vibe asks about a city found nothing",
+      "language": "en", "timezone": "Europe/Rome",
+      "turns": ["something intimate and candle-lit in Madrid"],
+      "expect": {"shows": ["mad-jazz-1", "mad-classical-1", "mad-rock-1"], "hides": ["bcn-jazz-1"]}
+    },
+    {
       "id": "a-city-but-not-rock",
       "source": "live graph, 2026-12-28 (plans/retrieval-accuracy.md)",
       "language": "en", "timezone": "Europe/Rome",

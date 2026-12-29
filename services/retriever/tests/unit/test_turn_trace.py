@@ -37,7 +37,7 @@ class FakeClassifier:
 
 
 class FakeExecutor:
-    def execute(self, plan, location, timezone):
+    def execute(self, plan, location):
         return Outcome(
             cards=[EventCard(uid="e1", name="a gig", artists=[], source="seed")],
             cypher="MATCH (e:Event) RETURN e",
