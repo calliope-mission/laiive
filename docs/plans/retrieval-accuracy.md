@@ -1,7 +1,7 @@
 ---
-status: active
+status: blocked
 step: retrieval
-next: the owner merges the name check fix (step 4c); step 5 is measured and its options shown before it is built
+next: the owner decides whether to close this plan; step 6 has no need in the traffic (3 of 233 turns), and the known gaps are what is left
 ---
 # Retrieval accuracy (program phase 5)
 
@@ -101,12 +101,13 @@ In the owner's order of 2026-12-28, one PR each.
 - [x] 4c. The slow name check (owner, 2026-12-29: before step 5). The resolver reads each list of
       names as one row instead of a row per name. Same lists, no cache, so a new artist is known at
       once. No prompt change, no Aura write. Done 2026-12-29.
-- [ ] 5. Empty-result ladder: drop the weakest constraint, widen dates, widen radius; report each
+- [x] 5. Empty-result ladder: drop the weakest constraint, widen dates, widen radius; report each
       rung through `Outcome.note`.
       First rung done 2026-10-14 in `conversation-improvements.md` step 3: a thin answer
       counts each constraint dropped on its own (`Executor.alternatives`) and the reply
-      suggests the one with events, with its count. Still open: running the best rung as
-      the answer itself, and combining rungs.
+      suggests the one with events, with its count. That is where it stays: the best rung is
+      not run as the answer (owner, 2026-12-29), and combining rungs is not needed. Closed
+      2026-12-29, no code change.
       Owner, 2026-10-10: when nothing matches, the reply says so plainly and suggests a
       concrete way to widen, from what the ladder found ("no rock in Torino this week;
       3 next week"). The replay's "rock in Torino" and "DJ in Bergamo" turns had no
@@ -114,6 +115,7 @@ In the owner's order of 2026-12-28, one PR each.
 - [ ] 6. `pipeline.run_turn` runs sub-queries serially. Run them in a thread pool (never
       `async def` around blocking work) and fuse with reciprocal rank fusion over time,
       distance, geocode precision, text and vector score.
+      Not built: only if traffic shows a need, and it does not yet (findings, 2026-12-29).
 
 ## Findings
 - 2026-12-28, the vibe search on the live graph, read only (14,850 events, 11,912 upcoming, all
@@ -219,8 +221,18 @@ In the owner's order of 2026-12-28, one PR each.
   `20261229T121624Z`, commit `3ddbe37`, $0.099: 307 passed, 5 xfailed, 3 xpassed, 0 failed. Against
   `20261229T102928Z` no case got worse, `named-event` went from known gap to passed, and the 8 new
   cases pass.
+- 2026-12-29, before step 5, production traces from October to 2026-12-22, totals only: of 236 searches,
+  28 found nothing and 35 found 1 to 4 events. All 28 had events with one constraint dropped, so
+  combining rungs is not needed. In the order later date, any price, any genre, the user's own
+  towns, the first rung with events is the date for 14, the price for 4, the genre for 4 and a
+  town for 3; the other 3 had a way out only without the venue or the artist they named.
+- 2026-12-29, for step 6, production traces from 2026-10-29 to 2026-12-22: of 233 turns that searched, 230
+  ran one search and 3 ran two. Side by side those 3 would have saved at most 0.06, 0.24 and
+  1.5 s, of turns of 5 to 9 s. A turn's searches take 0.27 s (median).
 
 ## Decisions
+- Owner, 2026-12-29, step 5: an empty search only suggests, as it does now. It does not show the
+  nearest events in place of an answer, and there is no button.
 - 2026-12-29, step 4b: no full-text index while a scan of the titles is this cheap (14,850
   events). Worth another look if title reads pass half a second.
 - 2026-12-29, step 3b: an event with no genre is kept when a genre is left out. Dropping them
