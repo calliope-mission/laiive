@@ -24,6 +24,7 @@ from agent.stages.classifier import (
     resolve_dates,
     resolve_distance,
     resolve_when,
+    settle_genres,
     typed_hours,
     weekday_words,
     widen_day,
@@ -832,6 +833,53 @@ class TestFollowUp:
     def test_an_empty_refinement_repeats_the_search(self):
         c = Classification(query_type="event_search", moment="refinement")
         assert merge_previous(c, self.BEFORE).sub_queries[0].city == "Bergamo"
+
+    def test_a_genre_left_out_is_carried_until_it_is_cleared(self):
+        before = [Constraints(city="Bergamo", genre="jazz", not_genres=["rock"])]
+        q = merge_previous(self._turn(city="Torino"), before).sub_queries[0]
+        assert (q.genre, q.not_genres) == ("jazz", ["rock"])
+        q = merge_previous(self._turn(not_genres=["pop"]), before).sub_queries[0]
+        assert (q.genre, q.not_genres) == ("jazz", ["pop"])
+        q = merge_previous(self._turn(cleared=["not_genres"]), before).sub_queries[0]
+        assert (q.genre, q.not_genres) == ("jazz", [])
+
+    def _settled(self, before: list[Constraints], **fields) -> tuple:
+        moment = "refinement" if before else "first_query"
+        c = merge_previous(self._turn(moment=moment, **fields), before)
+        q = settle_genres(c, before).sub_queries[0]
+        return q.genre, q.not_genres
+
+    def test_a_genre_asked_for_and_left_out_keeps_the_newer_one(self):
+        rock, no_rock = [Constraints(genre="indie-rock")], [Constraints()]
+        no_rock[0].not_genres = ["rock", "pop"]
+        assert self._settled(rock, not_genres=["rock"]) == (None, ["rock"])
+        assert self._settled(no_rock, genre="rock") == ("rock", ["pop"])
+        # The model said both in one breath: the message leaves it out.
+        assert self._settled([], genre="rock", not_genres=["rock"]) == (None, ["rock"])
+        assert self._settled([], genre="tribute", not_genres=["tribute"])[0] is None
+        # A narrower genre left out is no contradiction.
+        only = self._settled([], genre="jazz", not_genres=["latin-jazz"])
+        assert only == ("jazz", ["latin-jazz"])
+
+    def test_the_genres_left_out_are_read_leniently(self):
+        """The chat sends them back, so they are anyone's words."""
+        read = [
+            Constraints(not_genres=v).not_genres
+            for v in (None, "Rock", ["R&B", "rock", "Rock", 3, ""], {"a": 1})
+        ]
+        assert read == [[], ["rock"], ["rnb", "rock"], []]
+        kinds = ["tribute-band", "Tribute Bands", "DJ sets", "jam-session", "festivals"]
+        assert Constraints(not_genres=kinds).not_genres == [
+            "tribute",
+            "dj-set",
+            "jam-session",
+            "festival",
+        ]
+        assert (
+            len(Constraints(not_genres=[f"g{i}" for i in range(50)]).not_genres) == 10
+        )
+        back = previous_searches([{"city": "Bergamo", "not_genres": ["rock"]}])
+        assert back[0].not_genres == ["rock"]
 
     def test_a_new_topic_starts_clean(self):
         q = merge_previous(self._turn(moment="new_topic", genre="jazz"), self.BEFORE)

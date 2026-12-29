@@ -91,11 +91,17 @@
     },
     {
       "id": "follow-up-leaves-a-genre-out",
-      "known_gap": "leaving a genre out on a follow-up ('the ones that are not rock') finds nothing at Druso, so the jazz night never comes back (3 of 3, 2026-11-07)",
       "source": "conversation_logs 2026-10-13, thumbs down: 'and not rock' at the same venue",
       "language": "en", "timezone": "Europe/Rome",
       "turns": ["concerts at Druso", "and the ones that are not rock?"],
       "expect": {"shows": ["bgm-jazz-1"], "hides": ["bgm-rock-1"]}
+    },
+    {
+      "id": "a-city-but-not-rock",
+      "source": "live graph, 2026-12-28 (plans/retrieval-accuracy.md)",
+      "language": "en", "timezone": "Europe/Rome",
+      "turns": ["concerts in Bergamo but not rock"],
+      "expect": {"shows": ["bgm-jazz-1", "bgm-candle-1", "bgm-daste-1"], "hides": ["bgm-rock-1", "grs-dieci-1"]}
     },
     {
       "id": "where-does-an-artist-play",

@@ -71,7 +71,6 @@ KNOWN_GAPS = [
     "venue-branch-in-town",
     "named-event",
     "towns-around-not-the-city",
-    "follow-up-leaves-a-genre-out",
     "djs-mean-electronic",
     "clubbing-means-a-club-night",
     "a-garbled-word",

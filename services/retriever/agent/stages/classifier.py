@@ -14,7 +14,7 @@ from typing import Literal, Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from laiive_shared import DEFAULT_LANGUAGE, DETECTION_RULE, normalize_language
-from laiive_shared.normalize import genre_slug, norm
+from laiive_shared.normalize import EVENT_FORMATS, genre_family, genre_slug, norm
 from loguru import logger
 from pydantic import BaseModel, PrivateAttr, ValidationError, field_validator
 
@@ -22,7 +22,7 @@ from config import settings
 
 from ..utils.llm_utils import get_openai_client, sampling
 
-CLASSIFIER_PROMPT_VERSION = "v17"
+CLASSIFIER_PROMPT_VERSION = "v18"
 
 CLASSIFIER_SYSTEM_PROMPT = """You are the query classifier of a live music events assistant backed by a graph database.
 
@@ -46,6 +46,7 @@ Constraints object (every field optional, omit or null when not constrained):
   "city": string,              // where, at city scale or smaller, e.g. "Madrid"
   "country_code": string,      // ISO-3166-1 alpha-2 when a COUNTRY is asked, e.g. "ES"
   "genre": string,             // genre slug: lowercase, hyphenated, e.g. "indie-rock"
+  "not_genres": [string, ...], // genres to LEAVE OUT, as slugs: "but not rock" → ["rock"]
   "artist": string,
   "venue": string,
   "group": string,             // a NAMED festival, town celebration, convention or programme, as typed: "Club to Club", "C2C", "Festa Major de Gràcia"
@@ -121,11 +122,19 @@ Rules:
   too; it is still the answer to "where". Keep the parent city with it when the
   user gave one ("Kreuzberg, Berlin"), because the same neighbourhood name
   exists in several countries. Never leave a place in `free_text`.
-- A music genre named anywhere in the ask ALWAYS becomes `genre`, as a slug,
+- A music genre the user wants, named anywhere in the ask, ALWAYS becomes `genre`, as a slug,
   however terse the phrasing: "jazz in Madrid" is genre "jazz" + city "Madrid";
   "jazz near me" is genre "jazz" + near_me true.
   Never drop it, and never leave it in `free_text` alone — `free_text` is for
   vibes that are not a genre ("intimate candle-lit", "something loud").
+- A genre or a kind of night the user does NOT want ("not rock", "anything but
+  techno", "no tribute bands", "niente metal", "tranne il jazz", "sin
+  reggaeton", "sauf le rap", "res de rock") goes in `not_genres`, never in
+  `genre` and never in `free_text`: "concerts in Torino but not rock" is city
+  "Torino", not_genres ["rock"]; "no tribute bands" is not_genres ["tribute"],
+  "no DJ sets" ["dj-set"]. List every one still left out. Asked for again
+  ("ok, rock then"), it is `genre` and no longer in `not_genres`; "rock is fine
+  too" is `cleared` ["not_genres"].
 - A name you do not know is still a name. "any Fiume Lento gigs near me?" is
   artist "Fiume Lento"; "DJ Tramuntana" and "DJ Marmo" are artists, not a
   format; a name after at / al / all' / au / chez is a venue even when you
@@ -163,11 +172,24 @@ Rules:
 - JSON only. No prose, no markdown fences."""
 
 
+def _left_out_word(text: str) -> str:
+    """A genre's slug, or the event format the words name: "no tribute bands"
+    came back as "tribute-band" one run in three (2026-12-29), which is on no
+    event, while the format is "tribute"."""
+    words = "-".join(norm(text).replace("-", " ").split())
+    for kind in EVENT_FORMATS:
+        if words in (kind, f"{kind}s") or words.startswith(f"{kind}-"):
+            return kind
+    return genre_slug(text) or words
+
+
 class Constraints(BaseModel):
     query_text: Optional[str] = None
     city: Optional[str] = None
     country_code: Optional[str] = None
     genre: Optional[str] = None
+    # "But not rock": genres, or formats ("tribute"), the search leaves out.
+    not_genres: list[str] = []
     artist: Optional[str] = None
     venue: Optional[str] = None
     # A named festival, celebration or convention: an EventGroup in the graph
@@ -209,6 +231,17 @@ class Constraints(BaseModel):
     def _null_bool_is_false(cls, v):
         return False if v is None else v
 
+    @field_validator("not_genres", mode="before")
+    @classmethod
+    def _left_out_genres(cls, v):
+        """Slugs, each once, a kind of night under the graph's own word for it.
+        Anything but strings is dropped, not a retry: the chat sends this back."""
+        items = [v] if isinstance(v, str) else v if isinstance(v, list) else []
+        words = [
+            _left_out_word(s[:PREVIOUS_TEXT_MAX]) for s in items if isinstance(s, str)
+        ]
+        return list(dict.fromkeys(w for w in words if w))[:NOT_GENRES_MAX]
+
     @field_validator("start_after", "start_before", mode="before")
     @classmethod
     def _clock(cls, v):
@@ -245,6 +278,7 @@ class Constraints(BaseModel):
                 self.city,
                 self.country_code,
                 self.genre,
+                self.not_genres,
                 self.artist,
                 self.venue,
                 self.group,
@@ -303,6 +337,7 @@ CARRIED_GROUPS = [
     # A new hour replaces both bounds; the model re-emits the one it keeps.
     ("start_after", "start_before"),
     ("genre",),
+    ("not_genres",),
     ("artist",),
     ("group",),
     ("venue_type",),
@@ -313,6 +348,7 @@ CARRIED_GROUPS = [
 PREVIOUS_TEXT_MAX = 80
 USUAL_PLACES_MAX = 5
 INTERESTS_MAX = 10
+NOT_GENRES_MAX = 10
 
 
 class Profile(BaseModel):
@@ -725,12 +761,48 @@ def merge_previous(c: Classification, previous: list[Constraints]) -> Classifica
             # By identity: `0 in (None, False)` is true, so "only free ones"
             # (price_max 0) read as left out and lost its price (2026-12-25).
             if any(
-                getattr(q, name) is not None and getattr(q, name) is not False
+                (value := getattr(q, name)) is not None
+                and value is not False
+                and value != []
                 for name in group
             ):
                 continue
             for name in group:
                 setattr(q, name, getattr(before, name))
+    return c
+
+
+def is_left_out(genre: str, not_genres: list[str]) -> bool:
+    """Whether leaving `not_genres` out leaves this genre out too: "rock" covers
+    "indie-rock", as the executor's filter does, never the other way round."""
+    slug = f"-{genre_slug(genre)}-"
+    return norm(genre) in not_genres or any(
+        f"-{spelling}-" in slug
+        for word in not_genres
+        for spelling in genre_family(word)
+    )
+
+
+def settle_genres(c: Classification, previous: list[Constraints]) -> Classification:
+    """A genre both asked for and left out finds nothing, so the older one goes.
+
+    "Not rock" after a rock search carries the rock over, and "ok, rock then"
+    after "not rock" carries the exclusion. What the previous search left out
+    and did not ask for is the old one; anywhere else the exclusion is this
+    turn's, and the genre goes.
+    """
+    for i, q in enumerate(c.sub_queries):
+        if not q.genre or not is_left_out(q.genre, q.not_genres):
+            continue
+        before = previous[min(i, len(previous) - 1)] if previous else None
+        if (
+            before
+            and c.moment == "refinement"
+            and is_left_out(q.genre, before.not_genres)
+        ):
+            q.not_genres = [w for w in q.not_genres if not is_left_out(q.genre, [w])]
+        else:
+            q.genre = None
     return c
 
 
@@ -1082,7 +1154,8 @@ def cap_searches(c: Classification) -> Classification:
 def search_name(q: Constraints) -> str:
     """A few words for a search: what tells it apart from its neighbours."""
     named = (q.genre, q.artist, q.group, q.venue, q.city, q.country_code)
-    words = " ".join(v for v in named if v) or q.free_text or q.query_text or "one more"
+    parts = [v for v in named if v] + [f"not {g}" for g in q.not_genres]
+    words = " ".join(parts) or q.free_text or q.query_text or "one more"
     return words[:60]
 
 
@@ -1268,6 +1341,7 @@ class Classifier:
                 c = venue_name_is_not_a_filter(c, user_message)
                 c = drop_repeated(c, previous or [], user_message)
                 c = merge_previous(c, previous or [])
+                c = settle_genres(c, previous or [])
                 c = resolve_distance(c, previous or [], user_message)
                 # Before the rules: a search that will not run asks nothing.
                 c = cap_searches(c)

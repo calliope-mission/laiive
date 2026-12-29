@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: the owner merges step 3 (PR #393, its `make evals` is clean); then step 4a, several legs per plan
+next: the owner runs `make evals` on step 3b (classifier prompt v18) and merges it; then step 4a, several legs per plan
 ---
 # Retrieval accuracy (program phase 5)
 
@@ -53,6 +53,15 @@ In the owner's order of 2026-12-28, one PR each.
       with the guard; the injection and moderation cases stay. The admin console loses its query
       builder tab. Old bench rows and eval runs stay in Supabase, so its role check is unchanged,
       and the Experiments tab still draws the old query-generation runs.
+- [x] 3b. "Not rock" leaves rock out (owner, 2026-12-29: before 4a). The ask was a plain search
+      and the reply claimed the exclusion. A new constraint, `not_genres`, holds genres and event
+      formats; every leg applies it as the negation of the genre filter, so "not rock" leaves
+      indie-rock out too, by the event's own genres or its artists'. It carries over to the next
+      turn; a genre asked for and left out at once keeps the newer one (`settle_genres`). A thin
+      answer counts "with rock included". Classifier prompt v18, composer unchanged.
+      An event with no genre stays in the answer, and the reply is told how many there are.
+      Test: ten classifier cases, three template and nearby cases, one vibe case, two turns
+      (one is the closed gap `follow-up-leaves-a-genre-out`), unit tests. Done 2026-12-29.
 - [ ] 4a. `router.route` picks one leg, and `free_text` beats structured constraints. A plan should
       carry several legs whose results fuse.
 - [ ] 4b. Full-text index over event name/description and artist names, as its own leg.
@@ -100,7 +109,7 @@ In the owner's order of 2026-12-28, one PR each.
   - Lost: "the cheapest gig in London this week" came back as one gig (not checked); now over 50,
     and the reply says it cannot tell the cheapest. "Which venue has the most events?" with no
     place gets a reply that it cannot compare venues; before, it named one from the ten rows read.
-  - Open, and the same before: a "not X" ask is a plain search, but the reply claims the exclusion.
+  - Closed by step 3b: a "not X" ask is a plain search, but the reply claims the exclusion.
     "Concerts in Bergamo this week but not rock" says "40 non-rock options", with an
     alternative-rock night among them.
 - The same day the evals' language detector moved to `gpt-6-luna` (its own PR): the reds of
@@ -112,7 +121,21 @@ In the owner's order of 2026-12-28, one PR each.
   The run is unlabelled.
   - Its graph reads were slow (retrieval median 514 ms a case, 33 before): a cold test database.
     The same cases run twice on one container: up to 4 s a case, then 0.07 s for the same ones.
+- 2026-12-29, the live graph, read only: 5,701 of 11,803 upcoming events have no genre, their own
+  or their artists', and 708 state no format. So a genre left out is only what is filed under it.
+  - "Concerts in Bergamo this week but not rock", 4 of 4 after step 3b: 39 events, none filed as
+    rock, 15 with no genre, and the reply says both. Nine more asks in English, Italian and Spanish
+    (techno, jazz, metal, rock, DJ sets, tribute bands): none leaked. One of them, "something loud
+    in Milano but not metal", found nothing.
+- Open, found the same day, older than this plan: a format that is also a genre slug is searched as
+  a genre only. "Jam session" finds 1 of the 244 upcoming ones, "dj set" 15 of 1,227, "open mic" 0
+  of 17 ("tribute" finds all 418). The fix is one condition in `executor._genre_clause`, where
+  leaving one out already goes by the format; it may also close `djs-mean-electronic`.
+- Open: only genres and formats can be left out. "Not in Bergamo" is still the known gap
+  `towns-around-not-the-city`, and a venue or an artist has no "not" either.
 
 ## Decisions
+- 2026-12-29, step 3b: an event with no genre is kept when a genre is left out. Dropping them
+  would hide about half of what is on; the reply says some nights list no genre.
 - Owner, 2026-12-28: the order above. The vibe search first; parallel sub-queries last, and only
   if traffic shows a need.

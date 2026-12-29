@@ -43,6 +43,7 @@ ASKED_FIELDS = (
     "city",
     "country_code",
     "genre",
+    "not_genres",
     "artist",
     "venue",
     "group",
