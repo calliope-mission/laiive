@@ -152,6 +152,9 @@ class ChatRequestSSE(BaseModel):
     # because a client that sends none is not broken -- it falls back to UTC,
     # which is what every client did before this existed.
     timezone: Optional[str] = None
+    # The page's language, for a message that has none of its own ("Coldplay",
+    # "jazz Milano"). A client that sends none gets English, as before.
+    language: Optional[str] = None
     # The last answer's search.context, sent back by the chat. Client input:
     # the classifier keeps only known fields, with capped strings.
     previous: Optional[List[dict]] = None
@@ -458,6 +461,7 @@ async def chat_stream(request: ChatRequestSSE, raw: Request):
             request.shown,
             request.profile,
             session_id_from(raw),
+            request.language,
         ),
         media_type="text/event-stream",
         headers={
@@ -479,6 +483,7 @@ def _generate(
     shown: list[str] | None = None,
     profile: dict | None = None,
     session_id: str = "",
+    ui_language: str | None = None,
 ):
     """Named-event frames from the shared protocol.
 
@@ -502,6 +507,7 @@ def _generate(
             shown=shown,
             profile=profile,
             session_id=session_id,
+            ui_language=ui_language,
         ):
             yield sse_frame(payload)
     except Exception as e:

@@ -1,7 +1,7 @@
 ---
-status: blocked
+status: active
 step: retrieval
-next: the owner decides whether to close this plan; step 6 has no need in the traffic (3 of 233 turns), and the known gaps are what is left
+next: the owner runs `make evals LABEL=weak-spots` on step 7 and merges it; clean, the plan is done and moves to done/
 ---
 # Retrieval accuracy (program phase 5)
 
@@ -116,6 +116,18 @@ In the owner's order of 2026-12-28, one PR each.
       `async def` around blocking work) and fuse with reciprocal rank fusion over time,
       distance, geocode precision, text and vector score.
       Not built: only if traffic shows a need, and it does not yet (findings, 2026-12-29).
+- [x] 7. The weak spots left open below (owner, 2026-12-29: fix them, then close). Classifier
+      prompt v20 and code, no Aura write. Done 2026-12-29.
+      - Language: a message with none of its own ("Coldplay", "jazz Milano") takes the page's,
+        which the chat now sends as `language`; a misspelt word counts as the word meant.
+      - An event's own name is searched by name, and a night called exactly that is not said to be
+        a tribute. A surname stays as typed ("morricone").
+      - Clubbing words are the genre `club-night` and DJs `dj-set`: the format, or dance music
+        when the format does not say otherwise. "Clubs in X" is still the kind of venue.
+      - A one-word mood is embedded as a line the classifier writes for it (`vibe_line`).
+      - `not_cities`: "the towns around it, not Bergamo itself".
+      - A venue with a number for a name ("dieci 10") is no hour. "Coming up" is no time window.
+      Test: 14 classifier, 3 retrieval and the unit cases; the five turns known gaps are closed.
 
 ## Findings
 - 2026-12-28, the vibe search on the live graph, read only (14,850 events, 11,912 upcoming, all
@@ -230,7 +242,21 @@ In the owner's order of 2026-12-28, one PR each.
   ran one search and 3 ran two. Side by side those 3 would have saved at most 0.06, 0.24 and
   1.5 s, of turns of 5 to 9 s. A turn's searches take 0.27 s (median).
 
+- 2026-12-29, step 7, live. Classifier v19 against v20: "discoteche a Bergamo" 10 nights, all in Milano,
+  against 33 around Bergamo; "morricone" 23 of 23 nights; "coming up", "prossimi concerti" and
+  "próximos conciertos" got an invented window of 10 to 30 days, or the rest of the month
+  (8 of 8 on the 29th), and now none (6 of 6).
+  - One-word moods, 18 asks, the first ten rated blind three times by `gpt-6-luna` (0 to 2):
+    0.99 by date, 1.17 by the word, 1.56 by a written line, better on 15 and worse on 2. The
+    line was written by `gpt-6-luna` there. With the classifier's own line, a second run: 0.94,
+    1.20 and 1.50, better on 10 and worse on 2; it wrote none for 4 of the 18, which then go by
+    the word. Longer asks keep the user's words.
+  - Still open: a festival the graph does not hold ("Rock in Roma") shows ten nights with a
+    likeness to its name under a reply that says it was not found.
+
 ## Decisions
+- 2026-12-29, step 7: a `dj-set` left out ("no DJ sets") leaves out the stated format only, so
+  techno stays.
 - Owner, 2026-12-29, step 5: an empty search only suggests, as it does now. It does not show the
   nearest events in place of an answer, and there is no button.
 - 2026-12-29, step 4b: no full-text index while a scan of the titles is this cheap (14,850

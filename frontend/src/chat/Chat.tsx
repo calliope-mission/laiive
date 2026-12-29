@@ -299,6 +299,7 @@ export default function Chat() {
               interests: profile.interests,
             }
           : null,
+        language,
         signal: controller.signal,
         handlers: {
           onStatus: (state) => {

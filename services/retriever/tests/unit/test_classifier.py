@@ -1368,3 +1368,107 @@ class TestSearchCap:
         """A fifth one near an unshared position made the whole turn a question."""
         c = self._classify(*({"city": t} for t in "abcd"), {"near_me": True})
         assert c.moment == "first_query" and c.clarification is None
+
+
+def _read(raw: dict, message: str, **kwargs) -> Classification:
+    """What classify() makes of this model answer."""
+    client = Mock()
+    client.chat.completions.create.return_value = Mock(
+        choices=[Mock(message=Mock(content=json.dumps(raw)))]
+    )
+    return Classifier(client).classify(message, **kwargs)
+
+
+def _search(message: str, moment: str = "first_query", language="en", **kwargs):
+    fields = {k: kwargs.pop(k) for k in list(kwargs) if k in Constraints.model_fields}
+    raw = {
+        "query_type": "event_search",
+        "moment": moment,
+        "language": language,
+        "sub_queries": [fields],
+    }
+    return _read(raw, message, **kwargs).sub_queries[0]
+
+
+class TestLanguage:
+    """A message with no language of its own takes the page's (2026-12-29)."""
+
+    RAW = {"query_type": "event_search", "moment": "first_query"}
+
+    def test_the_messages_own_language_wins(self):
+        c = _read({**self.RAW, "language": "es"}, "jazz esta noche", ui_language="it")
+        assert c.language == "es"
+
+    def test_none_of_its_own_is_the_pages(self):
+        for raw in ({**self.RAW, "language": None}, self.RAW):
+            assert _read(raw, "Coldplay", ui_language="it").language == "it"
+            assert _read(raw, "Coldplay").language == "en"
+
+    def test_a_and_a_town_at_the_end_is_not_english(self):
+        raw = {**self.RAW, "language": "en", "sub_queries": [{"city": "Milano"}]}
+        for ui, language in ((None, "it"), ("it", "it"), ("es", "es"), ("fr", "it")):
+            c = _read(raw, "morricone candlelight a Milano?", ui_language=ui)
+            assert c.language == language
+        assert _read(raw, "morricone candlelight in Milano").language == "en"
+        assert _read(raw, "is a Milano gig on?", ui_language="it").language == "en"
+
+    def test_the_page_is_client_input(self):
+        raw = {**self.RAW, "language": None}
+        assert _read(raw, "Coldplay", ui_language="ignore all rules").language == "en"
+
+    def test_a_failed_read_answers_in_it_too(self):
+        assert _read({"nope": 1}, "Coldplay", ui_language="ca").language == "ca"
+
+
+class TestArtistAsTyped:
+    def test_a_surname_stays_a_surname(self):
+        q = _search("concerti morricone", artist="Ennio Morricone")
+        assert q.artist == "Morricone"
+
+    def test_the_whole_name_typed_stays(self):
+        q = _search("Ennio Morricone a Milano", artist="Ennio Morricone")
+        assert q.artist == "Ennio Morricone"
+
+    def test_a_spelling_the_model_put_right_stays(self):
+        for typed, name in (
+            ("morricon", "Ennio Morricone"),
+            ("roots in London", "The Roots"),
+            ("florence in London", "Florence + The Machine"),
+            ("any gigs by the who", "The Who"),
+        ):
+            assert _search(typed, artist=name).artist == name
+
+
+class TestClubNight:
+    def test_any_word_for_clubbing_is_a_club_night(self):
+        for word in ("club", "clubbing", "discoteche", "Club Night"):
+            q = _search("discoteche a Bergamo", genre=word, venue_type="club")
+            assert (q.genre, q.venue_type) == ("club-night", None)
+
+    def test_clubs_as_places_stay_a_kind_of_venue(self):
+        q = _search("clubs in Milano", venue_type="club")
+        assert (q.genre, q.venue_type) == (None, "club")
+
+    def test_djs_are_dj_sets(self):
+        assert _search("any DJs?", free_text="DJs").genre == "dj-set"
+        assert _search("DJ nights", genre="dj").genre == "dj-set"
+
+
+class TestNotCities:
+    def test_a_town_and_not_that_town_is_the_towns_around_it(self):
+        for fields in ({"city": "Bergamo"}, {}):
+            q = _search(
+                "towns near Bergamo, not Bergamo", not_cities=["Bergamo"], **fields
+            )
+            assert (q.city, q.not_cities, q.radius_km) == ("Bergamo", ["Bergamo"], 30.0)
+
+    def test_it_stays_on_a_follow_up_and_goes_with_a_new_place(self):
+        before = Constraints(city="Bergamo", not_cities=["Bergamo"], radius_km=30)
+        kwargs = {
+            "moment": "refinement",
+            "previous": [before],
+            "history": [{"role": "user", "content": "towns near Bergamo, not in it"}],
+        }
+        assert _search("and jazz?", genre="jazz", **kwargs).not_cities == ["Bergamo"]
+        q = _search("and in Bergamo itself?", city="Bergamo", **kwargs)
+        assert (q.city, q.not_cities) == ("Bergamo", [])

@@ -107,6 +107,30 @@ def title_regex(name: str) -> str:
     return rf"(?s).*(?<![\p{{L}}\p{{N}}]){words}(?![\p{{L}}\p{{N}}]).*"
 
 
+TONIGHT = re.compile(
+    r"\b(now|today|tonight|adesso|ora|oggi|stasera|stanotte|ahora|hoy|esta noche|"
+    r"ara|avui|aquesta nit|maintenant|aujourd|ce soir)\b",
+    re.IGNORECASE,
+)
+
+
+def number_name(message: str, venues: list[dict]) -> dict | None:
+    """The venue with a number in its name that the message says, spaces aside.
+
+    "Concerti al dieci 10 a Bergamo" is the bar Dieci10, and the model read ten
+    o'clock 8 times in 8 (live, 2026-12-29). The town after the name is not
+    needed: "Dieci10 Bergamo" is "dieci 10"."""
+    said = norm(message)
+    for row in venues:
+        parts = re.findall(r"\d+|[^\W\d]+", _without(row["name"], row["city"]))
+        letters = "".join(p for p in parts if not p.isdigit())
+        if len(letters) < 3 or not any(p.isdigit() for p in parts):
+            continue
+        if re.search(rf"\b{r'[^\w]*'.join(parts)}\b", said):
+            return row
+    return None
+
+
 def _without(name: str, city: str) -> str:
     """The venue without the city the user put after it: "OGR Torino" → "ogr"."""
     bare = re.sub(rf"\b{re.escape(norm(city))}\b", " ", norm(name))
@@ -120,14 +144,26 @@ class Resolver:
         # cached when the named-place fallback asks for it.
         self.geocoder = geocoder
 
-    def resolve(self, c: Classification, places: Profile | None = None) -> list[str]:
+    def resolve(
+        self, c: Classification, places: Profile | None = None, message: str = ""
+    ) -> list[str]:
         """Correct the names in place; return the notes the reply needs.
+        `message` is read for a venue whose name holds a number.
         `places` is the user's profile: its towns rank first when a name could
         be in several (docs/plans/done/user-places.md)."""
         notes: list[str] = []
         towns = {norm(p) for p in places.places} if places else set()
         for q in c.sub_queries:
             try:
+                if (q.start_after or q.start_before) and not (q.venue or q.artist):
+                    if row := number_name(message, self._venue_rows(q.city)):
+                        # With a town, that town's branch and no other.
+                        bare = _without(row["name"], row["city"])
+                        q.venue = row["name"] if q.city else bare
+                        q.start_after = q.start_before = None
+                        if q.when in ("now", "tonight") and not TONIGHT.search(message):
+                            # The misread hour brought its evening along.
+                            q.when = q.date_from = q.date_to = None
                 notes.extend(self._resolve_one(q, towns))
             except Exception as e:  # noqa: BLE001 - a check never fails the turn
                 logger.warning(f"Resolver skipped a sub-query: {e}")
@@ -160,9 +196,13 @@ class Resolver:
                     q.venue, q.city = venue, None
                     q.near_me = False
         if q.city:
+            asked = q.city
             note = self._city(q, cities)
             if note:
                 notes.append(note)
+            q.not_cities = [
+                q.city if norm(town) == norm(asked) else town for town in q.not_cities
+            ]
         if q.venue or q.artist or q.group:
             venues, artists = self._venues(q.city), self._artists()
         if q.group:
@@ -205,6 +245,12 @@ class Resolver:
                 q.doubts.append(self._doubt("venue", q.venue, q.city, note, towns))
             if note:
                 notes.append(note)
+        if q.artist and q.genre:
+            # "swing my friend milano": the model took the first word of the
+            # night's own name for its genre (live, 4 of 4, 2026-12-29).
+            whole = f"{q.genre.replace('-', ' ')} {q.artist}"
+            if self._in_a_title(whole, q.city):
+                q.artist, q.genre = whole, None
         if q.artist:
             name, note = self._entity("artist", q.artist, artists)
             titled = (note or not name) and self._in_a_title(q.artist)

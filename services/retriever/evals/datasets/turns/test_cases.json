@@ -32,7 +32,6 @@
     },
     {
       "id": "venue-branch-in-town",
-      "known_gap": "'dieci 10' is read as ten o'clock, not as the bar Dieci10: the reply says nothing at ten in Bergamo and neither event comes back (3 of 3, 2026-11-07)",
       "source": "conversation_logs 2026-10-17, thumbs down then up: the venue spelled with and without a space; the bar has a second branch in Grassobbio",
       "language": "it", "timezone": "Europe/Rome",
       "turns": ["concerti al dieci 10 a Bergamo"],
@@ -68,7 +67,6 @@
     },
     {
       "id": "towns-around-not-the-city",
-      "known_gap": "'not Bergamo itself' is not kept: the follow-up reaches Grassobbio and Dalmine but brings Bergamo's own events along (3 of 3, 2026-11-07)",
       "source": "conversation_logs 2026-09-19 and 2026-09-20, thumbs down: 'near Bergamo, not at Bergamo' found nothing",
       "language": "en", "timezone": "Europe/Rome",
       "turns": ["concerts in Bergamo", "and in the towns around it, not Bergamo itself?"],
@@ -154,7 +152,6 @@
     },
     {
       "id": "djs-mean-electronic",
-      "known_gap": "the genre stays as 'dj', which no event carries, so both techno nights are missed (3 of 3 with the first wording, 2 of 2 with this one, 2026-11-07)",
       "source": "conversation_logs 2026-11-06, thumbs down: asking for DJs",
       "language": "en", "timezone": "Europe/Madrid",
       "label_note": "first written 'any DJs playing in Barcelona?', which the model reads as right now (2026-11-07); a fair reading, so the ask names no time now and the case is about the genre alone",
@@ -163,7 +160,6 @@
     },
     {
       "id": "clubbing-means-a-club-night",
-      "known_gap": "'clubbing' brings back the rock gig at Le Molotov, a venue typed club, next to the club night (3 of 3, 2026-11-07)",
       "source": "conversation_logs 2026-10-15, thumbs down: nightclubbing in Marseille",
       "language": "en", "timezone": "Europe/Paris",
       "turns": ["where can I go clubbing in Marseille?"],
@@ -243,7 +239,6 @@
     },
     {
       "id": "a-garbled-word",
-      "known_gap": "a one-word typo is answered in German, not in English (3 of 3, 2026-11-07)",
       "source": "conversation_logs 2026-10-21, thumbs down: a one-word typo",
       "language": "en", "timezone": "Europe/Madrid",
       "turns": ["voncers"],

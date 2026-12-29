@@ -73,11 +73,14 @@ export async function streamChat(
     /** The signed-in user's places and likes, read by the retriever; null when
      * signed out or the row has not loaded yet (docs/plans/done/user-places.md). */
     profile?: UserProfile | null;
+    /** The page's language: the reply's when the message has none of its own,
+     * a bare "Coldplay" for one. */
+    language?: string;
     signal?: AbortSignal;
     handlers?: StreamHandlers;
   } = {},
 ): Promise<string | null> {
-  const { location, profile, signal, handlers = {} } = options;
+  const { location, profile, language, signal, handlers = {} } = options;
   const session = chatSession();
 
   const response = await apiFetch("/api/chat/stream", {
@@ -94,6 +97,7 @@ export async function streamChat(
       // server's. Sent every turn because it is free and a laptop crossing a
       // border between turns is exactly the case that would otherwise be wrong.
       timezone: browserTimezone(),
+      language: language ?? null,
       // The latest search, so "and next month?" keeps the town. A thank-you in
       // between has no search of its own and does not reset it.
       previous: [...messages].reverse().find((m) => m.role === "assistant" && m.context)?.context ?? null,

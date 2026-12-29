@@ -49,7 +49,9 @@ class FakePipeline:
         shown=None,
         profile=None,
         session_id="",
+        ui_language=None,
     ):
+        self.seen_ui_language = ui_language
         self.seen_session_id = session_id
         self.seen_timezone = timezone
         self.seen_previous = previous
@@ -204,6 +206,18 @@ class TestChatStreamV2:
         ).text
         assert "event: error" in body
         assert "event: done" in body  # stream still terminates cleanly
+
+    def test_the_pages_language_reaches_the_pipeline(self, client):
+        pipeline = FakePipeline()
+        api_module._pipeline = pipeline
+        client.post(
+            "/chat/stream",
+            json={
+                "messages": [{"role": "user", "content": "Coldplay"}],
+                "language": "it",
+            },
+        )
+        assert pipeline.seen_ui_language == "it"
 
     def test_the_previous_search_reaches_the_pipeline(self, client):
         pipeline = FakePipeline()

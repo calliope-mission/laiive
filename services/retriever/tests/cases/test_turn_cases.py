@@ -67,13 +67,8 @@ def test_the_corpus_is_well_formed():
 
 # Pinned, in file order: a new gap is a decision, not a side effect of a run.
 # A fix turns its case green (XPASS) and its id leaves this list.
-KNOWN_GAPS = [
-    "venue-branch-in-town",
-    "towns-around-not-the-city",
-    "djs-mean-electronic",
-    "clubbing-means-a-club-night",
-    "a-garbled-word",
-]
+# The last five closed on 2026-12-29 with prompt v20 (docs/plans/retrieval-accuracy.md).
+KNOWN_GAPS: list[str] = []
 
 
 def test_the_known_gaps_are_pinned_and_explained():

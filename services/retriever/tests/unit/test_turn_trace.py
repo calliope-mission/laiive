@@ -49,14 +49,14 @@ class FakeExecutor:
 
 
 class FakeResolver:
-    def resolve(self, classification, places=None):
+    def resolve(self, classification, places=None, message=""):
         return []
 
 
 class DoubtingResolver:
     NOTE = "no venue called 'Forge' is known; say so"
 
-    def resolve(self, classification, places=None):
+    def resolve(self, classification, places=None, message=""):
         classification.sub_queries[0].doubts = [
             {"field": "venue", "asked": "Forge", "candidates": [], "note": self.NOTE}
         ]
