@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: the owner merges steps 2 and 3, each after its `make evals` (composer prompt v7, classifier prompt v17); then step 4a, several legs per plan
+next: the owner merges step 3 (PR #393, its `make evals` is clean); then step 4a, several legs per plan
 ---
 # Retrieval accuracy (program phase 5)
 
@@ -105,6 +105,13 @@ In the owner's order of 2026-12-28, one PR each.
     alternative-rock night among them.
 - The same day the evals' language detector moved to `gpt-6-luna` (its own PR): the reds of
   `20261228T184213Z` were its misreadings.
+- 2026-12-29, the owner's `make evals` for steps 2 and 3 together (composer v7, classifier v17),
+  experiment `20261229T080320Z`, $0.083, against `20261228T184213Z`: no reds. answer_quality 21 of
+  21 (16 of 18), turns 26 passed, 0 failed, 6 known gaps (25, 1, 6), classifier 110 and 1 as
+  before, the other shared suites the same. query_generation is gone and safety has 3 cases (7).
+  The run is unlabelled.
+  - Its graph reads were slow (retrieval median 514 ms a case, 33 before): a cold test database.
+    The same cases run twice on one container: up to 4 s a case, then 0.07 s for the same ones.
 
 ## Decisions
 - Owner, 2026-12-28: the order above. The vibe search first; parallel sub-queries last, and only
