@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: the owner merges the name check fix (step 4c); step 5 is measured and its options shown before it is built
+next: the owner merges the name check fix (step 4c) and chooses what an empty search does in step 5: show the nearest events, only suggest them (as now), or a button
 ---
 # Retrieval accuracy (program phase 5)
 
@@ -219,6 +219,11 @@ In the owner's order of 2026-12-28, one PR each.
   `20261229T121624Z`, commit `3ddbe37`, $0.099: 307 passed, 5 xfailed, 3 xpassed, 0 failed. Against
   `20261229T102928Z` no case got worse, `named-event` went from known gap to passed, and the 8 new
   cases pass.
+- 2026-12-29, before step 5, production traces from October to 2026-12-22, totals only: of 236 searches,
+  28 found nothing and 35 found 1 to 4 events. All 28 had events with one constraint dropped, so
+  combining rungs is not needed. In the order later date, any price, any genre, the user's own
+  towns, the first rung with events is the date for 14, the price for 4, the genre for 4 and a
+  town for 3; the other 3 had a way out only without the venue or the artist they named.
 
 ## Decisions
 - 2026-12-29, step 4b: no full-text index while a scan of the titles is this cheap (14,850
