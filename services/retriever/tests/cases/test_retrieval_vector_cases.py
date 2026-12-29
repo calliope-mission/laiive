@@ -136,6 +136,42 @@ def test_a_vibe_sorts_and_drops_nothing(
         assert by_vibe.cards[0].uid == uids[first]
 
 
+@pytest.fixture
+def untyped_apolo_2(frozen_graph):
+    """Sala Apolo 2 with no kind on file, as three in four live venues are; put
+    back after, since the graph is shared by the session."""
+    client, _ = frozen_graph
+    put = "MATCH (v:Venue {name: 'Sala Apolo 2'}) SET v.venue_type = $kind RETURN v"
+    with client._driver.session(database=TEST_DATABASE) as session:
+        assert session.run(put, kind=None).single()
+        try:
+            yield
+        finally:
+            session.run(put, kind="club").consume()
+
+
+def test_a_venue_with_no_kind_is_in_after_the_known_ones(
+    vector_executor, frozen_graph, untyped_apolo_2
+):
+    _, uids = frozen_graph
+    hint_of = {uid: hint for hint, uid in uids.items()}
+
+    def ask(**fields):
+        plan = ExecutionPlan(PlanKind.TEMPLATE, Constraints(city="Barcelona", **fields))
+        outcome = vector_executor.execute(plan)
+        assert not outcome.error, outcome.error
+        return [hint_of[c.uid] for c in outcome.cards], outcome.note or ""
+
+    clubs, note = ask(venue_type="club")
+    # The known clubs by date, then the club night before the folk one.
+    assert clubs[-2:] == ["bcn-techno-1", "bcn-acoustic-1"], clubs
+    assert set(clubs) == set(ask()[0])
+    assert "at a venue filed as a club and come first" in note
+    # An arena is never a guess, and a bar is never a known club.
+    assert ask(venue_type="arena")[0] == []
+    assert set(ask(venue_type="bar")[0]) == {"bcn-techno-1", "bcn-acoustic-1"}
+
+
 @pytest.mark.parametrize("case", CASES, ids=[c["id"] for c in CASES])
 def test_vector_recall_case(case, vector_executor, frozen_graph, crowd):
     _, uids = frozen_graph

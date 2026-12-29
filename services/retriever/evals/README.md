@@ -87,7 +87,7 @@ harness to invoke: the cases are loaded by pytest, from
   start time and would fail for whoever ran the suite that evening.
 
   **Vectors are frozen.** `agent/scripts/evals/freeze_embeddings.py` embeds the event texts and each
-  vector case's question once and checks the result in (343 KB). Embedding live would make
+  vector case's question once and checks the result in (764 KB). Embedding live would make
   the same case score differently on different days, and a moving number is not a
   measurement. The file is valid only for `text-embedding-3-small`; change the model and it
   must be regenerated, which a test asserts rather than leaves to memory.

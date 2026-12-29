@@ -266,6 +266,51 @@ class TestVibe:
         assert [c.uid for c in outcome.cards] == ["a1", "b1", "a2", "a3"]
 
 
+class TestVenueKind:
+    """ "Clubs in Milano" hid the 734 events at venues with no kind (2026-12-29)."""
+
+    def test_a_venue_with_no_kind_comes_after_the_known_ones(self):
+        cypher, params = build_template_query(Constraints(venue_type="club"), [0.1])
+        assert "(v.venue_type = $venue_type OR v.venue_type IS NULL)" in cypher
+        known = "coalesce(venue_type = $venue_type, false)"
+        # The known ones stay by date; only the others are sorted by likeness.
+        assert (
+            f"ORDER BY {known} DESC, CASE WHEN {known} THEN 0 ELSE vibe END DESC, "
+            "start_at" in cypher
+        )
+        assert params["venue_type"] == "club"
+        cypher, _ = build_template_query(
+            Constraints(venue_type="bar", free_text="cosy"), [0.1]
+        )
+        assert f"ORDER BY {known} DESC, vibe DESC, start_at" in cypher
+
+    def test_an_arena_stays_an_arena(self):
+        for kind in ("arena", "open_air"):
+            cypher, _ = build_template_query(Constraints(venue_type=kind))
+            assert "venue_type IS NULL" not in cypher
+            assert "ORDER BY start_at" in cypher
+
+    def test_the_reply_is_told_which_venues_are_known(self):
+        rows = [
+            {**STANDARD_ROW, "uid": f"e{i}", "name": f"n{i}", "venue_type": kind}
+            for i, kind in enumerate([None, "club", None, None, "club"])
+        ]
+        neo4j = Mock()
+        neo4j.execute_read.return_value = rows
+        embed = Mock(return_value=[0.1])
+        run = Executor(neo4j, embed_fn=embed).execute
+        plan = ExecutionPlan(PlanKind.TEMPLATE, Constraints(venue_type="club"))
+        outcome = run(plan)
+        embed.assert_called_once_with("a club night with DJs and dancing")
+        assert [c.uid for c in outcome.cards] == ["e1", "e4", "e0", "e2", "e3"]
+        assert "2 of these 5 are at a venue filed as a club" in outcome.note
+        assert "closest to" not in outcome.note
+        neo4j.execute_read.return_value = [
+            {**row, "venue_type": "club"} for row in rows
+        ]
+        assert run(plan).note is None
+
+
 class TestCardMapping:
     def test_standard_row_to_card(self):
         card = rows_to_cards([dict(STANDARD_ROW, distance_m=365.0)])[0]
