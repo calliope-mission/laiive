@@ -150,6 +150,17 @@ def untyped_apolo_2(frozen_graph):
             session.run(put, kind="club").consume()
 
 
+def test_a_name_that_is_part_of_another_comes_last(frozen_graph):
+    """ "ABBA in London" began with Shabba (live, 2026-12-29). Here "al" is a word
+    of some titles ("Jazz al Druso") and a part of DJ Spalenga and DJ Calanque."""
+    client, _ = frozen_graph
+    plan = ExecutionPlan(PlanKind.TEMPLATE, Constraints(artist="al"))
+    names = [card.name for card in Executor(client, embed_fn=None).execute(plan).cards]
+    said = [" al " in f" {name.lower()} " for name in names]
+    assert True in said and False in said, names
+    assert said == sorted(said, reverse=True), names
+
+
 def test_a_venue_with_no_kind_is_in_after_the_known_ones(
     vector_executor, frozen_graph, untyped_apolo_2
 ):

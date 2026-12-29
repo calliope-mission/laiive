@@ -311,6 +311,32 @@ class TestVenueKind:
         assert run(plan).note is None
 
 
+class TestNamesInTitles:
+    """ "Coldplay" was in 54 upcoming titles and on 5 line-ups (2026-12-29)."""
+
+    def test_a_name_is_read_in_the_title_too_and_the_act_itself_comes_first(self):
+        cypher, params = build_template_query(Constraints(artist="Coldplay"))
+        assert "OR e.name_norm =~ $artist_title)" in cypher
+        assert "coldplay" in params["artist_title"]
+        assert "ORDER BY plays DESC, start_at" in cypher
+        cypher, _ = build_nearby_query(Constraints(artist="Coldplay"), 45.0, 9.0, 50)
+        assert "AS distance_m" in cypher and "ORDER BY plays DESC, distance_m" in cypher
+        assert "plays" not in build_template_query(Constraints(city="Bergamo"))[0]
+
+    def test_the_reply_is_told_who_is_only_in_the_title(self):
+        rows = [
+            {**STANDARD_ROW, "uid": f"e{i}", "artists": artists}
+            for i, artists in enumerate([["Klangfeld"], ["Quartet"], [], [], []])
+        ]
+        neo4j = Mock()
+        neo4j.execute_read.return_value = rows
+        plan = ExecutionPlan(PlanKind.TEMPLATE, Constraints(artist="Klangfeld"))
+        note = Executor(neo4j, embed_fn=Mock()).execute(plan).note
+        assert "4 of these 5 only have 'Klangfeld' in the event's name" in note
+        neo4j.execute_read.return_value = [rows[0]] * 5
+        assert Executor(neo4j, embed_fn=Mock()).execute(plan).note is None
+
+
 class TestCardMapping:
     def test_standard_row_to_card(self):
         card = rows_to_cards([dict(STANDARD_ROW, distance_m=365.0)])[0]

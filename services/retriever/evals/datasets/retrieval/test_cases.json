@@ -299,6 +299,32 @@
       "expect": ["tor-rock-1", "tor-jazz-1", "tor-indie-1", "tor-late-1", "ven-rock-1"],
       "forbidden": ["tor-c2c-1", "tor-c2c-2", "tor-c2c-3"],
       "why": "a format is left out like a genre, and an event that states no format stays"
+    },
+    {
+      "id": "a-name-only-in-the-title",
+      "leg": "template",
+      "source": "live graph, 2026-12-29 (plans/retrieval-accuracy.md)",
+      "constraints": {"artist": "Morricone"},
+      "expect": ["bgm-candle-1"],
+      "why": "the night is filed under its quartet; only its own name says Morricone"
+    },
+    {
+      "id": "a-name-only-in-a-title-around-a-city",
+      "leg": "template",
+      "source": "live graph, 2026-12-29 (plans/retrieval-accuracy.md)",
+      "constraints": {"artist": "Ennio Morricone", "city": "Bergamo"},
+      "expect": ["bgm-candle-1"],
+      "forbidden": ["bgm-rock-1", "bgm-jazz-1"],
+      "why": "the same, on the search around a town"
+    },
+    {
+      "id": "part-of-a-word-is-not-the-name",
+      "leg": "template",
+      "source": "live graph, 2026-12-29 (plans/retrieval-accuracy.md)",
+      "constraints": {"artist": "Morric"},
+      "expect": [],
+      "forbidden": ["bgm-candle-1"],
+      "why": "a title is read by whole words, or Low would find every slow night"
     }
   ]
 }

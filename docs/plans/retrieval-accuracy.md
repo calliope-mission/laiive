@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: the owner runs `make evals` on step 4a2 and merges it; step 4b is built on the test graph, its index on Aura needs the owner's OK
+next: the owner runs `make evals` on steps 4a2 and 4b and merges them; then the slow name check (Findings, 2026-12-29), if the owner agrees, and step 5
 ---
 # Retrieval accuracy (program phase 5)
 
@@ -86,7 +86,18 @@ In the owner's order of 2026-12-28, one PR each.
       filed as another kind stays out. Arena and open air stay strict: the sort does not find
       them. A thin answer counts "any kind of venue". No prompt change, no Aura write.
       Test: one graph case, one composer case, unit tests. Done 2026-12-29.
-- [ ] 4b. Full-text index over event name/description and artist names, as its own leg.
+- [x] 4b. Full-text index over event name/description and artist names, as its own leg.
+      Built 2026-12-29 without the index and without a leg: the names people miss are in the
+      event's own name, and reading every title costs 0.1 s at most. An artist's name now matches
+      the line-up or the event's name, by whole words (`title_regex`). The nights the artist plays
+      come first, then those that name them, then names it is a part of (`PLAYS_RANK`), and the
+      reply says the middle ones may be tributes (`title_note`). A name only titles hold is no
+      longer unknown, and "The Jazz Room" filed as a venue is looked for there. "A Queen tribute"
+      drops the tribute filter: 58 of 87 Queen nights are not marked as one. Descriptions are not
+      read: over 24 names they added 2 events. Classifier prompt v19: "music by X" and "a tribute
+      to X" name the artist, and "where is X?" is not near me. No Aura write.
+      Test: three retrieval cases, one ranking case, one resolver case, three classifier cases,
+      unit tests; the known gap `named-event` is closed. Done 2026-12-29.
 - [ ] 5. Empty-result ladder: drop the weakest constraint, widen dates, widen radius; report each
       rung through `Outcome.note`.
       First rung done 2026-10-14 in `conversation-improvements.md` step 3: a thin answer
@@ -182,8 +193,23 @@ In the owner's order of 2026-12-28, one PR each.
   Milano" finds 50 against 9 and "jazz bars in London" 50, all of those at untyped venues.
 - Open: "discoteche a Bergamo" and "clubbing" set genre `club` and venue type `club` together, so
   only events tagged with that genre come back (10, all in Milano, for Bergamo).
+- 2026-12-29, step 4b, live graph, read only: upcoming nights with the name on the line-up against
+  in the title only: Coldplay 5 and 49, Hans Zimmer 4 and 35, Queen 13 and 76, Morricone 1 and
+  22, Ludovico Einaudi 0 and 15. "Dov'è il concerto candlelight con le musiche di morricone?" found
+  it 7 of 10 times with prompt v18 and 10 of 10 with v19. A search anywhere takes 0.30 s against
+  0.24, around a town 0.13 against 0.12.
+- Open, older than step 4b: any ask with an artist, a venue or a festival name reads the names of all
+  14,332 artists to check the spelling (`resolver._artists`; 707 when it was written). It takes
+  1.6 to 2 s from the dev box. Six at once reach the 10 s limit, and then the check is skipped
+  without a word: "Queen tribute in London" found nothing that way. Not measured on Fly.
+- Open: the classifier writes "Ennio Morricone" for "morricone", so the nights that say only the
+  surname are missed (15 of 23 found); a prompt line did not change it. An event's own name with no
+  artist in it is still read as a genre or a mood ("swing my friend milano" is genre swing). Three
+  short Italian or name-only asks were answered in English or Spanish.
 
 ## Decisions
+- 2026-12-29, step 4b: no full-text index while a scan of the titles is this cheap (14,850
+  events). Worth another look if title reads pass half a second.
 - 2026-12-29, step 3b: an event with no genre is kept when a genre is left out. Dropping them
   would hide about half of what is on; the reply says some nights list no genre.
 - Owner, 2026-12-28: the order above. The vibe search first; parallel sub-queries last, and only
