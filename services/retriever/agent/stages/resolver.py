@@ -4,7 +4,7 @@ The classifier says which word is the city, the venue and the artist; this
 reads each against the names the graph holds, so "razmatazz" reaches
 Razzmatazz, "choruslife" reaches Chorus Life Arena and "Marsella" reaches
 Marseille (feedback thread name-spelling). Code, not a model call: the lists
-are small (46 cities, 245 venues, 707 artists on 2026-10-14) and difflib from
+are short (225 cities, 2,271 venues, 14,332 artists on 2026-12-29) and difflib from
 the stdlib is enough for a misspelling. A correction is a note for the reply
 and travels back in search.context with the graph's spelling; a name nothing
 matches is a note too, so the reply says that rather than "nothing found".
@@ -133,15 +133,19 @@ class Resolver:
                 logger.warning(f"Resolver skipped a sub-query: {e}")
         return notes
 
-    def _names(self, cypher: str, params: dict | None = None) -> list[str]:
-        return [row["name"] for row in self.neo4j.execute_read(cypher, params or {})]
+    def _names(self, cypher: str) -> list[str]:
+        """One row that holds the whole list. A row per name costs the driver
+        Python time on each: 14,332 artists took 1.7 s against 0.25, and six
+        turns at once ran into the read timeout, so the check was skipped
+        (2026-12-29)."""
+        return self.neo4j.execute_read(cypher)[0]["names"]
 
     def _resolve_one(
         self, q: Constraints, towns: frozenset[str] | set[str] = frozenset()
     ) -> list[str]:
         notes: list[str] = []
         if q.city:
-            cities = self._names("MATCH (c:City) RETURN c.name AS name")
+            cities = self._names("MATCH (c:City) RETURN collect(c.name) AS names")
             if not q.venue and norm(q.city) not in {norm(c) for c in cities}:
                 # The place the user named is a venue, not a town. The venue's
                 # own city is left to the graph: a scoped search would miss a
@@ -295,20 +299,20 @@ class Resolver:
         rows = self.neo4j.execute_read(
             "MATCH (v:Venue)-[:LOCATED_IN]->(c:City)\n"
             "WHERE $city_norm IS NULL OR c.name_norm = $city_norm\n"
-            "RETURN v.name AS name, c.name AS city, v.aliases AS aliases",
+            "RETURN collect([v.name, c.name, v.aliases]) AS venues",
             {"city_norm": norm(city) if city else None},
         )
         return [
-            {"name": name, "city": row["city"]}
-            for row in rows
-            for name in [row["name"], *(row.get("aliases") or [])]
+            {"name": name, "city": town}
+            for venue, town, aliases in rows[0]["venues"]
+            for name in [venue, *(aliases or [])]
         ]
 
     def _venues(self, city: str | None) -> list[str]:
         return [row["name"] for row in self._venue_rows(city)]
 
     def _artists(self) -> list[str]:
-        return self._names("MATCH (a:Artist) RETURN a.name AS name")
+        return self._names("MATCH (a:Artist) RETURN collect(a.name) AS names")
 
     def _venue_as_place(
         self, asked: str, towns: frozenset[str] | set[str] = frozenset()
@@ -345,7 +349,7 @@ class Resolver:
             ("artist", [{"name": a} for a in self._artists()]),
         ]
         if field == "city":
-            cities = self._names("MATCH (c:City) RETURN c.name AS name")
+            cities = self._names("MATCH (c:City) RETURN collect(c.name) AS names")
             kinds.insert(0, ("city", [{"name": c} for c in cities]))
         near = []
         for kind, rows in kinds:
