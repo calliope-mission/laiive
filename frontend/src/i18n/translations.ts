@@ -49,6 +49,10 @@ export interface Translations {
     genericError: string;
     /** The events database is down (Aura paused): an outage, said as one. */
     graphUnavailable: string;
+    /** The model that reads the question did not answer. */
+    questionUnread: string;
+    /** The reply broke; it may follow cards or half a sentence, so it fits both. */
+    replyFailed: string;
     stop: string;
     send: string;
     feedbackUp: string;
@@ -480,6 +484,8 @@ export const translations: Record<Language, Translations> = {
       shared: "Someone sent you this night.",
       genericError: "Something went wrong.",
       graphUnavailable: "I can't reach the events list right now. Try again in a few minutes.",
+      questionUnread: "I couldn't read your question just now. Try again in a moment.",
+      replyFailed: "I couldn't finish my reply. Any events shown still stand; try again in a moment.",
       stop: "Stop",
       send: "Send",
       feedbackUp: "Helpful",
@@ -868,6 +874,8 @@ export const translations: Record<Language, Translations> = {
       shared: "Te han enviado este evento.",
       genericError: "Algo ha ido mal.",
       graphUnavailable: "Ahora mismo no puedo consultar los eventos. Prueba de nuevo en unos minutos.",
+      questionUnread: "No he podido leer tu pregunta. Prueba de nuevo en un momento.",
+      replyFailed: "No he podido terminar la respuesta. Los eventos que veas siguen siendo válidos; prueba de nuevo en un momento.",
       stop: "Detener",
       send: "Enviar",
       feedbackUp: "Útil",
@@ -1258,6 +1266,8 @@ export const translations: Record<Language, Translations> = {
       shared: "Ti hanno mandato questa serata.",
       genericError: "Qualcosa è andato storto.",
       graphUnavailable: "Al momento non riesco a consultare gli eventi. Riprova tra qualche minuto.",
+      questionUnread: "Non sono riuscito a leggere la tua domanda. Riprova tra un momento.",
+      replyFailed: "Non sono riuscito a finire la risposta. Gli eventi che vedi restano validi; riprova tra un momento.",
       stop: "Interrompi",
       send: "Invia",
       feedbackUp: "Utile",
@@ -1650,6 +1660,8 @@ export const translations: Record<Language, Translations> = {
       shared: "T'han enviat aquest esdeveniment.",
       genericError: "Alguna cosa ha anat malament.",
       graphUnavailable: "Ara mateix no puc consultar els esdeveniments. Torna-ho a provar d'aquí a uns minuts.",
+      questionUnread: "No he pogut llegir la teva pregunta. Torna-ho a provar d'aquí a un moment.",
+      replyFailed: "No he pogut acabar la resposta. Els esdeveniments que vegis continuen sent vàlids; torna-ho a provar d'aquí a un moment.",
       stop: "Atura",
       send: "Envia",
       feedbackUp: "Útil",
@@ -2040,6 +2052,8 @@ export const translations: Record<Language, Translations> = {
       shared: "Quelqu'un t'a envoyé cette soirée.",
       genericError: "Quelque chose s'est mal passé.",
       graphUnavailable: "Je n'arrive pas à consulter les événements pour le moment. Réessaie dans quelques minutes.",
+      questionUnread: "Je n'ai pas pu lire ta question. Réessaie dans un instant.",
+      replyFailed: "Je n'ai pas pu finir ma réponse. Les événements affichés restent valables ; réessaie dans un instant.",
       stop: "Arrêter",
       send: "Envoyer",
       feedbackUp: "Utile",

@@ -330,7 +330,7 @@ def test_the_result_sums_the_bench_calls_and_attributes_them_to_cases():
 
 
 def test_a_case_whose_model_call_failed_is_a_miss_even_if_the_fallback_passed():
-    """The composer's "hit a snag" reply passes some rule checks: seen live,
+    """A swallowed call's fallback passes some rule checks: seen live,
     17 errored calls read as 7 of 17 passed."""
     failed_call = {**call("b", 50), "error": "BadRequestError: 400"}
     result = bp.summarise(JOB, ROWS, [call("a", 100), failed_call], partial=False)

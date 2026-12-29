@@ -58,8 +58,7 @@ PARAMS = [
 
 
 def test_the_corpus_matches_the_live_prompt_version():
-    """Same machine link as the query-generation set: a prompt bump has to be
-    read against these twenty cases rather than silently outdating them."""
+    """A prompt bump has to be read against these twenty cases rather than silently outdating them."""
     assert CASES_FILE["prompt_version"] == CLASSIFIER_PROMPT_VERSION, (
         f"corpus describes prompt {CASES_FILE['prompt_version']}, classifier.py "
         f"is on {CLASSIFIER_PROMPT_VERSION} - re-read the {len(CASES)} cases "
@@ -69,7 +68,7 @@ def test_the_corpus_matches_the_live_prompt_version():
 
 def test_every_case_asserts_something():
     """A case with an empty `expect` passes by doing nothing."""
-    assert len(CASES) == 111
+    assert len(CASES) == 138
     ids = [case["id"] for case in CASES]
     assert len(set(ids)) == len(ids), "duplicate case id"
     for case in CASES:
@@ -128,6 +127,7 @@ def test_classifier_case(case):
         else None,
         # The user's places and likes, as the chat sends them (docs/plans/done/user-places.md).
         profile=profile_from(case.get("profile")),
+        ui_language=case.get("ui_language"),
     )
 
     # The rules live in evals/checks.py, shared with the prompt optimizer, so a

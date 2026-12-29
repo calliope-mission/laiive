@@ -43,12 +43,6 @@ def test_a_nodeid_names_its_suite_and_case():
     )
     assert (
         eval_collector.suite_of(
-            "tests/cases/test_eval_cases.py::test_generated_cypher_returns_the_right_events[q1]"
-        )
-        == "query_generation"
-    )
-    assert (
-        eval_collector.suite_of(
             "tests/cases/test_resolver_cases.py::test_a_misspelled_city_and_artist"
         )
         == "resolver"
@@ -107,14 +101,14 @@ def test_the_collector_keeps_the_worse_verdict_and_tags_the_case():
     )
     collector.record(
         _item(
-            "tests/cases/test_eval_cases.py::test_generated_cypher_avoids_forbidden_shapes[q]",
+            "tests/cases/test_eval_cases.py::test_injection_case[q]",
             {},
         ),
         _report(passed=True),
     )
     collector.record(
         _item(
-            "tests/cases/test_eval_cases.py::test_generated_cypher_returns_the_right_events[q]",
+            "tests/cases/test_eval_cases.py::test_moderation_case[q]",
             {},
         ),
         _report(failed=True),
@@ -149,10 +143,10 @@ def test_the_collector_keeps_the_worse_verdict_and_tags_the_case():
 
     assert [row["suite"] for row in rows] == [
         "classifier",
-        "query_generation",
         "retrieval",
+        "safety",
     ]
-    classifier, query_gen, retrieval = rows
+    classifier, retrieval, safety = rows
     assert retrieval["cases"] == [
         {"id": "r1", "outcome": "passed", "tags": ["leg:nearby"], "ms": 500}
     ]
@@ -171,13 +165,13 @@ def test_the_collector_keeps_the_worse_verdict_and_tags_the_case():
     }
     assert classifier["duration_ms"] == 1000
     assert all(row["experiment_id"] == collector.run_id for row in rows)
-    # Three of the nine suites ran: a point, not a whole run.
+    # Three of the eight suites ran: a point, not a whole run.
     assert collector.partial(interrupted=False)
     # Two tests on one case: the worse verdict, both bodies' time.
-    assert query_gen["failed"] == 1 and query_gen["cases"] == [
+    assert safety["failed"] == 1 and safety["cases"] == [
         {"id": "q", "outcome": "failed", "tags": [], "ms": 1000}
     ]
-    assert query_gen["prompt_version"] is None
+    assert safety["prompt_version"] is None
 
 
 def test_the_run_is_written_as_json_and_the_script_finds_the_newest(tmp_path):
@@ -483,7 +477,21 @@ def test_a_case_adds_up_its_calls_tokens_and_dollars():
             tracer, "gpt-6.1-terra", prompt=700, completion=20, reasoning=5, cached=100
         )
         _call(tracer, "mystery-model", prompt=10, completion=2)
-    _call(tracer, eval_collector.DETECTOR, prompt=280, completion=1)
+        # The composer on the detector's own model: still the case's call.
+        _call(tracer, eval_collector.DETECTOR, prompt=1000, completion=40)
+
+    class Detector:
+        """An OpenAI client whose call leaves a span, as the traced one does."""
+
+        def __init__(self):
+            self.chat = self.completions = self
+
+        def create(self, **_):
+            _call(tracer, eval_collector.DETECTOR, prompt=280, completion=1)
+            message = SimpleNamespace(content="en")
+            return SimpleNamespace(choices=[SimpleNamespace(message=message)])
+
+    assert eval_collector.reply_language(Detector(), "Two jazz nights.") == "en"
     collector.start(unknown)
     _call(tracer, "mystery-model", prompt=50, completion=5)
     collector.current = None
@@ -492,29 +500,30 @@ def test_a_case_adds_up_its_calls_tokens_and_dollars():
 
     rows = {row["suite"]: row for row in collector.rows()}
     [case] = rows["turns"]["cases"]
-    assert case["calls"] == 3
+    assert case["calls"] == 4
     assert case["tokens"] == {
-        "prompt": 4510,
-        "completion": 122,
+        "prompt": 5510,
+        "completion": 162,
         "reasoning": 5,
         "cached": 100,
     }
-    # Haiku 3800 x $0.10 + 100 x $0.50, Terra 700 x $1 + 20 x $5, per million.
-    assert case["usd"] == 0.00123
+    # Haiku 3800 x $0.10 + 100 x $0.50, Terra 700 x $1 + 20 x $5, Luna
+    # 1000 x $0.10 + 40 x $0.50, per million.
+    assert case["usd"] == 0.00135
     assert case["uncosted_calls"] == 1
-    # The detector: 280 x $0.15 + 1 x $0.60 per million.
-    assert case["harness"] == {"calls": 1, "usd": 0.000043}
+    # The detector: 280 x $0.10 + 1 x $0.50 per million.
+    assert case["harness"] == {"calls": 1, "usd": 0.000029}
     [odd] = rows["classifier"]["cases"]
     assert odd["calls"] == 1 and odd["usd"] is None and odd["uncosted_calls"] == 1
     assert "harness" not in odd
 
     lines = script.summary(list(rows.values())).splitlines()
     assert lines[1].startswith("turns: 1 passed") and lines[1].endswith(
-        ") | 3 calls, 4,510 in / 122 out, $0.0012, uncosted calls: 1, "
+        ") | 4 calls, 5,510 in / 162 out, $0.0014, uncosted calls: 1, "
         "+$0.0000 harness, 0.5 s"
     )
     assert lines[2] == (
-        "run: 4 calls, 4,560 in / 127 out, $0.0012, uncosted calls: 2, "
+        "run: 5 calls, 5,560 in / 167 out, $0.0014, uncosted calls: 2, "
         "+$0.0000 harness, 1.0 s"
     )
 

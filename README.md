@@ -56,13 +56,13 @@ What the code actually enforces today:
 
 | Risk | Control | Where |
 | --- | --- | --- |
-| Model-written database queries | Two locks: a regex guard rejects anything but reads, and the query runs in a read-only session | `retriever/agent/tools/safety_guard.py`, `clients/neo4j_client.py` |
+| Damage through the database | No model writes a query: every search is a fixed, parameterised one, run in a read-only session | `retriever/agent/stages/executor.py`, `clients/neo4j_client.py` |
 | Prompt injection and harmful asks | Injection check and a moderation call before any model sees the message | `retriever/agent/pipeline.py` |
-| Invented events | Common questions run as fixed, parameterised queries; the composer never lists events — cards come from the graph | `retriever/agent/stages/router.py`, `composer.py` |
+| Invented events | The composer never lists events — cards come from the graph | `retriever/agent/stages/router.py`, `composer.py` |
 | AI writing to the graph unchecked | One write path for the whole system; duplicates are rejected. A promoter's event is written only when the promoter confirms the form. A web sweep writes on its own (next row) | `shared/laiive_shared/neo4j_writer.py` |
 | Mistakes in web data | A sweep writes only the events its duplicate check marks as new, each marked as web-sourced with the page it was read from. Every run leaves a report. One setting puts sweeps back to dry runs that wait for an admin's approval | `services/search` |
 | Unauthorised access | Signed login tokens with the role inside, per-role rate limits, and an internal key so no service is reachable except through the gateway | `services/gateway` |
-| Silent regressions | Labelled eval cases for the safety guard and query shapes run locally (`make check`, `make evals`); a duplicate-detection set is under review | `retriever/evals`, `pusher/evals` |
+| Silent regressions | Labelled eval cases for each step of a chat turn run locally (`make check`, `make evals`); a duplicate-detection set is under review | `retriever/evals`, `pusher/evals` |
 | Opaque behaviour | Every model call in every service can be traced (Arize Phoenix) | `shared/laiive_shared/tracing.py` |
 
 Known gaps, in the open: organiser verification is designed but not live, and duplicate detection
@@ -101,7 +101,6 @@ flowchart LR
   Q([question]) --> SG[safety check] --> C[classifier<br/>agent]
   C --> RT[router<br/>plain code] --> X[executor]
   X -->|fixed queries| G[(graph)]
-  X -->|rare shapes: model-written,<br/>guarded, read-only| G
   G --> CO[composer<br/>agent] --> A([answer + cards + map])
   classDef agent fill:#FF2AA0,color:#0C0A0A,stroke:#0C0A0A
   classDef human fill:#FFB100,color:#0C0A0A,stroke:#0C0A0A

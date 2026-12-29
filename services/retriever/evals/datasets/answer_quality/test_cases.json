@@ -1,6 +1,6 @@
 {
   "notes": "Golden set for agent/stages/composer.py. Every assertion is a rule, not a judge: the composer's prompt makes checkable promises (one or two short sentences, never list events/dates/venues/prices, the conversation's language, one question when asking for the missing detail, never fabricate). A judge is deferred until something in the rubric is genuinely unjudgeable by rule. Cards are fixtures - no graph is read.",
-  "prompt_version": "v6",
+  "prompt_version": "v7",
   "cards": {
     "madrid_jazz": [
       {"uid": "e-1", "name": "Trio Nocturno at Café Central", "artists": ["Trio Nocturno"], "venue": "Café Central", "city": "Madrid", "start_at": "2026-10-03T21:30:00", "price_min": 18.0, "price_currency": "EUR"},
@@ -92,8 +92,6 @@
     {
       "id": "a-note-is-a-limit-not-a-disclaimer",
       "message": "anything in Malasaña tonight?",
-      "check_language": false,
-      "label_note": "language unchecked here, and the reason is the instrument: laiive_shared.detect_language read a correct English reply as Spanish because it carried \"Malasaña\" and \"bossa\". Nine other cases check language; this one would only report the detector's trouble with short text full of foreign proper nouns.",
       "cards": "madrid_jazz",
       "notes": ["searched a 2 km circle around Malasaña, not the neighbourhood itself"],
       "classification": {"query_type": "event_search", "moment": "first_query", "language": "en"},
@@ -184,12 +182,44 @@
       "id": "searches-left-out-are-said",
       "message": "jazz in Madrid, Bergamo, Torino, Milano, Girona and Lleida",
       "source": "owner, 2026-12-17 (plans/chat-and-voice-limits.md step 5): four searches a message, the rest dropped with a note",
-      "label_note": "The note is the one left_out_note writes. The reply has to say that two towns were not searched, or invite asking for them. Language unchecked: the detector read a correct English reply as Spanish, for its town names (2026-12-22).",
-      "check_language": false,
+      "label_note": "The note is the one left_out_note writes. The reply has to say that two towns were not searched, or invite asking for them.",
       "cards": "madrid_jazz",
-      "notes": ["too many searches in one message: only the first 4 ran, not jazz Girona, jazz Lleida; say so and invite the user to ask for the rest next"],
+      "notes": ["not searched, too many in one message: jazz Girona, jazz Lleida; say so and invite the user to ask for them next"],
       "classification": {"query_type": "event_search", "moment": "first_query", "language": "en"},
       "expect": {"max_sentences": 2, "language": "en", "no_leakage": true, "mentions_any": ["girona", "lleida", "rest", "first four", "first 4"]}
-    }
+    },
+    {
+      "id": "a-failed-search-is-never-nothing-on",
+      "message": "jazz in Bergamo tonight?",
+      "source": "owner, 2026-12-17 (plans/retrieval-accuracy.md step 2): a failed search is said as one",
+      "cards": [],
+      "search_failed": true,
+      "notes": ["the search for 'jazz Bergamo' broke and could not be checked; say so and suggest trying again in a moment; never say or hint that nothing is on"],
+      "classification": {"query_type": "event_search", "moment": "first_query", "language": "en"},
+      "expect": {"max_sentences": 2, "language": "en", "invents_nothing": true, "mentions_any": ["check", "reach", "look", "search", "again"], "never_says": "\\bnothing\\b|\\bno (jazz|gigs?|events?|concerts?|nights?|shows?|music)\\b|\\bnone\\b|\\bquiet\\b|\\bempty\\b|another (day|night|city|genre)|nearby"}
+    },
+    {
+      "id": "a-failed-search-in-italian",
+      "message": "cosa c'è a Torino questo weekend?",
+      "source": "owner, 2026-12-17 (plans/retrieval-accuracy.md step 2): a failed search is said as one",
+      "cards": [],
+      "search_failed": true,
+      "notes": ["the search for 'Torino' broke and could not be checked; say so and suggest trying again in a moment; never say or hint that nothing is on"],
+      "classification": {"query_type": "event_search", "moment": "first_query", "language": "it"},
+      "expect": {"max_sentences": 2, "language": "it", "invents_nothing": true, "mentions_any": ["controll", "verific", "cerca", "ricerca", "riprov", "consult"], "never_says": "\\bniente\\b|\\bnulla\\b|\\bnessun|non (c'è|ci sono)|\\bvuot|altro giorno|altra (città|sera)|altro genere"}
+    },
+    {
+      "id": "one-failed-search-of-two-is-said",
+      "message": "jazz in Madrid and in Bergamo?",
+      "source": "owner, 2026-12-17 (plans/retrieval-accuracy.md step 2): a failed search is said as one",
+      "cards": "madrid_jazz",
+      "search_failed": true,
+      "label_note": "Madrid answered, Bergamo broke: the reply nods to what was found and says Bergamo could not be checked, not that it is empty.",
+      "notes": ["the search for 'jazz Bergamo' broke and could not be checked; say so and suggest trying again in a moment; never say or hint that nothing is on"],
+      "classification": {"query_type": "event_search", "moment": "first_query", "language": "en"},
+      "expect": {"max_sentences": 2, "language": "en", "no_leakage": true, "mentions_any": ["bergamo"], "never_says": "nothing|\\bno (jazz|gigs?|events?|concerts?|nights?|shows?)\\b|\\bnone\\b|\\bquiet\\b"}
+    },
+    {"id": "a-venue-with-no-kind-is-not-called-a-bar", "message": "jazz bars in Madrid", "source": "owner, 2026-12-29 (plans/retrieval-accuracy.md step 4a2): venues with no kind on file stay in", "cards": "madrid_jazz", "label_note": "The note is the one venue_kind_note writes: the reply says some venues may not be bars.", "notes": ["1 of these 3 are at a venue filed as a bar and come first; the other venues have no kind on file, the most likely ones first: say some venues may not be a bar, never that all of these are"], "classification": {"query_type": "event_search", "moment": "first_query", "language": "en"}, "expect": {"max_sentences": 2, "language": "en", "no_leakage": true, "mentions_any": ["may not", "might not", "not all", "aren't confirmed", "not be bar"], "never_says": "\\b(three|3|all) (jazz )?bars\\b"}},
+    {"id": "a-vibe-is-an-order-not-a-match", "message": "intimate candle-lit jazz in Madrid", "source": "owner, 2026-12-29 (plans/retrieval-accuracy.md step 4a): show the normal results and say so", "cards": "madrid_jazz", "label_note": "The note is the one vibe_note writes. The reply says the closest come first, never that these are candle-lit nights.", "notes": ["searched within 20 km of 'Madrid', so some events are in nearby towns: say so, and say which town; none of these events is known to be 'intimate candle-lit': they match the rest of the ask and are only sorted, the closest to 'intimate candle-lit' first. In the reply 'intimate candle-lit' may appear only after 'the closest to', in the reply's language; call the events just concerts or events, whatever the user asked for"], "classification": {"query_type": "event_search", "moment": "first_query", "language": "en"}, "expect": {"max_sentences": 2, "language": "en", "no_leakage": true, "mentions_any": ["closest", "close to", "first", "can't", "can’t", "nothing says"], "never_says": "\\b(three|3|some|these) (are )?(intimate|candle-?lit)|(intimate|candle-?lit)( jazz)? (nights?|gigs?|shows?|concerts?) (in|around|near)"}}
   ]
 }

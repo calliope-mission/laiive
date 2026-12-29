@@ -13,7 +13,7 @@ The audit is in `job-reports/agentic-audit/`: `agentic-architecture-report.html`
 
 | # | Session | Audit verdict | Main findings | Already decided or planned | Status |
 |---|---|---|---|---|---|
-| 1 | Chat turn and voice input (retriever) | chat: simplify; voice: keep | History has no size limit, and three model calls re-read it. The voice cap counts bytes; the bill counts minutes. Model-written Cypher rests on an untested guard. A failed search is answered as "nothing on". | `guardrails` part 1: per-request cost and row ceilings, and an `EXPLAIN` read-only proof for the query the audit proposes to retire. `model-routing`: one call layer, `llm.py`, with retries, cost and tracing; no time limit named. | done 2026-12-17: `chat-and-voice-limits`, `retrieval-accuracy` |
+| 1 | Chat turn and voice input (retriever) | chat: simplify; voice: keep | History has no size limit, and three model calls re-read it. The voice cap counts bytes; the bill counts minutes. Model-written Cypher rests on an untested guard. A failed search is answered as "nothing on". | `guardrails` part 1: per-request cost and row ceilings, and an `EXPLAIN` read-only proof for the query the audit proposes to retire. `model-routing`: one call layer, `llm.py`, with retries, cost and tracing; no time limit named. | done 2026-12-17: `done/chat-and-voice-limits` (live and audited again 2026-12-28), `retrieval-accuracy` |
 | 2 | Promoter submission (pusher) | extend | Turns have no size, count or output limit. A reply that will not parse looks like an empty draft. The flyer read has no prompt version and no eval. | `admin-reviews`: the pusher eval set waits for my labelled flyers, voice notes and documents. | todo |
 | 3 | City sweep (search) | extend | Auto-write publishes rows a person would drop: 136 of 249 in four October reviews. A failed duplicate check leaves a row new. Held rows can never be approved after auto-write. | Mine, 2026-10-08: auto-write stays on (`answers-and-direct-sweeps`). `scheduler`: weekly sweeps auto-write. | todo |
 | 4 | City discovery (search) | restructure | Posts are marked seen before they are read, so a stop or a crash loses paid posts. Trusted auto-write rests on a fixed 0.9 score. Rejected nights and seen posts come back. | `city-discovery-pipeline`, blocked on me: the Prefect login, then the GATE 5 queue review. | todo |
@@ -128,7 +128,7 @@ is the last stop while nothing tops it up.
    eval run.
 
 - Placement changes the setup rule for this session's caps. A new plan,
-  `chat-and-voice-limits.md`, step `urgent-product-fix`, holds the measuring, the caps, the time
+  `done/chat-and-voice-limits.md`, step `urgent-product-fix`, holds the measuring, the caps, the time
   limits and the three small fixes. By the rule, the Cypher retirement and the failed-search
   wording go into `retrieval-accuracy` (step 9); `guardrails` part 1's `EXPLAIN` item and
   `repo-cleanup`'s two query-builder items are superseded. Why: by the rule the exposure would

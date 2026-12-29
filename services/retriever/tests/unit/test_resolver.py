@@ -1,12 +1,13 @@
 """The resolver reads names against the graph — the graph is a Mock here;
 the frozen-graph cases are in test_resolver_cases.py."""
 
+import re
 from unittest.mock import Mock
 
 from laiive_shared.geocode import GeocodeResult
 
 from agent.stages.classifier import Classification, Constraints, Profile
-from agent.stages.resolver import Resolver, closest, same_name
+from agent.stages.resolver import Resolver, closest, same_name, title_regex
 
 CITIES = ["Madrid", "Bergamo", "Lecce", "Marseille", "Torino"]
 VENUES = {
@@ -20,26 +21,35 @@ VENUES = {
     "OGR": "Torino",
     "CPG Torino": "Torino",
     "Forge": "Bergamo",  # an act and a venue of one name
+    "Dieci10 Bergamo": "Bergamo",
 }
 ARTISTS = ["Klangfeld", "Trio Nocturno", "Forge"]
 # The names people use for a place that are not in its name.
 ALIASES = {"Chorus Life Arena": ["Palabau"]}
+# Names that upcoming events say in their own ("Candlelight: Coldplay").
+IN_TITLES = [
+    "candlelight: coldplay",
+    "the jazz room: a tribute",
+    "klangfelt",
+    "swing my friend!",
+]
 
 
 def graph():
     neo4j = Mock()
 
     def read(cypher, params=None):
+        if "$title" in cypher:
+            title = params["title"].replace(r"[\p{L}\p{N}]", r"\w")
+            said = any(re.match(title, name) for name in IN_TITLES)
+            return [{"uid": "e1"}] if said else []
         if "EventGroup" in cypher:
             return [{"name": "Club to Club", "aliases": ["C2C"]}]
         if "(c:City)" in cypher and "Venue" not in cypher:
-            return [{"name": n} for n in CITIES]
+            return [{"names": CITIES}]
         if "Venue" in cypher:
-            return [
-                {"name": n, "city": c, "aliases": ALIASES.get(n, [])}
-                for n, c in VENUES.items()
-            ]
-        return [{"name": n} for n in ARTISTS]
+            return [{"venues": [[n, c, ALIASES.get(n)] for n, c in VENUES.items()]}]
+        return [{"names": ARTISTS}]
 
     neo4j.execute_read.side_effect = read
     return neo4j
@@ -53,6 +63,45 @@ def resolve(geocoder=None, **fields):
     )
     notes = Resolver(graph(), geocoder=geocoder).resolve(c)
     return c.sub_queries[0], notes
+
+
+class TestTitles:
+    """A name that sits in event titles only is no unknown name (step 4b)."""
+
+    def test_an_act_nobody_is_filed_under_is_searched_without_a_doubt(self):
+        q, notes = resolve(artist="Coldplay", city="Madrid")
+        assert (q.artist, q.doubts, notes) == ("Coldplay", [], [])
+
+    def test_a_series_filed_as_a_venue_is_looked_for_in_the_titles(self):
+        q, notes = resolve(venue="The Jazz Room", city="Madrid")
+        assert (q.artist, q.venue, q.doubts) == ("The Jazz Room", None, [])
+        assert "no venue is called 'The Jazz Room', but events are" in notes[0]
+
+    def test_a_name_the_titles_spell_is_no_misspelling(self):
+        q, notes = resolve(artist="Klangfelt")
+        assert (q.artist, notes) == ("Klangfelt", [])
+
+    def test_a_tribute_to_someone_is_found_by_the_name_alone(self):
+        for word in ("tribute", "tribute-band"):
+            assert resolve(artist="Coldplay", genre=word)[0].genre is None
+        assert resolve(genre="tribute")[0].genre == "tribute"
+        assert resolve(artist="Coldplay", genre="jazz")[0].genre == "jazz"
+
+    def test_a_genre_word_that_opens_a_nights_name_goes_back_to_it(self):
+        q, notes = resolve(artist="My Friend", genre="swing", city="Madrid")
+        assert (q.artist, q.genre, q.doubts, notes) == (
+            "swing My Friend",
+            None,
+            [],
+            [],
+        )
+
+    def test_the_title_has_to_say_it_as_whole_words(self):
+        pattern = title_regex("Mr. Low")
+        assert re.escape("mr. low") in pattern
+        python = pattern.replace(r"[\p{L}\p{N}]", r"\w")
+        assert re.match(python, "nye: mr. low & friends")
+        assert not re.match(python, "mr. lowell")
 
 
 class TestAliases:
@@ -145,6 +194,43 @@ class TestCity:
         assert q.city == "Lecce"  # the known ceiling without Nominatim
 
 
+class TestNumberName:
+    """A venue with a number for a name is no hour."""
+
+    @staticmethod
+    def _read(message, **fields):
+        c = Classification(
+            query_type="event_search",
+            moment="first_query",
+            sub_queries=[Constraints(city="Bergamo", **fields)],
+        )
+        notes = Resolver(graph()).resolve(c, None, message)
+        return c.sub_queries[0], notes
+
+    def test_the_bar_is_read_and_the_hour_goes(self):
+        for said in ("al dieci 10", "al Dieci10", "al dieci-10"):
+            q, notes = self._read(f"concerti {said} a Bergamo", start_after="10:00")
+            assert (q.venue, q.start_after, notes) == ("Dieci10 Bergamo", None, [])
+
+    def test_the_evening_the_hour_brought_goes_with_it(self):
+        fields = {"start_after": "22:00", "when": "tonight", "date_from": "2026-12-29"}
+        q, _ = self._read("concerti al dieci 10", **fields)
+        assert (q.when, q.date_from) == (None, None)
+        q, _ = self._read("concerti al dieci 10 stasera", **fields)
+        assert (q.when, q.date_from) == ("tonight", "2026-12-29")
+
+    def test_an_hour_stays_an_hour(self):
+        for said in ("dopo le 10", "alle dieci", "dalle dieci 100 concerti"):
+            q, _ = self._read(f"concerti {said} a Bergamo", start_after="22:00")
+            assert (q.venue, q.start_after) == (None, "22:00")
+
+
+class TestNotCities:
+    def test_a_town_left_out_is_spelled_as_the_town_searched(self):
+        q, _ = resolve(city="bergmao", not_cities=["Bergmao", "Lecco"])
+        assert (q.city, q.not_cities) == ("Bergamo", ["Bergamo", "Lecco"])
+
+
 class TestVenueAsPlace:
     """A bare venue name the model filed as the city (docs/plans/done/name-clarifier.md)."""
 
@@ -164,12 +250,9 @@ class TestVenueAsPlace:
     def test_the_users_own_towns_are_read_first(self):
         """docs/plans/done/user-places.md: two venues of one name, the user's town wins."""
         neo4j = graph()
-        rows = [
-            {"name": "Teatro Sociale", "city": "Como"},
-            {"name": "Teatro Sociale", "city": "Bergamo"},
-        ]
+        venues = [["Teatro Sociale", "Como", None], ["Teatro Sociale", "Bergamo", None]]
         neo4j.execute_read.side_effect = lambda cypher, params=None: (
-            rows if "Venue" in cypher else [{"name": n} for n in CITIES]
+            [{"venues": venues}] if "Venue" in cypher else [{"names": CITIES}]
         )
         for towns, want in ((None, "Como"), (["Bergamo"], "Bergamo")):
             c = Classification(

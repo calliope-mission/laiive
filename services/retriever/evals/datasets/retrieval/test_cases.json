@@ -263,6 +263,95 @@
       "forbidden": ["bcn-jazz-1", "bcn-techno-2"],
       "within_km": 50,
       "why": "three events is under five at every ring, so the answer comes from the 50 km cap, and Barcelona, about 90 km away, never enters: a Girona user's usual Barcelona is out of reach for 'near me', only a named place gets there"
+    },
+    {
+      "id": "a-venue-but-not-rock",
+      "leg": "template",
+      "source": "live graph, 2026-12-28 (plans/retrieval-accuracy.md)",
+      "constraints": {"venue": "Druso", "not_genres": ["rock"]},
+      "expect": ["bgm-jazz-1", "bgm-metal-1"],
+      "forbidden": ["bgm-rock-1"],
+      "why": "the genre left out goes and nothing else does: metal is not filed as rock"
+    },
+    {
+      "id": "near-me-but-not-rock",
+      "leg": "nearby",
+      "source": "live graph, 2026-12-28 (plans/retrieval-accuracy.md)",
+      "constraints": {"not_genres": ["rock"]},
+      "location": {"latitude": 41.9794, "longitude": 2.8214},
+      "expect": ["gro-jazz-1", "gro-electronic-1"],
+      "forbidden": ["gro-indie-1"],
+      "why": "leaving rock out leaves indie-rock out too, the way asking for rock finds it"
+    },
+    {
+      "id": "a-venue-but-no-dj-sets",
+      "leg": "template",
+      "source": "live graph, 2026-12-29 (plans/retrieval-accuracy.md)",
+      "constraints": {"venue": "Druso", "not_genres": ["dj-set"]},
+      "expect": ["bgm-rock-1", "bgm-jazz-1", "bgm-metal-1"],
+      "why": "a word that is a genre and a format is matched as either, and nights that state no format are none of the two"
+    },
+    {
+      "id": "a-city-but-no-festivals",
+      "leg": "template",
+      "source": "live graph, 2026-12-28 (plans/retrieval-accuracy.md)",
+      "constraints": {"city": "Torino", "not_genres": ["festival"]},
+      "expect": ["tor-rock-1", "tor-jazz-1", "tor-indie-1", "tor-late-1", "ven-rock-1"],
+      "forbidden": ["tor-c2c-1", "tor-c2c-2", "tor-c2c-3"],
+      "why": "a format is left out like a genre, and an event that states no format stays"
+    },
+    {
+      "id": "a-name-only-in-the-title",
+      "leg": "template",
+      "source": "live graph, 2026-12-29 (plans/retrieval-accuracy.md)",
+      "constraints": {"artist": "Morricone"},
+      "expect": ["bgm-candle-1"],
+      "why": "the night is filed under its quartet; only its own name says Morricone"
+    },
+    {
+      "id": "a-name-only-in-a-title-around-a-city",
+      "leg": "template",
+      "source": "live graph, 2026-12-29 (plans/retrieval-accuracy.md)",
+      "constraints": {"artist": "Ennio Morricone", "city": "Bergamo"},
+      "expect": ["bgm-candle-1"],
+      "forbidden": ["bgm-rock-1", "bgm-jazz-1"],
+      "why": "the same, on the search around a town"
+    },
+    {
+      "id": "part-of-a-word-is-not-the-name",
+      "leg": "template",
+      "source": "live graph, 2026-12-29 (plans/retrieval-accuracy.md)",
+      "constraints": {"artist": "Morric"},
+      "expect": [],
+      "forbidden": ["bgm-candle-1"],
+      "why": "a title is read by whole words, or Low would find every slow night"
+    },
+    {
+      "id": "dj-nights-are-told-by-their-music",
+      "leg": "template",
+      "source": "turns known gaps, 2026-11-07 (plans/retrieval-accuracy.md)",
+      "constraints": {"city": "Barcelona", "genre": "dj-set"},
+      "expect": ["bcn-techno-1", "bcn-techno-2"],
+      "forbidden": ["bcn-jazz-1", "bcn-indie-1", "bcn-acoustic-1"],
+      "why": "neither techno night states a format, and techno with none is a DJ night"
+    },
+    {
+      "id": "clubbing-is-not-a-gig-at-a-club",
+      "leg": "template",
+      "source": "turns known gaps, 2026-11-07 (plans/retrieval-accuracy.md)",
+      "constraints": {"city": "Marseille", "genre": "club-night"},
+      "expect": ["mrs-electronic-1"],
+      "forbidden": ["mrs-rock-1", "mrs-metal-1", "mrs-hiphop-1"],
+      "why": "Le Molotov is a club, and a rock gig there is no club night"
+    },
+    {
+      "id": "the-towns-around-and-not-the-city",
+      "leg": "template",
+      "source": "turns known gaps, 2026-11-07 (plans/retrieval-accuracy.md)",
+      "constraints": {"city": "Bergamo", "not_cities": ["Bergamo"], "radius_km": 30},
+      "expect": ["grs-dieci-1", "dlm-jazz-1"],
+      "forbidden": ["bgm-rock-1", "bgm-jazz-1", "bgm-candle-1"],
+      "why": "the circle is around Bergamo and Bergamo itself is left out"
     }
   ]
 }

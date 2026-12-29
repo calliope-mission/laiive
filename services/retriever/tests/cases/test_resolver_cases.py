@@ -107,6 +107,7 @@ def test_an_unknown_festival_goes_to_the_vector_leg(resolver):
     """Not in the graph as a group: its name may still be in a description."""
     q, notes = read(resolver, city="Torino", group="Kappa FuturFestival")
     assert (q.group, q.free_text) == (None, "Kappa FuturFestival")
+    assert q.free_text_is_name
     assert notes == [
         "no festival called 'Kappa FuturFestival' is known; say so if nothing matches"
     ]
@@ -180,6 +181,12 @@ def test_a_name_filed_under_the_wrong_kind_is_moved(resolver, filed, name, field
     q, notes = read(resolver, **{filed: name})
     assert getattr(q, field) == want and getattr(q, filed) is None
     assert notes == [f"read {name!r} as the {field} {want!r}; confirm it in passing"]
+
+
+def test_a_name_only_the_titles_hold_is_known(resolver):
+    """The Candlelight night is filed under its quartet, not under Morricone."""
+    q, notes = read(resolver, artist="Morricone", city="Bergamo")
+    assert (q.artist, q.doubts, notes) == ("Morricone", [], [])
 
 
 def test_a_misspelled_city_and_artist(resolver):

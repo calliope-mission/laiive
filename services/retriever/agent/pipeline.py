@@ -9,6 +9,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from laiive_shared import (
+    DEFAULT_LANGUAGE,
     Error,
     EventCard,
     EventsResult,
@@ -34,6 +35,7 @@ from .stages.classifier import (
     now_in,
     previous_searches,
     profile_from,
+    search_name,
     widen_day,
     wider_ring,
 )
@@ -42,7 +44,6 @@ from .stages.composer import COMPOSER_PROMPT_VERSION, Composer
 from .stages.executor import Executor
 from .stages.resolver import Resolver
 from .stages.router import PlanKind, route
-from .tools.query_builder import QUERY_BUILDER_PROMPT_VERSION, QueryBuilderTool
 from .tools.safety_guard import SafetyGuardTool
 from .utils.llm_utils import get_openai_client
 
@@ -124,6 +125,15 @@ def alternatives_note(count: int, found: list[str]) -> str:
     )
 
 
+def failed_note(c: Constraints) -> str:
+    """A search that broke says nothing about what is on (owner, 2026-12-17):
+    unsaid, the reply read "nothing on" for a fault of ours."""
+    return (
+        f"the search for {search_name(c)!r} broke and could not be checked; say so "
+        "and suggest trying again in a moment; never say or hint that nothing is on"
+    )
+
+
 def many_results_note(
     count: int, capped: bool, ring: bool = False, one_day: bool = False
 ) -> str | None:
@@ -173,7 +183,6 @@ def search_context(
             exclude_defaults=True,
             exclude={
                 "query_text",
-                "needs_custom_cypher",
                 "when",
                 "distance",
                 "others",
@@ -195,7 +204,6 @@ class Pipeline:
         self.classifier = Classifier(chat)
         self.composer = Composer(self.client)
         self.safety = SafetyGuardTool(self.client)
-        self.query_builder = QueryBuilderTool(neo4j_client=neo4j_client)
         # Read-only use: the named-place fallback resolves a neighbourhood to a
         # bounding box. Same store as the writers, so it mostly answers from
         # cache and shares their one-request-per-second gate rather than adding
@@ -203,7 +211,6 @@ class Pipeline:
         self.executor = Executor(
             neo4j_client,
             self._embed,
-            self.query_builder,
             geocoder=NominatimGeocoder(
                 cache_path=settings.geocode_cache_path,
                 store=RedisGeocodeStore(settings.redis_url)
@@ -234,6 +241,7 @@ class Pipeline:
         shown: list[str] | None = None,
         profile: dict | None = None,
         session_id: str = "",
+        ui_language: str | None = None,
     ) -> Iterator[MessageDelta | EventsResult | SearchContext | Status | Error]:
         """Stream one turn. Pass a TurnResult to collect side data as it runs.
 
@@ -245,6 +253,7 @@ class Pipeline:
         place, usual places and likes, as the account page saved them.
         `session_id` is the chat conversation's, as the gateway checked it; on
         the turn span it is what Phoenix groups a conversation's traces by.
+        `ui_language` is the page's: the reply's when the message has none.
         """
         result = result if result is not None else TurnResult()
         places = profile_from(profile)
@@ -262,11 +271,9 @@ class Pipeline:
                 "laiive.has_profile": places is not None,
                 "laiive.history_turns": len(history or []),
                 "laiive.model.classifier": settings.classifier_model,
-                "laiive.model.query_builder": settings.query_builder_model,
                 "laiive.model.composer": settings.composer_model,
                 "laiive.prompt.classifier": CLASSIFIER_PROMPT_VERSION,
                 "laiive.prompt.clarifier": CLARIFIER_PROMPT_VERSION,
-                "laiive.prompt.query_builder": QUERY_BUILDER_PROMPT_VERSION,
                 "laiive.prompt.composer": COMPOSER_PROMPT_VERSION,
                 # OpenInference's attribute. Phoenix 20.15 links a trace to a
                 # session from any one span, and this is the root, so the
@@ -285,6 +292,7 @@ class Pipeline:
                 previous,
                 shown,
                 places,
+                ui_language,
             )
         except Exception as e:
             turn.record_exception(e)
@@ -314,6 +322,7 @@ class Pipeline:
         previous: list[dict] | None = None,
         shown: list[str] | None = None,
         places: Profile | None = None,
+        ui_language: str | None = None,
     ) -> Iterator[MessageDelta | EventsResult | SearchContext | Status | Error]:
         """The turn itself. Every stage names `turn` as its parent explicitly —
         see the span-shape note in `laiive_shared.tracing`."""
@@ -334,39 +343,52 @@ class Pipeline:
 
         if result.unsafe:
             result.classification = Classification(
-                query_type="out_of_scope", moment="first_query"
+                query_type="out_of_scope",
+                moment="first_query",
+                language=ui_language or DEFAULT_LANGUAGE,
             )
         else:
             yield Status(state="classifying")
-            with stage(tracer, turn, "classify") as span:
-                result.classification = self.classifier.classify(
-                    user_message,
-                    history,
-                    has_location=bool(location),
-                    timezone=timezone,
-                    previous=previous_searches(previous),
-                    profile=places,
+            try:
+                with stage(tracer, turn, "classify") as span:
+                    result.classification = self.classifier.classify(
+                        user_message,
+                        history,
+                        has_location=bool(location),
+                        timezone=timezone,
+                        previous=previous_searches(previous),
+                        profile=places,
+                        ui_language=ui_language,
+                    )
+                    span.set_attributes(
+                        {
+                            "laiive.query_type": result.classification.query_type,
+                            "laiive.moment": result.classification.moment,
+                            "laiive.language": result.classification.language,
+                            "laiive.sub_queries": json.dumps(
+                                [
+                                    c.model_dump(mode="json", exclude_none=True)
+                                    for c in result.classification.sub_queries
+                                ],
+                                ensure_ascii=False,
+                            ),
+                        }
+                    )
+            except Exception as e:  # noqa: BLE001 - said in the chat, by its code
+                logger.error(f"Classifier failed: {e}")
+                result.errors.append(f"classifier: {e}")
+                yield Error(
+                    code="question_unread", message="The question could not be read."
                 )
-                span.set_attributes(
-                    {
-                        "laiive.query_type": result.classification.query_type,
-                        "laiive.moment": result.classification.moment,
-                        "laiive.language": result.classification.language,
-                        "laiive.sub_queries": json.dumps(
-                            [
-                                c.model_dump(mode="json", exclude_none=True)
-                                for c in result.classification.sub_queries
-                            ],
-                            ensure_ascii=False,
-                        ),
-                    }
-                )
+                return
             left_out = left_out_note(result.classification)
             if left_out:
                 result.notes.append(left_out)
             if result.classification.sub_queries:
                 with stage(tracer, turn, "resolve") as span:
-                    read = self.resolver.resolve(result.classification, places)
+                    read = self.resolver.resolve(
+                        result.classification, places, user_message
+                    )
                     span.set_attribute("laiive.resolved", read)
                 result.notes.extend(read)
                 doubts = [
@@ -415,7 +437,7 @@ class Pipeline:
                     with stage(
                         tracer, turn, "execute", {"laiive.plan_kind": str(plan.kind)}
                     ) as span:
-                        outcome = self.executor.execute(plan, location, timezone)
+                        outcome = self.executor.execute(plan, location)
                         # The ring that answered, for the chat and the next turn.
                         plan.constraints.found_within_km = outcome.within_km
                         span.set_attributes(
@@ -435,6 +457,7 @@ class Pipeline:
                         result.notes.append(outcome.note)
                     if outcome.error:
                         result.errors.append(outcome.error)
+                        result.notes.append(failed_note(plan.constraints))
                         logger.warning(f"Sub-query failed: {outcome.error}")
                     unreachable += outcome.unavailable
                     capped |= len(outcome.cards) >= settings.fetch_results_limit
@@ -457,8 +480,14 @@ class Pipeline:
                     return
                 # Cards go out the moment results exist, before any prose.
                 verified_first(result.cards)
-                if len(result.cards) < settings.location_min_events and all(
-                    plan.kind in (PlanKind.TEMPLATE, PlanKind.NEARBY) for plan in plans
+                # Not after a failed search: "nothing matched" is not known.
+                if (
+                    not result.errors
+                    and len(result.cards) < settings.location_min_events
+                    and all(
+                        plan.kind in (PlanKind.TEMPLATE, PlanKind.NEARBY)
+                        for plan in plans
+                    )
                 ):
                     # A thin answer counts its ways out, so the suggestion is
                     # one the graph can keep (retrieval-accuracy's ladder, first
@@ -502,7 +531,7 @@ class Pipeline:
         user_message: str,
         history: list[dict] | None,
         result: TurnResult,
-    ) -> Iterator[MessageDelta]:
+    ) -> Iterator[MessageDelta | Error]:
         """Compose, one token per yield.
 
         The only stage that outlives a `yield`, so its span cannot be held open
@@ -518,6 +547,7 @@ class Pipeline:
                 result.cards,
                 unsafe=result.unsafe,
                 notes=result.notes,
+                search_failed=bool(result.errors),
             )
             while True:
                 with use_span(span, end_on_exit=False):
@@ -527,6 +557,11 @@ class Pipeline:
                         break
                 result.text += delta
                 yield MessageDelta(text=delta)
+        except Exception as e:  # noqa: BLE001 - the cards stand; the chat says the rest
+            logger.error(f"Composer failed: {e}")
+            span.record_exception(e)
+            result.errors.append(f"composer: {e}")
+            yield Error(code="reply_failed", message="The reply could not be written.")
         finally:
             span.set_attribute("laiive.text_length", len(result.text))
             span.end()

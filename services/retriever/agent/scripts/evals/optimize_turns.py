@@ -299,7 +299,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     print(
         f"classifier prompt {CLASSIFIER_PROMPT_VERSION} on {settings.classifier_model}, "
-        f"query builder {settings.query_builder_model}, composer {settings.composer_model}; "
+        f"composer {settings.composer_model}; "
         f"turns cases train {sizes['train']} / val {sizes['val']} / holdout {sizes['holdout']}; "
         f"reflection {args.reflection_model} {args.reflection_effort}; "
         f"budget {args.max_metric_calls} cases, ${args.max_usd:.2f} stop, "
@@ -322,7 +322,6 @@ def main(argv: list[str] | None = None) -> None:
         "prompt_version": CLASSIFIER_PROMPT_VERSION,
         "models": {
             "classifier": settings.classifier_model,
-            "query_builder": settings.query_builder_model,
             "composer": settings.composer_model,
         },
         "reflection_model": None

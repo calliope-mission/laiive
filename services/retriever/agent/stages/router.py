@@ -13,8 +13,7 @@ from .classifier import Classification, Constraints
 class PlanKind(StrEnum):
     TEMPLATE = "template"  # parameterized Cypher for the common shapes
     NEARBY = "nearby"  # point.distance with progressive radius
-    VECTOR = "vector"  # kNN over event embeddings for fuzzy/vibe asks
-    LLM_CYPHER = "llm_cypher"  # long tail: LLM-generated, read-only-validated
+    VECTOR = "vector"  # only the events whose text is close to the words
 
 
 @dataclass(frozen=True)
@@ -32,20 +31,30 @@ def route(classification: Classification, has_location: bool) -> list[ExecutionP
 
     plans: list[ExecutionPlan] = []
     for c in classification.sub_queries:
-        if c.needs_custom_cypher:
-            plans.append(ExecutionPlan(PlanKind.LLM_CYPHER, c))
-        elif c.near_me:
+        if c.near_me:
             # Without a location this sub-query cannot run — the classifier
             # marks such turns ambiguous and asks for a place instead.
             if has_location:
                 plans.append(ExecutionPlan(PlanKind.NEARBY, c))
-        elif c.free_text:
+        elif c.free_text and (c.free_text_is_name or _only_a_vibe(c, has_location)):
             plans.append(ExecutionPlan(PlanKind.VECTOR, c))
         elif _implicitly_nearby(c, has_location):
             plans.append(ExecutionPlan(PlanKind.NEARBY, c))
         elif not c.is_empty():
             plans.append(ExecutionPlan(PlanKind.TEMPLATE, c))
     return plans
+
+
+def _only_a_vibe(c: Constraints, has_location: bool) -> bool:
+    """Nothing but a vibe to search by, and no position to search around.
+
+    Beside anything else a vibe only sorts what the other words find
+    (Executor.execute): as a search of its own it found nothing for 12 of 16
+    asks that had 6 to 50 events (docs/plans/done/retrieval-accuracy.md, step 4a).
+    """
+    if has_location:
+        return False
+    return c.model_copy(update={"free_text": None}).is_empty()
 
 
 def _implicitly_nearby(c: Constraints, has_location: bool) -> bool:

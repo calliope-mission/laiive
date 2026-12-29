@@ -23,9 +23,8 @@ class Settings(BaseSettings):
     anthropic_api_key: str = Field("", alias="ANTHROPIC_API_KEY")
 
     # Models per role, picked off the model bench (owner, 2026-11-07,
-    # docs/plans/done/model-bench.md step 9): fast classifier, correctness-critical
-    # Cypher long tail, tone-critical composer. The composer moved from Terra to
-    # Luna (owner, 2026-11-11): E3 of docs/plans/done/evals-and-monitoring.md found
+    # docs/plans/done/model-bench.md step 9): fast classifier, tone-critical
+    # composer. The composer moved from Terra to Luna (owner, 2026-11-11): E3 of docs/plans/done/evals-and-monitoring.md found
     # them level, 38% cheaper a run. The containers carry no root .env
     # and no *_MODEL Fly secret (docs/deploy.md 2), so these literals ARE production.
     # Neither OpenAI model has a dated snapshot yet; pin one when it does, since
@@ -33,19 +32,17 @@ class Settings(BaseSettings):
     # A `claude-` name goes to Anthropic. Rollback with no deploy:
     # `make models-rollback TO=luna|haiku` (the Makefile has the secrets).
     classifier_model: str = Field("claude-haiku-5-5", alias="CLASSIFIER_MODEL")
-    query_builder_model: str = Field("gpt-6-luna", alias="QUERY_BUILDER_MODEL")
     composer_model: str = Field("gpt-6-luna", alias="COMPOSER_MODEL")
     # reasoning_effort as the bench ran them; empty sends none (gpt-4o, and
     # Claude ignores it). "none" lets a reasoning model take the temperature.
     classifier_reasoning: str = Field("", alias="CLASSIFIER_REASONING")
-    query_builder_reasoning: str = Field("low", alias="QUERY_BUILDER_REASONING")
     composer_reasoning: str = Field("none", alias="COMPOSER_REASONING")
     embeddings_model: str = Field("text-embedding-3-small", alias="EMBEDDINGS_MODEL")
     # Voice input is public (anonymous callers included), so the model choice
     # and the size cap in laiive_shared.speech are both cost decisions.
     whisper_model: str = Field("whisper-1", alias="WHISPER_MODEL")
 
-    # Safety: OpenAI moderation endpoint (free) + regex Cypher guard.
+    # Safety: OpenAI moderation endpoint (free) + a regex injection screen.
     # The OpenRouter/LlamaGuard layer is gone (R3 — it never executed).
     enable_moderation: bool = Field(True, alias="ENABLE_MODERATION")
 
@@ -75,7 +72,6 @@ class Settings(BaseSettings):
     # Rows a search fetches; the chat reveals them ten at a time ("show more").
     # A search that hits it is reported as capped, so the count reads "50+".
     fetch_results_limit: int = 50
-    vector_k: int = 20
     vector_score_threshold: float = 0.70
 
     # LLM settings

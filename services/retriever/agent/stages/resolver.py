@@ -4,7 +4,7 @@ The classifier says which word is the city, the venue and the artist; this
 reads each against the names the graph holds, so "razmatazz" reaches
 Razzmatazz, "choruslife" reaches Chorus Life Arena and "Marsella" reaches
 Marseille (feedback thread name-spelling). Code, not a model call: the lists
-are small (46 cities, 245 venues, 707 artists on 2026-10-14) and difflib from
+are short (225 cities, 2,271 venues, 14,332 artists on 2026-12-29) and difflib from
 the stdlib is enough for a misspelling. A correction is a note for the reply
 and travels back in search.context with the graph's spelling; a name nothing
 matches is a note too, so the reply says that rather than "nothing found".
@@ -20,7 +20,7 @@ import re
 from laiive_shared.normalize import canonical_city_name, norm
 from loguru import logger
 
-from .classifier import Classification, Constraints, Profile
+from .classifier import Classification, Constraints, Profile, named_format
 
 # "bergmao" scores Bergamo 0.86 and "marsella" Marseille 0.82; "lecco" scores
 # Lecce 0.80, which is why a city is asked of Nominatim before it is fuzzed.
@@ -100,6 +100,37 @@ def same_name(asked: str, name: str) -> bool:
     return shared or _ratio(" ".join(a), " ".join(b)) >= FIRST_WORD_CUTOFF
 
 
+def title_regex(name: str) -> str:
+    """Matches an event's name_norm that says this name as whole words: "low" is
+    not in "slow", and "queen" is in "candlelight: queen & the beatles"."""
+    words = re.escape(norm(name))
+    return rf"(?s).*(?<![\p{{L}}\p{{N}}]){words}(?![\p{{L}}\p{{N}}]).*"
+
+
+TONIGHT = re.compile(
+    r"\b(now|today|tonight|adesso|ora|oggi|stasera|stanotte|ahora|hoy|esta noche|"
+    r"ara|avui|aquesta nit|maintenant|aujourd|ce soir)\b",
+    re.IGNORECASE,
+)
+
+
+def number_name(message: str, venues: list[dict]) -> dict | None:
+    """The venue with a number in its name that the message says, spaces aside.
+
+    "Concerti al dieci 10 a Bergamo" is the bar Dieci10, and the model read ten
+    o'clock 8 times in 8 (live, 2026-12-29). The town after the name is not
+    needed: "Dieci10 Bergamo" is "dieci 10"."""
+    said = norm(message)
+    for row in venues:
+        parts = re.findall(r"\d+|[^\W\d]+", _without(row["name"], row["city"]))
+        letters = "".join(p for p in parts if not p.isdigit())
+        if len(letters) < 3 or not any(p.isdigit() for p in parts):
+            continue
+        if re.search(rf"\b{r'[^\w]*'.join(parts)}\b", said):
+            return row
+    return None
+
+
 def _without(name: str, city: str) -> str:
     """The venue without the city the user put after it: "OGR Torino" → "ogr"."""
     bare = re.sub(rf"\b{re.escape(norm(city))}\b", " ", norm(name))
@@ -113,28 +144,44 @@ class Resolver:
         # cached when the named-place fallback asks for it.
         self.geocoder = geocoder
 
-    def resolve(self, c: Classification, places: Profile | None = None) -> list[str]:
+    def resolve(
+        self, c: Classification, places: Profile | None = None, message: str = ""
+    ) -> list[str]:
         """Correct the names in place; return the notes the reply needs.
+        `message` is read for a venue whose name holds a number.
         `places` is the user's profile: its towns rank first when a name could
         be in several (docs/plans/done/user-places.md)."""
         notes: list[str] = []
         towns = {norm(p) for p in places.places} if places else set()
         for q in c.sub_queries:
             try:
+                if (q.start_after or q.start_before) and not (q.venue or q.artist):
+                    if row := number_name(message, self._venue_rows(q.city)):
+                        # With a town, that town's branch and no other.
+                        bare = _without(row["name"], row["city"])
+                        q.venue = row["name"] if q.city else bare
+                        q.start_after = q.start_before = None
+                        if q.when in ("now", "tonight") and not TONIGHT.search(message):
+                            # The misread hour brought its evening along.
+                            q.when = q.date_from = q.date_to = None
                 notes.extend(self._resolve_one(q, towns))
             except Exception as e:  # noqa: BLE001 - a check never fails the turn
                 logger.warning(f"Resolver skipped a sub-query: {e}")
         return notes
 
-    def _names(self, cypher: str, params: dict | None = None) -> list[str]:
-        return [row["name"] for row in self.neo4j.execute_read(cypher, params or {})]
+    def _names(self, cypher: str) -> list[str]:
+        """One row that holds the whole list. A row per name costs the driver
+        Python time on each: 14,332 artists took 1.7 s against 0.25, and six
+        turns at once ran into the read timeout, so the check was skipped
+        (2026-12-29)."""
+        return self.neo4j.execute_read(cypher)[0]["names"]
 
     def _resolve_one(
         self, q: Constraints, towns: frozenset[str] | set[str] = frozenset()
     ) -> list[str]:
         notes: list[str] = []
         if q.city:
-            cities = self._names("MATCH (c:City) RETURN c.name AS name")
+            cities = self._names("MATCH (c:City) RETURN collect(c.name) AS names")
             if not q.venue and norm(q.city) not in {norm(c) for c in cities}:
                 # The place the user named is a venue, not a town. The venue's
                 # own city is left to the graph: a scoped search would miss a
@@ -149,9 +196,13 @@ class Resolver:
                     q.venue, q.city = venue, None
                     q.near_me = False
         if q.city:
+            asked = q.city
             note = self._city(q, cities)
             if note:
                 notes.append(note)
+            q.not_cities = [
+                q.city if norm(town) == norm(asked) else town for town in q.not_cities
+            ]
         if q.venue or q.artist or q.group:
             venues, artists = self._venues(q.city), self._artists()
         if q.group:
@@ -170,6 +221,17 @@ class Resolver:
                     f"read {q.venue!r} as the festival {group!r}; confirm it in passing"
                 )
                 q.group, q.venue = group, None
+            elif (
+                not q.artist
+                and closest(q.venue, artists)[1] != "exact"
+                and self._in_a_title(q.venue, q.city)
+            ):
+                # A series sounds like a place: "The Jazz Room" in Barcelona.
+                note = (
+                    f"no venue is called {q.venue!r}, but events are: confirm in "
+                    f"passing that these have it in their name"
+                )
+                q.artist, q.venue = q.venue, None
             elif not q.artist and (other := closest(q.venue, artists)[0]):
                 # The model guesses the kind of a name it does not know
                 # (prompt v12); the graph knows it under the other one.
@@ -183,9 +245,19 @@ class Resolver:
                 q.doubts.append(self._doubt("venue", q.venue, q.city, note, towns))
             if note:
                 notes.append(note)
+        if q.artist and q.genre:
+            # "swing my friend milano": the model took the first word of the
+            # night's own name for its genre (live, 4 of 4, 2026-12-29).
+            whole = f"{q.genre.replace('-', ' ')} {q.artist}"
+            if self._in_a_title(whole, q.city):
+                q.artist, q.genre = whole, None
         if q.artist:
             name, note = self._entity("artist", q.artist, artists)
-            if name:
+            titled = (note or not name) and self._in_a_title(q.artist)
+            if name and note and titled:
+                # Typed as the titles spell it, so it is no misspelling.
+                note = None
+            elif name:
                 q.artist = name
             elif not q.group and (group := self._group_name(q.artist)):
                 note = f"read {q.artist!r} as the festival {group!r}; confirm it in passing"
@@ -199,12 +271,36 @@ class Resolver:
                 # tonight" came as an artist near me and searched 50 km around
                 # Bergamo for a Torino club (replay, 2026-10-19).
                 q.near_me = False
+            elif titled:
+                # "Candlelight: Coldplay" is filed under its quartet, or under
+                # nobody (docs/plans/done/retrieval-accuracy.md, step 4b).
+                note = None
             else:
                 note = f"no artist called {q.artist!r} is known; say so"
                 q.doubts.append(self._doubt("artist", q.artist, q.city, note, towns))
             if note:
                 notes.append(note)
+        if q.artist and named_format(q.genre or "") == "tribute":
+            # "A Queen tribute": the name finds it. 58 of the 87 upcoming nights
+            # with Queen in their name are not marked as a tribute (2026-12-29).
+            q.genre = None
         return notes
+
+    def _in_a_title(self, asked: str, city: str | None = None) -> bool:
+        """Whether an event still to come says this name in its own."""
+        return bool(
+            self.neo4j.execute_read(
+                "MATCH (e:Event)-[:HOSTED_AT]->(:Venue)-[:LOCATED_IN]->(c:City)\n"
+                "WHERE e.status = 'scheduled' AND e.start_at >= datetime()\n"
+                "  AND ($city_norm IS NULL OR c.name_norm = $city_norm)\n"
+                "  AND e.name_norm =~ $title\n"
+                "RETURN e.uid AS uid LIMIT 1",
+                {
+                    "title": title_regex(asked),
+                    "city_norm": norm(city) if city else None,
+                },
+            )
+        )
 
     def _group_name(self, asked: str) -> str | None:
         """The group a name or an alias names ("C2C" is Club to Club), as
@@ -238,6 +334,7 @@ class Resolver:
             q.artist = artist
             return [f"read {asked!r} as the artist {artist!r}; confirm it in passing"]
         q.free_text = " ".join(filter(None, (q.free_text, asked)))
+        q.free_text_is_name = True
         return [f"no festival called {asked!r} is known; say so if nothing matches"]
 
     def _venue_rows(self, city: str | None) -> list[dict]:
@@ -248,20 +345,20 @@ class Resolver:
         rows = self.neo4j.execute_read(
             "MATCH (v:Venue)-[:LOCATED_IN]->(c:City)\n"
             "WHERE $city_norm IS NULL OR c.name_norm = $city_norm\n"
-            "RETURN v.name AS name, c.name AS city, v.aliases AS aliases",
+            "RETURN collect([v.name, c.name, v.aliases]) AS venues",
             {"city_norm": norm(city) if city else None},
         )
         return [
-            {"name": name, "city": row["city"]}
-            for row in rows
-            for name in [row["name"], *(row.get("aliases") or [])]
+            {"name": name, "city": town}
+            for venue, town, aliases in rows[0]["venues"]
+            for name in [venue, *(aliases or [])]
         ]
 
     def _venues(self, city: str | None) -> list[str]:
         return [row["name"] for row in self._venue_rows(city)]
 
     def _artists(self) -> list[str]:
-        return self._names("MATCH (a:Artist) RETURN a.name AS name")
+        return self._names("MATCH (a:Artist) RETURN collect(a.name) AS names")
 
     def _venue_as_place(
         self, asked: str, towns: frozenset[str] | set[str] = frozenset()
@@ -298,7 +395,7 @@ class Resolver:
             ("artist", [{"name": a} for a in self._artists()]),
         ]
         if field == "city":
-            cities = self._names("MATCH (c:City) RETURN c.name AS name")
+            cities = self._names("MATCH (c:City) RETURN collect(c.name) AS names")
             kinds.insert(0, ("city", [{"name": c} for c in cities]))
         near = []
         for kind, rows in kinds:

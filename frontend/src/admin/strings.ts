@@ -233,10 +233,9 @@ export const A = {
       benchNote: "Each role's models, from make bench.",
     },
     bench: {
-      roles: { classifier: "Classifier", query_builder: "Query builder", composer: "Composer" },
+      roles: { classifier: "Classifier", composer: "Composer" },
       roleNote: {
         classifier: "CLASSIFIER_MODEL, scored on the classifier and clarifier cases.",
-        query_builder: "QUERY_BUILDER_MODEL, scored on the query generation cases.",
         composer: "COMPOSER_MODEL, scored on the answer quality cases (and the turns, when run).",
       },
       none: "No bench run for this role in this window. Run make bench, then post it.",

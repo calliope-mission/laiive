@@ -108,7 +108,7 @@ describe("what to improve, AI", () => {
     expect(aiOpportunities(data, TODAY)).toEqual([
       {
         text: "classifier: 1 case passed in the run before and fails now (a); v13 · gpt-4o-mini · aaa0000 → v14 · gpt-4o-mini · bbb1111.",
-        where: "docs/plans/retrieval-accuracy.md",
+        where: "docs/plans/done/retrieval-accuracy.md",
       },
     ]);
   });
@@ -175,7 +175,7 @@ describe("what to improve, product", () => {
       "No pro published an event in 30 days (3 pro accounts).",
       "Pro chats end in a publication 0% of the time (0 of 4).",
     ]);
-    expect(lines[2]?.where).toBe("docs/plans/retrieval-accuracy.md");
+    expect(lines[2]?.where).toBe("docs/plans/done/retrieval-accuracy.md");
   });
 
   it("says when the graph did not answer", () => {

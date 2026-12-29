@@ -167,11 +167,11 @@ const MODE_MIN = 3;
 
 /** Which plan owns a suite's fixes. */
 const SUITE_PLAN: Record<string, string> = {
-  classifier: "docs/plans/retrieval-accuracy.md",
-  clarifier: "docs/plans/retrieval-accuracy.md",
-  query_generation: "docs/plans/retrieval-accuracy.md",
-  retrieval: "docs/plans/retrieval-accuracy.md",
-  retrieval_vector: "docs/plans/retrieval-accuracy.md",
+  classifier: "docs/plans/done/retrieval-accuracy.md",
+  clarifier: "docs/plans/done/retrieval-accuracy.md",
+  query_generation: "docs/plans/done/retrieval-accuracy.md",
+  retrieval: "docs/plans/done/retrieval-accuracy.md",
+  retrieval_vector: "docs/plans/done/retrieval-accuracy.md",
   resolver: "docs/plans/name-aliases.md",
   answer_quality: "docs/plans/guardrails.md",
   safety: "docs/plans/guardrails.md",
@@ -226,7 +226,7 @@ export function aiOpportunities(ai: Ai, today = new Date()): Opportunity[] {
   if (r.timeouts.now > 0) {
     out.push({
       text: `${r.timeouts.now} turn${r.timeouts.now > 1 ? "s" : ""} timed out in ${days} days.`,
-      where: "docs/plans/retrieval-accuracy.md",
+      where: "docs/plans/done/retrieval-accuracy.md",
     });
   }
 
@@ -247,7 +247,7 @@ export function aiOpportunities(ai: Ai, today = new Date()): Opportunity[] {
   if (r.latency.p95 !== null && r.latency_prev.p95 && r.latency.p95 > r.latency_prev.p95 * SLOWER) {
     out.push({
       text: `Answers got slower: 1 in 20 takes ${ms(r.latency.p95)}, up from ${ms(r.latency_prev.p95)}.`,
-      where: "docs/plans/retrieval-accuracy.md",
+      where: "docs/plans/done/retrieval-accuracy.md",
     });
   }
 
@@ -331,7 +331,7 @@ export function productOpportunities(product: Product): Opportunity[] {
       text:
         `${pct(zero)} of searches found nothing` +
         (worst && worst.empty > 0 ? `; the most are "${worst.kind}" asks (${worst.empty} of ${worst.searches}).` : "."),
-      where: worst?.kind === "near me" ? "docs/plans/retrieval-accuracy.md" : "Usage tab, missed asks",
+      where: worst?.kind === "near me" ? "docs/plans/done/retrieval-accuracy.md" : "Usage tab, missed asks",
     });
   }
 
@@ -340,14 +340,14 @@ export function productOpportunities(product: Product): Opportunity[] {
     if (abandoned !== null && abandoned > ABANDON_RATE) {
       out.push({
         text: `${pct(abandoned)} of signed-in conversations end on a search that found nothing or failed.`,
-        where: "docs/plans/retrieval-accuracy.md",
+        where: "docs/plans/done/retrieval-accuracy.md",
       });
     }
     const reformulated = ratio(sessions.reformulated.now, sessions.sessions.now);
     if (reformulated !== null && reformulated > REFORMULATE_RATE) {
       out.push({
         text: `${pct(reformulated)} of signed-in conversations ask again after an empty answer.`,
-        where: "docs/plans/retrieval-accuracy.md",
+        where: "docs/plans/done/retrieval-accuracy.md",
       });
     }
   }
@@ -355,7 +355,7 @@ export function productOpportunities(product: Product): Opportunity[] {
   if ((product.latency.p95 ?? 0) > SLOW_P95_MS) {
     out.push({
       text: `1 in 20 answers takes over ${ms(product.latency.p95)} end to end.`,
-      where: "docs/plans/retrieval-accuracy.md",
+      where: "docs/plans/done/retrieval-accuracy.md",
     });
   }
 

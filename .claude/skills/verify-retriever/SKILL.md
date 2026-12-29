@@ -38,7 +38,7 @@ live tier too — 11 assertions that had no trigger at all.)
 ## Single test
 
 ```
-cd services/retriever && uv run --no-sync python -m pytest -v tests/unit/test_query_builder.py::test_name
+cd services/retriever && uv run --no-sync python -m pytest -v tests/unit/test_router.py::test_name
 ```
 
 Add `--timeout=120` to anything that calls an LLM.

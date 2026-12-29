@@ -7,6 +7,7 @@ checked in the live smoke, not in unit tests.
 
 from unittest.mock import Mock
 
+import pytest
 from laiive_shared import EventCard
 
 from agent.stages.classifier import Classification
@@ -122,12 +123,19 @@ class TestComposeStream:
         _, call = self._compose(classification=classification(language="ca"))
         assert "Catalan (ca)" in call["messages"][-1]["content"]
 
-    def test_stream_failure_yields_graceful_text(self):
+    def test_a_failed_search_is_not_an_empty_city(self):
+        _, call = self._compose(cards=[], search_failed=True)
+        assert "Situation: search_failed" in call["messages"][-1]["content"]
+        # With cards from another search, the note alone says what broke.
+        _, call = self._compose(search_failed=True)
+        assert "Situation: search_failed" not in call["messages"][-1]["content"]
+
+    def test_a_failed_call_raises_for_the_pipeline_to_say(self):
         client = Mock()
         client.chat.completions.create.side_effect = Exception("boom")
         composer = Composer(client=client)
-        deltas = list(composer.compose_stream("hi", None, classification(), []))
-        assert len(deltas) == 1  # one graceful fallback message, no raise
+        with pytest.raises(Exception, match="boom"):
+            list(composer.compose_stream("hi", None, classification(), []))
 
 
 class TestRetrievalNotes(TestComposeStream):

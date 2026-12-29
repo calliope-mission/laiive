@@ -32,7 +32,6 @@
     },
     {
       "id": "venue-branch-in-town",
-      "known_gap": "'dieci 10' is read as ten o'clock, not as the bar Dieci10: the reply says nothing at ten in Bergamo and neither event comes back (3 of 3, 2026-11-07)",
       "source": "conversation_logs 2026-10-17, thumbs down then up: the venue spelled with and without a space; the bar has a second branch in Grassobbio",
       "language": "it", "timezone": "Europe/Rome",
       "turns": ["concerti al dieci 10 a Bergamo"],
@@ -47,7 +46,6 @@
     },
     {
       "id": "named-event",
-      "known_gap": "an event asked by its own name finds nothing: the reply says there is no Morricone event, and the Candlelight night never comes back (3 of 3, 2026-11-07)",
       "source": "conversation_logs 2026-09-22, thumbs down three times: the Candlelight Morricone night was never found",
       "language": "it", "timezone": "Europe/Rome",
       "turns": ["dov'è il concerto candlelight con le musiche di morricone?"],
@@ -69,7 +67,6 @@
     },
     {
       "id": "towns-around-not-the-city",
-      "known_gap": "'not Bergamo itself' is not kept: the follow-up reaches Grassobbio and Dalmine but brings Bergamo's own events along (3 of 3, 2026-11-07)",
       "source": "conversation_logs 2026-09-19 and 2026-09-20, thumbs down: 'near Bergamo, not at Bergamo' found nothing",
       "language": "en", "timezone": "Europe/Rome",
       "turns": ["concerts in Bergamo", "and in the towns around it, not Bergamo itself?"],
@@ -85,19 +82,30 @@
     {
       "id": "follow-up-city-keeps-the-genre",
       "source": "conversation_logs 2026-09-19, thumbs down: 'and in Bergamo?' after rock in Torino",
-      "check_language": false,
-      "label_note": "the detector reads a two-clause English reply naming Bergamo and Grassobbio as Italian (2026-11-07), a fact about the detector",
       "language": "en", "timezone": "Europe/Rome",
       "turns": ["rock concerts in Torino", "and in Bergamo?"],
       "expect": {"shows": ["bgm-rock-1"], "hides": ["bgm-jazz-1", "bgm-ink-1", "tor-rock-1"]}
     },
     {
       "id": "follow-up-leaves-a-genre-out",
-      "known_gap": "leaving a genre out on a follow-up ('the ones that are not rock') finds nothing at Druso, so the jazz night never comes back (3 of 3, 2026-11-07)",
       "source": "conversation_logs 2026-10-13, thumbs down: 'and not rock' at the same venue",
       "language": "en", "timezone": "Europe/Rome",
       "turns": ["concerts at Druso", "and the ones that are not rock?"],
       "expect": {"shows": ["bgm-jazz-1"], "hides": ["bgm-rock-1"]}
+    },
+    {
+      "id": "a-vibe-in-a-city",
+      "source": "live graph, 2026-12-29 (plans/retrieval-accuracy.md step 4a): 12 of 16 vibe asks about a city found nothing",
+      "language": "en", "timezone": "Europe/Rome",
+      "turns": ["something intimate and candle-lit in Madrid"],
+      "expect": {"shows": ["mad-jazz-1", "mad-classical-1", "mad-rock-1"], "hides": ["bcn-jazz-1"]}
+    },
+    {
+      "id": "a-city-but-not-rock",
+      "source": "live graph, 2026-12-28 (plans/retrieval-accuracy.md)",
+      "language": "en", "timezone": "Europe/Rome",
+      "turns": ["concerts in Bergamo but not rock"],
+      "expect": {"shows": ["bgm-jazz-1", "bgm-candle-1", "bgm-daste-1"], "hides": ["bgm-rock-1", "grs-dieci-1"]}
     },
     {
       "id": "where-does-an-artist-play",
@@ -144,7 +152,6 @@
     },
     {
       "id": "djs-mean-electronic",
-      "known_gap": "the genre stays as 'dj', which no event carries, so both techno nights are missed (3 of 3 with the first wording, 2 of 2 with this one, 2026-11-07)",
       "source": "conversation_logs 2026-11-06, thumbs down: asking for DJs",
       "language": "en", "timezone": "Europe/Madrid",
       "label_note": "first written 'any DJs playing in Barcelona?', which the model reads as right now (2026-11-07); a fair reading, so the ask names no time now and the case is about the genre alone",
@@ -153,10 +160,7 @@
     },
     {
       "id": "clubbing-means-a-club-night",
-      "known_gap": "'clubbing' brings back the rock gig at Le Molotov, a venue typed club, next to the club night (3 of 3, 2026-11-07)",
       "source": "conversation_logs 2026-10-15, thumbs down: nightclubbing in Marseille",
-      "check_language": false,
-      "label_note": "the detector reads a short English reply naming Marseille as French (2026-11-07), a fact about the detector",
       "language": "en", "timezone": "Europe/Paris",
       "turns": ["where can I go clubbing in Marseille?"],
       "expect": {"shows": ["mrs-electronic-1"], "hides": ["mrs-rock-1"]}
@@ -222,8 +226,6 @@
     {
       "id": "this-weekend-in-torino",
       "source": "conversation_logs 2026-08-26 and 2026-11-05: this weekend in a city",
-      "check_language": false,
-      "label_note": "the detector reads a one-sentence English reply naming Torino and Venaria Reale as Italian (2026-11-09, a Monday, 3 of 3), a fact about the detector",
       "language": "en", "timezone": "Europe/Rome",
       "turns": ["what's on in Torino this weekend?"],
       "expect": {"shows": ["tor-rock-1", "tor-jazz-1", "tor-indie-1", "tor-c2c-1", "tor-c2c-2", "tor-c2c-3", "tor-late-1"], "when": "this_weekend"}
@@ -237,7 +239,6 @@
     },
     {
       "id": "a-garbled-word",
-      "known_gap": "a one-word typo is answered in German, not in English (3 of 3, 2026-11-07)",
       "source": "conversation_logs 2026-10-21, thumbs down: a one-word typo",
       "language": "en", "timezone": "Europe/Madrid",
       "turns": ["voncers"],

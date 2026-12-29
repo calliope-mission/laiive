@@ -9,18 +9,17 @@ the composer must never enumerate listings.
 from collections.abc import Iterator
 
 from laiive_shared import EventCard, reply_language_instruction
-from loguru import logger
 
 from config import settings
 
 from .classifier import Classification
 from ..utils.llm_utils import get_openai_client, sampling
 
-COMPOSER_PROMPT_VERSION = "v6"
+COMPOSER_PROMPT_VERSION = "v7"
 
 # The prompt asks for two sentences and the longest production reply was 52
 # tokens; this stops the one that runs on, mid-sentence if it must
-# (docs/plans/chat-and-voice-limits.md, step 5). Reasoning tokens count too, so
+# (docs/plans/done/chat-and-voice-limits.md, step 5). Reasoning tokens count too, so
 # a COMPOSER_REASONING other than "none" needs a higher number.
 MAX_REPLY_TOKENS = 300
 
@@ -48,6 +47,9 @@ Situation-specific guidance:
   (another day, nearby city, another genre). When a retrieval note counts
   the alternatives, suggest the one that has events, with its count, and
   never one that has none. No apology theater.
+- search_failed: the search itself broke, so nobody knows what is on. Say you
+  could not check right now and invite them to try again in a moment. Never
+  say or hint that nothing was found, and suggest no other day, city or genre.
 - ambiguous: ask for exactly the ONE missing detail, naturally inside the
   conversation — one question, never a form, never a list of options.
 - smalltalk: reply briefly in kind; gently point toward live music.
@@ -60,11 +62,14 @@ than "in Kreuzberg" — in your own words, in one clause, never as a disclaimer
 or an apology.
 
 Never fabricate events or details. If ground truth is empty, there are no
-events — full stop."""
+events — full stop, unless the situation is search_failed."""
 
 
 def _situation(
-    classification: Classification, cards: list[EventCard], unsafe: bool
+    classification: Classification,
+    cards: list[EventCard],
+    unsafe: bool,
+    search_failed: bool = False,
 ) -> str:
     if unsafe:
         return "unsafe"
@@ -73,7 +78,7 @@ def _situation(
     if classification.moment == "ambiguous":
         return "ambiguous"
     if not cards:
-        return "empty"
+        return "search_failed" if search_failed else "empty"
     return classification.moment
 
 
@@ -89,9 +94,12 @@ class Composer:
         cards: list[EventCard],
         unsafe: bool = False,
         notes: list[str] | None = None,
+        search_failed: bool = False,
     ) -> Iterator[str]:
-        """Stream the reply text, token by token, as the model generates it."""
-        situation = _situation(classification, cards, unsafe)
+        """Stream the reply text, token by token, as the model generates it. A
+        failed call raises: the pipeline sends the chat its code, which the chat
+        words in the reader's language."""
+        situation = _situation(classification, cards, unsafe, search_failed)
         ground_truth = [
             {
                 "name": card.name,
@@ -125,23 +133,17 @@ class Composer:
         messages.append({"role": "user", "content": user_message})
         messages.append({"role": "system", "content": context})
 
-        try:
-            stream = self.client.chat.completions.create(
-                model=settings.composer_model,
-                messages=messages,
-                **sampling(
-                    settings.composer_reasoning, settings.llm_temperature_composer
-                ),
-                max_completion_tokens=MAX_REPLY_TOKENS,
-                stream=True,
-                # Without it a streamed call reports no tokens, and Phoenix (so the
-                # console's daily_costs) prices the composer at $0. The usage comes
-                # in a last chunk with no choices, which the loop below skips.
-                stream_options={"include_usage": True},
-            )
-            for chunk in stream:
-                if chunk.choices and (delta := chunk.choices[0].delta.content):
-                    yield delta
-        except Exception as e:
-            logger.error(f"Composer stream failed: {e}")
-            yield "I hit a snag putting words together — the results above still stand."
+        stream = self.client.chat.completions.create(
+            model=settings.composer_model,
+            messages=messages,
+            **sampling(settings.composer_reasoning, settings.llm_temperature_composer),
+            max_completion_tokens=MAX_REPLY_TOKENS,
+            stream=True,
+            # Without it a streamed call reports no tokens, and Phoenix (so the
+            # console's daily_costs) prices the composer at $0. The usage comes
+            # in a last chunk with no choices, which the loop below skips.
+            stream_options={"include_usage": True},
+        )
+        for chunk in stream:
+            if chunk.choices and (delta := chunk.choices[0].delta.content):
+                yield delta

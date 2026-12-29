@@ -147,6 +147,7 @@ class ClassifierAdapter:
                 if "now" in case
                 else None,
                 profile=profile_from(case.get("profile")),
+                ui_language=case.get("ui_language"),
             )
         except Exception as e:  # a provider error is a miss, not a crash
             return None, [f"call failed: {type(e).__name__}: {str(e)[:200]}"]

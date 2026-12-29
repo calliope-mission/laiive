@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: urgent-product-fix
-next: step 8, the comparison: the worst case recomputed, `make evals` against the baseline, the audit skill on the retriever
+next: nothing; live since 2026-12-28 (v0.28.1). In production: 200 anonymous turns a day, 20 per address (Decisions)
 ---
 # Chat and voice limits
 
@@ -129,14 +129,15 @@ test. No step writes to Aura or Supabase.
   - The page's own notices ("Sign in →", "Sign in again →") are markdown links in the same list
     of messages. They carry `notice` and keep their link; a reply written by a model never does.
     `ProSubmit.tsx` keeps its links until session 2.
-- [ ] 8. Compare: the worst case per address recomputed from the shipped limits, written under
+- [x] 8. Compare. Done 2026-12-28. the worst case per address recomputed from the shipped limits, written under
       Findings; `make evals` against the baseline; then the audit skill re-run on
       `services/retriever` (`agentic-architecture.md`, "How a session runs", point 8).
+  - The three results are under Findings, 2026-12-28.
 
-## Left open after step 6 (2026-12-23)
-- Step 6 merged in #381 and deployed on 2026-12-28 (retriever and pusher), released in v0.28.0.
-- The pusher's driver keeps a connection 5 minutes too (owner, 2026-12-28), so saving an event
-  after a quiet spell does not wait 15 s. In the same PR as step 7; both need a release.
+## Left open (2026-12-28)
+- Live: step 6 in v0.28.0 (#381); step 7 and the pusher's 5 minute connection (owner,
+  2026-12-28) in v0.28.1 (#384).
+- The ceilings on recordings are still a guess: read the voice spans after a month.
 - The paid extraction case `es-tomorrow` failed in one run on 2026-12-23. Cause not looked at.
 - `README.md` ("Releasing"), `docs/deploy.md` and the root `CLAUDE.md` still say to push the
   version commit and the back-merge directly; the rulesets take PRs only. What worked for
@@ -145,6 +146,38 @@ test. No step writes to Aura or Supabase.
 
 ## Findings
 
+- 2026-12-28, the worst case, summed from the shipped limits and the price table in
+  `agent/scripts/evals/traces.py` (not measured). The largest turn: a 100 KiB body read by six
+  calls (classifier twice, clarifier three times, composer once), every reply at its cap, four
+  written queries (their size is a guess).
+
+  | | One turn | One address a day | One account a day | All anonymous a day |
+  |---|---|---|---|---|
+  | Chat, plain text (4 bytes a token) | $0.034 | $3.40 (100) | $6.70 (200) | $33 (1,000) |
+  | Chat, text chosen to waste tokens (1 byte a token) | $0.080 | $8 | $16 | $80 |
+  | Chat, an ordinary turn | $0.001 | $0.10 | $0.20 | $1 |
+  | Voice, 90 s | $0.009 | $0.09 (10) | $0.45 (50) | $0.90 (100) |
+
+  - Before: $30-45 an hour on chat and about $250 an hour on voice, per anonymous address.
+  - Not bounded: the number of accounts one person makes. A provider retry after a timeout may be
+    billed twice. With Redis down nothing counts, and the prepaid balances are the last stop.
+- 2026-12-28, `make evals LABEL=chat-limits-after`, experiment `20261228T142603Z`, $0.085 (the
+  baseline cost the same): answer_quality 18 passed; clarifier 8; classifier 110 and 1 known gap;
+  query_generation 5; resolver 29; retrieval 30; retrieval_vector 6; safety 7; turns 24 passed, 1
+  failed, 7 known gaps. No limit cut an answer. Both reds of the baseline pass now.
+  - The new red, `venue-misspelt-daste`, is the language detector: it calls a plainly English
+    reply German because it quotes the asker's "dasste". Run three times more on the same
+    code it passed once, the rate `self-improvement-loop.md` saw in November: known noise.
+  - `a-garbled-word` passed by surprise in the baseline and is a known gap again.
+- 2026-12-28, the audit skill on `services/retriever`'s chat and voice, at `855be3d`, against
+  2026-12-15. The report is `agentic-architecture-report-retriever-2026-12-28.html` in
+  `job-reports/agentic-audit/`, git-ignored.
+  - Gone: the unbounded history, the voice cap that counted bytes, the uploads read whole, the
+    missing time limits, the unpriced voice, the `system` role, the uncapped loops.
+  - Still there, both steps of `retrieval-accuracy.md`: a failed search is answered as "nothing
+    on", and model-written Cypher can still run (now at most 8 s).
+  - New, small: the turn as a whole has no deadline, only its parts; a voice message is sent
+    without being read first, and no eval checks transcripts.
 - 2026-12-18, read-only from Supabase: the month 2026-11-17 to 2026-12-17 of `conversation_logs`
   and `eval_records`.
   - Traffic: 61 chat requests on 9 days, 40 from the admin account and 21 anonymous. The busiest
@@ -207,6 +240,14 @@ test. No step writes to Aura or Supabase.
     `eval_runs.py` now refuses a run that is already stored.
 
 ## Decisions
+- Owner, 2026-12-28: 200 chat turns a day for all anonymous visitors together, not 1,000. A full
+  day of the largest turns then costs about $7, not $33; the real peak is 10 a day. Set as a Fly
+  secret on `laiive-gateway` (`DAILY_CHAT_ANON_MAX`); the default in the code stays 1,000. The
+  tables under Findings show the limits as shipped, before this.
+- Owner, 2026-12-28: 20 chat turns a day for one anonymous address, not 100. With the total at
+  200, two addresses could use up everybody's day; now it takes ten, as before. Cost: people
+  behind one address (a bar's wifi, some mobile networks) share the 20. A Fly secret too
+  (`DAILY_CHAT_ADDRESS_MAX`); the default in the code stays 100.
 - Owner, 2026-12-22: the daily ceilings of step 4 are 1,000 chat turns and 100 recordings for all
   anonymous visitors together, 200 turns and 50 recordings for one signed-in account, and
   100 turns and 10 recordings for one anonymous address. The

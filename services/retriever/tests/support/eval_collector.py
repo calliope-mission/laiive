@@ -16,17 +16,34 @@ import json
 import subprocess
 import time
 from collections import Counter
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from pathlib import Path
 
+from laiive_shared.language import detect_language
 from opentelemetry.sdk.trace import SpanProcessor
 
 RUNS_DIR = Path(__file__).resolve().parents[2] / "evals" / "runs"
 
 # The harness checks a reply's language with its own model: not a model under
 # test, so it stays put when CLASSIFIER_MODEL moves to a model OpenAI lacks, and
-# its calls are counted apart from the case's (E4).
-DETECTOR = "gpt-4o-mini-2024-07-18"
+# its calls are counted apart from the case's (E4). Luna since 2026-12-28:
+# gpt-4o-mini read English replies naming Bergamo or Torino as Italian (28 wrong
+# of 102 reads, Luna none), and runs went red on good replies.
+DETECTOR = "gpt-6-luna"
+# Set around the detector's call: the composer runs on the same model, so the
+# name alone no longer says whose call it was.
+_HARNESS: ContextVar[bool] = ContextVar("harness_call", default=False)
+
+
+def reply_language(client, text: str) -> str:
+    """The language a reply is written in, read by the harness's own model."""
+    token = _HARNESS.set(True)
+    try:
+        return detect_language(client, DETECTOR, text, "none")
+    finally:
+        _HARNESS.reset(token)
+
 
 # OpenInference's names for an LLM span's token counts, the OpenAI and the
 # Anthropic instrumentors alike (Claude's spans carry the first two only).
@@ -39,13 +56,11 @@ TOKENS = {
 
 # (test file, function prefix) -> suite. The corpus-shape tests in the same
 # files (counts, prompt versions, the known-gap lists) are not cases and stay
-# out. Two tests over one case (query generation) land on one case row.
+# out.
 SUITES = (
     ("test_classifier_cases.py", "test_classifier_case", "classifier"),
     ("test_composer_cases.py", "test_composed_reply_case", "answer_quality"),
     ("test_clarifier_cases.py", "test_clarifier_case", "clarifier"),
-    ("test_eval_cases.py", "test_generated_cypher_", "query_generation"),
-    ("test_eval_cases.py", "test_cypher_guard_case", "safety"),
     ("test_eval_cases.py", "test_injection_case", "safety"),
     ("test_eval_cases.py", "test_moderation_case", "safety"),
     ("test_retrieval_cases.py", "test_recall_case", "retrieval"),
@@ -130,9 +145,10 @@ class Collector:
         # The setup the run measures, built before the first test (X2).
         self.manifest: dict = {}
         self.label: str | None = None
-        # E4: trace id -> case, and per case per model the calls and tokens.
+        # E4: trace id -> case, and per case the calls and tokens by model and
+        # whether the harness made them.
         self.traces: dict[int, tuple[str, str]] = {}
-        self.calls: dict[tuple[str, str], dict[str, Counter]] = {}
+        self.calls: dict[tuple[str, str], dict[tuple[str, bool], Counter]] = {}
 
     def start(self, item) -> None:
         """The case whose test body starts now; `None` for a test that is not one."""
@@ -215,14 +231,14 @@ class Collector:
         harness: Counter[str] = Counter()
         usd = harness_usd = 0.0
         uncosted = 0
-        for model, spent in self.calls.get((suite, cid), {}).items():
+        for (model, is_harness), spent in self.calls.get((suite, cid), {}).items():
             price = PRICES.get(model)
             cost = (
                 None
                 if price is None
                 else (spent["prompt"] * price[0] + spent["completion"] * price[1]) / 1e6
             )
-            if model == DETECTOR:
+            if is_harness:
                 harness.update(spent)
                 harness_usd += cost or 0.0
                 continue
@@ -278,14 +294,16 @@ class CaseSpans(SpanProcessor):
     def on_end(self, span) -> None:
         """E4: a model call in a case's trace adds its tokens to the case.
         Runs as the span closes, before any exporter sees it."""
-        # ponytail: a fixture's calls are in no case's trace, as in T2; only the
-        # query-generation suite has one (its 5 Cypher calls, about $0.001).
+        # ponytail: a fixture's calls are in no case's trace, as in T2; no suite
+        # has one today.
         case = self.collector.traces.get(span.context.trace_id)
         attrs = span.attributes or {}
         if case is None or TOKENS["prompt"] not in attrs:
             return
         model = str(attrs.get("llm.model_name") or attrs.get("embedding.model_name"))
-        spent = self.collector.calls.setdefault(case, {}).setdefault(model, Counter())
+        spent = self.collector.calls.setdefault(case, {}).setdefault(
+            (model, _HARNESS.get()), Counter()
+        )
         spent.update(
             {
                 "calls": 1,
@@ -312,7 +330,6 @@ def suite_versions() -> dict[str, dict]:
     from agent.stages.clarifier import CLARIFIER_PROMPT_VERSION
     from agent.stages.classifier import CLASSIFIER_PROMPT_VERSION
     from agent.stages.composer import COMPOSER_PROMPT_VERSION
-    from agent.tools.query_builder import QUERY_BUILDER_PROMPT_VERSION
     from config import settings
 
     return {
@@ -328,10 +345,6 @@ def suite_versions() -> dict[str, dict]:
             "prompt_version": COMPOSER_PROMPT_VERSION,
             "model": settings.composer_model,
         },
-        "query_generation": {
-            "prompt_version": QUERY_BUILDER_PROMPT_VERSION,
-            "model": settings.query_builder_model,
-        },
         "retrieval_vector": {
             "prompt_version": None,
             "model": settings.embeddings_model,
@@ -340,10 +353,8 @@ def suite_versions() -> dict[str, dict]:
         # setups differ in the console by exactly what was changed.
         "turns": {
             "prompt_version": f"classifier {CLASSIFIER_PROMPT_VERSION}, "
-            f"query_builder {QUERY_BUILDER_PROMPT_VERSION}, "
             f"composer {COMPOSER_PROMPT_VERSION}",
             "model": f"classifier {settings.classifier_model}, "
-            f"query_builder {settings.query_builder_model}, "
             f"composer {settings.composer_model}",
         },
     }

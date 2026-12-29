@@ -43,15 +43,15 @@ def test_free_text_routes_to_vector():
     assert [p.kind for p in route(c, has_location=False)] == [PlanKind.VECTOR]
 
 
-def test_custom_cypher_flag_wins():
+def test_a_count_ask_gets_the_plain_search():
+    """No model writes a query (owner, 2026-12-17): "how many techno nights in
+    Berlin?" searches techno in Berlin."""
     c = classify(
         sub_queries=[
-            Constraints(
-                query_text="how many venues host techno?", needs_custom_cypher=True
-            )
+            Constraints(query_text="how many techno?", genre="techno", city="Berlin")
         ]
     )
-    assert [p.kind for p in route(c, has_location=False)] == [PlanKind.LLM_CYPHER]
+    assert [p.kind for p in route(c, has_location=False)] == [PlanKind.TEMPLATE]
 
 
 def test_multi_intent_produces_one_plan_each():
@@ -92,6 +92,22 @@ def test_empty_constraints_with_a_location_still_get_no_plan():
     assert route(c, has_location=True) == []
 
 
-def test_free_text_with_a_location_still_routes_to_vector():
-    c = classify(sub_queries=[Constraints(free_text="something loud")])
-    assert [p.kind for p in route(c, has_location=True)] == [PlanKind.VECTOR]
+def test_a_vibe_sorts_the_search_the_other_words_make():
+    """As a search of its own it found nothing for 12 of 16 asks (2026-12-29)."""
+
+    def kind(has_location=False, **fields):
+        c = classify(sub_queries=[Constraints(free_text="something loud", **fields)])
+        return [p.kind for p in route(c, has_location=has_location)]
+
+    assert kind(city="Bergamo") == [PlanKind.TEMPLATE]
+    assert kind(genre="jazz") == [PlanKind.TEMPLATE]
+    assert kind(has_location=True) == [PlanKind.NEARBY]
+    assert kind(has_location=True, near_me=True) == [PlanKind.NEARBY]
+    assert kind(has_location=True, city="Bergamo") == [PlanKind.TEMPLATE]
+
+
+def test_a_festival_nobody_knows_is_looked_for_by_name():
+    c = Constraints(free_text="Club to Club", free_text_is_name=True, city="Torino")
+    for located in (True, False):
+        plans = route(classify(sub_queries=[c]), has_location=located)
+        assert [p.kind for p in plans] == [PlanKind.VECTOR]

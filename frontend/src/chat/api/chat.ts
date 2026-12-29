@@ -36,11 +36,12 @@ export interface StreamHandlers {
   onEvents?: (events: EventCard[], capped: boolean) => void;
   onContext?: (searches: Record<string, unknown>[], shown: string[]) => void;
   onDelta?: (text: string) => void;
-  onError?: (message: string, code: string) => void;
+  /** The failure's code: the caller words it, the server's message is English. */
+  onError?: (code: string) => void;
 }
 
 /** How much of the conversation goes with a question: every message is paid for
- * again by each model call of the turn (docs/plans/chat-and-voice-limits.md). */
+ * again by each model call of the turn (docs/plans/done/chat-and-voice-limits.md). */
 const SENT_MESSAGES = 20;
 
 /** The last messages, opening with a question: a cut that lands on an answer
@@ -72,11 +73,14 @@ export async function streamChat(
     /** The signed-in user's places and likes, read by the retriever; null when
      * signed out or the row has not loaded yet (docs/plans/done/user-places.md). */
     profile?: UserProfile | null;
+    /** The page's language: the reply's when the message has none of its own,
+     * a bare "Coldplay" for one. */
+    language?: string;
     signal?: AbortSignal;
     handlers?: StreamHandlers;
   } = {},
 ): Promise<string | null> {
-  const { location, profile, signal, handlers = {} } = options;
+  const { location, profile, language, signal, handlers = {} } = options;
   const session = chatSession();
 
   const response = await apiFetch("/api/chat/stream", {
@@ -93,6 +97,7 @@ export async function streamChat(
       // server's. Sent every turn because it is free and a laptop crossing a
       // border between turns is exactly the case that would otherwise be wrong.
       timezone: browserTimezone(),
+      language: language ?? null,
       // The latest search, so "and next month?" keeps the town. A thank-you in
       // between has no search of its own and does not reset it.
       previous: [...messages].reverse().find((m) => m.role === "assistant" && m.context)?.context ?? null,
@@ -140,7 +145,7 @@ function dispatch(frame: ProtocolFrame, handlers: StreamHandlers): void {
       handlers.onDelta?.(frame.data.text);
       break;
     case "error":
-      handlers.onError?.(frame.data.message, frame.data.code);
+      handlers.onError?.(frame.data.code);
       break;
     default:
       // form.extracted belongs to the pusher flow; done needs no handling —

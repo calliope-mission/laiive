@@ -28,7 +28,6 @@ LABELS = ("test_cases", "cards")
 RETRIEVAL = (
     "fetch_results_limit",
     "location_min_events",
-    "vector_k",
     "vector_score_threshold",
     "location_radius_steps",
 )
@@ -46,12 +45,6 @@ PROMPTS = {
         "CLARIFIER_PROMPT_VERSION",
         "CLARIFIER_SYSTEM_PROMPT",
         "classifier_model",
-    ),
-    "query_builder": (
-        "agent.tools.query_builder",
-        "QUERY_BUILDER_PROMPT_VERSION",
-        "QUERY_BUILDER_PROMPT",
-        "query_builder_model",
     ),
     "composer": (
         "agent.stages.composer",
@@ -153,7 +146,7 @@ def current() -> dict:
     from config import settings
     from tests.support.eval_collector import git_sha
 
-    # Reasoning effort and temperature per role; query_builder.py sends a 0.
+    # Reasoning effort and temperature per role.
     sampled = {
         "classifier": (
             settings.classifier_reasoning,
@@ -163,7 +156,6 @@ def current() -> dict:
             settings.classifier_reasoning,
             settings.llm_temperature_classifier,
         ),
-        "query_builder": (settings.query_builder_reasoning, 0.0),
         "composer": (settings.composer_reasoning, settings.llm_temperature_composer),
     }
     roles = {}

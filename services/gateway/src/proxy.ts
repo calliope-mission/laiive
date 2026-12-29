@@ -23,7 +23,7 @@ export function sessionIdOf(headers: IncomingHttpHeaders): string | undefined {
 /**
  * The largest chat turn the gateway accepts. Twenty messages (what the chat
  * sends) at the input's 2,000 characters, two bytes each, are about 80 kB; the
- * biggest real one in a month was 3.6 kB (docs/plans/chat-and-voice-limits.md).
+ * biggest real one in a month was 3.6 kB (docs/plans/done/chat-and-voice-limits.md).
  */
 export const CHAT_MAX_BYTES = 100 * 1024;
 

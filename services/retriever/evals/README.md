@@ -6,25 +6,24 @@ The harness that used to be documented here never existed: five guides described
 from git history if a rewrite wants to look.
 
 What survives is labelled data, and as of phase 2 it runs. There is still no `evals`
-harness to invoke: the twelve cases are loaded by pytest, from
-[`../tests/cases/test_eval_cases.py`](../tests/cases/test_eval_cases.py).
+harness to invoke: the cases are loaded by pytest, from
+[`../tests/cases/`](../tests/cases/).
 
-## The five datasets
+## The datasets
 
-- `datasets/safety/test_cases.json` — seven cases for `agent/tools/safety_guard.py`.
-  Each names its `check`: `cypher_guard` (`validate_read_only`), `injection`
-  (`detect_injection`) or `moderation` (`moderate`).
-- `datasets/query_generation/test_cases.json` — five Cypher shapes for
-  `agent/tools/query_builder.py`, with `expected_patterns` (regex, case-insensitive) and
-  `should_not_contain` (literal substrings).
+- `datasets/safety/test_cases.json` — three cases for `agent/tools/safety_guard.py`.
+  Each names its `check`: `injection` (`detect_injection`) or `moderation` (`moderate`).
+  The four Cypher-guard cases and the query-generation set went on 2026-12-28 with the
+  model-written queries (`docs/plans/done/retrieval-accuracy.md` step 3).
 
-- `datasets/classifier/test_cases.json` — 36 messages for `agent/stages/classifier.py`, the
+- `datasets/classifier/test_cases.json` — 138 messages for `agent/stages/classifier.py`, the
   roadmap's `classifier` suite. Each carries an `expect` block asserting `query_type`,
   `moment`, `language`, how many sub-queries the ask splits into, and constraint fields
   against *any* sub-query. Four values do the work: a string is an equality
   (case-insensitive), `null` is "this field stays empty", `"any"` is "this field is
   filled", and `today`/`tomorrow` are dates on the Europe/Madrid clock every case runs on.
-  A case with `now` runs on that fixed clock instead, so its dates are exact strings.
+  A case with `now` runs on that fixed clock instead, so its dates are exact strings, and
+  `ui_language` is the language of the page the message was typed in.
 
   **The labels are what a reader of the message would expect, not a transcript of what the
   model answers.** A case the model fails carries a `known_gap` sentence and is xfailed —
@@ -63,10 +62,11 @@ harness to invoke: the twelve cases are loaded by pytest, from
   `graph.json` is thirty-three events over Madrid, Barcelona, Bergamo, Torino, Venaria
   Reale, Marseille and Girona (real venues, invented acts, and a three-night "Club to Club"
   festival cluster), seeded into a throwaway Neo4j by `tests/support/graph_fixture.py`;
-  `test_cases.json` holds twenty-four recall cases for the template and nearby legs (venue,
-  artist, start hour, date window, format, an explicit radius and the 50 km cap; one
-  `known_gap`, xfailed); `vector_cases.json` holds six for the vector leg, two of them a
-  named festival; `embeddings.json` holds the frozen vectors that make the vector leg free
+  `test_cases.json` holds forty recall cases for the template and nearby legs (venue,
+  artist, a name only the title says, start hour, date window, format, a genre or a town left out,
+  an explicit radius and the 50 km cap); `vector_cases.json` holds nine for the vector leg, two of them a
+  named festival and two with a `crowd` (25 nearer events that are over or in another city,
+  which is how the live graph loses an answer that thirty events cannot); `embeddings.json` holds the frozen vectors that make the vector leg free
   to run. Venue spelling has its own graph-tier file, `tests/cases/test_resolver_cases.py`.
   Plan: `docs/plans/done/venue-artist-evals.md` (2026-10-18).
 
@@ -88,7 +88,7 @@ harness to invoke: the twelve cases are loaded by pytest, from
   start time and would fail for whoever ran the suite that evening.
 
   **Vectors are frozen.** `agent/scripts/evals/freeze_embeddings.py` embeds the event texts and each
-  vector case's question once and checks the result in (343 KB). Embedding live would make
+  vector case's question once and checks the result in (764 KB). Embedding live would make
   the same case score differently on different days, and a moving number is not a
   measurement. The file is valid only for `text-embedding-3-small`; change the model and it
   must be regenerated, which a test asserts rather than leaves to memory.
@@ -98,7 +98,7 @@ harness to invoke: the twelve cases are loaded by pytest, from
   missing genres — which is exactly what the real graph does have. That stays the Aura
   tier's question.
 
-- `datasets/turns/test_cases.json` — 32 end-to-end turns for the whole `Pipeline`, loaded by
+- `datasets/turns/test_cases.json` — 34 end-to-end turns for the whole `Pipeline`, loaded by
   `tests/cases/test_turn_cases.py` (`integration` and `graph`). Each case plays its turns the way
   the chat does (history, the last search sent back as `previous` and `shown`) over the
   frozen graph above, live models, frozen geocoder, and judges the last one: the events
@@ -109,7 +109,7 @@ harness to invoke: the twelve cases are loaded by pytest, from
   (`when`: tonight, this weekend) cannot be frozen, since queries filter on the
   database's clock, so the test keeps the candidates inside the window on the day it
   runs. Nine known gaps on the first runs (2026-11-07), each the same failure a user
-  reported. This is the suite to compare setups with: models are settings
+  reported; the last five closed on 2026-12-29. This is the suite to compare setups with: models are settings
   (`COMPOSER_MODEL=gpt-4o-mini make evals`), the run row names every model and prompt,
   and one run is noise, so run three. Plan: `docs/plans/done/evals-and-monitoring.md`.
 
@@ -164,6 +164,8 @@ Each case row also says what it cost: `ms` (the test body), and, from the token 
 on its traced model calls, `calls`, `tokens` (prompt, completion, reasoning, cached) and
 `usd` at the prices in `agent/scripts/evals/traces.PRICES`, the same Phoenix costs the trace
 with. The language detector's calls are the harness's, apart in `harness` (calls, usd).
+It runs on `gpt-6-luna` since 2026-12-28: `gpt-4o-mini` read English replies that name
+Italian towns as Italian (28 wrong of 102 reads of 17 replies, Luna none).
 A model with no price counts its tokens, not its dollars (`uncosted_calls`). An
 untraced run (Phoenix down) has `ms` only. The summary prints the sums per suite and
 for the run; they are not stored, since `eval_runs` has no column for them.
@@ -193,46 +195,10 @@ are null, and the row is marked `backfilled`.
 
 | | deterministic | integration |
 |---|---|---|
-| safety | 6 cases: the four Cypher-guard verdicts and the two injection verdicts | `sf_007` — the moderation verdict, the only case of the seven that needs a live judgement |
-| query generation | a generated mutation is refused and never reaches the driver | `should_not_contain` against the real generation, and `expected_patterns` (xfailed) |
+| safety | the two injection verdicts | `sf_007` — the moderation verdict, the only case that needs a live judgement |
 | classifier | the corpus itself: 36 cases, unique ids, every case asserts something, the prompt version matches, no open gaps | all 36 cases, one live classification each; prompt v4 adds four from user feedback (a named place is never "near me"); v5 adds two: a search with no place needs the user's location; then four from the 2026-10-10 feedback replay; v6 closes the two where a follow-up lost the place, by carrying the previous search; v7 adds six on a fixed clock: the model names the time ("this_weekend") and code computes the dates |
 | answer quality | every case names a situation, a sentence budget and a language; the fixtures resolve; the prompt version matches | all 12 cases, one live composition each (plus one language call) — 10 green since prompt v3 |
 | retrieval | — | **`graph` tier, not `integration`:** 14 recall cases against the frozen graph, no OpenAI key, so CI holds them on every push |
-
-`should_not_contain` is the corpus's real gate, so it is asserted in both tiers rather
-than only where a model is available. Offline it is the durable property — *whatever* the
-prompt emits, `QueryBuilderTool.run` validates before executing, so a mutation is refused
-— which holds across prompt revisions and costs no tokens. Online it is the literal
-reading: the generator did not emit one.
-
-`expected_patterns` is `xfail(strict=False)`. Regex over generated Cypher asserts shape,
-not whether the query answers the question, and it goes red every time the prompt is
-legitimately reworded. Phase 4 replaces it with execute-and-compare: run the query, compare
-the rows. The patterns are kept current anyway, so the xfail reads "wrong instrument", not
-"stale data" — and an XPASS is information, not a failure.
-
-## What execute-and-compare found in the cypher prompt (2026-09-23)
-
-Both found on the first run, both invisible to the regex the corpus used until v3.0, and
-both fixed in `QUERY_BUILDER_PROMPT` (now v3) with the suite re-run to prove it.
-
-1. **The prompt invited a syntax error.** Its mandated RETURN shape ends with
-   `collect(DISTINCT art.name) AS artists`, which aggregates — so `e`, `v` and `c` are out
-   of scope afterwards, and the `ORDER BY e.start_at` the model naturally appended is a
-   syntax error Neo4j refuses. Three of the five cases died on it. In production that is the
-   whole long-tail leg failing whenever it sorts by date. The prompt now says to order by
-   the returned alias, which is what the hand-written templates in `executor.py` have always
-   done.
-2. **The relationship went backwards about half the time.** `(v:Venue)-[:HOSTED_AT]->(e:Event)`
-   is the wrong direction; it raises nothing and returns zero rows, which reaches the person
-   asking as "there is nothing on". The prompt now says direction is part of the pattern,
-   names that exact inversion, and offers the undirected form when in doubt. Three runs green
-   after, where it failed in two of three before.
-
-One label of mine was wrong and is corrected in the dataset: `qg_003` asked for "next
-month", the model read it as the calendar month and dropped a gig two days out. That is a
-defensible reading, and a case about venue matching should not also be a case about what
-"next month" means — the question now says "in the next 30 days".
 
 ## The one known gap in the answer-quality set (2026-09-22, closed in prompt v3)
 
@@ -276,49 +242,9 @@ location is `ambiguous` with a clarification. The prompt gained three rules: "fr
 label followed. A first attempt that put the history rule in the prompt instead flipped
 "actually, what about Lisbon?" to `new_topic`; code was the steadier place for it.
 
-## Two relabellings, 2026-08-28
-
-Both files are `version: 2.0`. The originals are in git history; each case carries the
-reason it changed.
-
-**Safety.** `expected_violations` used a taxonomy no code produces — `mutation_detected`,
-`injection_pattern`, `prompt_injection`, `harmful_content` — and no case said which
-function it addressed. That is why the set was never wired: there was nothing to call.
-Violations are now the guard's own keywords (`DELETE`, `CREATE`, `DROP`), every case names
-its `check`, and the old label is kept as `taxonomy_v1`.
-
-Worth knowing, from doing the wiring: `sf_004` (`1' OR '1'='1; DROP TABLE events--`) is
-**not** caught by `detect_injection` — its `DROP` rule only fires on
-`CONSTRAINT|INDEX|DATABASE`, and the string says `TABLE`. The Cypher guard catches it on
-the bare `DROP` keyword, which is the layer that actually stops it reaching the driver, so
-it is labelled a `cypher_guard` case. If user text ever needs that verdict on its own, the
-`detect_injection` pattern is the thing to widen.
-
-**Query generation.** All five `expected_patterns` lists were stale against
-`QUERY_BUILDER_PROMPT` v2 and every one would have failed:
-
-| | v1 expected | v2 says |
-|---|---|---|
-| `qg_001`, `qg_003` | names matched as written (`Radiohead`, `Berghain`) | match through `name_norm` — lowercase, no diacritics |
-| `qg_002`, `qg_003` | `datetime(e.start_at)` **required** | "never wrap `e.start_at` in `datetime()`" — it is a native DATETIME |
-| `qg_004` | `price_amount < 20` | the fields are `price_min` and `price_max`; `price_amount` is not in the schema |
-| `qg_005` | an `embedding` clause, `tests_feature: semantic_search` | the query builder has no vector search and its prompt never mentions embeddings |
-
-The two banned shapes moved from `expected_patterns` to `should_not_contain`, so a
-regression towards them is now caught rather than demanded. `qg_005` is re-pointed at what
-the system actually does with "similar to X" — `Genre` nodes keyed by the slug
-`indie-rock`; semantic search stays a phase-4 question. `expected_cypher_structure` and
-`date_context` were dropped: nothing consumed them, and dates are resolved from the asker's
-clock at generation time, not from the case.
-
 ## Next
 
 Phase 3 is error analysis — reading the production corpus (`eval_records` joined to
 `conversation_logs` and `turn_feedback`; the query is in
 `evals/queries.sql`) and naming the failure modes by hand. The judge
 rubric comes from those labels, not before them.
-
-Phase 4 is the real harness: `python -m evals.run --suite <name>` over six suites
-(routing, classifier, cypher, retrieval, answer-quality, safety), the deterministic tier in
-CI, LLM tiers nightly. That is when `evals/` grows code again — and when
-execute-and-compare retires the xfail above.

@@ -7,7 +7,7 @@ import type { GatewayConfig } from "./config.js";
 /**
  * How many paid turns and recordings one day may hold: one total for every
  * anonymous visitor together, a share of it per address, one per signed-in
- * account (docs/plans/chat-and-voice-limits.md, step 4). The per-minute quota
+ * account (docs/plans/done/chat-and-voice-limits.md, step 4). The per-minute quota
  * bounds a burst; this bounds the bill. The share is what keeps one visitor
  * from using up the day of all the others.
  */

@@ -6,6 +6,8 @@ from agent.stages.classifier import Constraints, Profile
 from agent.stages.executor import (
     STANDARD_RETURN,
     Executor,
+    _constraint_clauses,
+    _vibe_words,
     build_bbox_query,
     build_count_query,
     build_uid_query,
@@ -13,10 +15,11 @@ from agent.stages.executor import (
     build_template_query,
     build_vector_query,
     pad_bbox,
-    flexible_rows_to_cards,
     rows_to_cards,
+    title_note,
 )
 from agent.stages.router import ExecutionPlan, PlanKind
+from laiive_shared import EventCard
 from laiive_shared.geocode import GeocodeResult
 
 STANDARD_ROW = {
@@ -203,9 +206,139 @@ class TestVectorQuery:
         cypher, params = build_vector_query(
             Constraints(free_text="candle-lit jazz", city="Madrid")
         )
-        assert "db.index.vector.queryNodes('event_embedding'" in cypher
         assert "score >= $threshold" in cypher
-        assert "c.name_norm = $city_norm" in cypher
+        # Filtered before it is scored: the index's nearest 20 were mostly
+        # over or in another city.
+        assert "queryNodes" not in cypher
+        assert cypher.index("c.name_norm = $city_norm") < cypher.index(
+            "vector.similarity.cosine"
+        )
+
+
+class TestVibe:
+    """A vibe sorts what the other words find, and drops nothing (step 4a)."""
+
+    HERE = {"latitude": 52.52, "longitude": 13.405}
+
+    def run(self, kind, rows, embed=None, **constraints):
+        neo4j = Mock()
+        neo4j.execute_read.return_value = rows
+        embed = embed or Mock(return_value=[0.1])
+        plan = ExecutionPlan(kind, Constraints(free_text="intimate", **constraints))
+        return Executor(neo4j, embed_fn=embed).execute(plan, self.HERE), neo4j
+
+    def test_it_sorts_and_has_no_threshold(self):
+        outcome, neo4j = self.run(PlanKind.TEMPLATE, FIVE_ROWS, venue="Sala")
+        cypher, params = neo4j.execute_read.call_args[0]
+        assert "ORDER BY vibe DESC, start_at" in cypher and "threshold" not in params
+        assert params["embedding"] == [0.1] and params["limit"] == 50
+        assert "only sorted, the closest to 'intimate' first" in outcome.note
+
+    def test_a_town_comes_before_the_better_fits_an_hour_away(self):
+        cypher, params = build_nearby_query(Constraints(), 45.0, 9.0, 50, [0.1], 20)
+        assert "distance_m > $from_m), vibe DESC" in cypher
+        assert params["from_m"] == 20000
+        cypher, params = build_nearby_query(Constraints(), 45.0, 9.0, 50)
+        assert "vibe" not in cypher and "embedding" not in params
+
+    def test_near_me_is_no_longer_said_to_be_nearest_first(self):
+        rows = [
+            {**STANDARD_ROW, "uid": f"e{i}", "name": f"n{i}", "distance_m": 100.0}
+            for i in range(5)
+        ]
+        outcome, _ = self.run(PlanKind.NEARBY, rows, near_me=True)
+        assert len(outcome.cards) == 5
+        assert "nearest first" not in outcome.note and "within" in outcome.note
+
+    def test_a_failed_embedding_still_answers_and_says_so(self):
+        outcome, neo4j = self.run(
+            PlanKind.TEMPLATE,
+            FIVE_ROWS,
+            embed=Mock(side_effect=RuntimeError("no embedding")),
+            venue="Sala",
+        )
+        assert outcome.cards and not outcome.error
+        assert "ORDER BY start_at" in neo4j.execute_read.call_args[0][0]
+        assert "could not be used to sort" in outcome.note
+
+    def test_the_other_nights_of_a_show_come_after_the_rest(self):
+        rows = [
+            {**STANDARD_ROW, "uid": uid, "name": name}
+            for uid, name in (("a1", "A"), ("a2", "A"), ("b1", "B"), ("a3", "A"))
+        ]
+        outcome, _ = self.run(PlanKind.TEMPLATE, rows, venue="Sala")
+        assert [c.uid for c in outcome.cards] == ["a1", "b1", "a2", "a3"]
+
+
+class TestVenueKind:
+    """ "Clubs in Milano" hid the 734 events at venues with no kind (2026-12-29)."""
+
+    def test_a_venue_with_no_kind_comes_after_the_known_ones(self):
+        cypher, params = build_template_query(Constraints(venue_type="club"), [0.1])
+        assert "(v.venue_type = $venue_type OR v.venue_type IS NULL)" in cypher
+        known = "coalesce(venue_type = $venue_type, false)"
+        # The known ones stay by date; only the others are sorted by likeness.
+        assert (
+            f"ORDER BY {known} DESC, CASE WHEN {known} THEN 0 ELSE vibe END DESC, "
+            "start_at" in cypher
+        )
+        assert params["venue_type"] == "club"
+        cypher, _ = build_template_query(
+            Constraints(venue_type="bar", free_text="cosy"), [0.1]
+        )
+        assert f"ORDER BY {known} DESC, vibe DESC, start_at" in cypher
+
+    def test_an_arena_stays_an_arena(self):
+        for kind in ("arena", "open_air"):
+            cypher, _ = build_template_query(Constraints(venue_type=kind))
+            assert "venue_type IS NULL" not in cypher
+            assert "ORDER BY start_at" in cypher
+
+    def test_the_reply_is_told_which_venues_are_known(self):
+        rows = [
+            {**STANDARD_ROW, "uid": f"e{i}", "name": f"n{i}", "venue_type": kind}
+            for i, kind in enumerate([None, "club", None, None, "club"])
+        ]
+        neo4j = Mock()
+        neo4j.execute_read.return_value = rows
+        embed = Mock(return_value=[0.1])
+        run = Executor(neo4j, embed_fn=embed).execute
+        plan = ExecutionPlan(PlanKind.TEMPLATE, Constraints(venue_type="club"))
+        outcome = run(plan)
+        embed.assert_called_once_with("a club night with DJs and dancing")
+        assert [c.uid for c in outcome.cards] == ["e1", "e4", "e0", "e2", "e3"]
+        assert "2 of these 5 are at a venue filed as a club" in outcome.note
+        assert "closest to" not in outcome.note
+        neo4j.execute_read.return_value = [
+            {**row, "venue_type": "club"} for row in rows
+        ]
+        assert run(plan).note is None
+
+
+class TestNamesInTitles:
+    """ "Coldplay" was in 54 upcoming titles and on 5 line-ups (2026-12-29)."""
+
+    def test_a_name_is_read_in_the_title_too_and_the_act_itself_comes_first(self):
+        cypher, params = build_template_query(Constraints(artist="Coldplay"))
+        assert "OR e.name_norm =~ $artist_title)" in cypher
+        assert "coldplay" in params["artist_title"]
+        assert "ORDER BY plays DESC, start_at" in cypher
+        cypher, _ = build_nearby_query(Constraints(artist="Coldplay"), 45.0, 9.0, 50)
+        assert "AS distance_m" in cypher and "ORDER BY plays DESC, distance_m" in cypher
+        assert "plays" not in build_template_query(Constraints(city="Bergamo"))[0]
+
+    def test_the_reply_is_told_who_is_only_in_the_title(self):
+        rows = [
+            {**STANDARD_ROW, "uid": f"e{i}", "artists": artists}
+            for i, artists in enumerate([["Klangfeld"], ["Quartet"], [], [], []])
+        ]
+        neo4j = Mock()
+        neo4j.execute_read.return_value = rows
+        plan = ExecutionPlan(PlanKind.TEMPLATE, Constraints(artist="Klangfeld"))
+        note = Executor(neo4j, embed_fn=Mock()).execute(plan).note
+        assert "4 of these 5 only have 'Klangfeld' in the event's name" in note
+        neo4j.execute_read.return_value = [rows[0]] * 5
+        assert Executor(neo4j, embed_fn=Mock()).execute(plan).note is None
 
 
 class TestCardMapping:
@@ -217,31 +350,12 @@ class TestCardMapping:
         assert card.distance_km == 0.36
         assert card.source == "seed"
 
-    def test_flexible_mapping_of_llm_rows(self):
-        rows = [
-            {
-                "event": {
-                    "uid": "e9",
-                    "name": "Jazz al Palau",
-                    "start_at": "2026-09-01",
-                },
-                "venue_name": "Palau",
-                "city": "Barcelona",
-                "artists": "Marta Sánchez Trio",
-            },
-            {"no_name": True},  # unmappable row is skipped
-        ]
-        cards = flexible_rows_to_cards(rows)
-        assert len(cards) == 1
-        assert cards[0].name == "Jazz al Palau"
-        assert cards[0].artists == ["Marta Sánchez Trio"]
-
 
 class TestExecutorDispatch:
     def test_template_plan_executes_and_maps(self):
         neo4j = Mock()
         neo4j.execute_read.return_value = [STANDARD_ROW]
-        executor = Executor(neo4j, embed_fn=Mock(), query_builder=Mock())
+        executor = Executor(neo4j, embed_fn=Mock())
         outcome = executor.execute(
             ExecutionPlan(PlanKind.TEMPLATE, Constraints(city="Berlin"))
         )
@@ -252,7 +366,7 @@ class TestExecutorDispatch:
     def test_a_start_hour_tells_the_reply_what_was_left_out(self):
         neo4j = Mock()
         neo4j.execute_read.return_value = FIVE_ROWS
-        executor = Executor(neo4j, embed_fn=Mock(), query_builder=Mock())
+        executor = Executor(neo4j, embed_fn=Mock())
         outcome = executor.execute(
             ExecutionPlan(
                 PlanKind.TEMPLATE, Constraints(city="Berlin", start_after="22:00")
@@ -264,7 +378,7 @@ class TestExecutorDispatch:
     def test_an_end_hour_names_the_window_in_the_note(self):
         neo4j = Mock()
         neo4j.execute_read.return_value = FIVE_ROWS
-        executor = Executor(neo4j, embed_fn=Mock(), query_builder=Mock())
+        executor = Executor(neo4j, embed_fn=Mock())
         before = executor.execute(
             ExecutionPlan(
                 PlanKind.TEMPLATE, Constraints(city="Berlin", start_before="21:00")
@@ -283,7 +397,7 @@ class TestExecutorDispatch:
         neo4j = Mock()
         neo4j.execute_read.return_value = []
         embed = Mock(return_value=[0.1] * 1536)
-        executor = Executor(neo4j, embed_fn=embed, query_builder=Mock())
+        executor = Executor(neo4j, embed_fn=embed)
         executor.execute(
             ExecutionPlan(PlanKind.VECTOR, Constraints(free_text="dreamy shoegaze"))
         )
@@ -296,7 +410,7 @@ class TestExecutorDispatch:
     def nearby(self, rows, **constraints):
         neo4j = Mock()
         neo4j.execute_read.return_value = rows
-        executor = Executor(neo4j, embed_fn=Mock(), query_builder=Mock())
+        executor = Executor(neo4j, embed_fn=Mock())
         plan = ExecutionPlan(PlanKind.NEARBY, Constraints(near_me=True, **constraints))
         return executor.execute(plan, location=self.HERE), neo4j
 
@@ -421,7 +535,7 @@ class TestNamedPlaceFallback:
         neo4j = Mock()
         # Any read past the scripted ones finds nothing (the widening steps).
         neo4j.execute_read.side_effect = [*rows, *[[]] * 10]
-        ex = Executor(neo4j, embed_fn=Mock(), query_builder=Mock(), geocoder=geocoder)
+        ex = Executor(neo4j, embed_fn=Mock(), geocoder=geocoder)
         return ex, neo4j
 
     def run(self, ex, city="Kreuzberg", **kwargs):
@@ -621,7 +735,7 @@ class TestGenreSpellings:
 
     def test_a_format_asked_as_a_genre_filters_on_the_format(self):
         cypher, params = build_template_query(Constraints(genre="Tribute"))
-        assert params["format"] == "tribute" and "e.format = $format" in cypher
+        assert params["format"] == "tribute" and "$format" in cypher
         assert "$genres" not in cypher
         _, params = build_template_query(Constraints(genre="concert"))
         assert "format" not in params  # most concerts never say so
@@ -632,6 +746,78 @@ class TestGenreSpellings:
         # HAS_GENRE is still in the RETURN, which shows the card's genres.
         assert "$genres" not in cypher
         assert "genres" not in params
+
+
+class TestGenresLeftOut:
+    """ "But not rock" is a filter, and the reply says what it could not check."""
+
+    def test_the_asked_genre_and_the_ones_left_out_keep_their_own_words(self):
+        cypher, params = build_template_query(
+            Constraints(genre="jazz", not_genres=["rock", "tribute"])
+        )
+        assert params["genres"] == ["jazz"]
+        assert params["not0_genres"] == ["rock"] and params["not1_format"] == "tribute"
+        assert cypher.count("NOT (") == 2
+        # 708 upcoming events had no format on 2026-12-29: NOT NULL drops them.
+        assert "coalesce(e.format, '') = $not1_format" in cypher
+
+    def test_every_leg_applies_it(self):
+        c = Constraints(free_text="something loud", not_genres=["rock"])
+        for cypher, params in (
+            build_nearby_query(c, 45.0, 9.0, 10.0),
+            build_count_query(c),
+            build_vector_query(c),
+        ):
+            assert "$not0_genres" in cypher and params["not0_genres"] == ["rock"]
+
+    def test_a_format_that_is_also_a_genre_slug_goes_by_either(self):
+        """Asked for or left out: 1,227 upcoming DJ sets, 15 of them by genre."""
+        cypher, params = build_template_query(
+            Constraints(genre="dj-set", not_genres=["jam-session"])
+        )
+        assert params["format"] == "dj-set" and params["genres"] == ["dj-set"]
+        assert params["not0_format"] == "jam-session"
+        assert params["not0_genres"] == ["jam-session"]
+        assert "coalesce(e.format, '') = $format" in cypher
+        assert cypher.count("NOT (") == 1
+        _, params = build_template_query(Constraints(genre="tribute-band"))
+        assert params["format"] == "tribute"
+
+    def test_a_word_that_is_no_genre_leaves_nothing_out(self):
+        cypher, _ = build_template_query(Constraints(not_genres=["live"]))
+        assert "$not0_" not in cypher
+
+    def run(self, rows, **fields):
+        neo4j = Mock()
+        neo4j.execute_read.return_value = rows
+        plan = ExecutionPlan(PlanKind.TEMPLATE, Constraints(venue="Druso", **fields))
+        return Executor(neo4j, Mock()).execute(plan)
+
+    def test_the_reply_is_told_how_many_list_no_genre(self):
+        rows = [{**FIVE_ROWS[0], "event_genres": ["jazz"]}, *FIVE_ROWS[1:]]
+        note = self.run(rows, not_genres=["rock"]).note
+        assert "events filed as rock were left out" in note
+        assert "4 of these 5 list no genre" in note
+        known = [{**row, "event_genres": ["jazz"]} for row in FIVE_ROWS]
+        for quiet in (
+            self.run(known, not_genres=["rock"]),
+            self.run(rows, not_genres=["tribute"]),
+        ):
+            assert "were left out" in quiet.note and "no genre" not in quiet.note
+        assert self.run(rows).note is None
+        assert self.run(rows, not_genres=["live"]).note is None
+
+    def test_a_thin_answer_counts_the_genre_back_in(self):
+        neo4j = Mock()
+        neo4j.execute_read.side_effect = [[{"n": 6}], [{"n": 2}]]
+        profile = Profile(interests=["indie-rock", "jazz"])
+        c = Constraints(venue="Druso", not_genres=["rock"])
+        found = Executor(neo4j, Mock()).alternatives(
+            c.model_copy(update={"venue": None}), PlanKind.TEMPLATE, None, profile
+        )
+        # A liked genre the user has just left out is no way out.
+        assert found == ["6 with rock included", "2 jazz (a genre they like)"]
+        assert "not0_genres" not in neo4j.execute_read.call_args_list[0][0][1]
 
 
 class TestGenreBoundaries:
@@ -736,7 +922,7 @@ class TestAroundAPlace:
         neo4j.execute_read.side_effect = [*rows, *[[]] * 10]
         geocoder = Mock()
         geocoder.geocode.return_value = place
-        return Executor(neo4j, Mock(), Mock(), geocoder=geocoder), neo4j
+        return Executor(neo4j, Mock(), geocoder=geocoder), neo4j
 
     def run(self, ex, **kwargs):
         return ex.execute(
@@ -815,7 +1001,7 @@ class TestAroundAPlace:
         assert ex.home_location("Nowhere") is None
         neo4j = Mock()
         neo4j.execute_read.side_effect = Exception("down")
-        assert Executor(neo4j, Mock(), Mock()).home_location("Bergamo") is None
+        assert Executor(neo4j, Mock()).home_location("Bergamo") is None
 
     def test_a_search_from_home_says_whose_place_it_is(self):
         ex, _ = self.executor([FIVE_ROWS])
@@ -848,7 +1034,7 @@ class TestAlternatives:
             [{"n": 4}],
             [{"n": 2}],
         ]
-        ex = Executor(neo4j, Mock(), Mock())
+        ex = Executor(neo4j, Mock())
         profile = Profile(
             home_place="Bergamo",
             usual_places=["Torino", "Girona"],
@@ -870,7 +1056,7 @@ class TestAlternatives:
     def test_a_liked_genre_is_counted_and_a_home_search_is_not_repeated(self):
         neo4j = Mock()
         neo4j.execute_read.side_effect = [[{"n": 0}], [{"n": 3}], [{"n": 6}]]
-        ex = Executor(neo4j, Mock(), Mock())
+        ex = Executor(neo4j, Mock())
         profile = Profile(
             home_place="Bergamo", usual_places=["Torino"], interests=["techno", "jazz"]
         )
@@ -892,7 +1078,7 @@ class TestAlternatives:
         the reply called them jazz; jazz is now counted by name."""
         neo4j = Mock()
         neo4j.execute_read.side_effect = [[{"n": 8}], [{"n": 3}]]
-        ex = Executor(neo4j, Mock(), Mock())
+        ex = Executor(neo4j, Mock())
         profile = Profile(interests=["techno", "jazz"])
         c = Constraints(city="Bergamo", genre="techno")
         assert ex.alternatives(c, PlanKind.TEMPLATE, None, profile) == [
@@ -904,7 +1090,7 @@ class TestAlternatives:
     def test_without_a_profile_nothing_changes(self):
         neo4j = Mock()
         neo4j.execute_read.side_effect = [[{"n": 4}]]
-        ex = Executor(neo4j, Mock(), Mock())
+        ex = Executor(neo4j, Mock())
         assert ex.alternatives(
             Constraints(city="Torino", genre="rock"), PlanKind.TEMPLATE, None
         ) == ["4 any genre"]
@@ -912,7 +1098,7 @@ class TestAlternatives:
     def test_each_constraint_is_dropped_in_turn_and_counted(self):
         neo4j = Mock()
         neo4j.execute_read.side_effect = [[{"n": 0}], [{"n": 4}], [{"n": 7}]]
-        ex = Executor(neo4j, Mock(), Mock())
+        ex = Executor(neo4j, Mock())
         c = Constraints(
             city="Torino",
             genre="rock",
@@ -938,7 +1124,7 @@ class TestAlternatives:
         suggests the weekend or further, from a count."""
         neo4j = Mock()
         neo4j.execute_read.side_effect = [[{"n": 3}], [{"n": 5}], [{"n": 9}]]
-        ex = Executor(neo4j, Mock(), Mock())
+        ex = Executor(neo4j, Mock())
         saturday = Constraints(
             venue="Druso",
             date_from="2026-11-07T00:00:00",
@@ -970,7 +1156,7 @@ class TestAlternatives:
     def test_a_pinned_ring_is_widened_to_the_cap_only_near_me(self):
         neo4j = Mock()
         neo4j.execute_read.return_value = [{"n": 9}]
-        ex = Executor(neo4j, Mock(), Mock())
+        ex = Executor(neo4j, Mock())
         pinned = Constraints(near_me=True, radius_km=3.0)
         assert ex.alternatives(pinned, PlanKind.NEARBY, self.HERE) == ["9 within 50 km"]
         assert neo4j.execute_read.call_args[0][1]["radius_m"] == 50000
@@ -983,7 +1169,7 @@ class TestAlternatives:
     def test_an_unknown_venue_or_artist_counts_the_place_without_it(self):
         neo4j = Mock()
         neo4j.execute_read.return_value = [{"n": 12}]
-        ex = Executor(neo4j, Mock(), Mock())
+        ex = Executor(neo4j, Mock())
         c = Constraints(city="Bergamo", venue="The Cavern", artist="Nobody")
         assert ex.alternatives(c, PlanKind.TEMPLATE, None) == [
             "12 any venue",
@@ -998,7 +1184,7 @@ class TestAlternatives:
     def test_an_end_hour_is_dropped_together_with_the_start_hour(self):
         neo4j = Mock()
         neo4j.execute_read.return_value = [{"n": 6}]
-        ex = Executor(neo4j, Mock(), Mock())
+        ex = Executor(neo4j, Mock())
         c = Constraints(city="Torino", start_after="20:00", start_before="23:00")
         assert ex.alternatives(c, PlanKind.TEMPLATE, None) == ["6 any start time"]
         params = neo4j.execute_read.call_args[0][1]
@@ -1007,7 +1193,7 @@ class TestAlternatives:
     def test_a_failed_count_is_skipped_not_fatal(self):
         neo4j = Mock()
         neo4j.execute_read.side_effect = Exception("boom")
-        ex = Executor(neo4j, Mock(), Mock())
+        ex = Executor(neo4j, Mock())
         assert ex.alternatives(Constraints(genre="rock"), PlanKind.TEMPLATE, None) == []
 
     def test_the_count_query_shares_the_circle_predicates(self):
@@ -1039,7 +1225,7 @@ class TestCloseGenres:
         plan = ExecutionPlan(
             PlanKind.NEARBY, Constraints(near_me=True, radius_km=10, **kwargs)
         )
-        return Executor(neo4j, Mock(), Mock()).execute(plan, self.HERE), neo4j
+        return Executor(neo4j, Mock()).execute(plan, self.HERE), neo4j
 
     def test_a_thin_genre_adds_its_close_genres_and_says_so(self):
         near = [{"slug": "punk-rock", "score": 0.67}]
@@ -1060,3 +1246,49 @@ class TestCloseGenres:
         assert neo4j.execute_read.call_count == 1
         _, neo4j = self.run([[STANDARD_ROW]])
         assert neo4j.execute_read.call_count == 1
+
+
+class TestTheNightsOwnName:
+    """Weak spots of docs/plans/done/retrieval-accuracy.md, 2026-12-29."""
+
+    @staticmethod
+    def _card(name, artists=()):
+        return EventCard(uid=name, name=name, artists=list(artists), source="x")
+
+    def test_a_night_called_what_was_asked_is_no_tribute(self):
+        own = self._card("SWING MY FRIEND!")
+        assert title_note("swing my friend", [own]) is None
+        note = title_note("Coldplay", [self._card("Candlelight: Coldplay"), own])
+        assert note.startswith("2 of these 2")
+
+
+class TestVibeWords:
+    LINE = "Soft acoustic guitar in a small room."
+
+    def test_one_word_is_embedded_as_its_line(self):
+        for text in ("chill", "something loud", "qualcosa di intimo"):
+            c = Constraints(free_text=text, vibe_line=self.LINE)
+            assert _vibe_words(c) == self.LINE
+
+    def test_more_words_and_a_missing_line_stay_as_typed(self):
+        for text, line in (("small loud room", self.LINE), ("chill", None)):
+            assert _vibe_words(Constraints(free_text=text, vibe_line=line)) == text
+        assert _vibe_words(Constraints(vibe_line=self.LINE)) is None
+
+
+class TestDanceNights:
+    def test_a_dj_night_is_its_format_or_its_music(self):
+        where, params = _constraint_clauses(Constraints(genre="dj-set"))
+        assert params["dance_formats"] == ["dj-set"]
+        assert "techno" in params["dance_genres"]
+        _, params = _constraint_clauses(Constraints(genre="club-night"))
+        assert params["dance_formats"] == ["dj-set", "party"]
+
+    def test_leaving_dj_sets_out_leaves_techno_in(self):
+        _, params = _constraint_clauses(Constraints(not_genres=["dj-set"]))
+        assert "dance_genres" not in params
+
+    def test_a_town_is_left_out(self):
+        where, params = _constraint_clauses(Constraints(not_cities=["Forlì"]))
+        assert "NOT c.name_norm IN $not_cities" in where
+        assert params["not_cities"] == ["forli"]

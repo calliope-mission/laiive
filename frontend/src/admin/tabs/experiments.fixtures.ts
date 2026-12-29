@@ -16,7 +16,7 @@ const role = (model: string, prompt = "a") => ({
   temperature: null,
 });
 
-/** A setup: four roles, two datasets, one setting. */
+/** A setup: three roles, two datasets, one setting. */
 export function manifest(over: Partial<Manifest> = {}): Manifest {
   return {
     git_sha: "aaa1111",
@@ -24,7 +24,6 @@ export function manifest(over: Partial<Manifest> = {}): Manifest {
     roles: {
       classifier: role("haiku"),
       clarifier: role("haiku"),
-      query_builder: role("luna"),
       composer: role("terra"),
     },
     embeddings_model: "emb-3",

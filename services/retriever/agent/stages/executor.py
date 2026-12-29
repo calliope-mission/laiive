@@ -2,25 +2,36 @@
 
 Common shapes run as parameterized Cypher templates (no LLM, no injection
 surface); "near me" runs point.distance with progressive radius; fuzzy/vibe
-asks run vector kNN over event embeddings; the long tail falls back to
-LLM-generated Cypher that still passes the read-only guard.
+asks rank what the filters leave by event embedding. No model writes a query
+(owner, 2026-12-17): a count ask gets the plain search.
 
 Every path returns the same standard row shape and is mapped to EventCards
 here — the frontend never parses prose.
 """
 
 import math
+import re
 from dataclasses import dataclass, field
 
 from laiive_shared import EventCard
 from laiive_shared.geocode import CENTROID_COLLAPSE_M
-from laiive_shared.normalize import event_format, genre_family, genre_slug, norm
+from laiive_shared.normalize import genre_family, genre_slug, norm
 from loguru import logger
 from neo4j.exceptions import ServiceUnavailable, SessionExpired
 
 from config import settings
 
-from .classifier import NIGHT_END, Constraints, Profile, widen_day, wider_ring
+from .classifier import (
+    CLUB_NIGHT,
+    NIGHT_END,
+    Constraints,
+    Profile,
+    is_left_out,
+    named_format,
+    widen_day,
+    wider_ring,
+)
+from .resolver import title_regex
 from .router import ExecutionPlan, PlanKind
 
 # From this hour an asked start is an evening one, and the small hours before
@@ -52,6 +63,64 @@ RETURN e.uid AS uid, e.name AS name, e.description AS description,
        head(collect(DISTINCT grp.name)) AS event_group{extra_return}
 """
 
+# How close an event's text reads to the vibe asked for. It sorts and never
+# drops: 0.70 kept 0 of 80 jazz nights in Barcelona for "intimate candle-lit",
+# while the order was right (docs/plans/done/retrieval-accuracy.md, step 4a). An
+# event with no vector goes last; a NULL would sort first.
+VIBE_WITH = (
+    ",\n     coalesce(vector.similarity.cosine(e.embedding, $embedding), -1) AS vibe"
+)
+
+# Three in four upcoming events are at a venue whose kind nobody recorded (734
+# of 757 in Milano, 2026-12-29), so "clubs in Milano" found 9. For these kinds
+# such a venue is let in after the known ones, the closest to these words first:
+# 61 of 96 were that kind of venue, 32 by date. Not for an arena or an open-air
+# stage, where the same sort found 1 of 36
+# (docs/plans/done/retrieval-accuracy.md, step 4a2).
+UNTYPED_LIKE = {
+    "club": "a club night with DJs and dancing",
+    "bar": "live music in a bar or a pub",
+    "concert_hall": "a concert in a concert hall or a theatre",
+}
+
+
+# A DJ night is stated by its format or told by its music: a third of the
+# upcoming electronic nights say "other" or nothing (232 of 678, 2026-12-29). By music only
+# when the format does not say it is something else, so a band's concert stays out.
+DANCE_GENRES = [
+    "breaks",
+    "club",
+    "clubbing",
+    "dance",
+    "disco",
+    "dj",
+    "drum-and-bass",
+    "dubstep",
+    "edm",
+    "electro",
+    "electronic",
+    "electronica",
+    "house",
+    "techno",
+    "trance",
+    "uk-garage",
+]
+DANCE_FORMATS = {"dj-set": ["dj-set"], CLUB_NIGHT: ["dj-set", "party"]}
+
+PLAYS = (
+    "EXISTS { MATCH (pa:Artist)-[:PERFORMS_AT]->(e) "
+    "WHERE pa.name_norm CONTAINS $artist_norm }"
+)
+
+
+# The artist's own nights, then those that only name them, then the names it is
+# a part of: "ABBA" is in "Shabba", who came first (live, 2026-12-29).
+PLAYS_RANK = (
+    "CASE WHEN EXISTS { MATCH (pa:Artist)-[:PERFORMS_AT]->(e) "
+    "WHERE pa.name_norm =~ $artist_title } THEN 2 "
+    "WHEN e.name_norm =~ $artist_title THEN 1 ELSE 0 END"
+)
+
 
 def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
     """WHERE fragments + params shared by the template, nearby, and vector paths."""
@@ -60,6 +129,9 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
     if c.city:
         where.append("c.name_norm = $city_norm")
         params["city_norm"] = norm(c.city)
+    if c.not_cities:
+        where.append("NOT c.name_norm IN $not_cities")
+        params["not_cities"] = [norm(town) for town in c.not_cities]
     if c.country_code:
         where.append("c.country_code = $country_code")
         params["country_code"] = c.country_code.upper()
@@ -72,7 +144,12 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
         )
         params["venue_norm"] = norm(c.venue)
     if c.venue_type:
-        where.append("v.venue_type = $venue_type")
+        same = "v.venue_type = $venue_type"
+        where.append(
+            f"({same} OR v.venue_type IS NULL)"
+            if c.venue_type in UNTYPED_LIKE
+            else same
+        )
         params["venue_type"] = c.venue_type
     if c.group:
         # The resolver has already turned an alias ("C2C") into the name.
@@ -82,58 +159,19 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
         )
         params["group_norm"] = norm(c.group)
     if c.artist:
-        where.append(
-            "EXISTS { MATCH (pa:Artist)-[:PERFORMS_AT]->(e) "
-            "WHERE pa.name_norm CONTAINS $artist_norm }"
-        )
+        # Or in the event's name: "Candlelight: Coldplay" is filed under its
+        # quartet or nobody. 54 upcoming events said Coldplay and 5 were filed
+        # under it; a description added 2 events over 24 names, so it is not
+        # read, and a scan of every title costs 0.02 s, so there is no
+        # full-text index (2026-12-29, step 4b).
+        where.append(f"({PLAYS} OR e.name_norm =~ $artist_title)")
         params["artist_norm"] = norm(c.artist)
-    # An empty family means the word was not a genre ("various", "live"). The
-    # clause is dropped rather than left to match nothing: a junk constraint
-    # should stop filtering, not empty the answer.
-    if c.genre and (genres := genre_family(c.genre) + c.near_genres):
-        # Extraction emits a composite slug whenever the page names more than
-        # one style, and an exact match makes those invisible: 'pop-rock' is on
-        # four artists and four events, and answers neither "rock" nor "pop".
-        # A slug's hyphen-separated parts are genres in their own right, so the
-        # asked genre matches a slug that is it or contains it as a whole part.
-        # The family covers the spellings already in the graph: collapsing
-        # aliases on write only ever helps rows written after it, and
-        # 'electronica' is on two artists today.
-        #
-        # Matching on hyphen boundaries rather than on split() parts, because a
-        # variant can itself be several parts: 'r-b' has to reach
-        # 'r-b-pop-new-wave', which split() never offers as one element. The
-        # boundaries are what keep it honest — "rap" must not match 'trap'.
-        genre_match = (
-            "ANY(asked IN $genres WHERE g.slug = asked "
-            "OR g.slug STARTS WITH asked + '-' "
-            "OR g.slug ENDS WITH '-' + asked "
-            "OR g.slug CONTAINS '-' + asked + '-')"
-        )
-        where.append(
-            f"(EXISTS {{ MATCH (e)-[:HAS_GENRE]->(g:Genre) WHERE {genre_match} }} OR "
-            f"EXISTS {{ MATCH (g:Genre)<-[:HAS_GENRE]-(:Artist)-[:PERFORMS_AT]->(e) "
-            f"WHERE {genre_match} }})"
-        )
-        params["genres"] = genres
-    elif c.genre and event_format(c.genre) not in ("", "other", "concert"):
-        # "tribute bands" names a format, not a genre (owner, 2026-10-13). The
-        # tag is also matched as a genre: events swept before formats existed
-        # carry it as one. A concert is not filtered on: most never say so.
-        # A night of a festival group is a festival night, whatever its own
-        # format says (docs/plans/done/event-groups-and-scenarios.md).
-        where.append(
-            "(e.format = $format OR "
-            "EXISTS { MATCH (e)-[:HAS_GENRE]->(:Genre {slug: $format}) } OR "
-            "EXISTS { MATCH (e)-[:PART_OF]->(fg:EventGroup) "
-            "WHERE fg.kind IN $group_kinds })"
-        )
-        params["format"] = event_format(c.genre)
-        params["group_kinds"] = (
-            ["festival", "distributed_festival"]
-            if params["format"] == "festival"
-            else []
-        )
+        params["artist_title"] = title_regex(c.artist)
+    if c.genre and (clause := _genre_clause(c.genre, params, near=c.near_genres)):
+        where.append(clause)
+    for i, word in enumerate(c.not_genres):
+        if clause := _genre_clause(word, params, prefix=f"not{i}_"):
+            where.append(f"NOT {clause}")
     # A date window is a wall-clock question: "tonight in Bergamo" means the
     # hours the door is open there, whatever clock the asker is on. The
     # classifier emits a naive window, and datetime() would read it as UTC and
@@ -185,6 +223,103 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
     return where, params
 
 
+def _slug_match(genres: str) -> str:
+    """g is one of these genres, or a composite slug that holds one whole."""
+    return (
+        f"ANY(asked IN {genres} WHERE g.slug = asked "
+        "OR g.slug STARTS WITH asked + '-' "
+        "OR g.slug ENDS WITH '-' + asked "
+        "OR g.slug CONTAINS '-' + asked + '-')"
+    )
+
+
+def _genre_clause(
+    genre: str, params: dict, near: list[str] | None = None, prefix: str = ""
+) -> str | None:
+    """The condition an event meets when it is of this genre, or this format.
+
+    None when the word is neither ("various", "live"): a junk constraint should
+    stop filtering, not empty the answer. The same condition, negated, leaves a
+    genre out, so it must never be NULL: `NOT NULL` would drop the event too.
+    `prefix` keeps the parameters of several conditions apart.
+    """
+    # A few words are both ("dj-set"), and then either will do: 1,227 upcoming
+    # events stated that format and 15 carried it as a genre (2026-12-29).
+    either = []
+    genres = genre_family(genre) + (near or [])
+    if not prefix and (formats := DANCE_FORMATS.get(genre)):
+        # Not when it is left out: "no DJ sets" is no word against techno.
+        params["dance_formats"], params["dance_genres"] = formats, DANCE_GENRES
+        by_music = _slug_match("$dance_genres")
+        either.append(
+            "(e.format IN $dance_formats"
+            " OR (coalesce(e.format, 'other') IN ['other', 'party', 'festival'] AND ("
+            f"EXISTS {{ MATCH (e)-[:HAS_GENRE]->(g:Genre) WHERE {by_music} }} OR "
+            "EXISTS { MATCH (g:Genre)<-[:HAS_GENRE]-(:Artist)-[:PERFORMS_AT]->(e) "
+            f"WHERE {by_music} }})))"
+        )
+    if genres:
+        # Extraction emits a composite slug whenever the page names more than
+        # one style, and an exact match makes those invisible: 'pop-rock' is on
+        # four artists and four events, and answers neither "rock" nor "pop".
+        # A slug's hyphen-separated parts are genres in their own right, so the
+        # asked genre matches a slug that is it or contains it as a whole part.
+        # The family covers the spellings already in the graph: collapsing
+        # aliases on write only ever helps rows written after it, and
+        # 'electronica' is on two artists today.
+        #
+        # Matching on hyphen boundaries rather than on split() parts, because a
+        # variant can itself be several parts: 'r-b' has to reach
+        # 'r-b-pop-new-wave', which split() never offers as one element. The
+        # boundaries are what keep it honest — "rap" must not match 'trap'.
+        genre_match = _slug_match(f"${prefix}genres")
+        params[f"{prefix}genres"] = genres
+        either += [
+            f"EXISTS {{ MATCH (e)-[:HAS_GENRE]->(g:Genre) WHERE {genre_match} }}",
+            f"EXISTS {{ MATCH (g:Genre)<-[:HAS_GENRE]-(:Artist)-[:PERFORMS_AT]->(e) "
+            f"WHERE {genre_match} }}",
+        ]
+    if (kind := named_format(genre)) not in ("", "concert"):
+        # "tribute bands" names a format, not a genre (owner, 2026-10-13). The
+        # tag is also matched as a genre: events swept before formats existed
+        # carry it as one. A concert is not filtered on: most never say so.
+        # A night of a festival group is a festival night, whatever its own
+        # format says (docs/plans/done/event-groups-and-scenarios.md).
+        params[f"{prefix}format"] = kind
+        params[f"{prefix}group_kinds"] = (
+            ["festival", "distributed_festival"] if kind == "festival" else []
+        )
+        either += [
+            f"coalesce(e.format, '') = ${prefix}format",
+            f"EXISTS {{ MATCH (e)-[:HAS_GENRE]->(:Genre {{slug: ${prefix}format}}) }}",
+            "EXISTS { MATCH (e)-[:PART_OF]->(fg:EventGroup) "
+            f"WHERE coalesce(fg.kind, '') IN ${prefix}group_kinds }}",
+        ]
+    return f"({' OR '.join(either)})" if either else None
+
+
+def _left_out_genres_note(c: Constraints, cards: list[EventCard]) -> str | None:
+    """What "but not rock" could and could not leave out, for the reply.
+
+    Only what is filed as rock is known to be rock, and about half the upcoming
+    events carry no genre (5,701 of 11,803 on 2026-12-29), so "40 non-rock
+    nights" is more than the graph can say.
+    """
+    words = [w for w in c.not_genres if _genre_clause(w, {})]
+    if not words:
+        return None
+    names = " or ".join(w.replace("-", " ") for w in words)
+    note = f"events filed as {names} were left out"
+    untold = sum(not card.genres for card in cards)
+    # A kind of night ("tribute") is no genre, so a missing genre hides nothing.
+    if untold and not all(named_format(w) for w in words):
+        note += (
+            f", but {untold} of these {len(cards)} list no genre: say {names} is left "
+            f"out and that some nights list no genre, never 'non-{names}'"
+        )
+    return note
+
+
 def _hour_clauses(c: Constraints, params: dict) -> list[str]:
     """The start-hour window on the venue's clock, one clause per bound.
 
@@ -224,7 +359,53 @@ def _hour_clauses(c: Constraints, params: dict) -> list[str]:
     return out
 
 
-def build_template_query(c: Constraints) -> tuple[str, dict]:
+def _best_first(c: Constraints, embedding: list[float] | None) -> str:
+    """The order before date or distance, "" for none: the nights the artist
+    plays before those that only name them, the venues known to be of the kind
+    asked for, then the closest to the vibe. With a kind and no vibe the
+    known ones keep their date or distance order."""
+    known = (
+        "coalesce(venue_type = $venue_type, false)"
+        if c.venue_type in UNTYPED_LIKE
+        else None
+    )
+    order = "plays DESC, " if c.artist else ""
+    order += f"{known} DESC, " if known else ""
+    if embedding is None:
+        return order
+    if known and not c.free_text:
+        return order + f"CASE WHEN {known} THEN 0 ELSE vibe END DESC, "
+    return order + "vibe DESC, "
+
+
+def _standard_return(
+    c: Constraints, embedding: list[float] | None, distance: str = ""
+) -> str:
+    """The standard RETURN with the columns _best_first and a distance sort by."""
+    extra_with, extra_return = distance, ", distance_m" if distance else ""
+    if embedding is not None:
+        extra_with, extra_return = extra_with + VIBE_WITH, extra_return + ", vibe"
+    if c.artist:
+        extra_with += f",\n     {PLAYS_RANK} AS plays"
+        extra_return += ", plays"
+    return STANDARD_RETURN.format(extra_with=extra_with, extra_return=extra_return)
+
+
+def _by_date_or_vibe(
+    c: Constraints, params: dict, embedding: list[float] | None
+) -> str:
+    """The RETURN and the order of a search with no distance."""
+    if embedding is not None:
+        params["embedding"] = embedding
+    return (
+        _standard_return(c, embedding)
+        + f"ORDER BY {_best_first(c, embedding)}start_at LIMIT $limit"
+    )
+
+
+def build_template_query(
+    c: Constraints, embedding: list[float] | None = None
+) -> tuple[str, dict]:
     where, params = _constraint_clauses(c)
     params["limit"] = settings.fetch_results_limit
     cypher = (
@@ -232,8 +413,7 @@ def build_template_query(c: Constraints) -> tuple[str, dict]:
         "WHERE "
         + "\n  AND ".join(where)
         + "\n"
-        + STANDARD_RETURN.format(extra_with="", extra_return="")
-        + "ORDER BY start_at LIMIT $limit"
+        + _by_date_or_vibe(c, params, embedding)
     )
     return cypher, params
 
@@ -276,28 +456,46 @@ def build_count_query(
 
 
 def build_nearby_query(
-    c: Constraints, lat: float, lng: float, radius_km: float
+    c: Constraints,
+    lat: float,
+    lng: float,
+    radius_km: float,
+    embedding: list[float] | None = None,
+    from_km: float | None = None,
 ) -> tuple[str, dict]:
+    """The circle, nearest first; with a vibe, the closest to it first.
+
+    A search that starts at `from_km` takes that whole ring before anything
+    further out, or fifty better fits an hour away would crowd out the town.
+    """
     where, params = _nearby_where(c, lat, lng, radius_km)
-    params.update(
-        centroid_penalty_m=settings.location_centroid_penalty_km * 1000,
-        limit=settings.fetch_results_limit,
-    )
+    params["limit"] = settings.fetch_results_limit
+    if embedding is None:
+        params["centroid_penalty_m"] = settings.location_centroid_penalty_km * 1000
+        order = _best_first(c, None) + (
+            "distance_m + CASE WHEN v.geocode_precision = 'city_centroid'\n"
+            "                             THEN $centroid_penalty_m ELSE 0 END ASC,\n"
+            "         distance_m ASC\n"
+        )
+    else:
+        params.update(embedding=embedding, from_m=(from_km or 0) * 1000)
+        order = (
+            "($from_m > 0 AND distance_m > $from_m), "
+            f"{_best_first(c, embedding)}distance_m\n"
+        )
     cypher = (
         "MATCH (e:Event)-[:HOSTED_AT]->(v:Venue)-[:LOCATED_IN]->(c:City)\n"
         "WHERE "
         + "\n  AND ".join(where)
         + "\n"
-        + STANDARD_RETURN.format(
-            extra_with=(
+        + _standard_return(
+            c,
+            embedding,
+            distance=(
                 ",\n     point.distance(v.location, point({latitude: $lat, longitude: $lng})) AS distance_m"
             ),
-            extra_return=", distance_m",
         )
-        + "ORDER BY distance_m + CASE WHEN v.geocode_precision = 'city_centroid'\n"
-        "                             THEN $centroid_penalty_m ELSE 0 END ASC,\n"
-        "         distance_m ASC\n"
-        "LIMIT $limit"
+        + f"ORDER BY {order}LIMIT $limit"
     )
     return cypher, params
 
@@ -316,6 +514,92 @@ def ring_cut(
         if len(inside) >= min_events:
             return inside, ring
     return rows, cap
+
+
+def repeats_last(cards: list[EventCard]) -> list[EventCard]:
+    """The first night of each show, then its other nights. Every night of a run
+    reads the same, so by vibe one show took the first three places (2026-12-29)."""
+    seen: set = set()
+    first: list[EventCard] = []
+    again: list[EventCard] = []
+    for card in cards:
+        show = (norm(card.name), norm(card.venue or ""))
+        (again if show in seen else first).append(card)
+        seen.add(show)
+    return first + again
+
+
+def _bare(name: str) -> list[str]:
+    return re.findall(r"\w+", norm(name))
+
+
+def title_note(artist: str, cards: list[EventCard]) -> str | None:
+    """A night named after an artist is often a tribute; the reply says so. Not
+    when the name is the night's own, whole: "Swing My Friend!" is no tribute."""
+    named = sum(
+        _bare(card.name) != _bare(artist)
+        and not any(norm(artist) in norm(a) for a in card.artists)
+        for card in cards
+    )
+    if not named:
+        return None
+    return (
+        f"{named} of these {len(cards)} only have {artist!r} in the event's name and "
+        f"do not list them as playing: say they may be tributes or nights around "
+        f"{artist!r}, never that {artist!r} plays there"
+    )
+
+
+def venue_kind_note(kind: str, cards: list[EventCard]) -> str | None:
+    """What the reply may say of "clubs" when some venues have no kind on file."""
+    word = kind.replace("_", " ")
+    known = sum(card.venue_type == kind for card in cards)
+    if known == len(cards):
+        return None
+    first = (
+        f"{known} of these {len(cards)} are at a venue filed as a {word} and come first"
+        if known
+        else f"none of these {len(cards)} is at a venue filed as a {word}"
+    )
+    return (
+        f"{first}; the other venues have no kind on file, the most likely ones first: "
+        f"say some venues may not be a {word}, never that all of these are"
+    )
+
+
+# "Something loud" is one word of mood.
+_VIBE_FILLER = {
+    *("something", "anything", "some", "qualcosa", "algo", "cosa"),
+    *("quelque", "chose", "alguna", "di", "de", "d"),
+}
+
+
+def _vibe_words(c: Constraints) -> str | None:
+    """What is embedded for a vibe: the user's words, and for a single word the
+    line that describes it. "Chill" alone brought club nights named
+    like it; the first ten nights of 18 one-word asks fitted 1.17 of 2 by the word
+    and 1.56 by a line (2026-12-29). Longer asks did better by their own words."""
+    words = [w for w in _bare(c.free_text or "") if w not in _VIBE_FILLER]
+    if c.vibe_line and len(words) == 1:
+        return c.vibe_line
+    return c.free_text
+
+
+def vibe_note(vibe: str, sorted_by_it: bool) -> str:
+    """What the reply may claim about a vibe: an order, never a match. Told only
+    "never that the events are X", 5 of 30 replies still said "50 nights for
+    dancing"; saying where the words may stand, none of 30 (2026-12-29)."""
+    if not sorted_by_it:
+        return (
+            f"{vibe!r} could not be used to sort these: say they match the rest of "
+            f"the ask only"
+        )
+    return (
+        f"none of these events is known to be {vibe!r}: they match the rest of the "
+        f"ask and are only sorted, the closest to {vibe!r} first. In the reply "
+        f"{vibe!r} may appear only after 'the closest to', in the reply's language; "
+        f"call the events just concerts or events, whatever the user asked for"
+    )
 
 
 def offer_wider(ring: float) -> str:
@@ -355,7 +639,9 @@ def pad_bbox(
 
 
 def build_bbox_query(
-    c: Constraints, bbox: tuple[float, float, float, float]
+    c: Constraints,
+    bbox: tuple[float, float, float, float],
+    embedding: list[float] | None = None,
 ) -> tuple[str, dict]:
     """Events inside a geographic box — the named-place leg.
 
@@ -409,25 +695,33 @@ def build_bbox_query(
         "WHERE "
         + "\n  AND ".join(where)
         + "\n"
-        + STANDARD_RETURN.format(extra_with="", extra_return="")
-        + "ORDER BY start_at LIMIT $limit"
+        + _by_date_or_vibe(c, params, embedding)
     )
     return cypher, params
 
 
 def build_vector_query(c: Constraints) -> tuple[str, dict]:
+    """The events the constraints allow whose text is close to the words: a
+    festival the graph does not hold by name, or a vibe with nothing beside it.
+
+    Filtered first, then every one left is scored. Asking the vector index for
+    its nearest 20 and filtering those lost whole cities: the 20 nearest of
+    14,850 events were over or elsewhere, and "candle-lit jazz" in Barcelona
+    came back empty (live, 2026-12-28, docs/plans/done/retrieval-accuracy.md).
+    """
+    # ponytail: exact scoring grows with the events left. 4,331 in London took
+    # 0.5 s and all 11,912 upcoming 1.2 s; past about 50,000 upcoming, an ask
+    # with no place needs the index back.
     where, params = _constraint_clauses(c)
     params.update(
-        k=settings.vector_k,
         threshold=settings.vector_score_threshold,
         limit=settings.max_results_limit,
     )
     cypher = (
-        "CALL db.index.vector.queryNodes('event_embedding', $k, $embedding)\n"
-        "YIELD node AS e, score\n"
-        "WHERE score >= $threshold\n"
-        "MATCH (e)-[:HOSTED_AT]->(v:Venue)-[:LOCATED_IN]->(c:City)\n"
+        "MATCH (e:Event)-[:HOSTED_AT]->(v:Venue)-[:LOCATED_IN]->(c:City)\n"
         "WHERE " + "\n  AND ".join(where) + "\n"
+        "WITH e, v, c, vector.similarity.cosine(e.embedding, $embedding) AS score\n"
+        "WHERE score >= $threshold\n"
         "WITH e, v, c, score ORDER BY score DESC LIMIT $limit\n"
         + STANDARD_RETURN.format(extra_with=", score", extra_return="")
     )
@@ -605,56 +899,6 @@ def rows_to_cards(rows: list[dict]) -> list[EventCard]:
     return cards
 
 
-def _get(row: dict, *keys: str):
-    for key in keys:
-        if (value := row.get(key)) is not None:
-            return value
-    return None
-
-
-def flexible_rows_to_cards(rows: list[dict]) -> list[EventCard]:
-    """Best-effort mapping for LLM-generated Cypher rows with arbitrary aliases."""
-    cards = []
-    for row in rows:
-        event = row.get("event") if isinstance(row.get("event"), dict) else row.get("e")
-        props = event if isinstance(event, dict) else row
-        name = _get(props, "name", "event_name", "e.name")
-        if not name:
-            continue
-        artists = (
-            _get(row, "artists", "artist") or _get(props, "artists", "artist") or []
-        )
-        if isinstance(artists, str):
-            artists = [artists]
-        venue = _get(row, "venue", "venue_name", "v.name") or _get(props, "venue")
-        if isinstance(venue, dict):
-            venue = venue.get("name")
-        city = _get(row, "city", "city_name", "c.name") or _get(props, "city")
-        if isinstance(city, dict):
-            city = city.get("name")
-        cards.append(
-            EventCard(
-                uid=str(_get(props, "uid") or ""),
-                name=str(name),
-                artists=[str(a) for a in artists if a],
-                venue=venue,
-                city=city,
-                venue_type=_get(row, "venue_type") or _get(props, "venue_type"),
-                start_at=str(_get(props, "start_at") or "") or None,
-                timezone=_get(row, "timezone") or _get(props, "timezone"),
-                price_min=_get(props, "price_min", "price_amount"),
-                price_max=_get(props, "price_max"),
-                price_currency=_get(props, "price_currency"),
-                description=_get(props, "description"),
-                ticket_url=_get(props, "ticket_url", "url"),
-                source=str(_get(props, "source") or "unknown"),
-                source_url=_get(props, "source_url"),
-                source_domain=_get(props, "source_domain"),
-            )
-        )
-    return cards
-
-
 @dataclass
 class Outcome:
     cards: list[EventCard] = field(default_factory=list)
@@ -672,31 +916,53 @@ class Outcome:
 
 
 class Executor:
-    def __init__(self, neo4j_client, embed_fn, query_builder, geocoder=None):
+    def __init__(self, neo4j_client, embed_fn, geocoder=None):
         """
         Args:
             neo4j_client: read-access client with execute_read(cypher, params).
             embed_fn: text → embedding vector (for the vector leg).
-            query_builder: LLM Cypher generator for the long tail.
             geocoder: resolves a named place to a bounding box when the city
                 template finds nothing. Omitted → the fallback never runs.
         """
         self.neo4j = neo4j_client
         self.embed = embed_fn
-        self.query_builder = query_builder
         self.geocoder = geocoder
 
     def execute(
         self,
         plan: ExecutionPlan,
         location: dict | None = None,
-        timezone: str | None = None,
     ) -> Outcome:
-        outcome = self._execute(plan, location, timezone)
+        vibe = plan.constraints.free_text
+        kind = plan.constraints.venue_type
+        embedding = None
         if plan.kind in (PlanKind.TEMPLATE, PlanKind.NEARBY):
-            outcome = self._widen_genre(plan, outcome, location, timezone)
+            if words := _vibe_words(plan.constraints) or UNTYPED_LIKE.get(kind or ""):
+                try:
+                    embedding = self.embed(words)
+                except Exception as e:  # noqa: BLE001 - the search stands unsorted
+                    logger.warning(f"Vibe {words!r} not embedded: {e}")
+            outcome = self._execute(plan, location, embedding)
+            outcome = self._widen_genre(plan, outcome, location, embedding)
+            if vibe and embedding is not None:
+                outcome.cards = repeats_last(outcome.cards)
+            if artist := plan.constraints.artist:
+                if note := title_note(artist, outcome.cards):
+                    outcome.note = f"{outcome.note}; {note}" if outcome.note else note
+            if kind in UNTYPED_LIKE:
+                outcome.cards.sort(key=lambda card: card.venue_type != kind)
+                if note := venue_kind_note(kind, outcome.cards):
+                    outcome.note = f"{outcome.note}; {note}" if outcome.note else note
+            if vibe and outcome.cards:
+                note = vibe_note(vibe, sorted_by_it=embedding is not None)
+                outcome.note = f"{outcome.note}; {note}" if outcome.note else note
+        else:
+            outcome = self._execute(plan, location)
+        left_out = _left_out_genres_note(plan.constraints, outcome.cards)
+        if left_out and not outcome.error:
+            outcome.note = f"{outcome.note}; {left_out}" if outcome.note else left_out
         after, before = plan.constraints.start_after, plan.constraints.start_before
-        if (after or before) and plan.kind != PlanKind.LLM_CYPHER and not outcome.error:
+        if (after or before) and not outcome.error:
             # The hour filter also drops every listing with no start time
             # (121 upcoming on 2026-10-14), which the reply has to own.
             if after and before:
@@ -715,7 +981,7 @@ class Executor:
         plan: ExecutionPlan,
         outcome: Outcome,
         location: dict | None,
-        timezone: str | None,
+        embedding: list[float] | None = None,
     ) -> Outcome:
         """A thin genre answer also takes the genres the graph scores close.
 
@@ -744,11 +1010,11 @@ class Executor:
         except Exception as e:  # noqa: BLE001 - the narrow answer still stands
             logger.warning(f"NEAR lookup failed: {e}")
             return outcome
-        near = [r["slug"] for r in rows]
+        near = [r["slug"] for r in rows if not is_left_out(r["slug"], c.not_genres)]
         if not near:
             return outcome
         wide_plan = ExecutionPlan(plan.kind, c.model_copy(update={"near_genres": near}))
-        wide = self._execute(wide_plan, location, timezone)
+        wide = self._execute(wide_plan, location, embedding)
         if len(wide.cards) <= len(outcome.cards):
             return outcome
         names = ", ".join(s.replace("-", " ") for s in near)
@@ -764,15 +1030,17 @@ class Executor:
         self,
         plan: ExecutionPlan,
         location: dict | None = None,
-        timezone: str | None = None,
+        embedding: list[float] | None = None,
     ) -> Outcome:
         try:
             if plan.kind == PlanKind.TEMPLATE:
-                cypher, params = build_template_query(plan.constraints)
+                cypher, params = build_template_query(plan.constraints, embedding)
                 rows = self.neo4j.execute_read(cypher, params)
                 best = Outcome(rows_to_cards(rows), cypher)
                 if not rows:
-                    best = self._execute_named_place(plan.constraints) or best
+                    best = (
+                        self._execute_named_place(plan.constraints, embedding) or best
+                    )
                 # "near X" (radius_km set) always looks around X; a city whose
                 # own nights matched looks 20 km out (owner, 2026-11-12: the
                 # towns around it belong in the answer); any other place only
@@ -788,7 +1056,7 @@ class Executor:
                     or from_km
                     or len(best.cards) < settings.location_min_events
                 ):
-                    around = self._execute_around_place(c, from_km)
+                    around = self._execute_around_place(c, from_km, embedding)
                     if around and (
                         c.radius_km
                         or len(around.cards) > len(best.cards)
@@ -798,18 +1066,15 @@ class Executor:
                 return best
 
             if plan.kind == PlanKind.NEARBY:
-                return self._execute_nearby(plan.constraints, location)
+                return self._execute_nearby(plan.constraints, location, embedding)
 
-            if plan.kind == PlanKind.VECTOR:
-                cypher, params = build_vector_query(plan.constraints)
-                params["embedding"] = self.embed(
-                    plan.constraints.free_text or plan.constraints.query_text or ""
-                )
-                return Outcome(
-                    rows_to_cards(self.neo4j.execute_read(cypher, params)), cypher
-                )
-
-            return self._execute_llm_cypher(plan.constraints, timezone)
+            cypher, params = build_vector_query(plan.constraints)
+            params["embedding"] = self.embed(
+                plan.constraints.free_text or plan.constraints.query_text or ""
+            )
+            return Outcome(
+                rows_to_cards(self.neo4j.execute_read(cypher, params)), cypher
+            )
         except Exception as e:
             logger.error(f"Execution failed for {plan.kind}: {e}")
             return Outcome(
@@ -817,7 +1082,9 @@ class Executor:
                 unavailable=isinstance(e, (ServiceUnavailable, SessionExpired)),
             )
 
-    def _execute_named_place(self, c: Constraints) -> Outcome | None:
+    def _execute_named_place(
+        self, c: Constraints, embedding: list[float] | None = None
+    ) -> Outcome | None:
         """Second chance for a place that is not a City node.
 
         The classifier puts every named place in `city`, so "techno in
@@ -843,7 +1110,7 @@ class Executor:
                 f"{place.display_name!r} spans {diagonal:.0f} km"
             )
             return None
-        cypher, params = build_bbox_query(c, pad_bbox(place.bbox))
+        cypher, params = build_bbox_query(c, pad_bbox(place.bbox), embedding)
         rows = self.neo4j.execute_read(cypher, params)
         if not rows:
             return None
@@ -865,7 +1132,10 @@ class Executor:
         )
 
     def _execute_around_place(
-        self, c: Constraints, from_km: float | None = None
+        self,
+        c: Constraints,
+        from_km: float | None = None,
+        embedding: list[float] | None = None,
     ) -> Outcome | None:
         """Widen around a named place: "near Bergamo" finds the gig in Ponteranica.
 
@@ -884,12 +1154,12 @@ class Executor:
         if point is None:
             return None
         circle = c.model_copy(update={"city": None, "country_code": None})
-        found = self._rings(circle, *point, from_km)
+        found = self._rings(circle, *point, from_km, embedding)
         if not found.cards:
             return None
         found.note = (
-            f"searched within {found.within_km:g} km of {c.city!r}, nearest first, "
-            f"so some events are in nearby towns: say so, and say which town"
+            f"searched within {found.within_km:g} km of {c.city!r}"
+            f"{'' if _best_first(c, embedding) else ', nearest first'}, so some events are in nearby towns: say so, and say which town"
             + offer_wider(found.within_km)
         )
         return found
@@ -934,10 +1204,17 @@ class Executor:
             "home": True,
         }
 
-    def _execute_nearby(self, c: Constraints, location: dict | None) -> Outcome:
+    def _execute_nearby(
+        self,
+        c: Constraints,
+        location: dict | None,
+        embedding: list[float] | None = None,
+    ) -> Outcome:
         if not location:
             return Outcome(error="nearby search requested without a location")
-        found = self._rings(c, location["latitude"], location["longitude"])
+        found = self._rings(
+            c, location["latitude"], location["longitude"], embedding=embedding
+        )
         # The reply names the ring (owner, 2026-10-14): "within 3 km" is the
         # difference between a street and a city, and each card only prints
         # its own distance.
@@ -948,15 +1225,21 @@ class Executor:
             else "the user's position"
         )
         found.note = (
-            f"searched around {where}: {inside} {found.within_km:g} km, "
-            f"nearest first; say the distance" + offer_wider(found.within_km)
+            f"searched around {where}: {inside} {found.within_km:g} km"
+            f"{'' if _best_first(c, embedding) else ', nearest first'}; say the distance"
+            + offer_wider(found.within_km)
         )
         return found
 
     def _rings(
-        self, c: Constraints, lat: float, lng: float, from_km: float | None = None
+        self,
+        c: Constraints,
+        lat: float,
+        lng: float,
+        from_km: float | None = None,
+        embedding: list[float] | None = None,
     ) -> Outcome:
-        """Nearest first, inside the smallest ring that holds enough events.
+        """Nearest (or closest to the vibe) first, inside the smallest ring that holds enough events.
 
         An explicit radius is one ring and never grows. Otherwise one read goes
         out to the cap and `ring_cut` picks the ring, 1, 2, 3, 5, 10 km..., so
@@ -965,10 +1248,10 @@ class Executor:
         cap = settings.location_radius_steps[-1]
         if c.radius_km:
             ring = min(c.radius_km, cap)
-            cypher, params = build_nearby_query(c, lat, lng, ring)
+            cypher, params = build_nearby_query(c, lat, lng, ring, embedding)
             rows = self.neo4j.execute_read(cypher, params)
         else:
-            cypher, params = build_nearby_query(c, lat, lng, cap)
+            cypher, params = build_nearby_query(c, lat, lng, cap, embedding, from_km)
             rows, ring = ring_cut(
                 self.neo4j.execute_read(cypher, params),
                 [s for s in settings.location_radius_steps if s >= (from_km or 0)],
@@ -1021,10 +1304,21 @@ class Executor:
             variants.append(
                 ("any genre", c.model_copy(update={"genre": None, "near_genres": []}))
             )
+        if c.not_genres:
+            variants.append(
+                (
+                    f"with {' and '.join(c.not_genres)} included",
+                    c.model_copy(update={"not_genres": []}),
+                )
+            )
         # A venue or artist the resolver could not match is the likeliest
         # reason for an empty answer, and the way out is the place itself.
         if c.venue:
             variants.append(("any venue", c.model_copy(update={"venue": None})))
+        if c.venue_type:
+            variants.append(
+                ("any kind of venue", c.model_copy(update={"venue_type": None}))
+            )
         if c.artist:
             variants.append(("any artist", c.model_copy(update={"artist": None})))
         if c.group:
@@ -1074,7 +1368,11 @@ class Executor:
             # thin "techno" answer had only "8 any genre" and the reply called
             # them jazz because the user likes jazz (replay, 2026-10-20).
             asked_genre = genre_slug(c.genre) if c.genre else None
-            liked = [g for g in profile.interests if g != asked_genre]
+            liked = [
+                g
+                for g in profile.interests
+                if g != asked_genre and not is_left_out(g, c.not_genres)
+            ]
             if liked:
                 which = "a genre they like" if len(liked) == 1 else "genres they like"
                 variants.append(
@@ -1099,11 +1397,3 @@ class Executor:
                 continue
             found.append(f"{rows[0]['n'] if rows else 0} {label}")
         return found
-
-    def _execute_llm_cypher(
-        self, c: Constraints, timezone: str | None = None
-    ) -> Outcome:
-        generated = self.query_builder.run(c.query_text or "", timezone)
-        if generated.error:
-            return Outcome(error=generated.error, cypher=generated.cypher or None)
-        return Outcome(flexible_rows_to_cards(generated.rows), generated.cypher)

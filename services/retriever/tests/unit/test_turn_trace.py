@@ -37,7 +37,7 @@ class FakeClassifier:
 
 
 class FakeExecutor:
-    def execute(self, plan, location, timezone):
+    def execute(self, plan, location):
         return Outcome(
             cards=[EventCard(uid="e1", name="a gig", artists=[], source="seed")],
             cypher="MATCH (e:Event) RETURN e",
@@ -49,14 +49,14 @@ class FakeExecutor:
 
 
 class FakeResolver:
-    def resolve(self, classification, places=None):
+    def resolve(self, classification, places=None, message=""):
         return []
 
 
 class DoubtingResolver:
     NOTE = "no venue called 'Forge' is known; say so"
 
-    def resolve(self, classification, places=None):
+    def resolve(self, classification, places=None, message=""):
         classification.sub_queries[0].doubts = [
             {"field": "venue", "asked": "Forge", "candidates": [], "note": self.NOTE}
         ]
@@ -197,7 +197,7 @@ def test_the_reply_is_told_about_the_searches_left_out(pipe):
     result = TurnResult()
     list(pipe.run_turn("a, b, c, d, e and f", result=result))
     assert searched == list("abcd")
-    assert "not e, f;" in result.notes[0]
+    assert "too many in one message: e, f;" in result.notes[0]
 
 
 def test_the_turn_span_carries_the_request_id_and_the_answer(spans, pipe):

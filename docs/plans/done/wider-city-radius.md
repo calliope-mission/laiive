@@ -1,7 +1,7 @@
 ---
-status: blocked
+status: done
 step: retrieval
-next: the owner runs `make evals` on feat/wider-city-radius and merges the PR
+next: none
 ---
 # A city ask looks around the city by default
 
@@ -47,7 +47,8 @@ by distance, genre or dates."
       Tests in `test_executor.py` (`TestAroundAPlace`, the happy path still never geocodes).
 - [x] 3. `many_results_note`: past 20 cards the reply also suggests "dates (a day or a
       weekend)", unless the ask is already one day (`classifier.widen_day`), test.
-- [ ] 4. `make check`, the owner's `make evals` (it posts its rows to Supabase), PR.
+- [x] 4. `make check`, the owner's `make evals` (it posts its rows to Supabase), PR. Merged into
+      `develop`; the full eval runs of 2026-12-22 and 2026-12-28 include it.
 
 ## Decisions
 - The default ring is 20 km (owner, 2026-11-12). Nearest first, no chips (the proposals;

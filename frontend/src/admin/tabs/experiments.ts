@@ -9,13 +9,14 @@ import type { Experiment, ExperimentDetail, Manifest } from "@/admin/api/console
  */
 
 /** The roles whose model and prompt a suite exercises. The code suites
- * (retrieval, resolver, safety) have none: only their commit moves them. */
+ * (retrieval, resolver, safety) have none: only their commit moves them.
+ * Query generation is retired (2026-12-28); it stays here for the old runs. */
 const SUITE_ROLES: Record<string, string[]> = {
   classifier: ["classifier"],
   clarifier: ["clarifier"],
   query_generation: ["query_builder"],
   answer_quality: ["composer"],
-  turns: ["classifier", "clarifier", "query_builder", "composer"],
+  turns: ["classifier", "clarifier", "composer"],
 };
 
 /** The file under evals/datasets holding a suite's labels. */

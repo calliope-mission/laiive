@@ -1,4 +1,4 @@
-# The frozen graph the retrieval and cypher eval suites run against.
+# The frozen graph the retrieval eval suites run against.
 #
 # Separate from docker-compose.yml and .override.yml on purpose: this is not
 # part of running the app. It is a throwaway database that exists for the

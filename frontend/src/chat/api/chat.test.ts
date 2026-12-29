@@ -71,6 +71,16 @@ describe("streamChat and the search context", () => {
 
     const body = JSON.parse(vi.mocked(apiFetch).mock.calls.at(-1)?.[1]?.body as string);
     expect(body.profile).toEqual(profile);
+    expect(body.language).toBeNull();
+  });
+
+  it("sends the page's language, for a message that has none", async () => {
+    vi.mocked(apiFetch).mockResolvedValue(new Response(""));
+
+    await streamChat([{ role: "user", content: "Coldplay" }], { language: "it" });
+
+    const body = JSON.parse(vi.mocked(apiFetch).mock.calls.at(-1)?.[1]?.body as string);
+    expect(body.language).toBe("it");
   });
 });
 

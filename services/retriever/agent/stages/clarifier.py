@@ -40,7 +40,7 @@ Rules:
 JSON only. No prose."""
 
 # One model call per doubt, and a message can hold any number of odd names
-# (docs/plans/chat-and-voice-limits.md, step 5). Past it a name stays as typed,
+# (docs/plans/done/chat-and-voice-limits.md, step 5). Past it a name stays as typed,
 # with the resolver's note. In production a turn has needed one at most.
 MAX_CALLS = 3
 
@@ -95,7 +95,7 @@ class Clarifier:
             mode="json",
             exclude_none=True,
             exclude_defaults=True,
-            exclude={"query_text", "needs_custom_cypher", "doubts"},
+            exclude={"query_text", "doubts"},
         )
         context = (
             f"The search as read so far: {json.dumps(search, ensure_ascii=False)}\n"
@@ -138,6 +138,7 @@ def apply(q: Constraints, doubt: dict, decision: Decision) -> str | None:
     if filed in KINDS and filed != decision.kind:
         setattr(q, filed, None)
     setattr(q, decision.kind, name)
+    q.free_text_is_name = q.free_text_is_name or decision.kind == "free_text"
     read = (decision.note or "").strip().rstrip(".")
     if not read:
         read = f"read {doubt['asked']!r} as the {decision.kind} {name!r}"
