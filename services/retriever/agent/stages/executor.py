@@ -3,7 +3,7 @@
 Common shapes run as parameterized Cypher templates (no LLM, no injection
 surface); "near me" runs point.distance with progressive radius; fuzzy/vibe
 asks rank what the filters leave by event embedding. No model writes a query
-(owner, 2026-12-17): a count or an exclusion ask gets the plain search.
+(owner, 2026-12-17): a count ask gets the plain search.
 
 Every path returns the same standard row shape and is mapped to EventCards
 here — the frontend never parses prose.
@@ -20,7 +20,14 @@ from neo4j.exceptions import ServiceUnavailable, SessionExpired
 
 from config import settings
 
-from .classifier import NIGHT_END, Constraints, Profile, widen_day, wider_ring
+from .classifier import (
+    NIGHT_END,
+    Constraints,
+    Profile,
+    is_left_out,
+    widen_day,
+    wider_ring,
+)
 from .router import ExecutionPlan, PlanKind
 
 # From this hour an asked start is an evening one, and the small hours before
@@ -87,53 +94,11 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
             "WHERE pa.name_norm CONTAINS $artist_norm }"
         )
         params["artist_norm"] = norm(c.artist)
-    # An empty family means the word was not a genre ("various", "live"). The
-    # clause is dropped rather than left to match nothing: a junk constraint
-    # should stop filtering, not empty the answer.
-    if c.genre and (genres := genre_family(c.genre) + c.near_genres):
-        # Extraction emits a composite slug whenever the page names more than
-        # one style, and an exact match makes those invisible: 'pop-rock' is on
-        # four artists and four events, and answers neither "rock" nor "pop".
-        # A slug's hyphen-separated parts are genres in their own right, so the
-        # asked genre matches a slug that is it or contains it as a whole part.
-        # The family covers the spellings already in the graph: collapsing
-        # aliases on write only ever helps rows written after it, and
-        # 'electronica' is on two artists today.
-        #
-        # Matching on hyphen boundaries rather than on split() parts, because a
-        # variant can itself be several parts: 'r-b' has to reach
-        # 'r-b-pop-new-wave', which split() never offers as one element. The
-        # boundaries are what keep it honest — "rap" must not match 'trap'.
-        genre_match = (
-            "ANY(asked IN $genres WHERE g.slug = asked "
-            "OR g.slug STARTS WITH asked + '-' "
-            "OR g.slug ENDS WITH '-' + asked "
-            "OR g.slug CONTAINS '-' + asked + '-')"
-        )
-        where.append(
-            f"(EXISTS {{ MATCH (e)-[:HAS_GENRE]->(g:Genre) WHERE {genre_match} }} OR "
-            f"EXISTS {{ MATCH (g:Genre)<-[:HAS_GENRE]-(:Artist)-[:PERFORMS_AT]->(e) "
-            f"WHERE {genre_match} }})"
-        )
-        params["genres"] = genres
-    elif c.genre and event_format(c.genre) not in ("", "other", "concert"):
-        # "tribute bands" names a format, not a genre (owner, 2026-10-13). The
-        # tag is also matched as a genre: events swept before formats existed
-        # carry it as one. A concert is not filtered on: most never say so.
-        # A night of a festival group is a festival night, whatever its own
-        # format says (docs/plans/done/event-groups-and-scenarios.md).
-        where.append(
-            "(e.format = $format OR "
-            "EXISTS { MATCH (e)-[:HAS_GENRE]->(:Genre {slug: $format}) } OR "
-            "EXISTS { MATCH (e)-[:PART_OF]->(fg:EventGroup) "
-            "WHERE fg.kind IN $group_kinds })"
-        )
-        params["format"] = event_format(c.genre)
-        params["group_kinds"] = (
-            ["festival", "distributed_festival"]
-            if params["format"] == "festival"
-            else []
-        )
+    if c.genre and (clause := _genre_clause(c.genre, params, near=c.near_genres)):
+        where.append(clause)
+    for i, word in enumerate(c.not_genres):
+        if clause := _genre_clause(word, params, prefix=f"not{i}_"):
+            where.append(f"NOT {clause}")
     # A date window is a wall-clock question: "tonight in Bergamo" means the
     # hours the door is open there, whatever clock the asker is on. The
     # classifier emits a naive window, and datetime() would read it as UTC and
@@ -183,6 +148,89 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
         where.append("NOT e.uid IN $exclude_uids")
         params["exclude_uids"] = c.exclude_uids
     return where, params
+
+
+def _genre_clause(
+    genre: str, params: dict, near: list[str] | None = None, prefix: str = ""
+) -> str | None:
+    """The condition an event meets when it is of this genre, or this format.
+
+    None when the word is neither ("various", "live"): a junk constraint should
+    stop filtering, not empty the answer. The same condition, negated, leaves a
+    genre out, so it must never be NULL: `NOT NULL` would drop the event too.
+    `prefix` keeps the parameters of several conditions apart.
+    """
+    kind = event_format(genre)
+    is_format = kind not in ("", "other", "concert")
+    genres = genre_family(genre) + (near or [])
+    # A few formats are also genre slugs ("dj-set"). Leaving one out goes by the
+    # format, which over a thousand events state and hardly any carry as a genre.
+    if genres and not (prefix and is_format):
+        # Extraction emits a composite slug whenever the page names more than
+        # one style, and an exact match makes those invisible: 'pop-rock' is on
+        # four artists and four events, and answers neither "rock" nor "pop".
+        # A slug's hyphen-separated parts are genres in their own right, so the
+        # asked genre matches a slug that is it or contains it as a whole part.
+        # The family covers the spellings already in the graph: collapsing
+        # aliases on write only ever helps rows written after it, and
+        # 'electronica' is on two artists today.
+        #
+        # Matching on hyphen boundaries rather than on split() parts, because a
+        # variant can itself be several parts: 'r-b' has to reach
+        # 'r-b-pop-new-wave', which split() never offers as one element. The
+        # boundaries are what keep it honest — "rap" must not match 'trap'.
+        genre_match = (
+            f"ANY(asked IN ${prefix}genres WHERE g.slug = asked "
+            "OR g.slug STARTS WITH asked + '-' "
+            "OR g.slug ENDS WITH '-' + asked "
+            "OR g.slug CONTAINS '-' + asked + '-')"
+        )
+        params[f"{prefix}genres"] = genres
+        return (
+            f"(EXISTS {{ MATCH (e)-[:HAS_GENRE]->(g:Genre) WHERE {genre_match} }} OR "
+            f"EXISTS {{ MATCH (g:Genre)<-[:HAS_GENRE]-(:Artist)-[:PERFORMS_AT]->(e) "
+            f"WHERE {genre_match} }})"
+        )
+    if not is_format:
+        return None
+    # "tribute bands" names a format, not a genre (owner, 2026-10-13). The
+    # tag is also matched as a genre: events swept before formats existed
+    # carry it as one. A concert is not filtered on: most never say so.
+    # A night of a festival group is a festival night, whatever its own
+    # format says (docs/plans/done/event-groups-and-scenarios.md).
+    params[f"{prefix}format"] = kind
+    params[f"{prefix}group_kinds"] = (
+        ["festival", "distributed_festival"] if kind == "festival" else []
+    )
+    return (
+        f"(coalesce(e.format, '') = ${prefix}format OR "
+        f"EXISTS {{ MATCH (e)-[:HAS_GENRE]->(:Genre {{slug: ${prefix}format}}) }} OR "
+        "EXISTS { MATCH (e)-[:PART_OF]->(fg:EventGroup) "
+        f"WHERE coalesce(fg.kind, '') IN ${prefix}group_kinds }})"
+    )
+
+
+def _left_out_genres_note(c: Constraints, cards: list[EventCard]) -> str | None:
+    """What "but not rock" could and could not leave out, for the reply.
+
+    Only what is filed as rock is known to be rock, and about half the upcoming
+    events carry no genre (5,701 of 11,803 on 2026-12-29), so "40 non-rock
+    nights" is more than the graph can say.
+    """
+    read: dict = {}
+    words = [w for w in c.not_genres if _genre_clause(w, read, prefix="not_")]
+    if not words:
+        return None
+    names = " or ".join(w.replace("-", " ") for w in words)
+    note = f"events filed as {names} were left out"
+    untold = sum(not card.genres for card in cards)
+    # A kind of night ("tribute") is no genre, so a missing genre hides nothing.
+    if untold and "not_genres" in read:
+        note += (
+            f", but {untold} of these {len(cards)} list no genre: say {names} is left "
+            f"out and that some nights list no genre, never 'non-{names}'"
+        )
+    return note
 
 
 def _hour_clauses(c: Constraints, params: dict) -> list[str]:
@@ -651,6 +699,9 @@ class Executor:
         outcome = self._execute(plan, location, timezone)
         if plan.kind in (PlanKind.TEMPLATE, PlanKind.NEARBY):
             outcome = self._widen_genre(plan, outcome, location, timezone)
+        left_out = _left_out_genres_note(plan.constraints, outcome.cards)
+        if left_out and not outcome.error:
+            outcome.note = f"{outcome.note}; {left_out}" if outcome.note else left_out
         after, before = plan.constraints.start_after, plan.constraints.start_before
         if (after or before) and not outcome.error:
             # The hour filter also drops every listing with no start time
@@ -700,7 +751,7 @@ class Executor:
         except Exception as e:  # noqa: BLE001 - the narrow answer still stands
             logger.warning(f"NEAR lookup failed: {e}")
             return outcome
-        near = [r["slug"] for r in rows]
+        near = [r["slug"] for r in rows if not is_left_out(r["slug"], c.not_genres)]
         if not near:
             return outcome
         wide_plan = ExecutionPlan(plan.kind, c.model_copy(update={"near_genres": near}))
@@ -974,6 +1025,13 @@ class Executor:
             variants.append(
                 ("any genre", c.model_copy(update={"genre": None, "near_genres": []}))
             )
+        if c.not_genres:
+            variants.append(
+                (
+                    f"with {' and '.join(c.not_genres)} included",
+                    c.model_copy(update={"not_genres": []}),
+                )
+            )
         # A venue or artist the resolver could not match is the likeliest
         # reason for an empty answer, and the way out is the place itself.
         if c.venue:
@@ -1027,7 +1085,11 @@ class Executor:
             # thin "techno" answer had only "8 any genre" and the reply called
             # them jazz because the user likes jazz (replay, 2026-10-20).
             asked_genre = genre_slug(c.genre) if c.genre else None
-            liked = [g for g in profile.interests if g != asked_genre]
+            liked = [
+                g
+                for g in profile.interests
+                if g != asked_genre and not is_left_out(g, c.not_genres)
+            ]
             if liked:
                 which = "a genre they like" if len(liked) == 1 else "genres they like"
                 variants.append(

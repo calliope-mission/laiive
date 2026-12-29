@@ -87,6 +87,17 @@
       ],
       "min_recall": 1.0,
       "why": "25 gigs in another city match the words better; candle-lit jazz in Madrid returned nothing live"
+    },
+    {
+      "id": "a-vibe-but-not-techno",
+      "source": "live graph, 2026-12-28 (plans/retrieval-accuracy.md)",
+      "free_text": "a loud dark warehouse with hard techno until morning",
+      "constraints": {"not_genres": ["techno"]},
+      "k": 5,
+      "expect": ["tor-late-1", "mad-late-1"],
+      "forbidden": ["bcn-techno-2", "bcn-techno-1"],
+      "min_recall": 1.0,
+      "why": "the vibe leg applies the genre left out too, even when the words pull towards it"
     }
   ]
 }

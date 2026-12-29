@@ -605,7 +605,7 @@ class TestGenreSpellings:
 
     def test_a_format_asked_as_a_genre_filters_on_the_format(self):
         cypher, params = build_template_query(Constraints(genre="Tribute"))
-        assert params["format"] == "tribute" and "e.format = $format" in cypher
+        assert params["format"] == "tribute" and "$format" in cypher
         assert "$genres" not in cypher
         _, params = build_template_query(Constraints(genre="concert"))
         assert "format" not in params  # most concerts never say so
@@ -616,6 +616,69 @@ class TestGenreSpellings:
         # HAS_GENRE is still in the RETURN, which shows the card's genres.
         assert "$genres" not in cypher
         assert "genres" not in params
+
+
+class TestGenresLeftOut:
+    """ "But not rock" is a filter, and the reply says what it could not check."""
+
+    def test_the_asked_genre_and_the_ones_left_out_keep_their_own_words(self):
+        cypher, params = build_template_query(
+            Constraints(genre="jazz", not_genres=["rock", "tribute"])
+        )
+        assert params["genres"] == ["jazz"]
+        assert params["not0_genres"] == ["rock"] and params["not1_format"] == "tribute"
+        assert cypher.count("NOT (") == 2
+        # 708 upcoming events had no format on 2026-12-29: NOT NULL drops them.
+        assert "coalesce(e.format, '') = $not1_format" in cypher
+
+    def test_every_leg_applies_it(self):
+        c = Constraints(free_text="something loud", not_genres=["rock"])
+        for cypher, params in (
+            build_nearby_query(c, 45.0, 9.0, 10.0),
+            build_count_query(c),
+            build_vector_query(c),
+        ):
+            assert "$not0_genres" in cypher and params["not0_genres"] == ["rock"]
+
+    def test_a_format_that_is_also_a_genre_slug_goes_by_the_format(self):
+        cypher, params = build_template_query(Constraints(not_genres=["dj-set"]))
+        assert params["not0_format"] == "dj-set" and "not0_genres" not in params
+
+    def test_a_word_that_is_no_genre_leaves_nothing_out(self):
+        cypher, _ = build_template_query(Constraints(not_genres=["live"]))
+        assert "$not0_" not in cypher
+
+    def run(self, rows, **fields):
+        neo4j = Mock()
+        neo4j.execute_read.return_value = rows
+        plan = ExecutionPlan(PlanKind.TEMPLATE, Constraints(venue="Druso", **fields))
+        return Executor(neo4j, Mock()).execute(plan)
+
+    def test_the_reply_is_told_how_many_list_no_genre(self):
+        rows = [{**FIVE_ROWS[0], "event_genres": ["jazz"]}, *FIVE_ROWS[1:]]
+        note = self.run(rows, not_genres=["rock"]).note
+        assert "events filed as rock were left out" in note
+        assert "4 of these 5 list no genre" in note
+        known = [{**row, "event_genres": ["jazz"]} for row in FIVE_ROWS]
+        for quiet in (
+            self.run(known, not_genres=["rock"]),
+            self.run(rows, not_genres=["tribute"]),
+        ):
+            assert "were left out" in quiet.note and "no genre" not in quiet.note
+        assert self.run(rows).note is None
+        assert self.run(rows, not_genres=["live"]).note is None
+
+    def test_a_thin_answer_counts_the_genre_back_in(self):
+        neo4j = Mock()
+        neo4j.execute_read.side_effect = [[{"n": 6}], [{"n": 2}]]
+        profile = Profile(interests=["indie-rock", "jazz"])
+        c = Constraints(venue="Druso", not_genres=["rock"])
+        found = Executor(neo4j, Mock()).alternatives(
+            c.model_copy(update={"venue": None}), PlanKind.TEMPLATE, None, profile
+        )
+        # A liked genre the user has just left out is no way out.
+        assert found == ["6 with rock included", "2 jazz (a genre they like)"]
+        assert "not0_genres" not in neo4j.execute_read.call_args_list[0][0][1]
 
 
 class TestGenreBoundaries:

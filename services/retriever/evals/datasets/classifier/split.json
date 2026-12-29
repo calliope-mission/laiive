@@ -2,6 +2,11 @@
   "notes": "How the classifier cases are split for the prompt optimizer (docs/plans/self-improvement-loop.md, part 1). GEPA learns from `train` (the eight asks the live prompt quotes as examples are here on purpose) and tracks its Pareto front on `val`; `holdout` is read only at the end, seed against best, so the number reported is one the optimizer never saw. Each case id sits in one list; a case missing from all three counts as train. Split 2026-11-17 by the sha256 of the id inside four buckets (first turn or follow-up, location shared or not), a quarter each to val and holdout.",
   "version": "1.0",
   "train": [
+    "but-not-rock",
+    "sauf-le-rap",
+    "no-tribute-bands",
+    "follow-up-the-ones-that-are-not-rock",
+    "follow-up-asks-for-the-genre-after-all",
     "a-liked-genre-is-not-a-filter",
     "a-named-festival",
     "a-named-festival-acronym-it",
@@ -63,6 +68,8 @@
     "yes-to-the-offer-to-look-further"
   ],
   "val": [
+    "niente-metal",
+    "follow-up-anything-but-the-genre-asked",
     "a-calendar-date-at-a-venue",
     "a-named-show-keeps-the-place",
     "a-saturday-is-a-day-not-the-weekend",
@@ -91,6 +98,9 @@
     "what-can-you-do"
   ],
   "holdout": [
+    "menos-reggaeton",
+    "a-genre-but-not-its-kin",
+    "follow-up-keeps-the-genre-out",
     "a-day-range-at-a-venue",
     "a-liked-genre-asked-last-turn-is-kept",
     "altri-after-a-list",

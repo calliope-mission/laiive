@@ -16,7 +16,7 @@ harness to invoke: the cases are loaded by pytest, from
   The four Cypher-guard cases and the query-generation set went on 2026-12-28 with the
   model-written queries (`docs/plans/retrieval-accuracy.md` step 3).
 
-- `datasets/classifier/test_cases.json` — 36 messages for `agent/stages/classifier.py`, the
+- `datasets/classifier/test_cases.json` — 121 messages for `agent/stages/classifier.py`, the
   roadmap's `classifier` suite. Each carries an `expect` block asserting `query_type`,
   `moment`, `language`, how many sub-queries the ask splits into, and constraint fields
   against *any* sub-query. Four values do the work: a string is an equality
@@ -61,9 +61,9 @@ harness to invoke: the cases are loaded by pytest, from
   `graph.json` is thirty-three events over Madrid, Barcelona, Bergamo, Torino, Venaria
   Reale, Marseille and Girona (real venues, invented acts, and a three-night "Club to Club"
   festival cluster), seeded into a throwaway Neo4j by `tests/support/graph_fixture.py`;
-  `test_cases.json` holds twenty-four recall cases for the template and nearby legs (venue,
-  artist, start hour, date window, format, an explicit radius and the 50 km cap; one
-  `known_gap`, xfailed); `vector_cases.json` holds eight for the vector leg, two of them a
+  `test_cases.json` holds thirty-three recall cases for the template and nearby legs (venue,
+  artist, start hour, date window, format, a genre left out, an explicit radius and the
+  50 km cap); `vector_cases.json` holds nine for the vector leg, two of them a
   named festival and two with a `crowd` (25 nearer events that are over or in another city,
   which is how the live graph loses an answer that thirty events cannot); `embeddings.json` holds the frozen vectors that make the vector leg free
   to run. Venue spelling has its own graph-tier file, `tests/cases/test_resolver_cases.py`.
@@ -97,7 +97,7 @@ harness to invoke: the cases are loaded by pytest, from
   missing genres — which is exactly what the real graph does have. That stays the Aura
   tier's question.
 
-- `datasets/turns/test_cases.json` — 32 end-to-end turns for the whole `Pipeline`, loaded by
+- `datasets/turns/test_cases.json` — 33 end-to-end turns for the whole `Pipeline`, loaded by
   `tests/cases/test_turn_cases.py` (`integration` and `graph`). Each case plays its turns the way
   the chat does (history, the last search sent back as `previous` and `shown`) over the
   frozen graph above, live models, frozen geocoder, and judges the last one: the events

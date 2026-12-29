@@ -1,6 +1,6 @@
 {
   "notes": "Golden set for agent/stages/classifier.py. Labels are what a reader of the message would expect, not a transcript of what the model currently answers - a case the model fails is a finding, not a broken test. Every case runs with timezone Europe/Madrid, so 'today' and 'tomorrow' are that clock's. Values: a string asserts equality (case-insensitive), null asserts the field is empty, 'any' asserts it is filled, 'today'/'tomorrow' assert that date. A case with 'now' runs on that fixed Madrid clock, so its dates are exact.",
-  "prompt_version": "v17",
+  "prompt_version": "v18",
   "test_cases": [
     {
       "id": "tonight-in-madrid",
@@ -1387,6 +1387,255 @@
         "moment": "refinement",
         "sub_query_count": 1,
         "constraints": {"genre": "techno", "city": null, "date_from": "2026-11-09T00:00:00", "date_to": "2026-11-16T06:00:00"}
+      }
+    },
+    {
+      "id": "but-not-rock",
+      "message": "concerts in Bergamo this week but not rock",
+      "source": "live graph, 2026-12-28 (plans/retrieval-accuracy.md)",
+      "expect": {
+        "query_type": "event_search",
+        "moment": "first_query",
+        "language": "en",
+        "sub_query_count": 1,
+        "constraints": {
+          "city": "Bergamo",
+          "genre": null,
+          "not_genres": [
+            "rock"
+          ],
+          "free_text": null
+        }
+      }
+    },
+    {
+      "id": "niente-metal",
+      "message": "concerti a Torino stasera, niente metal",
+      "source": "live graph, 2026-12-28 (plans/retrieval-accuracy.md)",
+      "expect": {
+        "query_type": "event_search",
+        "moment": "first_query",
+        "language": "it",
+        "sub_query_count": 1,
+        "constraints": {
+          "city": "Torino",
+          "genre": null,
+          "not_genres": [
+            "metal"
+          ],
+          "free_text": null
+        }
+      }
+    },
+    {
+      "id": "menos-reggaeton",
+      "message": "algo en Barcelona este finde, menos reggaeton",
+      "source": "live graph, 2026-12-28 (plans/retrieval-accuracy.md)",
+      "expect": {
+        "query_type": "event_search",
+        "moment": "first_query",
+        "language": "es",
+        "sub_query_count": 1,
+        "constraints": {
+          "city": "Barcelona",
+          "genre": null,
+          "not_genres": [
+            "reggaeton"
+          ],
+          "free_text": null
+        }
+      }
+    },
+    {
+      "id": "sauf-le-rap",
+      "message": "des concerts à Marseille, tout sauf du rap",
+      "source": "live graph, 2026-12-28 (plans/retrieval-accuracy.md)",
+      "expect": {
+        "query_type": "event_search",
+        "moment": "first_query",
+        "language": "fr",
+        "sub_query_count": 1,
+        "constraints": {
+          "city": "Marseille",
+          "genre": null,
+          "not_genres": [
+            "rap"
+          ],
+          "free_text": null
+        }
+      }
+    },
+    {
+      "id": "a-genre-but-not-its-kin",
+      "message": "jazz in Madrid but no latin jazz",
+      "source": "live graph, 2026-12-28 (plans/retrieval-accuracy.md)",
+      "expect": {
+        "query_type": "event_search",
+        "moment": "first_query",
+        "language": "en",
+        "sub_query_count": 1,
+        "constraints": {
+          "city": "Madrid",
+          "genre": "jazz",
+          "not_genres": [
+            "latin-jazz"
+          ]
+        }
+      }
+    },
+    {
+      "id": "no-tribute-bands",
+      "message": "gigs in Milano this weekend, no tribute bands",
+      "source": "live graph, 2026-12-28 (plans/retrieval-accuracy.md)",
+      "expect": {
+        "query_type": "event_search",
+        "moment": "first_query",
+        "language": "en",
+        "sub_query_count": 1,
+        "constraints": {
+          "city": "Milano",
+          "genre": null,
+          "not_genres": [
+            "tribute"
+          ]
+        }
+      }
+    },
+    {
+      "id": "follow-up-the-ones-that-are-not-rock",
+      "message": "and the ones that are not rock?",
+      "source": "live graph, 2026-12-28 (plans/retrieval-accuracy.md)",
+      "history": [
+        {
+          "role": "user",
+          "content": "concerts at Druso"
+        },
+        {
+          "role": "assistant",
+          "content": "Three nights at Druso."
+        }
+      ],
+      "previous": [
+        {
+          "venue": "Druso"
+        }
+      ],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "language": "en",
+        "sub_query_count": 1,
+        "constraints": {
+          "venue": "Druso",
+          "genre": null,
+          "not_genres": [
+            "rock"
+          ]
+        }
+      }
+    },
+    {
+      "id": "follow-up-anything-but-the-genre-asked",
+      "message": "anything but rock",
+      "source": "live graph, 2026-12-28 (plans/retrieval-accuracy.md)",
+      "history": [
+        {
+          "role": "user",
+          "content": "rock in Bergamo"
+        },
+        {
+          "role": "assistant",
+          "content": "Two rock nights in Bergamo."
+        }
+      ],
+      "previous": [
+        {
+          "city": "Bergamo",
+          "genre": "rock"
+        }
+      ],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "language": "en",
+        "sub_query_count": 1,
+        "constraints": {
+          "city": "Bergamo",
+          "genre": null,
+          "not_genres": [
+            "rock"
+          ]
+        }
+      }
+    },
+    {
+      "id": "follow-up-keeps-the-genre-out",
+      "message": "and next week?",
+      "source": "live graph, 2026-12-28 (plans/retrieval-accuracy.md)",
+      "history": [
+        {
+          "role": "user",
+          "content": "concerts in Bergamo this week but not rock"
+        },
+        {
+          "role": "assistant",
+          "content": "Eleven nights in Bergamo, rock left out."
+        }
+      ],
+      "previous": [
+        {
+          "city": "Bergamo",
+          "not_genres": [
+            "rock"
+          ]
+        }
+      ],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "language": "en",
+        "sub_query_count": 1,
+        "constraints": {
+          "city": "Bergamo",
+          "genre": null,
+          "not_genres": [
+            "rock"
+          ]
+        }
+      }
+    },
+    {
+      "id": "follow-up-asks-for-the-genre-after-all",
+      "message": "ok, show me the rock ones then",
+      "source": "live graph, 2026-12-28 (plans/retrieval-accuracy.md)",
+      "history": [
+        {
+          "role": "user",
+          "content": "concerts in Bergamo but not rock"
+        },
+        {
+          "role": "assistant",
+          "content": "Eleven nights in Bergamo, rock left out."
+        }
+      ],
+      "previous": [
+        {
+          "city": "Bergamo",
+          "not_genres": [
+            "rock"
+          ]
+        }
+      ],
+      "expect": {
+        "query_type": "event_search",
+        "moment": "refinement",
+        "language": "en",
+        "sub_query_count": 1,
+        "constraints": {
+          "city": "Bergamo",
+          "genre": "rock",
+          "not_genres": null
+        }
       }
     }
   ]
