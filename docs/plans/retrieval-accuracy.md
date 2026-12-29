@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: the owner runs `make evals` on steps 4a2 and 4b and merges them; then the slow name check (Findings, 2026-12-29), if the owner agrees, and step 5
+next: the owner merges the name check fix (step 4c); step 5 is measured and its options shown before it is built
 ---
 # Retrieval accuracy (program phase 5)
 
@@ -98,6 +98,9 @@ In the owner's order of 2026-12-28, one PR each.
       to X" name the artist, and "where is X?" is not near me. No Aura write.
       Test: three retrieval cases, one ranking case, one resolver case, three classifier cases,
       unit tests; the known gap `named-event` is closed. Done 2026-12-29.
+- [x] 4c. The slow name check (owner, 2026-12-29: before step 5). The resolver reads each list of
+      names as one row instead of a row per name. Same lists, no cache, so a new artist is known at
+      once. No prompt change, no Aura write. Done 2026-12-29.
 - [ ] 5. Empty-result ladder: drop the weakest constraint, widen dates, widen radius; report each
       rung through `Outcome.note`.
       First rung done 2026-10-14 in `conversation-improvements.md` step 3: a thin answer
@@ -198,14 +201,24 @@ In the owner's order of 2026-12-28, one PR each.
   22, Ludovico Einaudi 0 and 15. "Dov'è il concerto candlelight con le musiche di morricone?" found
   it 7 of 10 times with prompt v18 and 10 of 10 with v19. A search anywhere takes 0.30 s against
   0.24, around a town 0.13 against 0.12.
-- Open, older than step 4b: any ask with an artist, a venue or a festival name reads the names of all
+- Closed by step 4c, older than step 4b: any ask with an artist, a venue or a festival name reads the names of all
   14,332 artists to check the spelling (`resolver._artists`; 707 when it was written). It takes
   1.6 to 2 s from the dev box. Six at once reach the 10 s limit, and then the check is skipped
-  without a word: "Queen tribute in London" found nothing that way. Not measured on Fly.
+  without a word: "Queen tribute in London" found nothing that way.
+  - The time went into the driver making 14,332 rows in Python, not into the network: reading them
+    without pages still failed with six at once. As one row, from the dev box: a known name 0.5 s
+    (1.7), an unknown one 1.5 s (3.7), ten at once under 2 s and 5.3 s, none skipped.
+  - In production it hurt less: the resolve step took 84 ms in the middle over 28 December turns,
+    and 394 ms on the one with an unknown name (traces up to 2026-12-22). 12,533 of the artists
+    were added in December.
 - Open: the classifier writes "Ennio Morricone" for "morricone", so the nights that say only the
   surname are missed (15 of 23 found); a prompt line did not change it. An event's own name with no
   artist in it is still read as a genre or a mood ("swing my friend milano" is genre swing). Three
   short Italian or name-only asks were answered in English or Spanish.
+- 2026-12-29, the owner's `make evals LABEL=names-in-titles` for steps 4a2 and 4b, experiment
+  `20261229T121624Z`, commit `3ddbe37`, $0.099: 307 passed, 5 xfailed, 3 xpassed, 0 failed. Against
+  `20261229T102928Z` no case got worse, `named-event` went from known gap to passed, and the 8 new
+  cases pass.
 
 ## Decisions
 - 2026-12-29, step 4b: no full-text index while a scan of the titles is this cheap (14,850

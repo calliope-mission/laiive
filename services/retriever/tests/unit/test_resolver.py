@@ -39,13 +39,10 @@ def graph():
         if "EventGroup" in cypher:
             return [{"name": "Club to Club", "aliases": ["C2C"]}]
         if "(c:City)" in cypher and "Venue" not in cypher:
-            return [{"name": n} for n in CITIES]
+            return [{"names": CITIES}]
         if "Venue" in cypher:
-            return [
-                {"name": n, "city": c, "aliases": ALIASES.get(n, [])}
-                for n, c in VENUES.items()
-            ]
-        return [{"name": n} for n in ARTISTS]
+            return [{"venues": [[n, c, ALIASES.get(n)] for n, c in VENUES.items()]}]
+        return [{"names": ARTISTS}]
 
     neo4j.execute_read.side_effect = read
     return neo4j
@@ -200,12 +197,9 @@ class TestVenueAsPlace:
     def test_the_users_own_towns_are_read_first(self):
         """docs/plans/done/user-places.md: two venues of one name, the user's town wins."""
         neo4j = graph()
-        rows = [
-            {"name": "Teatro Sociale", "city": "Como"},
-            {"name": "Teatro Sociale", "city": "Bergamo"},
-        ]
+        venues = [["Teatro Sociale", "Como", None], ["Teatro Sociale", "Bergamo", None]]
         neo4j.execute_read.side_effect = lambda cypher, params=None: (
-            rows if "Venue" in cypher else [{"name": n} for n in CITIES]
+            [{"venues": venues}] if "Venue" in cypher else [{"names": CITIES}]
         )
         for towns, want in ((None, "Como"), (["Bergamo"], "Bergamo")):
             c = Classification(
