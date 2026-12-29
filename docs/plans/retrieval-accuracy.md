@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: the owner decides if the `venue_type` filter is fixed before step 4b (Findings, 2026-12-29); 4b's index on Aura needs the owner's OK
+next: the owner runs `make evals` on step 4a2 and merges it; step 4b is built on the test graph, its index on Aura needs the owner's OK
 ---
 # Retrieval accuracy (program phase 5)
 
@@ -79,6 +79,13 @@ In the owner's order of 2026-12-28, one PR each.
       Owner, 2026-12-29: when nothing fits the mood, show the normal results and say so. So the
       reply says the closest come first, never that the events are that (`vibe_note`).
       Test: three graph cases (same events, best fit on top), one turn, one composer case, unit.
+- [x] 4a2. A venue with no kind on file is not hidden (owner, 2026-12-29: before 4b). "Clubs in
+      Milano" kept 9 of 757 events, since 734 are at a venue whose `venue_type` nobody recorded.
+      For club, bar and concert hall such a venue now comes in after the known ones, the closest
+      first (`UNTYPED_LIKE`), and the reply says some may not be that (`venue_kind_note`). A venue
+      filed as another kind stays out. Arena and open air stay strict: the sort does not find
+      them. A thin answer counts "any kind of venue". No prompt change, no Aura write.
+      Test: one graph case, one composer case, unit tests. Done 2026-12-29.
 - [ ] 4b. Full-text index over event name/description and artist names, as its own leg.
 - [ ] 5. Empty-result ladder: drop the weakest constraint, widen dates, widen radius; report each
       rung through `Outcome.note`.
@@ -169,6 +176,12 @@ In the owner's order of 2026-12-28, one PR each.
   `20261229T102928Z`, commit `e09c4b0`, $0.094: 295 passed, 6 xfailed, 3 xpassed, 0 failed. Against
   `20261229T093507Z` no case got worse and `searches-left-out-are-said` passes again. Both steps
   are merged (#395, #396).
+- 2026-12-29, step 4a2, live graph, read only: the first 12 untyped venues of 12 asks, judged by
+  `gpt-6-luna`. For club, bar and concert hall (9 asks), 61 of the kind by closeness against 32 by
+  date; for arena and open air (3 asks), 1 of 36 either way. After it "un posto dove ballare a
+  Milano" finds 50 against 9 and "jazz bars in London" 50, all of those at untyped venues.
+- Open: "discoteche a Bergamo" and "clubbing" set genre `club` and venue type `club` together, so
+  only events tagged with that genre come back (10, all in Milano, for Bergamo).
 
 ## Decisions
 - 2026-12-29, step 3b: an event with no genre is kept when a genre is left out. Dropping them

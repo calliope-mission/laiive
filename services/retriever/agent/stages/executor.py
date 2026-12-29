@@ -68,6 +68,18 @@ VIBE_WITH = (
     ",\n     coalesce(vector.similarity.cosine(e.embedding, $embedding), -1) AS vibe"
 )
 
+# Three in four upcoming events are at a venue whose kind nobody recorded (734
+# of 757 in Milano, 2026-12-29), so "clubs in Milano" found 9. For these kinds
+# such a venue is let in after the known ones, the closest to these words first:
+# 61 of 96 were that kind of venue, 32 by date. Not for an arena or an open-air
+# stage, where the same sort found 1 of 36
+# (docs/plans/retrieval-accuracy.md, step 4a2).
+UNTYPED_LIKE = {
+    "club": "a club night with DJs and dancing",
+    "bar": "live music in a bar or a pub",
+    "concert_hall": "a concert in a concert hall or a theatre",
+}
+
 
 def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
     """WHERE fragments + params shared by the template, nearby, and vector paths."""
@@ -88,7 +100,12 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
         )
         params["venue_norm"] = norm(c.venue)
     if c.venue_type:
-        where.append("v.venue_type = $venue_type")
+        same = "v.venue_type = $venue_type"
+        where.append(
+            f"({same} OR v.venue_type IS NULL)"
+            if c.venue_type in UNTYPED_LIKE
+            else same
+        )
         params["venue_type"] = c.venue_type
     if c.group:
         # The resolver has already turned an alias ("C2C") into the name.
@@ -278,18 +295,32 @@ def _hour_clauses(c: Constraints, params: dict) -> list[str]:
     return out
 
 
-def _by_date_or_vibe(params: dict, embedding: list[float] | None) -> str:
-    """The RETURN and the order of a search with no distance."""
-    if embedding is None:
-        return (
-            STANDARD_RETURN.format(extra_with="", extra_return="")
-            + "ORDER BY start_at LIMIT $limit"
-        )
-    params["embedding"] = embedding
-    return (
-        STANDARD_RETURN.format(extra_with=VIBE_WITH, extra_return=", vibe")
-        + "ORDER BY vibe DESC, start_at LIMIT $limit"
+def _best_first(c: Constraints, embedding: list[float] | None) -> str:
+    """The order before date or distance, "" for none: the venues known to be of
+    the kind asked for, then the closest to the vibe. With a kind and no vibe the
+    known ones keep their date or distance order."""
+    known = (
+        "coalesce(venue_type = $venue_type, false)"
+        if c.venue_type in UNTYPED_LIKE
+        else None
     )
+    order = f"{known} DESC, " if known else ""
+    if embedding is None:
+        return order
+    if known and not c.free_text:
+        return order + f"CASE WHEN {known} THEN 0 ELSE vibe END DESC, "
+    return order + "vibe DESC, "
+
+
+def _by_date_or_vibe(
+    c: Constraints, params: dict, embedding: list[float] | None
+) -> str:
+    """The RETURN and the order of a search with no distance."""
+    order = f"ORDER BY {_best_first(c, embedding)}start_at LIMIT $limit"
+    if embedding is None:
+        return STANDARD_RETURN.format(extra_with="", extra_return="") + order
+    params["embedding"] = embedding
+    return STANDARD_RETURN.format(extra_with=VIBE_WITH, extra_return=", vibe") + order
 
 
 def build_template_query(
@@ -299,7 +330,10 @@ def build_template_query(
     params["limit"] = settings.fetch_results_limit
     cypher = (
         "MATCH (e:Event)-[:HOSTED_AT]->(v:Venue)-[:LOCATED_IN]->(c:City)\n"
-        "WHERE " + "\n  AND ".join(where) + "\n" + _by_date_or_vibe(params, embedding)
+        "WHERE "
+        + "\n  AND ".join(where)
+        + "\n"
+        + _by_date_or_vibe(c, params, embedding)
     )
     return cypher, params
 
@@ -358,14 +392,17 @@ def build_nearby_query(
     params["limit"] = settings.fetch_results_limit
     if embedding is None:
         params["centroid_penalty_m"] = settings.location_centroid_penalty_km * 1000
-        order = (
+        order = _best_first(c, None) + (
             "distance_m + CASE WHEN v.geocode_precision = 'city_centroid'\n"
             "                             THEN $centroid_penalty_m ELSE 0 END ASC,\n"
             "         distance_m ASC\n"
         )
     else:
         params.update(embedding=embedding, from_m=(from_km or 0) * 1000)
-        order = "($from_m > 0 AND distance_m > $from_m), vibe DESC, distance_m\n"
+        order = (
+            "($from_m > 0 AND distance_m > $from_m), "
+            f"{_best_first(c, embedding)}distance_m\n"
+        )
     cypher = (
         "MATCH (e:Event)-[:HOSTED_AT]->(v:Venue)-[:LOCATED_IN]->(c:City)\n"
         "WHERE "
@@ -410,6 +447,23 @@ def repeats_last(cards: list[EventCard]) -> list[EventCard]:
         (again if show in seen else first).append(card)
         seen.add(show)
     return first + again
+
+
+def venue_kind_note(kind: str, cards: list[EventCard]) -> str | None:
+    """What the reply may say of "clubs" when some venues have no kind on file."""
+    word = kind.replace("_", " ")
+    known = sum(card.venue_type == kind for card in cards)
+    if known == len(cards):
+        return None
+    first = (
+        f"{known} of these {len(cards)} are at a venue filed as a {word} and come first"
+        if known
+        else f"none of these {len(cards)} is at a venue filed as a {word}"
+    )
+    return (
+        f"{first}; the other venues have no kind on file, the most likely ones first: "
+        f"say some venues may not be a {word}, never that all of these are"
+    )
 
 
 def vibe_note(vibe: str, sorted_by_it: bool) -> str:
@@ -519,7 +573,10 @@ def build_bbox_query(
     )
     cypher = (
         "MATCH (e:Event)-[:HOSTED_AT]->(v:Venue)-[:LOCATED_IN]->(c:City)\n"
-        "WHERE " + "\n  AND ".join(where) + "\n" + _by_date_or_vibe(params, embedding)
+        "WHERE "
+        + "\n  AND ".join(where)
+        + "\n"
+        + _by_date_or_vibe(c, params, embedding)
     )
     return cypher, params
 
@@ -758,17 +815,22 @@ class Executor:
         location: dict | None = None,
     ) -> Outcome:
         vibe = plan.constraints.free_text
+        kind = plan.constraints.venue_type
         embedding = None
         if plan.kind in (PlanKind.TEMPLATE, PlanKind.NEARBY):
-            if vibe:
+            if words := vibe or UNTYPED_LIKE.get(kind or ""):
                 try:
-                    embedding = self.embed(vibe)
+                    embedding = self.embed(words)
                 except Exception as e:  # noqa: BLE001 - the search stands unsorted
-                    logger.warning(f"Vibe {vibe!r} not embedded: {e}")
+                    logger.warning(f"Vibe {words!r} not embedded: {e}")
             outcome = self._execute(plan, location, embedding)
             outcome = self._widen_genre(plan, outcome, location, embedding)
-            if embedding is not None:
+            if vibe and embedding is not None:
                 outcome.cards = repeats_last(outcome.cards)
+            if kind in UNTYPED_LIKE:
+                outcome.cards.sort(key=lambda card: card.venue_type != kind)
+                if note := venue_kind_note(kind, outcome.cards):
+                    outcome.note = f"{outcome.note}; {note}" if outcome.note else note
             if vibe and outcome.cards:
                 note = vibe_note(vibe, sorted_by_it=embedding is not None)
                 outcome.note = f"{outcome.note}; {note}" if outcome.note else note
@@ -1131,6 +1193,10 @@ class Executor:
         # reason for an empty answer, and the way out is the place itself.
         if c.venue:
             variants.append(("any venue", c.model_copy(update={"venue": None})))
+        if c.venue_type:
+            variants.append(
+                ("any kind of venue", c.model_copy(update={"venue_type": None}))
+            )
         if c.artist:
             variants.append(("any artist", c.model_copy(update={"artist": None})))
         if c.group:

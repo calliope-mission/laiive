@@ -29,6 +29,7 @@ import json
 
 from openai import OpenAI
 
+from agent.stages.executor import UNTYPED_LIKE
 from agent.utils.llm_utils import get_openai_client
 from config import settings
 from tests.support import graph_fixture
@@ -44,10 +45,11 @@ def embed(client: OpenAI, texts: list[str]) -> list[list[float]]:
 
 def question_texts() -> list[str]:
     path = graph_fixture.DATASET / "vector_cases.json"
+    kinds = list(UNTYPED_LIKE.values())
     if not path.exists():
-        return []
+        return kinds
     cases = json.loads(path.read_text(encoding="utf-8"))["test_cases"]
-    return [case["free_text"] for case in cases]
+    return [case["free_text"] for case in cases] + kinds
 
 
 def main() -> None:
