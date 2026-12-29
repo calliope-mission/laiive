@@ -197,7 +197,7 @@ def test_the_reply_is_told_about_the_searches_left_out(pipe):
     result = TurnResult()
     list(pipe.run_turn("a, b, c, d, e and f", result=result))
     assert searched == list("abcd")
-    assert "not e, f;" in result.notes[0]
+    assert "too many in one message: e, f;" in result.notes[0]
 
 
 def test_the_turn_span_carries_the_request_id_and_the_answer(spans, pipe):

@@ -13,6 +13,7 @@ from agent.stages.classifier import (
     asked_back,
     drop_repeated,
     drop_unasked,
+    format_is_no_vibe,
     enforce,
     left_out_note,
     venue_name_is_not_a_filter,
@@ -881,6 +882,21 @@ class TestFollowUp:
         back = previous_searches([{"city": "Bergamo", "not_genres": ["rock"]}])
         assert back[0].not_genres == ["rock"]
 
+    def test_a_kind_of_night_is_no_vibe(self):
+        """ "Jam sessions in Barcelona" came back as a vibe (2026-12-29)."""
+
+        def read(**fields):
+            q = format_is_no_vibe(self._turn(**fields)).sub_queries[0]
+            return q.genre, q.free_text
+
+        assert read(free_text="jam sessions") == ("jam-session", None)
+        assert read(free_text="Open mic") == ("open-mic", None)
+        assert read(free_text="parties") == ("party", None)
+        for vibe in ("party on a boat", "something loud", "other", None):
+            assert read(free_text=vibe) == (None, vibe)
+        # Beside a genre it stays the vibe: one search holds one genre.
+        assert read(genre="jazz", free_text="jam session") == ("jazz", "jam session")
+
     def test_a_new_topic_starts_clean(self):
         q = merge_previous(self._turn(moment="new_topic", genre="jazz"), self.BEFORE)
         assert q.sub_queries[0].city is None
@@ -1336,7 +1352,10 @@ class TestSearchCap:
         c = self._classify(*({"city": t, "genre": "jazz"} for t in towns))
         assert [q.city for q in c.sub_queries] == towns[:4]
         note = left_out_note(c)
-        assert "only the first 4 ran, not jazz Girona, jazz Lleida;" in note
+        assert (
+            "not searched, too many in one message: jazz Girona, jazz Lleida;" in note
+        )
+        assert "Bergamo" not in note
 
     def test_four_are_left_alone_and_the_model_cannot_set_the_note(self):
         c = self._classify(

@@ -61,7 +61,7 @@ harness to invoke: the cases are loaded by pytest, from
   `graph.json` is thirty-three events over Madrid, Barcelona, Bergamo, Torino, Venaria
   Reale, Marseille and Girona (real venues, invented acts, and a three-night "Club to Club"
   festival cluster), seeded into a throwaway Neo4j by `tests/support/graph_fixture.py`;
-  `test_cases.json` holds thirty-three recall cases for the template and nearby legs (venue,
+  `test_cases.json` holds thirty-four recall cases for the template and nearby legs (venue,
   artist, start hour, date window, format, a genre left out, an explicit radius and the
   50 km cap); `vector_cases.json` holds nine for the vector leg, two of them a
   named festival and two with a `crowd` (25 nearer events that are over or in another city,

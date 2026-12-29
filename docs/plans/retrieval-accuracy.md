@@ -1,7 +1,7 @@
 ---
 status: active
 step: retrieval
-next: the owner runs `make evals` on step 3b (classifier prompt v18) and merges it; then step 4a, several legs per plan
+next: the owner merges step 3c; then step 4a, several legs per plan
 ---
 # Retrieval accuracy (program phase 5)
 
@@ -62,6 +62,10 @@ In the owner's order of 2026-12-28, one PR each.
       An event with no genre stays in the answer, and the reply is told how many there are.
       Test: ten classifier cases, three template and nearby cases, one vibe case, two turns
       (one is the closed gap `follow-up-leaves-a-genre-out`), unit tests. Done 2026-12-29.
+- [x] 3c. Small fixes before 4a (owner, 2026-12-29), no prompt change. A word that is a genre and
+      a format ("dj-set", "jam-session") matches either. A kind of night the classifier files as a
+      vibe ("jam sessions", "open mic", "parties") is asked for as a genre (`format_is_no_vibe`).
+      The note about searches over the cap names only the ones that did not run. Done 2026-12-29.
 - [ ] 4a. `router.route` picks one leg, and `free_text` beats structured constraints. A plan should
       carry several legs whose results fuse.
 - [ ] 4b. Full-text index over event name/description and artist names, as its own leg.
@@ -127,10 +131,14 @@ In the owner's order of 2026-12-28, one PR each.
     rock, 15 with no genre, and the reply says both. Nine more asks in English, Italian and Spanish
     (techno, jazz, metal, rock, DJ sets, tribute bands): none leaked. One of them, "something loud
     in Milano but not metal", found nothing.
-- Open, found the same day, older than this plan: a format that is also a genre slug is searched as
-  a genre only. "Jam session" finds 1 of the 244 upcoming ones, "dj set" 15 of 1,227, "open mic" 0
-  of 17 ("tribute" finds all 418). The fix is one condition in `executor._genre_clause`, where
-  leaving one out already goes by the format; it may also close `djs-mean-electronic`.
+- Closed by step 3c, found the same day, older than this plan: a format that is also a genre slug
+  was searched as a genre only. "Jam session" found 1 of the 244 upcoming ones, "dj set" 15 of
+  1,227, "open mic" 0 of 17. After it, live: jam sessions in Barcelona over 50, DJ sets in Bergamo
+  22, open mics in London 9, every card of the kind asked for.
+- 2026-12-29, the owner's `make evals LABEL=not-rock` for step 3b, experiment `20261229T093507Z`,
+  $0.094: classifier 120 passed and 1 known gap, turns 28 passed and 5 known gaps, answer_quality
+  20 of 21, the rest all passed. The red, `searches-left-out-are-said`, was not step 3b's: 20 more
+  replies all passed the check, but 4 said a town was not searched that was. 0 of 30 after 3c.
 - Open: only genres and formats can be left out. "Not in Bergamo" is still the known gap
   `towns-around-not-the-city`, and a venue or an artist has no "not" either.
 
