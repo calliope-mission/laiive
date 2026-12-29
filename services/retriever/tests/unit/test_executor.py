@@ -6,6 +6,8 @@ from agent.stages.classifier import Constraints, Profile
 from agent.stages.executor import (
     STANDARD_RETURN,
     Executor,
+    _constraint_clauses,
+    _vibe_words,
     build_bbox_query,
     build_count_query,
     build_uid_query,
@@ -14,8 +16,10 @@ from agent.stages.executor import (
     build_vector_query,
     pad_bbox,
     rows_to_cards,
+    title_note,
 )
 from agent.stages.router import ExecutionPlan, PlanKind
+from laiive_shared import EventCard
 from laiive_shared.geocode import GeocodeResult
 
 STANDARD_ROW = {
@@ -1242,3 +1246,49 @@ class TestCloseGenres:
         assert neo4j.execute_read.call_count == 1
         _, neo4j = self.run([[STANDARD_ROW]])
         assert neo4j.execute_read.call_count == 1
+
+
+class TestTheNightsOwnName:
+    """Weak spots of docs/plans/retrieval-accuracy.md, 2026-12-29."""
+
+    @staticmethod
+    def _card(name, artists=()):
+        return EventCard(uid=name, name=name, artists=list(artists), source="x")
+
+    def test_a_night_called_what_was_asked_is_no_tribute(self):
+        own = self._card("SWING MY FRIEND!")
+        assert title_note("swing my friend", [own]) is None
+        note = title_note("Coldplay", [self._card("Candlelight: Coldplay"), own])
+        assert note.startswith("2 of these 2")
+
+
+class TestVibeWords:
+    LINE = "Soft acoustic guitar in a small room."
+
+    def test_one_word_is_embedded_as_its_line(self):
+        for text in ("chill", "something loud", "qualcosa di intimo"):
+            c = Constraints(free_text=text, vibe_line=self.LINE)
+            assert _vibe_words(c) == self.LINE
+
+    def test_more_words_and_a_missing_line_stay_as_typed(self):
+        for text, line in (("small loud room", self.LINE), ("chill", None)):
+            assert _vibe_words(Constraints(free_text=text, vibe_line=line)) == text
+        assert _vibe_words(Constraints(vibe_line=self.LINE)) is None
+
+
+class TestDanceNights:
+    def test_a_dj_night_is_its_format_or_its_music(self):
+        where, params = _constraint_clauses(Constraints(genre="dj-set"))
+        assert params["dance_formats"] == ["dj-set"]
+        assert "techno" in params["dance_genres"]
+        _, params = _constraint_clauses(Constraints(genre="club-night"))
+        assert params["dance_formats"] == ["dj-set", "party"]
+
+    def test_leaving_dj_sets_out_leaves_techno_in(self):
+        _, params = _constraint_clauses(Constraints(not_genres=["dj-set"]))
+        assert "dance_genres" not in params
+
+    def test_a_town_is_left_out(self):
+        where, params = _constraint_clauses(Constraints(not_cities=["Forlì"]))
+        assert "NOT c.name_norm IN $not_cities" in where
+        assert params["not_cities"] == ["forli"]

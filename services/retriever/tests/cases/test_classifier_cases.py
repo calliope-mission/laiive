@@ -68,7 +68,7 @@ def test_the_corpus_matches_the_live_prompt_version():
 
 def test_every_case_asserts_something():
     """A case with an empty `expect` passes by doing nothing."""
-    assert len(CASES) == 124
+    assert len(CASES) == 138
     ids = [case["id"] for case in CASES]
     assert len(set(ids)) == len(ids), "duplicate case id"
     for case in CASES:
@@ -127,6 +127,7 @@ def test_classifier_case(case):
         else None,
         # The user's places and likes, as the chat sends them (docs/plans/done/user-places.md).
         profile=profile_from(case.get("profile")),
+        ui_language=case.get("ui_language"),
     )
 
     # The rules live in evals/checks.py, shared with the prompt optimizer, so a

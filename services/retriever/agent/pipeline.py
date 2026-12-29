@@ -9,6 +9,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from laiive_shared import (
+    DEFAULT_LANGUAGE,
     Error,
     EventCard,
     EventsResult,
@@ -240,6 +241,7 @@ class Pipeline:
         shown: list[str] | None = None,
         profile: dict | None = None,
         session_id: str = "",
+        ui_language: str | None = None,
     ) -> Iterator[MessageDelta | EventsResult | SearchContext | Status | Error]:
         """Stream one turn. Pass a TurnResult to collect side data as it runs.
 
@@ -251,6 +253,7 @@ class Pipeline:
         place, usual places and likes, as the account page saved them.
         `session_id` is the chat conversation's, as the gateway checked it; on
         the turn span it is what Phoenix groups a conversation's traces by.
+        `ui_language` is the page's: the reply's when the message has none.
         """
         result = result if result is not None else TurnResult()
         places = profile_from(profile)
@@ -289,6 +292,7 @@ class Pipeline:
                 previous,
                 shown,
                 places,
+                ui_language,
             )
         except Exception as e:
             turn.record_exception(e)
@@ -318,6 +322,7 @@ class Pipeline:
         previous: list[dict] | None = None,
         shown: list[str] | None = None,
         places: Profile | None = None,
+        ui_language: str | None = None,
     ) -> Iterator[MessageDelta | EventsResult | SearchContext | Status | Error]:
         """The turn itself. Every stage names `turn` as its parent explicitly —
         see the span-shape note in `laiive_shared.tracing`."""
@@ -338,7 +343,9 @@ class Pipeline:
 
         if result.unsafe:
             result.classification = Classification(
-                query_type="out_of_scope", moment="first_query"
+                query_type="out_of_scope",
+                moment="first_query",
+                language=ui_language or DEFAULT_LANGUAGE,
             )
         else:
             yield Status(state="classifying")
@@ -351,6 +358,7 @@ class Pipeline:
                         timezone=timezone,
                         previous=previous_searches(previous),
                         profile=places,
+                        ui_language=ui_language,
                     )
                     span.set_attributes(
                         {
@@ -378,7 +386,9 @@ class Pipeline:
                 result.notes.append(left_out)
             if result.classification.sub_queries:
                 with stage(tracer, turn, "resolve") as span:
-                    read = self.resolver.resolve(result.classification, places)
+                    read = self.resolver.resolve(
+                        result.classification, places, user_message
+                    )
                     span.set_attribute("laiive.resolved", read)
                 result.notes.extend(read)
                 doubts = [

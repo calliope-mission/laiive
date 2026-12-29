@@ -16,13 +16,14 @@ harness to invoke: the cases are loaded by pytest, from
   The four Cypher-guard cases and the query-generation set went on 2026-12-28 with the
   model-written queries (`docs/plans/retrieval-accuracy.md` step 3).
 
-- `datasets/classifier/test_cases.json` — 124 messages for `agent/stages/classifier.py`, the
+- `datasets/classifier/test_cases.json` — 138 messages for `agent/stages/classifier.py`, the
   roadmap's `classifier` suite. Each carries an `expect` block asserting `query_type`,
   `moment`, `language`, how many sub-queries the ask splits into, and constraint fields
   against *any* sub-query. Four values do the work: a string is an equality
   (case-insensitive), `null` is "this field stays empty", `"any"` is "this field is
   filled", and `today`/`tomorrow` are dates on the Europe/Madrid clock every case runs on.
-  A case with `now` runs on that fixed clock instead, so its dates are exact strings.
+  A case with `now` runs on that fixed clock instead, so its dates are exact strings, and
+  `ui_language` is the language of the page the message was typed in.
 
   **The labels are what a reader of the message would expect, not a transcript of what the
   model answers.** A case the model fails carries a `known_gap` sentence and is xfailed —
@@ -61,8 +62,8 @@ harness to invoke: the cases are loaded by pytest, from
   `graph.json` is thirty-three events over Madrid, Barcelona, Bergamo, Torino, Venaria
   Reale, Marseille and Girona (real venues, invented acts, and a three-night "Club to Club"
   festival cluster), seeded into a throwaway Neo4j by `tests/support/graph_fixture.py`;
-  `test_cases.json` holds thirty-seven recall cases for the template and nearby legs (venue,
-  artist, a name only the title says, start hour, date window, format, a genre left out,
+  `test_cases.json` holds forty recall cases for the template and nearby legs (venue,
+  artist, a name only the title says, start hour, date window, format, a genre or a town left out,
   an explicit radius and the 50 km cap); `vector_cases.json` holds nine for the vector leg, two of them a
   named festival and two with a `crowd` (25 nearer events that are over or in another city,
   which is how the live graph loses an answer that thirty events cannot); `embeddings.json` holds the frozen vectors that make the vector leg free
@@ -108,7 +109,7 @@ harness to invoke: the cases are loaded by pytest, from
   (`when`: tonight, this weekend) cannot be frozen, since queries filter on the
   database's clock, so the test keeps the candidates inside the window on the day it
   runs. Nine known gaps on the first runs (2026-11-07), each the same failure a user
-  reported. This is the suite to compare setups with: models are settings
+  reported; the last five closed on 2026-12-29. This is the suite to compare setups with: models are settings
   (`COMPOSER_MODEL=gpt-4o-mini make evals`), the run row names every model and prompt,
   and one run is noise, so run three. Plan: `docs/plans/done/evals-and-monitoring.md`.
 

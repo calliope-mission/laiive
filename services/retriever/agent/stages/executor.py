@@ -10,6 +10,7 @@ here — the frontend never parses prose.
 """
 
 import math
+import re
 from dataclasses import dataclass, field
 
 from laiive_shared import EventCard
@@ -21,6 +22,7 @@ from neo4j.exceptions import ServiceUnavailable, SessionExpired
 from config import settings
 
 from .classifier import (
+    CLUB_NIGHT,
     NIGHT_END,
     Constraints,
     Profile,
@@ -82,6 +84,29 @@ UNTYPED_LIKE = {
 }
 
 
+# A DJ night is stated by its format or told by its music: a third of the
+# upcoming electronic nights say "other" or nothing (232 of 678, 2026-12-29). By music only
+# when the format does not say it is something else, so a band's concert stays out.
+DANCE_GENRES = [
+    "breaks",
+    "club",
+    "clubbing",
+    "dance",
+    "disco",
+    "dj",
+    "drum-and-bass",
+    "dubstep",
+    "edm",
+    "electro",
+    "electronic",
+    "electronica",
+    "house",
+    "techno",
+    "trance",
+    "uk-garage",
+]
+DANCE_FORMATS = {"dj-set": ["dj-set"], CLUB_NIGHT: ["dj-set", "party"]}
+
 PLAYS = (
     "EXISTS { MATCH (pa:Artist)-[:PERFORMS_AT]->(e) "
     "WHERE pa.name_norm CONTAINS $artist_norm }"
@@ -104,6 +129,9 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
     if c.city:
         where.append("c.name_norm = $city_norm")
         params["city_norm"] = norm(c.city)
+    if c.not_cities:
+        where.append("NOT c.name_norm IN $not_cities")
+        params["not_cities"] = [norm(town) for town in c.not_cities]
     if c.country_code:
         where.append("c.country_code = $country_code")
         params["country_code"] = c.country_code.upper()
@@ -195,6 +223,16 @@ def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
     return where, params
 
 
+def _slug_match(genres: str) -> str:
+    """g is one of these genres, or a composite slug that holds one whole."""
+    return (
+        f"ANY(asked IN {genres} WHERE g.slug = asked "
+        "OR g.slug STARTS WITH asked + '-' "
+        "OR g.slug ENDS WITH '-' + asked "
+        "OR g.slug CONTAINS '-' + asked + '-')"
+    )
+
+
 def _genre_clause(
     genre: str, params: dict, near: list[str] | None = None, prefix: str = ""
 ) -> str | None:
@@ -208,7 +246,19 @@ def _genre_clause(
     # A few words are both ("dj-set"), and then either will do: 1,227 upcoming
     # events stated that format and 15 carried it as a genre (2026-12-29).
     either = []
-    if genres := genre_family(genre) + (near or []):
+    genres = genre_family(genre) + (near or [])
+    if not prefix and (formats := DANCE_FORMATS.get(genre)):
+        # Not when it is left out: "no DJ sets" is no word against techno.
+        params["dance_formats"], params["dance_genres"] = formats, DANCE_GENRES
+        by_music = _slug_match("$dance_genres")
+        either.append(
+            "(e.format IN $dance_formats"
+            " OR (coalesce(e.format, 'other') IN ['other', 'party', 'festival'] AND ("
+            f"EXISTS {{ MATCH (e)-[:HAS_GENRE]->(g:Genre) WHERE {by_music} }} OR "
+            "EXISTS { MATCH (g:Genre)<-[:HAS_GENRE]-(:Artist)-[:PERFORMS_AT]->(e) "
+            f"WHERE {by_music} }})))"
+        )
+    if genres:
         # Extraction emits a composite slug whenever the page names more than
         # one style, and an exact match makes those invisible: 'pop-rock' is on
         # four artists and four events, and answers neither "rock" nor "pop".
@@ -222,12 +272,7 @@ def _genre_clause(
         # variant can itself be several parts: 'r-b' has to reach
         # 'r-b-pop-new-wave', which split() never offers as one element. The
         # boundaries are what keep it honest — "rap" must not match 'trap'.
-        genre_match = (
-            f"ANY(asked IN ${prefix}genres WHERE g.slug = asked "
-            "OR g.slug STARTS WITH asked + '-' "
-            "OR g.slug ENDS WITH '-' + asked "
-            "OR g.slug CONTAINS '-' + asked + '-')"
-        )
+        genre_match = _slug_match(f"${prefix}genres")
         params[f"{prefix}genres"] = genres
         either += [
             f"EXISTS {{ MATCH (e)-[:HAS_GENRE]->(g:Genre) WHERE {genre_match} }}",
@@ -484,10 +529,17 @@ def repeats_last(cards: list[EventCard]) -> list[EventCard]:
     return first + again
 
 
+def _bare(name: str) -> list[str]:
+    return re.findall(r"\w+", norm(name))
+
+
 def title_note(artist: str, cards: list[EventCard]) -> str | None:
-    """A night named after an artist is often a tribute; the reply says so."""
+    """A night named after an artist is often a tribute; the reply says so. Not
+    when the name is the night's own, whole: "Swing My Friend!" is no tribute."""
     named = sum(
-        not any(norm(artist) in norm(a) for a in card.artists) for card in cards
+        _bare(card.name) != _bare(artist)
+        and not any(norm(artist) in norm(a) for a in card.artists)
+        for card in cards
     )
     if not named:
         return None
@@ -513,6 +565,24 @@ def venue_kind_note(kind: str, cards: list[EventCard]) -> str | None:
         f"{first}; the other venues have no kind on file, the most likely ones first: "
         f"say some venues may not be a {word}, never that all of these are"
     )
+
+
+# "Something loud" is one word of mood.
+_VIBE_FILLER = {
+    *("something", "anything", "some", "qualcosa", "algo", "cosa"),
+    *("quelque", "chose", "alguna", "di", "de", "d"),
+}
+
+
+def _vibe_words(c: Constraints) -> str | None:
+    """What is embedded for a vibe: the user's words, and for a single word the
+    line that describes it. "Chill" alone brought club nights named
+    like it; the first ten nights of 18 one-word asks fitted 1.17 of 2 by the word
+    and 1.56 by a line (2026-12-29). Longer asks did better by their own words."""
+    words = [w for w in _bare(c.free_text or "") if w not in _VIBE_FILLER]
+    if c.vibe_line and len(words) == 1:
+        return c.vibe_line
+    return c.free_text
 
 
 def vibe_note(vibe: str, sorted_by_it: bool) -> str:
@@ -867,7 +937,7 @@ class Executor:
         kind = plan.constraints.venue_type
         embedding = None
         if plan.kind in (PlanKind.TEMPLATE, PlanKind.NEARBY):
-            if words := vibe or UNTYPED_LIKE.get(kind or ""):
+            if words := _vibe_words(plan.constraints) or UNTYPED_LIKE.get(kind or ""):
                 try:
                     embedding = self.embed(words)
                 except Exception as e:  # noqa: BLE001 - the search stands unsorted

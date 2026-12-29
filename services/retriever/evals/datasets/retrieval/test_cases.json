@@ -325,6 +325,33 @@
       "expect": [],
       "forbidden": ["bgm-candle-1"],
       "why": "a title is read by whole words, or Low would find every slow night"
+    },
+    {
+      "id": "dj-nights-are-told-by-their-music",
+      "leg": "template",
+      "source": "turns known gaps, 2026-11-07 (plans/retrieval-accuracy.md)",
+      "constraints": {"city": "Barcelona", "genre": "dj-set"},
+      "expect": ["bcn-techno-1", "bcn-techno-2"],
+      "forbidden": ["bcn-jazz-1", "bcn-indie-1", "bcn-acoustic-1"],
+      "why": "neither techno night states a format, and techno with none is a DJ night"
+    },
+    {
+      "id": "clubbing-is-not-a-gig-at-a-club",
+      "leg": "template",
+      "source": "turns known gaps, 2026-11-07 (plans/retrieval-accuracy.md)",
+      "constraints": {"city": "Marseille", "genre": "club-night"},
+      "expect": ["mrs-electronic-1"],
+      "forbidden": ["mrs-rock-1", "mrs-metal-1", "mrs-hiphop-1"],
+      "why": "Le Molotov is a club, and a rock gig there is no club night"
+    },
+    {
+      "id": "the-towns-around-and-not-the-city",
+      "leg": "template",
+      "source": "turns known gaps, 2026-11-07 (plans/retrieval-accuracy.md)",
+      "constraints": {"city": "Bergamo", "not_cities": ["Bergamo"], "radius_km": 30},
+      "expect": ["grs-dieci-1", "dlm-jazz-1"],
+      "forbidden": ["bgm-rock-1", "bgm-jazz-1", "bgm-candle-1"],
+      "why": "the circle is around Bergamo and Bergamo itself is left out"
     }
   ]
 }

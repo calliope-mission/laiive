@@ -28,7 +28,7 @@ from config import settings
 
 from ..utils.llm_utils import get_openai_client, sampling
 
-CLASSIFIER_PROMPT_VERSION = "v19"
+CLASSIFIER_PROMPT_VERSION = "v20"
 
 CLASSIFIER_SYSTEM_PROMPT = """You are the query classifier of a live music events assistant backed by a graph database.
 
@@ -40,7 +40,7 @@ Read the conversation and the latest user message, then return ONE JSON object:
 {{
   "query_type": "event_search" | "smalltalk" | "out_of_scope",
   "moment": "first_query" | "refinement" | "new_topic" | "ambiguous",
-  "language": string,          // ISO 639-1 code of the LATEST user message
+  "language": string or null,  // ISO 639-1 code of the LATEST user message; null when it cannot be told
   "sub_queries": [Constraints, ...],
   "cleared": [string, ...],    // constraint names this turn REMOVES ("any genre" → ["genre"])
   "clarification": string or null
@@ -50,6 +50,7 @@ Constraints object (every field optional, omit or null when not constrained):
 {{
   "query_text": string,        // this atomic ask, in the user's words
   "city": string,              // where, at city scale or smaller, e.g. "Madrid"
+  "not_cities": [string, ...], // towns to LEAVE OUT: "around Lecco but not Lecco itself" → ["Lecco"]
   "country_code": string,      // ISO-3166-1 alpha-2 when a COUNTRY is asked, e.g. "ES"
   "genre": string,             // genre slug: lowercase, hyphenated, e.g. "indie-rock"
   "not_genres": [string, ...], // genres to LEAVE OUT, as slugs: "but not rock" → ["rock"]
@@ -66,6 +67,7 @@ Constraints object (every field optional, omit or null when not constrained):
   "distance": "wider" | "closer",  // a follow-up asking to look further out or closer in, with NO number
   "others": boolean,           // "other ones?", "otros", "altri", "d'autres", "not these": events other than the ones just shown
   "free_text": string,         // fuzzy/vibe ask for semantic search, e.g. "intimate candle-lit jazz"
+  "vibe_line": string,         // beside a free_text of ONE word: such a concert in one ENGLISH line of at most 20 words (the kind of music, the instruments, the room), no names, no places
   "price_max": number
 }}
 
@@ -97,7 +99,8 @@ Rules:
   user typed a calendar date ("on the 24th", "24 ottobre"). Code does all the
   calendar maths. No time word → no `when`. Never invent one, not even "now":
   "any concerts around here?" and "¿hay jazz en Girona?" name no time, so
-  they have no `when`.
+  they have no `when`. "Coming up", "upcoming gigs", "prossimi concerti" and
+  "próximos conciertos" name none either: every event is still to come.
 - `start_after` and `start_before` are clock times on a 24 h clock, never
   dates: "after 10pm" → start_after "22:00", "dopo le 23" → "23:00", "after
   midnight" / "dopo mezzanotte" → "00:00". Before, avant, prima, antes and
@@ -123,6 +126,9 @@ Rules:
 - Cities carry their LOCAL name, never the exonym the user happened to use:
   "Barcellona"/"Barcelone" → "Barcelona", "Londres" → "London", "Múnich" →
   "München". The graph matches city names exactly, so an exonym finds nothing.
+- A town the user does NOT want ("not Lecco itself", "ma non a Lecco", "pero no
+  en Lecco") goes in `not_cities`, beside the place to look around: "towns near
+  Lecco, not Lecco itself" is city "Lecco", radius_km 30, not_cities ["Lecco"].
 - A place SMALLER than a city — a neighbourhood, barrio, district or a landmark
   ("Kreuzberg", "Malasaña", "El Raval", "near Sagrada Família") — goes in `city`
   too; it is still the answer to "where". Keep the parent city with it when the
@@ -153,6 +159,16 @@ Rules:
   Rota" / "con le musiche di Nino Rota" is artist "Nino Rota", free_text
   "candlelight concert"; "Dire Straits tribute in Lyon" is artist "Dire
   Straits", city "Lyon". Never leave that name in `free_text` alone.
+- An event or a series has a name of its own, and that name is the `artist` too,
+  kept whole. Words that do not read as a description of music are such a name,
+  even with a genre inside: "blues for breakfast torino" is artist "Blues for
+  Breakfast", city "Torino", no genre; "is Jazz & the Gang on this week?" is
+  artist "Jazz & the Gang". A festival is a `group`, below. "Blues night" or "a jazz evening" is no name: it is
+  the genre.
+- Going out to dance ("clubbing", "discoteche", "discotecas", "dove ballare",
+  "somewhere to dance", "sortir danser") is genre "club-night", with no
+  venue_type and no free_text. DJs, "DJ nights" and "DJ sets" are genre
+  "dj-set". "Clubs in X" asks for the places: venue_type "club".
 - "Where is X?" / "dov'è X?" / "¿dónde es X?" asks for the event's place: it
   is not near_me.
 - A named festival, town celebration, convention or programme is a `group`,
@@ -182,6 +198,13 @@ Rules:
 - smalltalk covers greetings/thanks/goodbyes; out_of_scope is anything not
   about live music events. Both need no sub_queries.
 - language: {language_rule} A follow-up in a new language switches it.
+  Genre words ("jazz", "techno", "candlelight") are the same in every language
+  and are no evidence either; a small word is, even alone between names: "techno
+  a Milano" and "Mozart a Milano" are Italian, "Mozart en Madrid" is Spanish. A
+  misspelt word counts as the word it was meant to be: "cocnerts" is English.
+  When nothing is left to judge by ("Coldplay", "jazz Milano", a word that is
+  none), give the language of the user's earlier messages, or null when there
+  are none.
 - JSON only. No prose, no markdown fences."""
 
 
@@ -207,22 +230,62 @@ def _left_out_word(text: str) -> str:
     return named_format(text) or genre_slug(text) or norm(text)
 
 
+# Going out to dance, in the five UI languages. As the genre "club" it found
+# only what carries that tag, 10 nights for Bergamo and all of them in Milano,
+# and as a venue type a rock gig at a club (docs/plans/retrieval-accuracy.md,
+# 2026-12-29). The executor reads CLUB_NIGHT as DJ sets, parties and dance music.
+CLUB_NIGHT = "club-night"
+_CLUB_NIGHT_WORDS = {
+    "club",
+    "clubs",
+    "clubbing",
+    "club-night",
+    "club-nights",
+    "nightclub",
+    "nightclubs",
+    "nightlife",
+    "discoteca",
+    "discoteche",
+    "discotecas",
+    "discoteques",
+    "discotheque",
+    "discotheques",
+    "boite",
+    "boites",
+}
+
+
+def _slug_words(text: str | None) -> str:
+    return "-".join(norm(text or "").replace("-", " ").split())
+
+
 def format_is_no_vibe(c: "Classification") -> "Classification":
     """A kind of night the model filed as a vibe is asked for as a genre is.
 
     Live, 2026-12-29: "jam sessions in Barcelona", "open mic in London" and
     "parties this weekend" came back as free_text, 2 of 2 each, so they were
-    ranked by likeness while hundreds of events state the format.
+    ranked by likeness while hundreds of events state the format. "DJs" alone
+    is a DJ set, and any word for clubbing is a club night.
     """
     for q in c.sub_queries:
         if not q.genre and (kind := named_format(q.free_text, whole=True)):
             q.genre, q.free_text = kind, None
+        if not q.genre and _slug_words(q.free_text) in ("dj", "djs"):
+            q.genre, q.free_text = "dj-set", None
+        if _slug_words(q.genre) in ("dj", "djs"):
+            q.genre = "dj-set"
+        if _slug_words(q.genre) in _CLUB_NIGHT_WORDS:
+            q.genre = CLUB_NIGHT
+            if q.venue_type == "club":
+                q.venue_type = None
     return c
 
 
 class Constraints(BaseModel):
     query_text: Optional[str] = None
     city: Optional[str] = None
+    # "The towns around it, not Bergamo itself".
+    not_cities: list[str] = []
     country_code: Optional[str] = None
     genre: Optional[str] = None
     # "But not rock": genres, or formats ("tribute"), the search leaves out.
@@ -255,6 +318,9 @@ class Constraints(BaseModel):
     # Set by the resolver and the clarifier: free_text is the name of a festival
     # the graph does not hold, so it is looked for, not used to sort (router).
     free_text_is_name: bool = False
+    # What a one-word vibe sounds like, in a line: what is embedded in its place
+    # (Executor.execute).
+    vibe_line: Optional[str] = None
     price_max: Optional[float] = None
     # Set by the executor only, when the asked genre came back thin: genres
     # the graph scores close to it (NEAR) that the search also accepts.
@@ -281,6 +347,11 @@ class Constraints(BaseModel):
             _left_out_word(s[:PREVIOUS_TEXT_MAX]) for s in items if isinstance(s, str)
         ]
         return list(dict.fromkeys(w for w in words if w))[:NOT_GENRES_MAX]
+
+    @field_validator("not_cities", mode="before")
+    @classmethod
+    def _left_out_towns(cls, v):
+        return _clean_names([v] if isinstance(v, str) else v, NOT_CITIES_MAX)
 
     @field_validator("start_after", "start_before", mode="before")
     @classmethod
@@ -364,14 +435,16 @@ class Classification(BaseModel):
     @field_validator("language", mode="before")
     @classmethod
     def _clean_language(cls, v):
-        return normalize_language(v)
+        # "" is the model saying it cannot tell; classify() fills it in.
+        return normalize_language(v) if v else ""
 
 
 # Kept from the previous search on a refinement. Each group carries over whole
 # or not at all: "and in Torino?" after a venue in Bergamo must not keep the
 # venue, and a new "from" date must not pair with the old "to".
 CARRIED_GROUPS = [
-    ("city", "country_code", "venue", "near_me"),
+    # not_cities with them: "and in Bergamo itself?" must not keep "not Bergamo".
+    ("city", "country_code", "venue", "near_me", "not_cities"),
     ("radius_km",),
     ("date_from", "date_to"),
     # A new hour replaces both bounds; the model re-emits the one it keeps.
@@ -381,7 +454,7 @@ CARRIED_GROUPS = [
     ("artist",),
     ("group",),
     ("venue_type",),
-    ("free_text", "free_text_is_name"),
+    ("free_text", "free_text_is_name", "vibe_line"),
     ("price_max",),
 ]
 # Client-carried text is capped before it reaches a prompt or a query.
@@ -389,6 +462,7 @@ PREVIOUS_TEXT_MAX = 80
 USUAL_PLACES_MAX = 5
 INTERESTS_MAX = 10
 NOT_GENRES_MAX = 10
+NOT_CITIES_MAX = 5
 
 
 class Profile(BaseModel):
@@ -899,7 +973,7 @@ def _places(
     repeated, new = [], []
     for name in PLACE_GROUP:
         value = getattr(q, name)
-        if value in (None, False):
+        if name == "not_cities" or value in (None, False):
             continue
         if name == "near_me" and all(_placeless(p) for p in previous):
             # A search with no place already ran around the user: near me is
@@ -1032,6 +1106,42 @@ def venue_name_is_not_a_filter(c: Classification, message: str) -> Classificatio
         if q.genre and (g := norm(q.genre)) in (venue := norm(q.venue)):
             if said.count(g) <= venue.count(g):
                 q.genre = None
+    return c
+
+
+def small_word_language(
+    c: Classification, message: str, ui_language: str | None
+) -> Classification:
+    """ "Morricone candlelight a Milano" is not English: the message ends on "a"
+    and the town, which English never says. The model read it as English 7
+    times in 8, with the rule in its prompt (live, 2026-12-29). The page says which
+    of the languages that do it is, Italian when it does not."""
+    if c.language != "en":
+        return c
+    said = norm(message).rstrip(" ?!.")
+    if any(q.city and said.endswith(f" a {norm(q.city)}") for q in c.sub_queries):
+        page = normalize_language(ui_language)
+        c.language = page if page in ("it", "es", "ca") else "it"
+    return c
+
+
+def artist_as_typed(c: Classification, message: str) -> Classification:
+    """A surname stays a surname: "morricone" came back as "Ennio Morricone",
+    which misses the nights whose name says only Morricone, 8 of 23 (live,
+    2026-12-29). Only when the words typed are the end of the name and nothing
+    of the start was typed; a leading article is part of the spelling ("The
+    Roots"), and so is a misspelling the model put right."""
+    said = set(re.findall(r"\w+", norm(message)))
+    for q in c.sub_queries:
+        words = norm(q.artist or "").split()
+        typed = [w in said for w in words]
+        if True not in typed or all(typed):
+            continue
+        start = typed.index(True)
+        if not all(typed[start:]) or set(words[:start]) <= _ARTICLES:
+            continue
+        if any(len(w) > 3 for w in words[start:]):
+            q.artist = " ".join((q.artist or "").split()[start:])
     return c
 
 
@@ -1270,6 +1380,11 @@ def enforce(
         # empty one run in three) still has no place: ask, with the button.
         c.sub_queries = [Constraints(near_me=True)]
     for q in c.sub_queries:
+        if q.not_cities and not (q.city or q.venue or q.country_code or q.near_me):
+            q.city = q.not_cities[0]
+        if q.city and norm(q.city) in {norm(t) for t in q.not_cities}:
+            # In a town and not in it is the towns around it.
+            q.radius_km = q.radius_km or 30.0
         if q.city or q.venue:
             q.near_me = False
         if q.city and q.radius_km is None and AROUND_WORDS.search(message):
@@ -1330,10 +1445,12 @@ class Classifier:
         previous: list[Constraints] | None = None,
         now: datetime | None = None,
         profile: Profile | None = None,
+        ui_language: str | None = None,
     ) -> Classification:
         """`previous` is the last turn's searches, carried by the chat; `now`
         pins the clock for the eval cases; `profile` is the user's places and
-        likes, context for the model and never a filter."""
+        likes, context for the model and never a filter. `ui_language` is the
+        page's, for a message with no language of its own ("Coldplay")."""
         now = now or now_in(timezone)
         location_note = (
             "known (they shared coordinates)" if has_location else "NOT available"
@@ -1382,6 +1499,7 @@ class Classifier:
                 c = typed_hours(c, previous or [], user_message)
                 c = drop_unasked(c, profile, user_message, previous)
                 c = venue_name_is_not_a_filter(c, user_message)
+                c = artist_as_typed(c, user_message)
                 c = format_is_no_vibe(c)
                 c = drop_repeated(c, previous or [], user_message)
                 c = merge_previous(c, previous or [])
@@ -1389,6 +1507,9 @@ class Classifier:
                 c = resolve_distance(c, previous or [], user_message)
                 # Before the rules: a search that will not run asks nothing.
                 c = cap_searches(c)
+                if not c.language or "language" not in c.model_fields_set:
+                    c.language = normalize_language(ui_language)
+                c = small_word_language(c, user_message, ui_language)
                 return enforce(
                     c,
                     has_history=bool(history),
@@ -1408,4 +1529,6 @@ class Classifier:
                     }
                 )
         logger.error("Classifier failed twice; using fallback classification")
-        return FALLBACK.model_copy(deep=True)
+        return FALLBACK.model_copy(
+            deep=True, update={"language": normalize_language(ui_language)}
+        )
