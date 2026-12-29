@@ -14,7 +14,7 @@ deliver it.
 A case with a `crowd` also adds 25 events nearer to the question than anything
 in the fixture, all of them out of the ask (over, or in another city). Thirty
 events cannot show what thousands do: the live graph lost the right answer
-behind such a crowd (docs/plans/retrieval-accuracy.md).
+behind such a crowd (docs/plans/done/retrieval-accuracy.md).
 """
 
 import json

@@ -232,7 +232,7 @@ def _left_out_word(text: str) -> str:
 
 # Going out to dance, in the five UI languages. As the genre "club" it found
 # only what carries that tag, 10 nights for Bergamo and all of them in Milano,
-# and as a venue type a rock gig at a club (docs/plans/retrieval-accuracy.md,
+# and as a venue type a rock gig at a club (docs/plans/done/retrieval-accuracy.md,
 # 2026-12-29). The executor reads CLUB_NIGHT as DJ sets, parties and dance music.
 CLUB_NIGHT = "club-night"
 _CLUB_NIGHT_WORDS = {

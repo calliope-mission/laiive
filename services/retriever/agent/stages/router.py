@@ -50,7 +50,7 @@ def _only_a_vibe(c: Constraints, has_location: bool) -> bool:
 
     Beside anything else a vibe only sorts what the other words find
     (Executor.execute): as a search of its own it found nothing for 12 of 16
-    asks that had 6 to 50 events (docs/plans/retrieval-accuracy.md, step 4a).
+    asks that had 6 to 50 events (docs/plans/done/retrieval-accuracy.md, step 4a).
     """
     if has_location:
         return False

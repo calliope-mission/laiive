@@ -1249,7 +1249,7 @@ class TestCloseGenres:
 
 
 class TestTheNightsOwnName:
-    """Weak spots of docs/plans/retrieval-accuracy.md, 2026-12-29."""
+    """Weak spots of docs/plans/done/retrieval-accuracy.md, 2026-12-29."""
 
     @staticmethod
     def _card(name, artists=()):

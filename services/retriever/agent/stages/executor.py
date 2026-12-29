@@ -65,7 +65,7 @@ RETURN e.uid AS uid, e.name AS name, e.description AS description,
 
 # How close an event's text reads to the vibe asked for. It sorts and never
 # drops: 0.70 kept 0 of 80 jazz nights in Barcelona for "intimate candle-lit",
-# while the order was right (docs/plans/retrieval-accuracy.md, step 4a). An
+# while the order was right (docs/plans/done/retrieval-accuracy.md, step 4a). An
 # event with no vector goes last; a NULL would sort first.
 VIBE_WITH = (
     ",\n     coalesce(vector.similarity.cosine(e.embedding, $embedding), -1) AS vibe"
@@ -76,7 +76,7 @@ VIBE_WITH = (
 # such a venue is let in after the known ones, the closest to these words first:
 # 61 of 96 were that kind of venue, 32 by date. Not for an arena or an open-air
 # stage, where the same sort found 1 of 36
-# (docs/plans/retrieval-accuracy.md, step 4a2).
+# (docs/plans/done/retrieval-accuracy.md, step 4a2).
 UNTYPED_LIKE = {
     "club": "a club night with DJs and dancing",
     "bar": "live music in a bar or a pub",
@@ -707,7 +707,7 @@ def build_vector_query(c: Constraints) -> tuple[str, dict]:
     Filtered first, then every one left is scored. Asking the vector index for
     its nearest 20 and filtering those lost whole cities: the 20 nearest of
     14,850 events were over or elsewhere, and "candle-lit jazz" in Barcelona
-    came back empty (live, 2026-12-28, docs/plans/retrieval-accuracy.md).
+    came back empty (live, 2026-12-28, docs/plans/done/retrieval-accuracy.md).
     """
     # ponytail: exact scoring grows with the events left. 4,331 in London took
     # 0.5 s and all 11,912 upcoming 1.2 s; past about 50,000 upcoming, an ask

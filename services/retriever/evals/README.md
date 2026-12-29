@@ -14,7 +14,7 @@ harness to invoke: the cases are loaded by pytest, from
 - `datasets/safety/test_cases.json` — three cases for `agent/tools/safety_guard.py`.
   Each names its `check`: `injection` (`detect_injection`) or `moderation` (`moderate`).
   The four Cypher-guard cases and the query-generation set went on 2026-12-28 with the
-  model-written queries (`docs/plans/retrieval-accuracy.md` step 3).
+  model-written queries (`docs/plans/done/retrieval-accuracy.md` step 3).
 
 - `datasets/classifier/test_cases.json` — 138 messages for `agent/stages/classifier.py`, the
   roadmap's `classifier` suite. Each carries an `expect` block asserting `query_type`,
