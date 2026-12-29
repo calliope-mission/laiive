@@ -9,7 +9,7 @@ Four parts, in sequence.
 
 ## 1. Guardrails
 - Superseded 2026-12-17: the `EXPLAIN` read-only proof in `agent/tools/safety_guard.py`. The
-  model-written Cypher path it would guard is retired instead (`retrieval-accuracy.md`; owner,
+  model-written Cypher path it would guard is retired instead (`done/retrieval-accuracy.md`; owner,
   `agentic-architecture.md` session 1).
 - [ ] Per-request cost and row ceilings. Chat and voice: `done/chat-and-voice-limits.md` (owner,
       2026-12-17). The pusher's: `agentic-architecture.md` session 2.

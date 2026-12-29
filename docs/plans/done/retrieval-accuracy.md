@@ -1,7 +1,7 @@
 ---
-status: active
+status: done
 step: retrieval
-next: the owner runs `make evals LABEL=weak-spots` on step 7 and merges it; clean, the plan is done and moves to done/
+next: none; parallel sub-queries (step 6) come back only if traffic shows a need, and "Rock in Roma" stays as it is (owner, 2026-12-29)
 ---
 # Retrieval accuracy (program phase 5)
 
@@ -185,7 +185,7 @@ In the owner's order of 2026-12-28, one PR each.
   $0.094: classifier 120 passed and 1 known gap, turns 28 passed and 5 known gaps, answer_quality
   20 of 21, the rest all passed. The red, `searches-left-out-are-said`, was not step 3b's: 20 more
   replies all passed the check, but 4 said a town was not searched that was. 0 of 30 after 3c.
-- Open: only genres and formats can be left out. "Not in Bergamo" is still the known gap
+- Closed for towns by step 7: only genres and formats can be left out. "Not in Bergamo" is still the known gap
   `towns-around-not-the-city`, and a venue or an artist has no "not" either.
 - 2026-12-29, before step 4a, live graph, read only, 19 vibe asks once each: 12 of 16 about a city
   found nothing while the same filters without the vibe found 6 to 50 events in all 16; 3 of 3
@@ -208,7 +208,7 @@ In the owner's order of 2026-12-28, one PR each.
   `gpt-6-luna`. For club, bar and concert hall (9 asks), 61 of the kind by closeness against 32 by
   date; for arena and open air (3 asks), 1 of 36 either way. After it "un posto dove ballare a
   Milano" finds 50 against 9 and "jazz bars in London" 50, all of those at untyped venues.
-- Open: "discoteche a Bergamo" and "clubbing" set genre `club` and venue type `club` together, so
+- Closed by step 7: "discoteche a Bergamo" and "clubbing" set genre `club` and venue type `club` together, so
   only events tagged with that genre come back (10, all in Milano, for Bergamo).
 - 2026-12-29, step 4b, live graph, read only: upcoming nights with the name on the line-up against
   in the title only: Coldplay 5 and 49, Hans Zimmer 4 and 35, Queen 13 and 76, Morricone 1 and
@@ -225,7 +225,7 @@ In the owner's order of 2026-12-28, one PR each.
   - In production it hurt less: the resolve step took 84 ms in the middle over 28 December turns,
     and 394 ms on the one with an unknown name (traces up to 2026-12-22). 12,533 of the artists
     were added in December.
-- Open: the classifier writes "Ennio Morricone" for "morricone", so the nights that say only the
+- Closed by step 7: the classifier writes "Ennio Morricone" for "morricone", so the nights that say only the
   surname are missed (15 of 23 found); a prompt line did not change it. An event's own name with no
   artist in it is still read as a genre or a mood ("swing my friend milano" is genre swing). Three
   short Italian or name-only asks were answered in English or Spanish.
@@ -251,10 +251,17 @@ In the owner's order of 2026-12-28, one PR each.
     line was written by `gpt-6-luna` there. With the classifier's own line, a second run: 0.94,
     1.20 and 1.50, better on 10 and worse on 2; it wrote none for 4 of the 18, which then go by
     the word. Longer asks keep the user's words.
-  - Still open: a festival the graph does not hold ("Rock in Roma") shows ten nights with a
+  - Left as it is (decisions): a festival the graph does not hold ("Rock in Roma") shows ten nights with a
     likeness to its name under a reply that says it was not found.
 
+- 2026-12-29, the owner's `make evals LABEL=weak-spots` for step 7, experiment `20261229T163421Z`,
+  commit `519327c`, $0.122: 282 passed, 2 xfailed, 1 xpassed, 0 failed. Turns 34 of 34, from 29
+  and 5 known gaps. Against `20261229T121624Z` one case moved the other way, the known gap
+  `my-usual-places-are-those-places-it`, which comes and goes.
+
 ## Decisions
+- Owner, 2026-12-29: "Rock in Roma" is not fixed for now. The words may ask for rock concerts in
+  Rome as much as for the festival, so the events shown under it stay.
 - 2026-12-29, step 7: a `dj-set` left out ("no DJ sets") leaves out the stated format only, so
   techno stays.
 - Owner, 2026-12-29, step 5: an empty search only suggests, as it does now. It does not show the

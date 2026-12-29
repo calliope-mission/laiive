@@ -273,7 +273,7 @@ class Resolver:
                 q.near_me = False
             elif titled:
                 # "Candlelight: Coldplay" is filed under its quartet, or under
-                # nobody (docs/plans/retrieval-accuracy.md, step 4b).
+                # nobody (docs/plans/done/retrieval-accuracy.md, step 4b).
                 note = None
             else:
                 note = f"no artist called {q.artist!r} is known; say so"

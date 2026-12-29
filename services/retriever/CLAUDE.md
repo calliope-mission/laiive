@@ -29,7 +29,7 @@ Run from `services/retriever`: `config.py` reads the root `.env` as `../../.env`
 - A vibe ("something intimate") sorts what the other words find and never drops an event; the 0.70 threshold is only for a festival name the graph does not hold and for a vibe with nothing beside it (`agent/stages/router.py`, 2026-12-29).
 - "Clubbing" is the genre `club-night` and DJs are `dj-set`: the stated format, or dance music when the format says nothing else (`DANCE_FORMATS` in `agent/stages/executor.py`, 2026-12-29). A kind of place ("clubs in Milano") stays `venue_type`.
 - The reply's language is the message's; a message with none of its own ("Coldplay") takes the page's, sent by the chat as `language` (2026-12-29).
-- No model writes Cypher (owner, 2026-12-17): the path was retired on 2026-12-28 after a month with none of 54 queries using it (`docs/plans/retrieval-accuracy.md` step 3). An ask the constraints cannot express, a count for one, gets the plain search.
+- No model writes Cypher (owner, 2026-12-17): the path was retired on 2026-12-28 after a month with none of 54 queries using it (`docs/plans/done/retrieval-accuracy.md` step 3). An ask the constraints cannot express, a count for one, gets the plain search.
 - A new test goes in `unit/` unless it reads `evals/datasets/`.
 - A prompt sits beside its `*_PROMPT_VERSION`. Change the prompt, bump the version, run the evals.
 - A new eval suite is named in up to three places: `SUITES` in `tests/support/eval_collector.py`, the `evals` target in the root Makefile, and `ROLES` in `agent/scripts/evals/model_bench.py` if the bench should run it.
