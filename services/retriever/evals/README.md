@@ -97,7 +97,7 @@ harness to invoke: the cases are loaded by pytest, from
   missing genres — which is exactly what the real graph does have. That stays the Aura
   tier's question.
 
-- `datasets/turns/test_cases.json` — 33 end-to-end turns for the whole `Pipeline`, loaded by
+- `datasets/turns/test_cases.json` — 34 end-to-end turns for the whole `Pipeline`, loaded by
   `tests/cases/test_turn_cases.py` (`integration` and `graph`). Each case plays its turns the way
   the chat does (history, the last search sent back as `previous` and `shown`) over the
   frozen graph above, live models, frozen geocoder, and judges the last one: the events

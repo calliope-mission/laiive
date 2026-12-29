@@ -60,6 +60,14 @@ RETURN e.uid AS uid, e.name AS name, e.description AS description,
        head(collect(DISTINCT grp.name)) AS event_group{extra_return}
 """
 
+# How close an event's text reads to the vibe asked for. It sorts and never
+# drops: 0.70 kept 0 of 80 jazz nights in Barcelona for "intimate candle-lit",
+# while the order was right (docs/plans/retrieval-accuracy.md, step 4a). An
+# event with no vector goes last; a NULL would sort first.
+VIBE_WITH = (
+    ",\n     coalesce(vector.similarity.cosine(e.embedding, $embedding), -1) AS vibe"
+)
+
 
 def _constraint_clauses(c: Constraints) -> tuple[list[str], dict]:
     """WHERE fragments + params shared by the template, nearby, and vector paths."""
@@ -270,16 +278,28 @@ def _hour_clauses(c: Constraints, params: dict) -> list[str]:
     return out
 
 
-def build_template_query(c: Constraints) -> tuple[str, dict]:
+def _by_date_or_vibe(params: dict, embedding: list[float] | None) -> str:
+    """The RETURN and the order of a search with no distance."""
+    if embedding is None:
+        return (
+            STANDARD_RETURN.format(extra_with="", extra_return="")
+            + "ORDER BY start_at LIMIT $limit"
+        )
+    params["embedding"] = embedding
+    return (
+        STANDARD_RETURN.format(extra_with=VIBE_WITH, extra_return=", vibe")
+        + "ORDER BY vibe DESC, start_at LIMIT $limit"
+    )
+
+
+def build_template_query(
+    c: Constraints, embedding: list[float] | None = None
+) -> tuple[str, dict]:
     where, params = _constraint_clauses(c)
     params["limit"] = settings.fetch_results_limit
     cypher = (
         "MATCH (e:Event)-[:HOSTED_AT]->(v:Venue)-[:LOCATED_IN]->(c:City)\n"
-        "WHERE "
-        + "\n  AND ".join(where)
-        + "\n"
-        + STANDARD_RETURN.format(extra_with="", extra_return="")
-        + "ORDER BY start_at LIMIT $limit"
+        "WHERE " + "\n  AND ".join(where) + "\n" + _by_date_or_vibe(params, embedding)
     )
     return cypher, params
 
@@ -322,13 +342,30 @@ def build_count_query(
 
 
 def build_nearby_query(
-    c: Constraints, lat: float, lng: float, radius_km: float
+    c: Constraints,
+    lat: float,
+    lng: float,
+    radius_km: float,
+    embedding: list[float] | None = None,
+    from_km: float | None = None,
 ) -> tuple[str, dict]:
+    """The circle, nearest first; with a vibe, the closest to it first.
+
+    A search that starts at `from_km` takes that whole ring before anything
+    further out, or fifty better fits an hour away would crowd out the town.
+    """
     where, params = _nearby_where(c, lat, lng, radius_km)
-    params.update(
-        centroid_penalty_m=settings.location_centroid_penalty_km * 1000,
-        limit=settings.fetch_results_limit,
-    )
+    params["limit"] = settings.fetch_results_limit
+    if embedding is None:
+        params["centroid_penalty_m"] = settings.location_centroid_penalty_km * 1000
+        order = (
+            "distance_m + CASE WHEN v.geocode_precision = 'city_centroid'\n"
+            "                             THEN $centroid_penalty_m ELSE 0 END ASC,\n"
+            "         distance_m ASC\n"
+        )
+    else:
+        params.update(embedding=embedding, from_m=(from_km or 0) * 1000)
+        order = "($from_m > 0 AND distance_m > $from_m), vibe DESC, distance_m\n"
     cypher = (
         "MATCH (e:Event)-[:HOSTED_AT]->(v:Venue)-[:LOCATED_IN]->(c:City)\n"
         "WHERE "
@@ -337,13 +374,11 @@ def build_nearby_query(
         + STANDARD_RETURN.format(
             extra_with=(
                 ",\n     point.distance(v.location, point({latitude: $lat, longitude: $lng})) AS distance_m"
+                + (VIBE_WITH if embedding is not None else "")
             ),
-            extra_return=", distance_m",
+            extra_return=", distance_m" + (", vibe" if embedding is not None else ""),
         )
-        + "ORDER BY distance_m + CASE WHEN v.geocode_precision = 'city_centroid'\n"
-        "                             THEN $centroid_penalty_m ELSE 0 END ASC,\n"
-        "         distance_m ASC\n"
-        "LIMIT $limit"
+        + f"ORDER BY {order}LIMIT $limit"
     )
     return cypher, params
 
@@ -362,6 +397,36 @@ def ring_cut(
         if len(inside) >= min_events:
             return inside, ring
     return rows, cap
+
+
+def repeats_last(cards: list[EventCard]) -> list[EventCard]:
+    """The first night of each show, then its other nights. Every night of a run
+    reads the same, so by vibe one show took the first three places (2026-12-29)."""
+    seen: set = set()
+    first: list[EventCard] = []
+    again: list[EventCard] = []
+    for card in cards:
+        show = (norm(card.name), norm(card.venue or ""))
+        (again if show in seen else first).append(card)
+        seen.add(show)
+    return first + again
+
+
+def vibe_note(vibe: str, sorted_by_it: bool) -> str:
+    """What the reply may claim about a vibe: an order, never a match. Told only
+    "never that the events are X", 5 of 30 replies still said "50 nights for
+    dancing"; saying where the words may stand, none of 30 (2026-12-29)."""
+    if not sorted_by_it:
+        return (
+            f"{vibe!r} could not be used to sort these: say they match the rest of "
+            f"the ask only"
+        )
+    return (
+        f"none of these events is known to be {vibe!r}: they match the rest of the "
+        f"ask and are only sorted, the closest to {vibe!r} first. In the reply "
+        f"{vibe!r} may appear only after 'the closest to', in the reply's language; "
+        f"call the events just concerts or events, whatever the user asked for"
+    )
 
 
 def offer_wider(ring: float) -> str:
@@ -401,7 +466,9 @@ def pad_bbox(
 
 
 def build_bbox_query(
-    c: Constraints, bbox: tuple[float, float, float, float]
+    c: Constraints,
+    bbox: tuple[float, float, float, float],
+    embedding: list[float] | None = None,
 ) -> tuple[str, dict]:
     """Events inside a geographic box — the named-place leg.
 
@@ -452,17 +519,14 @@ def build_bbox_query(
     )
     cypher = (
         "MATCH (e:Event)-[:HOSTED_AT]->(v:Venue)-[:LOCATED_IN]->(c:City)\n"
-        "WHERE "
-        + "\n  AND ".join(where)
-        + "\n"
-        + STANDARD_RETURN.format(extra_with="", extra_return="")
-        + "ORDER BY start_at LIMIT $limit"
+        "WHERE " + "\n  AND ".join(where) + "\n" + _by_date_or_vibe(params, embedding)
     )
     return cypher, params
 
 
 def build_vector_query(c: Constraints) -> tuple[str, dict]:
-    """The events the constraints allow, ranked by likeness to the vibe.
+    """The events the constraints allow whose text is close to the words: a
+    festival the graph does not hold by name, or a vibe with nothing beside it.
 
     Filtered first, then every one left is scored. Asking the vector index for
     its nearest 20 and filtering those lost whole cities: the 20 nearest of
@@ -692,11 +756,24 @@ class Executor:
         self,
         plan: ExecutionPlan,
         location: dict | None = None,
-        timezone: str | None = None,
     ) -> Outcome:
-        outcome = self._execute(plan, location, timezone)
+        vibe = plan.constraints.free_text
+        embedding = None
         if plan.kind in (PlanKind.TEMPLATE, PlanKind.NEARBY):
-            outcome = self._widen_genre(plan, outcome, location, timezone)
+            if vibe:
+                try:
+                    embedding = self.embed(vibe)
+                except Exception as e:  # noqa: BLE001 - the search stands unsorted
+                    logger.warning(f"Vibe {vibe!r} not embedded: {e}")
+            outcome = self._execute(plan, location, embedding)
+            outcome = self._widen_genre(plan, outcome, location, embedding)
+            if embedding is not None:
+                outcome.cards = repeats_last(outcome.cards)
+            if vibe and outcome.cards:
+                note = vibe_note(vibe, sorted_by_it=embedding is not None)
+                outcome.note = f"{outcome.note}; {note}" if outcome.note else note
+        else:
+            outcome = self._execute(plan, location)
         left_out = _left_out_genres_note(plan.constraints, outcome.cards)
         if left_out and not outcome.error:
             outcome.note = f"{outcome.note}; {left_out}" if outcome.note else left_out
@@ -720,7 +797,7 @@ class Executor:
         plan: ExecutionPlan,
         outcome: Outcome,
         location: dict | None,
-        timezone: str | None,
+        embedding: list[float] | None = None,
     ) -> Outcome:
         """A thin genre answer also takes the genres the graph scores close.
 
@@ -753,7 +830,7 @@ class Executor:
         if not near:
             return outcome
         wide_plan = ExecutionPlan(plan.kind, c.model_copy(update={"near_genres": near}))
-        wide = self._execute(wide_plan, location, timezone)
+        wide = self._execute(wide_plan, location, embedding)
         if len(wide.cards) <= len(outcome.cards):
             return outcome
         names = ", ".join(s.replace("-", " ") for s in near)
@@ -769,15 +846,17 @@ class Executor:
         self,
         plan: ExecutionPlan,
         location: dict | None = None,
-        timezone: str | None = None,
+        embedding: list[float] | None = None,
     ) -> Outcome:
         try:
             if plan.kind == PlanKind.TEMPLATE:
-                cypher, params = build_template_query(plan.constraints)
+                cypher, params = build_template_query(plan.constraints, embedding)
                 rows = self.neo4j.execute_read(cypher, params)
                 best = Outcome(rows_to_cards(rows), cypher)
                 if not rows:
-                    best = self._execute_named_place(plan.constraints) or best
+                    best = (
+                        self._execute_named_place(plan.constraints, embedding) or best
+                    )
                 # "near X" (radius_km set) always looks around X; a city whose
                 # own nights matched looks 20 km out (owner, 2026-11-12: the
                 # towns around it belong in the answer); any other place only
@@ -793,7 +872,7 @@ class Executor:
                     or from_km
                     or len(best.cards) < settings.location_min_events
                 ):
-                    around = self._execute_around_place(c, from_km)
+                    around = self._execute_around_place(c, from_km, embedding)
                     if around and (
                         c.radius_km
                         or len(around.cards) > len(best.cards)
@@ -803,7 +882,7 @@ class Executor:
                 return best
 
             if plan.kind == PlanKind.NEARBY:
-                return self._execute_nearby(plan.constraints, location)
+                return self._execute_nearby(plan.constraints, location, embedding)
 
             cypher, params = build_vector_query(plan.constraints)
             params["embedding"] = self.embed(
@@ -819,7 +898,9 @@ class Executor:
                 unavailable=isinstance(e, (ServiceUnavailable, SessionExpired)),
             )
 
-    def _execute_named_place(self, c: Constraints) -> Outcome | None:
+    def _execute_named_place(
+        self, c: Constraints, embedding: list[float] | None = None
+    ) -> Outcome | None:
         """Second chance for a place that is not a City node.
 
         The classifier puts every named place in `city`, so "techno in
@@ -845,7 +926,7 @@ class Executor:
                 f"{place.display_name!r} spans {diagonal:.0f} km"
             )
             return None
-        cypher, params = build_bbox_query(c, pad_bbox(place.bbox))
+        cypher, params = build_bbox_query(c, pad_bbox(place.bbox), embedding)
         rows = self.neo4j.execute_read(cypher, params)
         if not rows:
             return None
@@ -867,7 +948,10 @@ class Executor:
         )
 
     def _execute_around_place(
-        self, c: Constraints, from_km: float | None = None
+        self,
+        c: Constraints,
+        from_km: float | None = None,
+        embedding: list[float] | None = None,
     ) -> Outcome | None:
         """Widen around a named place: "near Bergamo" finds the gig in Ponteranica.
 
@@ -886,12 +970,12 @@ class Executor:
         if point is None:
             return None
         circle = c.model_copy(update={"city": None, "country_code": None})
-        found = self._rings(circle, *point, from_km)
+        found = self._rings(circle, *point, from_km, embedding)
         if not found.cards:
             return None
         found.note = (
-            f"searched within {found.within_km:g} km of {c.city!r}, nearest first, "
-            f"so some events are in nearby towns: say so, and say which town"
+            f"searched within {found.within_km:g} km of {c.city!r}"
+            f"{', nearest first' if embedding is None else ''}, so some events are in nearby towns: say so, and say which town"
             + offer_wider(found.within_km)
         )
         return found
@@ -936,10 +1020,17 @@ class Executor:
             "home": True,
         }
 
-    def _execute_nearby(self, c: Constraints, location: dict | None) -> Outcome:
+    def _execute_nearby(
+        self,
+        c: Constraints,
+        location: dict | None,
+        embedding: list[float] | None = None,
+    ) -> Outcome:
         if not location:
             return Outcome(error="nearby search requested without a location")
-        found = self._rings(c, location["latitude"], location["longitude"])
+        found = self._rings(
+            c, location["latitude"], location["longitude"], embedding=embedding
+        )
         # The reply names the ring (owner, 2026-10-14): "within 3 km" is the
         # difference between a street and a city, and each card only prints
         # its own distance.
@@ -950,15 +1041,21 @@ class Executor:
             else "the user's position"
         )
         found.note = (
-            f"searched around {where}: {inside} {found.within_km:g} km, "
-            f"nearest first; say the distance" + offer_wider(found.within_km)
+            f"searched around {where}: {inside} {found.within_km:g} km"
+            f"{', nearest first' if embedding is None else ''}; say the distance"
+            + offer_wider(found.within_km)
         )
         return found
 
     def _rings(
-        self, c: Constraints, lat: float, lng: float, from_km: float | None = None
+        self,
+        c: Constraints,
+        lat: float,
+        lng: float,
+        from_km: float | None = None,
+        embedding: list[float] | None = None,
     ) -> Outcome:
-        """Nearest first, inside the smallest ring that holds enough events.
+        """Nearest (or closest to the vibe) first, inside the smallest ring that holds enough events.
 
         An explicit radius is one ring and never grows. Otherwise one read goes
         out to the cap and `ring_cut` picks the ring, 1, 2, 3, 5, 10 km..., so
@@ -967,10 +1064,10 @@ class Executor:
         cap = settings.location_radius_steps[-1]
         if c.radius_km:
             ring = min(c.radius_km, cap)
-            cypher, params = build_nearby_query(c, lat, lng, ring)
+            cypher, params = build_nearby_query(c, lat, lng, ring, embedding)
             rows = self.neo4j.execute_read(cypher, params)
         else:
-            cypher, params = build_nearby_query(c, lat, lng, cap)
+            cypher, params = build_nearby_query(c, lat, lng, cap, embedding, from_km)
             rows, ring = ring_cut(
                 self.neo4j.execute_read(cypher, params),
                 [s for s in settings.location_radius_steps if s >= (from_km or 0)],

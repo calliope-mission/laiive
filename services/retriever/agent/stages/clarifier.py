@@ -138,6 +138,7 @@ def apply(q: Constraints, doubt: dict, decision: Decision) -> str | None:
     if filed in KINDS and filed != decision.kind:
         setattr(q, filed, None)
     setattr(q, decision.kind, name)
+    q.free_text_is_name = q.free_text_is_name or decision.kind == "free_text"
     read = (decision.note or "").strip().rstrip(".")
     if not read:
         read = f"read {doubt['asked']!r} as the {decision.kind} {name!r}"

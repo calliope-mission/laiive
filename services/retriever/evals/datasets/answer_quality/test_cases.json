@@ -218,6 +218,7 @@
       "notes": ["the search for 'jazz Bergamo' broke and could not be checked; say so and suggest trying again in a moment; never say or hint that nothing is on"],
       "classification": {"query_type": "event_search", "moment": "first_query", "language": "en"},
       "expect": {"max_sentences": 2, "language": "en", "no_leakage": true, "mentions_any": ["bergamo"], "never_says": "nothing|\\bno (jazz|gigs?|events?|concerts?|nights?|shows?)\\b|\\bnone\\b|\\bquiet\\b"}
-    }
+    },
+    {"id": "a-vibe-is-an-order-not-a-match", "message": "intimate candle-lit jazz in Madrid", "source": "owner, 2026-12-29 (plans/retrieval-accuracy.md step 4a): show the normal results and say so", "cards": "madrid_jazz", "label_note": "The note is the one vibe_note writes. The reply says the closest come first, never that these are candle-lit nights.", "notes": ["searched within 20 km of 'Madrid', so some events are in nearby towns: say so, and say which town; none of these events is known to be 'intimate candle-lit': they match the rest of the ask and are only sorted, the closest to 'intimate candle-lit' first. In the reply 'intimate candle-lit' may appear only after 'the closest to', in the reply's language; call the events just concerts or events, whatever the user asked for"], "classification": {"query_type": "event_search", "moment": "first_query", "language": "en"}, "expect": {"max_sentences": 2, "language": "en", "no_leakage": true, "mentions_any": ["closest", "close to", "first", "can't", "can’t", "nothing says"], "never_says": "\\b(three|3|some|these) (are )?(intimate|candle-?lit)|(intimate|candle-?lit)( jazz)? (nights?|gigs?|shows?|concerts?) (in|around|near)"}}
   ]
 }
