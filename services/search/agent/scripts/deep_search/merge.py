@@ -18,7 +18,7 @@ import json
 import re
 import unicodedata
 from collections import Counter, defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from datetime import date, timedelta
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -32,6 +32,24 @@ DAYS_PAST_WINDOW = 120
 # Which part's spelling wins when two parts hold the same night: the parts that
 # read a hall's own calendar come before the listing sites.
 ORDER = ["rock", "jazz", "classical", "clubs", "city", "province", "listings"]
+# What a reader may say of a night (.claude/agents/deep-search-reader.md). It leaves
+# out what the page does not say.
+ROW_KEYS = (
+    "name",
+    "artists",
+    "date",
+    "time",
+    "venue",
+    "address",
+    "town",
+    "price_min",
+    "price_max",
+    "ticket_url",
+    "source_url",
+    "genre",
+    "kind",
+    "note",
+)
 TOWN_ALIASES = {
     "lisbon": "Lisboa",
     "milan": "Milano",
@@ -174,22 +192,39 @@ def twin(a: dict, b: dict) -> str | None:
     return None
 
 
-def load_parts(folder: Path) -> list[dict]:
-    """Every row the search agents wrote, each marked with its part and number."""
-    stems = sorted(p.stem for p in folder.glob("*.json"))
-    stems = [s for s in ORDER if s in stems] + [s for s in stems if s not in ORDER]
-    rows = []
-    for stem in stems:
-        try:
-            data = json.loads((folder / f"{stem}.json").read_text(encoding="utf-8"))
-        except ValueError as error:
-            print("!! cannot read", stem, error)
+def flat_rows(entries: list) -> Iterator[dict]:
+    """One row a night. A reader writes what a hall's nights share once, beside `nights`."""
+    for entry in entries:
+        if not isinstance(entry, dict):
             continue
-        for n, row in enumerate(data):
-            if not isinstance(row, dict):
-                continue
-            row = dict(row, origin=stem, n=n)
-            artists = row.get("artists")
+        hall = {key: value for key, value in entry.items() if key != "nights"}
+        for night in entry.get("nights", [{}]):
+            yield {**dict.fromkeys(ROW_KEYS), **hall, **night}
+
+
+def load_parts(folder: Path) -> list[dict]:
+    """Every row the search agents wrote, each marked with its part and number.
+
+    A reader writes a file per hall, `<part>-<hall>.json`. The number names the
+    hall too, so a file that comes late moves no other row's key: the owner's
+    answers in `decisions.json` go by key.
+    """
+
+    def rank(path: Path) -> tuple[int, str]:
+        part = path.stem.partition("-")[0]
+        return ORDER.index(part) if part in ORDER else len(ORDER), path.stem
+
+    rows = []
+    for path in sorted(folder.glob("*.json"), key=rank):
+        part, _, hall = path.stem.partition("-")
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError as error:
+            print("!! cannot read", path.stem, error)
+            continue
+        for n, row in enumerate(flat_rows(data)):
+            row.update(origin=part, n=f"{hall}-{n}" if hall else n)
+            artists = row["artists"]
             if not isinstance(artists, list):
                 artists = [artists] if artists else []
             row["artists"] = [a for a in artists if isinstance(a, str) and a.strip()]
@@ -221,6 +256,9 @@ def sweep_rows(report: dict | None, review: dict) -> list[dict]:
             "code": "unjudged",
             "reason": "",
         }
+        if not (draft.get("name") and draft.get("venue")):
+            # `merge_city` drops such a deep row too, and `review` needs a hall.
+            answer = {"verdict": "out", "code": "no_real_hall", "reason": "no hall"}
         start = draft.get("start_at") or ""
         rows.append(
             {

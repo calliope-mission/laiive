@@ -113,10 +113,11 @@ data/
 # cache files
 *_cache
 
-# claude code — track the shared skills, hooks and permissions, ignore local
+# claude code — track the shared skills, agents, hooks and permissions, ignore local
 # state (settings.local.json, worktrees/, and anything else added under .claude/)
 .claude/*
 !.claude/skills/
+!.claude/agents/
 !.claude/hooks/
 !.claude/settings.json
 
