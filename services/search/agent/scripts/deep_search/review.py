@@ -142,8 +142,10 @@ def spellings(rows: list[dict], city: City) -> dict[str, Counter]:
 
 
 def graph_halls(graph: dict) -> dict[str, dict[str, str]]:
+    """The graph's halls by town and key. Of two under one key, the one with more coming nights."""
+    nights = Counter((event["city"], event["venue"]) for event in graph["events"])
     halls: dict[str, dict[str, str]] = defaultdict(dict)
-    for hall in graph["halls"]:
+    for hall in sorted(graph["halls"], key=lambda h: nights[h["city"], h["venue"]]):
         halls[plain(hall["city"])][vkey(hall["venue"])] = hall["venue"]
     return halls
 

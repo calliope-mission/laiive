@@ -213,6 +213,20 @@ def test_a_hall_takes_the_name_the_graph_holds():
     assert final[0]["draft"]["venue"] == "Hard Club"
 
 
+@pytest.mark.parametrize("last", ["Sala Apolo", "Teatre Apolo"])
+def test_of_two_graph_halls_under_one_key_the_busier_names_the_row(last):
+    """The last hall listed used to win: Teatre Apolo, for Sala Apolo's nights."""
+    names = sorted(["Sala Apolo", "Teatre Apolo"], key=lambda name: name == last)
+    events = [("Act", "2027-01-09T21:00:00", "Sala Apolo", "Barcelona")]
+    held = graph(events, [(name, "Barcelona") for name in names])
+    rows = [
+        dict(deep(f"Act {n}", "2027-01-10", name, n=n), town="Barcelona")
+        for n, name in enumerate(names)
+    ]
+    final = review.review_city(merged_of(rows), merge.load_rules("barcelona"), held)
+    assert [item["draft"]["venue"] for item in final] == names
+
+
 def test_a_hall_name_set_in_the_rules_is_final_and_may_name_a_stage():
     rules = {"halls": {"Hard Club Sala 2": ["Hard Club", "Sala 2"]}}
     final = final_of([deep("Capicua", "2027-01-10", "Hard Club Sala 2")], rules)
