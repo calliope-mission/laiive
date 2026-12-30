@@ -1,0 +1,23 @@
+{
+ "city": "Venaria Reale",
+ "halls": {
+  "Teatro Concordia": "Teatro della Concordia",
+  "Palacio de Venaria": "Reggia di Venaria"
+ },
+ "out_towns": [
+  "Roma",
+  "Torino"
+ ],
+ "groups": [
+  {
+   "group": "Casa del Jazz in Roma, which the sweep files under this town",
+   "verdict": "out",
+   "source": "casadeljazz\\.com"
+  },
+  {
+   "group": "the place is a whole old town or its streets, not one spot",
+   "verdict": "out",
+   "venue": "^(centro storico|vie d)"
+  }
+ ]
+}
