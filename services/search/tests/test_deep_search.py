@@ -457,6 +457,17 @@ def test_of_two_wordings_the_surer_row_stays(note, decisions, wanted):
     assert [item["verdict"] for item in final] == wanted
 
 
+def test_a_night_the_graph_knows_by_its_artists_is_not_written_again():
+    """The graph called it "Boof", the sweep by its headliner."""
+    row = deep("Dreamhouse NYE ft. Lushious Massacr", "2026-12-31", "Public Works")
+    held = graph([("Boof", "2026-12-31T21:00:00", "Public Works", "Porto")])
+    rules = {"city": "Porto"}
+    assert review.review_city(merged_of([row]), rules, held)[0]["verdict"] == "keep"
+    held["events"][0]["artists"] = ["Kyruh", "Lushious Massacr"]
+    final = review.review_city(merged_of([row]), rules, held)
+    assert final[0]["group"] == "the graph already holds this night"
+
+
 def test_a_price_takes_the_citys_currency():
     rows = [deep("Gig", "2027-01-10", "Jazz Cafe", price_min=12)]
     final = final_of(rows, {"city": "London", "currency": "GBP"})

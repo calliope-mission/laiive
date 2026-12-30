@@ -23,7 +23,8 @@ EVENTS = """
 MATCH (e:Event)-[:HOSTED_AT]->(v:Venue)-[:LOCATED_IN]->(c:City)
 WHERE e.start_at >= datetime() - duration('P1D') AND coalesce(e.status, '') <> 'cancelled'
 RETURN e.uid AS uid, e.name AS name, toString(e.start_at) AS start_at,
-       v.name AS venue, c.name AS city, e.source AS source
+       v.name AS venue, c.name AS city, e.source AS source,
+       [(a:Artist)-[:PERFORMS_AT]->(e) | a.name] AS artists
 """
 HALLS = """
 MATCH (v:Venue)-[:LOCATED_IN]->(c:City)

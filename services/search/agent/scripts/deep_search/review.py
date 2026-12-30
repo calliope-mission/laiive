@@ -159,7 +159,8 @@ def graph_nights(graph: dict) -> dict[tuple[str, str], list[dict]]:
     """The graph's coming nights by town and day."""
     nights = defaultdict(list)
     for event in graph["events"]:
-        night = {"name": event["name"], "_vk": vkey(event["venue"])}
+        night = {"name": event["name"], "artists": event.get("artists")}
+        night["_vk"] = vkey(event["venue"])
         nights[plain(event["city"]), event["start_at"][:10]].append(night)
     return nights
 
