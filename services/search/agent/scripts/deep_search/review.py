@@ -28,8 +28,12 @@ from pathlib import Path
 
 from agent.scripts.deep_search.merge import (
     HOUR,
+    SAME_HALL,
+    SAME_NAME,
     TOWN_ALIASES,
+    hall_match,
     load_rules,
+    name_match,
     plain,
     read_json,
     vkey,
@@ -148,6 +152,24 @@ def graph_halls(graph: dict) -> dict[str, dict[str, str]]:
     for hall in sorted(graph["halls"], key=lambda h: nights[h["city"], h["venue"]]):
         halls[plain(hall["city"])][vkey(hall["venue"])] = hall["venue"]
     return halls
+
+
+def graph_nights(graph: dict) -> dict[tuple[str, str], list[dict]]:
+    """The graph's coming nights by town and day."""
+    nights = defaultdict(list)
+    for event in graph["events"]:
+        night = {"name": event["name"], "_vk": vkey(event["venue"])}
+        nights[plain(event["city"]), event["start_at"][:10]].append(night)
+    return nights
+
+
+def holds(nights: dict[tuple[str, str], list[dict]], draft: dict) -> bool:
+    """Whether the graph has this act in this hall that day, under any wording."""
+    row = {k: draft.get(k) for k in ("name", "artists")} | {"_vk": vkey(draft["venue"])}
+    return any(
+        name_match(row, night) >= SAME_NAME and hall_match(row, night) >= SAME_HALL
+        for night in nights.get((plain(draft["city"]), draft["start_at"][:10]), [])
+    )
 
 
 def name_halls(rows: list[dict], city: City, graph: dict) -> None:
@@ -375,6 +397,13 @@ def review_city(
         if same in seen:
             item["verdict"], item["group"] = "out", "twin after hall names were merged"
         seen.add(same)
+    # `merge` compares the deep rows with the graph. The sweep's rows had only the sweep's
+    # own check, which misses a night the graph words differently.
+    held = graph_nights(graph)
+    for item in final:
+        open_row = item["verdict"] != "out" and item["key"] not in city.keys
+        if open_row and holds(held, item["draft"]):
+            item["verdict"], item["group"] = "out", "the graph already holds this night"
     for item in final:
         item["draft"].update(city.patch.get(item["key"], {}))
     return final

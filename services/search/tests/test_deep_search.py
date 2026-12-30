@@ -205,6 +205,50 @@ def test_a_sweep_row_with_no_hall_is_out_and_leaves_its_deep_twin():
     assert [(row["key"], row["verdict"]) for row in final] == [("rock-0", "keep")]
 
 
+def sweep_report(*drafts, city="Porto"):
+    """A waiting report of the sweep, every row new."""
+    page = "https://hall.example/agenda"
+    return {
+        "id": "report-one-of-porto",
+        "city": city,
+        "status": "dry_run",
+        "created_at": "2026-12-30T06:00:00",
+        "candidates": [
+            {"dedup_status": "new", "source_url": page, "draft": draft}
+            for draft in drafts
+        ],
+    }
+
+
+def test_a_sweep_night_the_graph_words_differently_is_not_written_again():
+    """24 nights went in twice on 2026-12-24: only the agents' rows met the graph."""
+    at = {"start_at": "2027-01-13", "venue": "Le Cepac Silo", "city": "Marseille"}
+    names = ["La Rue Kétanou, Tournée", "Autre Groupe"]
+    report = sweep_report(*({"name": name, **at} for name in names), city="Marseille")
+    held = graph([("La Rue Ketanou", "2027-01-13T20:30:00", at["venue"], at["city"])])
+    judged = {f"report-o-{n}": {"verdict": "publish"} for n in range(2)}
+    sweep = merge.sweep_rows(report, judged)
+    merged = merge.merge_city("Marseille", [], sweep, held, FIRST, LAST)
+    rules = {"city": "Marseille"}
+    final = review.review_city(merged, rules, held, report)
+    assert [(item["verdict"], item["group"]) for item in final] == [
+        ("out", "the graph already holds this night"),
+        ("keep", ""),
+    ]
+    # The owner's answer on one row outranks this rule too.
+    answered = {"keys": {"sweep-0": "keep"}}
+    final = review.review_city(merged, rules, held, report, answered)
+    assert final[0]["verdict"] == "keep"
+
+
+def test_a_sweep_night_past_or_with_no_date_is_out():
+    """Girona's newest waiting report was two months old on 2026-12-30."""
+    days = ["2026-10-25T21:00:00", None, "2027-01-10T21:00:00"]
+    drafts = [{"name": "Act", "start_at": day, "venue": "Hard Club"} for day in days]
+    merged = merged_of([], sweep=merge.sweep_rows(sweep_report(*drafts), {}))
+    assert [row["sweep_verdict"] for row in merged["sweep"]] == ["out", "out", "doubt"]
+
+
 def test_a_hall_takes_the_name_the_graph_holds():
     final = final_of(
         [deep("Capicua", "2027-01-10", "hard club porto")],

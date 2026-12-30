@@ -101,6 +101,8 @@ TWIN_KNOWS = (
     "artists",
 )
 HOUR = re.compile(r"[0-2]\d:[0-5]\d")
+# From here up, two names are one act and two spellings are one hall.
+SAME_NAME, SAME_HALL = 0.85, 0.6
 # What the judge of docs/plans/sweep-judge.md answers, in this module's words.
 JUDGE_WORDS = {"publish": "keep", "doubt": "doubt", "reject": "out"}
 
@@ -180,11 +182,11 @@ def twin(a: dict, b: dict) -> str | None:
     day_a, day_b = day_of(a), day_of(b)
     gap = abs((day_a - day_b).days)
     names, halls = name_match(a, b), hall_match(a, b)
-    if gap == 0 and names >= 0.85 and halls >= 0.6:
+    if gap == 0 and names >= SAME_NAME and halls >= SAME_HALL:
         return "same day, name and hall"
     if gap == 0 and names >= 0.93 and _names(a) and len(_names(a)[0]) >= 6:
         return "same day and name, hall worded differently"
-    if gap == 1 and names >= 0.9 and halls >= 0.6:
+    if gap == 1 and names >= 0.9 and halls >= SAME_HALL:
         first, second = (a, b) if day_a < day_b else (b, a)
         early, late = first.get("time") or "", second.get("time") or ""
         if "00:00" < late <= "06:30" or (late == "00:00" and early >= "22:00"):
@@ -336,6 +338,10 @@ def merge_city(
         for event in graph["events"]
         if plain(event["city"]) in here
     ]
+    for row in sweep:
+        # The newest waiting report may be weeks old, when this week's sweep failed.
+        if not day_of(row) or day_of(row) < first_day:
+            row.update(sweep_verdict="out", sweep_code="date", sweep_reason="past")
     base += [row for row in sweep if row["sweep_verdict"] != "out"]
     by_day = defaultdict(list)
     for row in base:
