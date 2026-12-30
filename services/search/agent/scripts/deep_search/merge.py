@@ -221,6 +221,9 @@ def sweep_rows(report: dict | None, review: dict) -> list[dict]:
             "code": "unjudged",
             "reason": "",
         }
+        if not (draft.get("name") and draft.get("venue")):
+            # `merge_city` drops such a deep row too, and `review` needs a hall.
+            answer = {"verdict": "out", "code": "no_real_hall", "reason": "no hall"}
         start = draft.get("start_at") or ""
         rows.append(
             {

@@ -127,8 +127,8 @@ def test_a_sweep_row_keeps_what_its_deep_twin_knew():
 
 def test_the_judges_words_become_keep_doubt_and_out():
     report = {"id": "report-one-of-porto", "city": "Porto", "candidates": [
-        {"dedup_status": "new", "draft": {"name": "A", "start_at": "2027-01-10T20:00:00"}},
-        {"dedup_status": "new", "draft": {"name": "B", "start_at": "2027-01-11T20:00:00"}},
+        {"dedup_status": "new", "draft": {"name": "A", "start_at": "2027-01-10T20:00:00", "venue": "Fira"}},
+        {"dedup_status": "new", "draft": {"name": "B", "start_at": "2027-01-11T20:00:00", "venue": "Fira"}},
     ]}  # fmt: skip
     review_file = {
         "report-o-0": {"verdict": "publish"},
@@ -138,6 +138,17 @@ def test_the_judges_words_become_keep_doubt_and_out():
         "keep",
         "out",
     ]
+
+
+def test_a_sweep_row_with_no_hall_is_out_and_leaves_its_deep_twin():
+    """Two of seven cities had one on 2026-12-24; `review` stopped at it, unjudged."""
+    report = {"id": "report-one-of-porto", "city": "Porto", "candidates": [
+        {"dedup_status": "new", "draft": {"name": "Capicua ao vivo", "start_at": "2027-01-10T20:00:00", "venue": None}},
+    ]}  # fmt: skip
+    sweep = merge.sweep_rows(report, {})
+    merged = merged_of([deep("Capicua ao vivo", "2027-01-10", "Hard Club")], sweep)
+    final = review.review_city(merged, {"city": "Porto"}, graph(), report)
+    assert [(row["key"], row["verdict"]) for row in final] == [("rock-0", "keep")]
 
 
 def test_a_hall_takes_the_name_the_graph_holds():
