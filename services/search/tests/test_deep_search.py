@@ -249,6 +249,44 @@ def test_a_sweep_night_past_or_with_no_date_is_out():
     assert [row["sweep_verdict"] for row in merged["sweep"]] == ["out", "out", "doubt"]
 
 
+def test_a_town_no_agent_searches_is_merged_from_the_sweep_alone(
+    tmp_path, monkeypatch, capsys
+):
+    draft = {"name": "Coro", "start_at": "2027-01-06", "venue": "Piazza Cavour"}
+    week = {"graph": graph(), "reports": [sweep_report(draft, city="Chieri")]}
+    for name, data in week.items():
+        (tmp_path / f"{name}.json").write_text(json.dumps(data), encoding="utf-8")
+    asked = ["merge", str(tmp_path), "chieri", "--from", "2026-12-31"]
+    monkeypatch.setattr(sys, "argv", asked)
+    assert merge.main() == 0
+    merged = merge.read_json(tmp_path / "chieri" / "merged.json")
+    assert [row["name"] for row in merged["sweep"]] == ["Coro"]
+    assert "sweep report: 2026-12-30" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "rules, row, wanted",
+    [
+        ("chieri", {"source_url": "https://www.casadeljazz.com/x"}, "out"),
+        ("pinerolo", {"venue": "Tempio Valdese", "town": "Rorà"}, "doubt"),
+        ("pinerolo", {"venue": "Vie del borgo", "town": "Pomaretto"}, "out"),
+        ("pinerolo", {"venue": "Teatro Regio", "town": "Torino"}, "out"),
+        ("ivrea", {"name": "Quinto concerto"}, "doubt"),
+        ("torino", {"venue": "Teatro Concordia"}, "Teatro della Concordia, Venaria Reale"),
+        ("pinerolo", {"venue": "Fondazione Accademia di Musica"}, "Accademia di Musica, Pinerolo"),
+        ("marseille", {"venue": "THEATRE DU JEU DE PAUME"}, "Théâtre du Jeu de Paume, Aix-en-Provence"),
+        ("marseille", {"venue": "Grande Salle"}, "out"),
+        ("girona", {"venue": "Sala La Mirona de Salt"}, "La Mirona, Salt"),
+    ],
+)  # fmt: skip
+def test_a_town_only_the_sweep_reads_keeps_what_its_reports_taught(rules, row, wanted):
+    rules = merge.load_rules(rules)
+    row = {**deep("Act", "2027-01-10", "Duomo"), "town": rules["city"], **row}
+    item = final_of([row], rules)[0]
+    kept = f"{item['draft']['venue']}, {item['draft']['city']}"
+    assert (kept if item["verdict"] == "keep" else item["verdict"]) == wanted
+
+
 def test_a_hall_takes_the_name_the_graph_holds():
     final = final_of(
         [deep("Capicua", "2027-01-10", "hard club porto")],

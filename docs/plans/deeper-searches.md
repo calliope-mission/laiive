@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: the weekly run of Thursday 2026-12-31, all eight cities, with the readers that have no shell (first reopen the session that holds the reminder)
+next: the weekly run of Thursday 2026-12-31, the eight cities with the readers that have no shell and the eight towns from their sweeps (first reopen the session that holds the reminder)
 ---
 # Deeper searches
 
@@ -73,6 +73,18 @@ ignores and the search container mounts as `/app/data/deep/<date>/`.
 6. `write <date> <cities>` checks the kept rows and writes nothing. With `--write`, and only
    after the owner's OK, it writes them (in the container). It can stop and start again.
 
+The eight towns no agent searches go through steps 3 to 6 as well, with the sweep's rows alone:
+`torino`, `settimotorinese`, `chieri`, `pinerolo`, `ivrea`, `venariareale`, `marseille` and
+`girona`.
+
+- `merge` prints the day of the report it used. Old reports of these towns still wait, so check
+  that it is this week's.
+- Nothing confirms their rows, so each needs a verdict in `sweep_review.json` first, from the
+  judge or from the session's own reading: `"<first 8 of the report id>-<row number>"`, with a
+  `verdict` (`publish`, `doubt` or `reject`), a `code` and a `reason`. A row without one is a
+  doubt: 164 on the reports of 2026-12-30, before Girona's. With the judge's file there were 40
+  the week before.
+
 `rules/<city>.json` holds what a city has taught: `city` and `currency`, `halls` (a spelling
 and the hall's one name, or name and stage), `out_halls` (names that are no hall), `out_towns`,
 `hall_town`, `hall_per_town`, `sources` (pages to hand to the search agents; no script reads
@@ -94,8 +106,10 @@ The week's sweep rows can come with the judge's verdicts (`sweep_review.json`, s
       write of 2026-12-24").
 - [x] Madrid's rules file, 2026-12-28 (see "Madrid's rules").
 - [x] The search agents have no shell, 2026-12-30 (see "Readers without a shell").
-- [ ] A rules file for Torino, each of its five towns, Marseille and Girona. `merge` stops for a
-      town without one; on 2026-12-24 their nights were written with no script in the repo.
+- [x] A rules file for Torino, each of its five towns, Marseille and Girona, 2026-12-30 (see
+      "The eight towns only the sweep reads").
+- [ ] The 24 nights of 2026-12-24 that are in the graph twice: take one of each out. An Aura
+      write, for the owner to OK.
 - [ ] Every week: the eight cities again. Log below.
 - [ ] A weekly run that needs no Claude Code session. To design with the owner. What a
       design must settle: where it runs (the local Docker, like the sweep), what reads the
@@ -181,6 +195,35 @@ Written is more than keep where the owner let a kind of doubt in.
 - Found on the way: without the judge's file, `review` stopped at a sweep row with no hall (San
   Francisco and Porto, on the data of 2026-12-24). Such a row is out now, as a reader's is.
 
+## The eight towns only the sweep reads (2026-12-30)
+
+- Their rules files come from the reports of 2026-12-24 and 2026-12-30, and from the notes of the
+  first review (`sweep_only_notes.md` in that week's folder).
+- Tested on the 50 rows written by hand on 2026-12-24: 47 come out the same. La Zarra now carries
+  the room's name. Two La Mirona nights are out, because the graph already held them; the writer
+  had refused one and written the other a second time.
+- Five rows would be kept that a person had held back: another name for a night the graph has
+  (Teatro Regio on 1 January, the Friche on 31 December), a second act in a hall that day
+  (Accademia di Musica, Le Dôme), a party with no act (Girona's cathedral square). The advice of
+  "Madrid's rules" stands: before a write, read the kept rows whose hall already has a night.
+- Every village around Pinerolo is a doubt, as one group: each would be a new town in the graph,
+  and the owner has not said. The answer goes into `pinerolo.json`.
+- A jazz club in Rome (casadeljazz.com) fills 100 of the 168 new rows of the five small towns on
+  2026-12-24 and 88 of 146 on 2026-12-30. The rules put them out. The sweep should stop reading
+  that page for Piedmont: to fix apart from this plan.
+- Faults found on the way, for every city, each with a test:
+  - The sweep's rows were never compared with the graph, only the agents' rows. So 24 nights went
+    in twice on 2026-12-24: 20 in San Francisco, one in Oakland, one in Salt, two in Bergamo. Nine
+    fall on 31 December. `review` puts such a row out now, unless the owner answered on it.
+  - Of two halls the graph holds under one key, `review` took the last one listed. With the graph
+    of 2026-12-30 that was Teatre Apolo for Sala Apolo's nights and St Pancras Church for St
+    Pancras Old Church's. It takes the hall with more coming nights now.
+  - A past night of the sweep was kept. Girona's newest waiting report was of October.
+  - The `docker exec` lines of `snapshot` and `write` named the image's bare Python, which has none
+    of the service's libraries. They name `.venv/bin/python` now.
+- On the seven cities of 2026-12-24 the new code gives the same merge, byte for byte, and the same
+  verdict on every other row.
+
 ## What the first run of seven cities taught (2026-12-24)
 
 - 30 search agents, about 50 minutes each. The merge and the review took as long again.
@@ -225,6 +268,8 @@ Written is more than keep where the owner let a kind of doubt in.
 
 ## Decisions
 
+- 2026-12-30, owner: Torino and its five towns, Marseille and Girona get a rules file each, so the
+  weekly run covers them.
 - 2026-12-30, owner: the search agents get web tools and no shell.
 - 2026-12-30, owner: this plan rules the weekly sweep reports. Nobody approves them: they wait
   for the week's search and are dismissed after its write. `scheduler.md` said the opposite and

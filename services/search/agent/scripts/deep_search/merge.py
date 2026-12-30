@@ -449,7 +449,10 @@ def main() -> int:
     )
     merged["report_id"] = report["id"] if report else None
     out = args.work / args.city / "merged.json"
+    # A town the agents do not search has the sweep's rows only, and no folder yet.
+    out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(merged, ensure_ascii=False), encoding="utf-8")
+    print("sweep report:", report["created_at"][:10] if report else "none waits")
     print(summary(merged, deep))
     return 0
 

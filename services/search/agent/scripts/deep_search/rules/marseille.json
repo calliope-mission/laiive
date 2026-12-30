@@ -1,0 +1,30 @@
+{
+ "city": "Marseille",
+ "halls": {
+  "6MIC Aix-en-Provence": "6MIC",
+  "6MIC - Aix-en-Provence": "6MIC",
+  "6MIC Club": [
+   "6MIC",
+   "Club"
+  ],
+  "L'Aréna du Pays d'Aix": "Arena du Pays d'Aix",
+  "Pasino Grand - Aix-en-Provence": "Le Pasino Grand",
+  "Théâtre du Jeu de Paume": "Théâtre du Jeu de Paume",
+  "Eglise Saint-Jean-de-Malte": "Église Saint-Jean-de-Malte",
+  "Cosquer Méditerranée": "Grotte Cosquer Méditerranée",
+  "Le Silo": "Le Cepac Silo",
+  "Cabaret Étoile Bleue": "Cabaret Théâtre L'Étoile Bleue"
+ },
+ "hall_town": {
+  "6MIC": "Aix-en-Provence",
+  "Arena du Pays d'Aix": "Aix-en-Provence",
+  "Le Pasino Grand": "Aix-en-Provence",
+  "Théâtre du Jeu de Paume": "Aix-en-Provence",
+  "Église Saint-Jean-de-Malte": "Aix-en-Provence"
+ },
+ "out_halls": [
+  "Marseille",
+  "Aix-en-Provence",
+  "Grande Salle"
+ ]
+}

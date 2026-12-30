@@ -1,0 +1,14 @@
+{
+ "city": "Settimo Torinese",
+ "out_towns": [
+  "Roma",
+  "Torino"
+ ],
+ "groups": [
+  {
+   "group": "Casa del Jazz in Roma, which the sweep files under this town",
+   "verdict": "out",
+   "source": "casadeljazz\\.com"
+  }
+ ]
+}

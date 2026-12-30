@@ -1,7 +1,7 @@
 """Save what a deeper search is compared against: the graph's coming nights and halls,
 and the sweep reports that wait for a decision.
 
-    docker exec laiive-search python -m agent.scripts.deep_search.snapshot data/deep/2026-12-31
+    docker exec laiive-search .venv/bin/python -m agent.scripts.deep_search.snapshot data/deep/2026-12-31
 
 Reads Aura and Supabase, writes neither. Writes `<work>/graph.json` and
 `<work>/reports.json`. Run it in the search container: its driver is the one
