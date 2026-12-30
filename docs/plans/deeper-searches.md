@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: the weekly run of Thursday 2026-12-31, the eight cities with the readers that have no shell and the eight towns from their sweeps (first reopen the session that holds the reminder)
+next: the weekly run of Thursday 2026-12-31 at 15:37, the eight cities with the readers that have no shell and the eight towns from their sweeps (`review.py` must have `join_twins` in this folder before it)
 ---
 # Deeper searches
 
@@ -108,8 +108,13 @@ The week's sweep rows can come with the judge's verdicts (`sweep_review.json`, s
 - [x] The search agents have no shell, 2026-12-30 (see "Readers without a shell").
 - [x] A rules file for Torino, each of its five towns, Marseille and Girona, 2026-12-30 (see
       "The eight towns only the sweep reads").
-- [ ] The 24 nights of 2026-12-24 that are in the graph twice: take one of each out. An Aura
-      write, for the owner to OK.
+- [x] The 24 nights of 2026-12-24 that were in the graph twice: the thinner of each pair is
+      hidden since 2026-12-30, with the owner's OK (see "The double nights").
+- [x] 30 more double nights, found that day: hidden too, with the owner's OK.
+- [x] The review compares the kept rows again once it has named their halls, and the snapshot
+      carries the artists: branch `fix/deep-search-double-nights`, 2026-12-30.
+- [ ] 8 double nights are left, at two hours or with one hour not known: hide one of each. And copy
+      the 20 ticket links that only a hidden night has. Two Aura writes, for the owner to OK.
 - [ ] Every week: the eight cities again. Log below.
 - [ ] A weekly run that needs no Claude Code session. To design with the owner. What a
       design must settle: where it runs (the local Docker, like the sweep), what reads the
@@ -119,13 +124,14 @@ The week's sweep rows can come with the judge's verdicts (`sweep_review.json`, s
 
 ## How the weekly run is kept up until then
 
-- A reminder inside the Claude Code session of 2026-12-24 fires every Thursday at 15:07 and
-  starts the search. It lives only while that session stays open, and it ends by itself
-  after 30 days (about 2027-01-23).
-- A session opened before 2026-12-30 does not know the agent type `deep-search-reader`: a
-  running session does not notice an agents folder made after it started (tried that day).
-  Close it without stopping its tasks and open it again with `claude --resume`. The reminder
-  comes back with it.
+- A reminder inside an open Claude Code session fires every Thursday at 15:07 and starts the
+  search. It lives only while that session stays open, and it ends by itself after 30 days.
+- Since 2026-12-30 it is in the session named "Agentic-audit skill for repository". It comes up to
+  30 minutes late: the first run is Thursday 2026-12-31 at 15:37. It ends about 2027-01-29. The
+  session of 2026-12-24 that held it before is closed.
+- A session opened before 2026-12-30 may not know the agent type `deep-search-reader`. One saw it
+  two hours after its folder was made, two others did not. Look at the list of agent types before
+  the search. If it is missing, use a new session.
 - Claude Code's memory holds the instruction too, so a new session offers the search when
   the week's run is missing.
 - Nothing else repeats it. If the laptop is off on Thursday, the week is skipped until a
@@ -224,6 +230,46 @@ Written is more than keep where the owner let a kind of doubt in.
 - On the seven cities of 2026-12-24 the new code gives the same merge, byte for byte, and the same
   verdict on every other row.
 
+## The double nights (2026-12-30)
+
+- 54 nights were in the graph twice. One of each pair is hidden now, in two batches the owner
+  agreed to: the 24 that the sweep's rows doubled on 2026-12-24, then 30 more at the same hour. 27
+  of these are at L'Auditori in Barcelona, and one each in San Francisco (Boof, 31 December),
+  Marseille (Acid Arab, 9 January) and Milano (Respighi, 19 February).
+- Hidden means the status `cancelled`, set with the graph writer's own `update_event`. Nothing is
+  deleted and the other night did not change. The one with fewer artists goes. Where both have as
+  many, the one from the hall's own page stays, else the one with a price, else the older. The
+  chat's own query finds the 54 that stay and none of the hidden ones.
+- To bring one back, set its status to `scheduled`. The graph already held 125 cancelled nights,
+  so the status alone does not tell these apart. Their uids start with:
+  `be289cfd` `93170ec3` `ac8f9809` `2621e779` `9e022679` `c6f84d39` `4aa16264` `179eb93f`
+  `e8e9dbf4` `f009e881` `d8f4f0e1` `fecbec74` `5870dbb6` `427719d3` `5ebbed4e` `9ab23099`
+  `349e7f16` `705d4de3` `960646d0` `434bad4a` `1999bd24` `6d3a100b` `ed5475af` `d261f07e`
+  `5ee74289` `f75671a8` `0719191f` `ddc305d1` `c56c0285` `717e158b` `a2804c6a` `a33c79dc`
+  `7c490ddd` `4a37fdfd` `3c207915` `59011e75` `f80b0b5c` `45955af4` `6402226e` `c9ffd227`
+  `44618c18` `1ca5d129` `2e318b3f` `5868fbb9` `0cee3d6e` `938dba48` `ce0880e6` `5c54b4a5`
+  `61206f12` `7956d37f` `b08f906d` `7ae0e62e` `d0d6cd6d` `c8dfcc8b`
+- A hidden night keeps its place: the writer refuses the same name in the same hall that day,
+  whatever its status.
+- What that choice overlooked: 20 of the nights that stay have no ticket link, and their hidden
+  twin has one.
+- Left in the graph, whatever the hour: 11 pairs. Eight are one concert each, five of them the
+  Orchestra Sinfonica di Milano's, two in Barcelona, one in London. Two are not clear and stay:
+  "Viva 2027!" and "Viva 2007!" in Lisboa, The Warden and Reality Unfolds in London. One is two
+  different shows, the opera scenes of two London music schools.
+
+Why they were written, and what `review` does since:
+
+- Two readers word one hall differently ("L'Auditori, Escenari Sala 1 Pau Casals", "L'Auditori de
+  Barcelona"). `merge` compares the halls as written and sees two. The rules then gave both one
+  name, and after that only an act with the very same name was noticed. Now `review` compares the
+  rows again (`join_twins`). The surer row stays and learns what its twin knew.
+- A row met the graph by its name only: "BOOF X DREAMHOUSE: NYE FT. LUSHIOUS MASSACR" against
+  "Boof". Now the snapshot carries the artists, and `review` compares them too. `merge` does not
+  need them: tried on five cities, no row changed.
+- On the rows of 2026-12-24 the first puts 36 out (29 in Barcelona, 6 in Milano, 1 in Lisboa) and
+  the second 2 (Boof, and Atjazz in London). All 38 were read one by one. No other verdict changed.
+
 ## What the first run of seven cities taught (2026-12-24)
 
 - 30 search agents, about 50 minutes each. The merge and the review took as long again.
@@ -268,6 +314,8 @@ Written is more than keep where the owner let a kind of doubt in.
 
 ## Decisions
 
+- 2026-12-30, owner: of a night that is in the graph twice, the thinner one is hidden, not deleted
+  (the 54 of "The double nights").
 - 2026-12-30, owner: Torino and its five towns, Marseille and Girona get a rules file each, so the
   weekly run covers them.
 - 2026-12-30, owner: the search agents get web tools and no shell.

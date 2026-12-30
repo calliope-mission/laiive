@@ -410,6 +410,64 @@ def test_two_rows_that_meet_under_one_hall_name_leave_one():
     assert final[1]["group"] == "twin after hall names were merged"
 
 
+def auditori(name, hall, n=0, **more):
+    row = deep(name, "2027-01-13", hall, n=n, **more)
+    return dict(row, town="Barcelona")
+
+
+SALA_1, CITY_LIST = "L'Auditori, Sala 1 Pau Casals", "L'Auditori de Barcelona"
+
+
+def test_one_concert_under_two_wordings_of_its_hall_is_one_night():
+    """27 nights of L'Auditori went in twice on 2026-12-24: the hall's page, the city's list."""
+    rows = [
+        auditori("Jove Capella Reial de Catalunya", SALA_1),
+        auditori('Concert "Jove Capella Reial de Catalunya"', CITY_LIST, 1, time="19:00", price_min=25),
+        auditori("Heroica de Beethoven", CITY_LIST, 2),
+    ]  # fmt: skip
+    assert len(merged_of(rows)["kept"]) == 3  # the merge sees two halls
+    first, second, other = final_of(rows, merge.load_rules("barcelona"))
+    assert (second["verdict"], second["group"]) == (
+        "out",
+        "twin after hall names were merged",
+    )
+    assert (first["verdict"], other["verdict"]) == ("keep", "keep")
+    # The row that stays has the hour and the price that only its twin knew.
+    assert first["draft"]["start_at"] == "2027-01-13T19:00:00"
+    assert (first["draft"]["price_min"], first["confirmed_by"]) == (25, 1)
+
+
+@pytest.mark.parametrize(
+    ("note", "decisions", "wanted"),
+    [
+        # A doubt joins the sure row, whichever comes first.
+        ("time unclear", {}, ["out", "keep"]),
+        # A row the rules put out takes nobody with it.
+        ("weekly, by rule", {}, ["out", "keep"]),
+        # The owner's answer on one row outranks this rule too.
+        (None, {"keys": {"rock-1": "keep"}}, ["keep", "keep"]),
+    ],
+)
+def test_of_two_wordings_the_surer_row_stays(note, decisions, wanted):
+    rows = [
+        auditori("Trio Orelon", SALA_1, note=note),
+        auditori('Concert "Trio Orelon"', CITY_LIST, 1),
+    ]
+    final = final_of(rows, merge.load_rules("barcelona"), decisions=decisions)
+    assert [item["verdict"] for item in final] == wanted
+
+
+def test_a_night_the_graph_knows_by_its_artists_is_not_written_again():
+    """The graph called it "Boof", the sweep by its headliner."""
+    row = deep("Dreamhouse NYE ft. Lushious Massacr", "2026-12-31", "Public Works")
+    held = graph([("Boof", "2026-12-31T21:00:00", "Public Works", "Porto")])
+    rules = {"city": "Porto"}
+    assert review.review_city(merged_of([row]), rules, held)[0]["verdict"] == "keep"
+    held["events"][0]["artists"] = ["Kyruh", "Lushious Massacr"]
+    final = review.review_city(merged_of([row]), rules, held)
+    assert final[0]["group"] == "the graph already holds this night"
+
+
 def test_a_price_takes_the_citys_currency():
     rows = [deep("Gig", "2027-01-10", "Jazz Cafe", price_min=12)]
     final = final_of(rows, {"city": "London", "currency": "GBP"})
