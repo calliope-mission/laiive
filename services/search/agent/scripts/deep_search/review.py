@@ -31,6 +31,7 @@ from agent.scripts.deep_search.merge import (
     SAME_HALL,
     SAME_NAME,
     TOWN_ALIASES,
+    TWIN_KNOWS,
     hall_match,
     load_rules,
     name_match,
@@ -228,6 +229,8 @@ def verdict(row: dict, city: City) -> tuple[str, str]:
     if answer:
         word, _, group = answer.partition(":")
         return word, group
+    if row.get("_twin"):
+        return "out", "twin after hall names were merged"
     text = {
         "venue": row.get("venue") or "",
         "name": row.get("name") or "",
@@ -268,6 +271,26 @@ def verdict(row: dict, city: City) -> tuple[str, str]:
     if "searcher unsure" in flags:
         return "doubt", "the searcher was unsure"
     return "keep", ""
+
+
+def join_twins(rows: list[dict], city: City) -> None:
+    """Compare the rows again, now that every hall has one name.
+
+    `merge` compares the halls as the readers wrote them. On 2026-12-24 it took 27
+    concerts for two each: "L'Auditori de Barcelona" and "L'Auditori, Sala 1 Pau
+    Casals". One row stays, a sure one before a doubt, and learns what its twin knew.
+    """
+    judged = [(verdict(row, city)[0], row) for row in rows]
+    nights: dict[tuple, list[dict]] = defaultdict(list)
+    for row in [r for word in ("keep", "doubt") for said, r in judged if said == word]:
+        night = nights[city.hall_key(row), row["date"][:10]]
+        first = next((r for r in night if name_match(r, row) >= SAME_NAME), None)
+        if first is None:
+            night.append(row)
+            continue
+        row["_twin"] = True
+        knew = {key: row.get(key) for key in TWIN_KNOWS}
+        first["also"] = [*first.get("also", []), knew, *row.get("also", [])]
 
 
 def good_hour(text: str | None) -> bool:
@@ -366,6 +389,7 @@ def review_city(
                 else entry["hall"]
             )
             found[hall] = entry
+    join_twins(rows, city)
     final = []
     for row in rows:
         word, group = verdict(row, city)
@@ -387,16 +411,6 @@ def review_city(
                 "source_url": source,
             }
         )
-    # One name, one day, one hall: the writer refuses the second.
-    seen = set()
-    for item in final:
-        if item["verdict"] == "out":
-            continue
-        draft = item["draft"]
-        same = (plain(draft["name"]), draft["start_at"][:10], draft["venue"])
-        if same in seen:
-            item["verdict"], item["group"] = "out", "twin after hall names were merged"
-        seen.add(same)
     # `merge` compares the deep rows with the graph. The sweep's rows had only the sweep's
     # own check, which misses a night the graph words differently.
     held = graph_nights(graph)
