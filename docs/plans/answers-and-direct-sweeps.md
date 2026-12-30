@@ -27,6 +27,8 @@ gone), and the composer turned "graph unreachable" into "a quiet spell in Barcel
   visitbergamo.net `/en/eventi` vs `/eventi`), because the writer's probe keys on name + venue +
   date and the two copies carry different venues ("Bergamo" vs the real hall).
   Owner (2026-10-08): auto-write stays on; the twins stay in the graph, to be studied from logs.
+  (Replaced: off in the `.env` since 2026-12-24, and the code's default becomes off too, owner,
+  2026-12-30, `search-failures.md` step 1.)
 - [x] 6. Sweep dedup widened, search service only: a language-twin page (`/en/…` beside `/…`)
   is never extracted; within a sweep, same name + day + city is one event and the copy with a
   real venue is kept; against the graph, `probe_duplicate` also matches same name + day

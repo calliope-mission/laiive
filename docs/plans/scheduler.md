@@ -126,7 +126,8 @@ next: read the first reports of Barcelona, Milano, Lisboa and Porto (Thursday 31
   `.env`, then `make search-up`; the container answers False). This replaces "accept it"
   of 2026-10-14. Every scheduled sweep now leaves a report that waits for a hand approve:
   eleven a week. What it answers: Madrid's first scheduled sweep would have opened twin
-  halls (`dedup.md`), and the four new cities have no review behind them.
+  halls (`dedup.md`), and the four new cities have no review behind them. (Owner,
+  2026-12-30: off becomes the default in the code too, `search-failures.md` step 1.)
 - Madrid is swept every week again (owner, 2026-12-23: "Launch a search for Madrid now,
   include it at the list of cities that have usual searches"). This replaces "Madrid,
   Barcelona and Berlin are no longer swept" for Madrid; Barcelona and Berlin stay out.
