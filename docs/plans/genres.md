@@ -135,6 +135,15 @@ similarity between genres lets the chat offer genres close to what was asked.
     metalcore -> "hard-dance-hard-techno-hardcore-makina" 0.80 (Wikidata's
     "hardcore" is both punk and techno); it only widens a search under 5 results.
     No NEAR yet for fado, k-pop, singer-songwriter's neighbours beyond acoustic.
+- [ ] 8. The backfill writes what was reviewed (audit of 2026-12-30).
+  - Today `backfill_genres.py` asks the model again on `--write` (`:52-63`), so what it writes is
+    not what the dry run showed. It also passes no embedder: `update_event` empties the night's
+    vector (`neo4j_writer.py:859-880`), and the search by meaning misses it until the weekly
+    backfill.
+  - Do: the dry run saves its rows to a file the owner can edit; `--write <file>` applies those rows
+    and asks no model, with an embedder.
+  - Tests: a row changed in the file is what gets written; a row taken out is left alone; a written
+    event has a vector.
 
 ## Decisions (step 7)
 - Owner, 2026-11-06: musicals, musical theatre, operetta, music shows and jam sessions

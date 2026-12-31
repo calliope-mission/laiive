@@ -63,6 +63,9 @@ ignores and the search container mounts as `/app/data/deep/<date>/`.
    files there. If the session does not know this agent type, stop and reopen the session.
 3. `merge <date> <city>`, then `review <date> <city> --halls` to find one hall under two
    spellings (each pair goes into `rules/<city>.json`), then `review <date> <city>`.
+   Until "Two nights become one" is fixed (see "Faults from the audit of 2026-12-30"), read in
+   `<city>/merged.json` the rows dropped as "hall worded differently" that name two towns or two
+   hours. A night dropped by mistake is told to the owner with the doubts.
 4. A `deep-search-reader` looks up the street address of every hall in `halls_no_address.json`
    and writes `<city>/addresses.json`; a second one spot-checks a sample of kept rows against
    their pages and writes `<city>/check.json`. The halls and the rows go in their messages,
@@ -116,11 +119,17 @@ The week's sweep rows can come with the judge's verdicts (`sweep_review.json`, s
 - [ ] 8 double nights are left, at two hours or with one hour not known: hide one of each. And copy
       the 20 ticket links that only a hidden night has. Two Aura writes, for the owner to OK.
 - [ ] Every week: the eight cities again. Log below.
+- [ ] The faults the audit found in the merge, the review and the write (see "Faults from the
+      audit of 2026-12-30").
 - [ ] A weekly run that needs no Claude Code session. To design with the owner. What a
       design must settle: where it runs (the local Docker, like the sweep), what reads the
       halls' calendars (the discovery pipeline's `agendas` stage already does this for
       Bergamo: a city file in `agent/cities/` plus the stage may be most of the answer),
       what it costs per city, and who reviews (the judge of `sweep-judge.md`).
+      Input from the audit of 2026-12-30: a fixed job reads the halls' calendars every week, and
+      the agents come once a month to find new halls. First comparison, with nothing to build:
+      Bergamo's Wednesday `agendas` queue against Thursday's rows, hall by hall: found, missed,
+      price. Then Porto's hall pages.
 
 ## How the weekly run is kept up until then
 
@@ -159,7 +168,8 @@ Written is more than keep where the owner let a kind of doubt in.
 - 10,444 rows went through the graph writer in about 2 hours 20 minutes: 10,443 created, one
   already there (a Salt night from the Girona sweep). No row failed.
 - About 70 minutes in (18:47 UTC) OpenAI began to answer every call with "your API key has
-  been invalidated". The writer treats the embedding as best effort, so the nights were still
+  been invalidated". (The owner had switched the key off, 2026-12-30: it was not a leak.)
+  The writer treats the embedding as best effort, so the nights were still
   written, without one. Counted after the write: 7,060 of 14,844 events, 6,768 of 14,323
   artists and 744 of 2,269 halls have no embedding.
 - What that costs: the chat finds these nights by city, date and hall. Its
@@ -270,6 +280,41 @@ Why they were written, and what `review` does since:
 - On the rows of 2026-12-24 the first puts 36 out (29 in Barcelona, 6 in Milano, 1 in Lisboa) and
   the second 2 (Boof, and Atjazz in London). All 38 were read one by one. No other verdict changed.
 
+## Faults from the audit of 2026-12-30
+
+Read in the scripts, and counted on the files of 2026-12-24. Nothing is fixed yet, so the run of
+2026-12-31 still has them. Until then, read the rows `merge` drops as "hall worded differently"
+when the two rows name two towns or two hours: about 100 on the files of 2026-12-24.
+
+- [ ] Two nights become one. Two rows of one day with the same name are joined whatever the hall and
+      the town (`merge.py:187-188`): 202 of 15,759 rows on 2026-12-24, 94 of them at two hours and
+      12 in two towns. Ten of those 12 are plainly two concerts, one of them lost each time: a
+      Candlelight programme in Sabadell and in Barcelona, a New Year's concert in Porto and in Vila
+      Nova de Gaia. Others are right: Nitsa is Sala Apolo's club night. Do: rows of two towns are
+      never joined; unlike halls in one town are joined only at the same hour, else both stay and
+      the owner sees a doubt. Test: those two pairs stay apart, and one hall under two wordings at
+      one hour is one night.
+- [ ] A doubt gets lost, in three ways. A dropped twin hands over its facts but not its note, so
+      "not confirmed" goes with it (`merge.py:90-102`; 9 rows on 2026-12-24). A group the owner let
+      in is read before "the searcher was unsure" (`review.py:243-249, 272`). An unsure twin settles
+      a sweep row the judge doubted (`review.py:264`). Do: the note goes with the twin, and an
+      unsure row is a doubt unless the owner answered on it. Test: each of the three ends as a
+      doubt.
+- [ ] A part that is missing or broken stops the merge. An unreadable file is one printed line and a
+      part that never came is not noticed (`merge.py:221-226`), so the city looks finished. Do: the
+      session names the parts it sent out, and `merge` stops when one has no rows. Test: one part
+      too few, one broken file.
+- [ ] The write says how it ended. It runs detached, so its last line is lost. A row the writer
+      calls `invalid` is never tried again, even after a fix (`write.py:25`). A row that answers
+      `error` is not tried again in that run, only a crash is (`:71-89`). A night written without
+      its embedding is a warning nobody reads: 7,060 on 2026-12-24. Do: the counts and the failed
+      rows go in a file beside `results.tsv`; `error` is tried again; five failed embeddings in a
+      row stop the write. Test: each with a stub writer.
+- [ ] Small: a ticket link goes in as the reader typed it (`review.py:319`; the check planned in
+      `promoter-limits.md` covers it); the doubts page shows neither the note nor the row's key
+      (`doubts.py:45-57`), which an answer on one row needs; there is no undo, though `results.tsv`
+      holds the uids; nothing stops two writes at once.
+
 ## What the first run of seven cities taught (2026-12-24)
 
 - 30 search agents, about 50 minutes each. The merge and the review took as long again.
@@ -314,6 +359,8 @@ Why they were written, and what `review` does since:
 
 ## Decisions
 
+- 2026-12-30, owner: the agents stay weekly until the automated run is designed. The audit's idea,
+  a fixed job every week and the agents once a month, is input for that design.
 - 2026-12-30, owner: of a night that is in the graph twice, the thinner one is hidden, not deleted
   (the 54 of "The double nights").
 - 2026-12-30, owner: Torino and its five towns, Marseille and Girona get a rules file each, so the

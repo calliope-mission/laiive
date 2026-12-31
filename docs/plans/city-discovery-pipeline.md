@@ -32,7 +32,8 @@ of search measured. Bergamo (province) is the first city profile.
 - Code owns dates, radius, dedup. Models only extract and name. Names go through the
   resolver approach (`retriever/agent/stages/resolver.py` + `clarifier.py`), no new matcher.
 - Dry run first. `SEARCH_SWEEP_AUTO_WRITE` default unchanged. A per-source "trusted" flag
-  may be proposed, not implemented without OK.
+  may be proposed, not implemented without OK. (Owner, 2026-12-30: that default becomes off,
+  `search-failures.md`.)
 - No GitHub Actions. Cadence is a make target or a local OS scheduler.
 - Instagram only through Apify actors on public data, no login, no instagram.com fetch.
 - Tracking files: this plan only. Registries and queues are product data.
@@ -423,7 +424,8 @@ of search measured. Bergamo (province) is the first city profile.
           to candidate. The second run made 23 of 55 active.
         - The last 22 bars (owner, 2026-11-12: the Tavily account had spent 737 of its
           2,200 credits, "go with the 22 bars"): the pipeline's Tavily month cap rose from
-          600 to 1,000 (`runs.BUDGETS`). One run: 13 active, 2 silent, 7 candidate (four
+          600 to 1,000 (`runs.BUDGETS`). (Owner, 2026-12-30: Tavily gives 1,000 a month in
+          all, not 2,200.) One run: 13 active, 2 silent, 7 candidate (four
           of them because no post is from the town or the province); Tavily 24 (602 of
           1,000 this month), Apify $0.26. Every row of the province is probed now.
         - Not targets (owner, 2026-11-12), dropped through the review route with a note:
@@ -505,6 +507,43 @@ of search measured. Bergamo (province) is the first city profile.
       - Decision for the owner at the time: keep the OpenAI description as the fallback
         when Claude refuses or the key is missing (proposed), or fail loud.
 - [ ] Aura writes only with explicit OK, approved items only, through `neo4j_writer.py`.
+
+### From the audit of 2026-12-30, before Phase 5
+Read in the code; measured only where it says so.
+- [ ] A date off a web page is checked by code before it counts. The agenda stage gives every field
+      0.9 because the page stated it (`agendas.py:31, 56-65`) and hands on an empty list of doubts
+      (`:143`). On the Ink Club page the model alone returned 101 nights, 35 of them wrong and still
+      to come (`evals/inkclub_dates`). The sweep reads that site with its own rules; this stage does
+      not know them. Do: compare the weekday beside the date with the date, as for a caption
+      (`check_draft`); a mismatch is a doubt and lowers the confidence; a date with no weekday gets
+      less than 0.9. Test: the study's Ink Club page raises its wrong weekdays as doubts.
+- [ ] The hand-listed sites are left to the sweep (owner, 2026-12-30; replaces "every active dated
+      site" of 2026-11-10). It has each site's reading rules. `agenda_pages` (`agendas.py:41-53`)
+      skips a site of `SEED_SOURCES` or a subdomain of one (`learning._seeded`). Cost accepted:
+      their nights come with the weekly report, not in this queue. Test: a listed site is not
+      fetched, a bar's own site is.
+- [ ] A caption that announces several nights gives them all. `merge` keeps the first
+      (`extract.py:502`) and the post is marked as read, so the others are lost. One item a night.
+      Test: a caption with three dates gives three items.
+- [ ] A post whose poster could not be read comes back. It waits for the next run only when its
+      caption said nothing (`extract.py:994-1000`). When the caption gave the name and the poster
+      held the date, the post counts as undated and is marked as read. Test: such a post stays
+      unread after a failed poster read.
+- [ ] No post is paid for twice. First count how many were, read only. The code has two causes:
+  - The memory of read posts asks for 20,000 rows in one request (`collect.py:58-70`). Supabase
+    gives 1,000 at most unless told otherwise, so older posts look new: bought, read and queued
+    again. Read it in pages, and the two other long reads too (`extract.py:746, 777`).
+  - All accounts are asked from one date, a day before the quietest one's last post, up to 60 days
+    back (`collect.py:73-83`). The busier accounts are billed again for posts already read. Ask in
+    groups of accounts with a like date.
+- [ ] A night turned down stays turned down. A new read is compared with the pending nights only
+      (`extract.py:767-789`), so a rejected one comes back. Compare with every night still to come,
+      whatever its status. Test: reject one web night, run `make agendas`: no new row.
+- [ ] Small: the weekday check does not know "mer", "gio" and "ven", the short days of Italian
+      posters (`laiive_shared/checks.py:29-42`); the review page does not say which required field
+      is missing, though the row holds it (`extract.py:890`); nights already past stay in the queue
+      (`review.py:69-82`); after a long pause the estimate passes the run's $2 and every collect
+      stops before it starts (`collect.py:151-156`).
 
 ### Phase 5: finish
 - [ ] Plan to done, moved to `docs/plans/done/`. PR to `origin develop`.

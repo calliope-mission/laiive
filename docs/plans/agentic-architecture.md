@@ -5,27 +5,34 @@ next: session 2, promoter submission (pusher), in a fresh session
 ---
 # Agentic architecture
 
-Turn the audit of 2026-12-15 into design decisions, one AI system per session, before any code changes. Each session ends with my decisions written here and the work placed in a plan. The code changes come later, in those plans, one step at a time.
+Turn the audit into design decisions, one AI system per session, before any code changes. Each session ends with my decisions written here and the work placed in a plan. The code changes come later, in those plans, one step at a time.
 
-The audit is in `job-reports/agentic-audit/`: `agentic-architecture-report.html` for the diagrams, `report-data.json` for the text, at commit `28d840e`. Both are git-ignored, so the table keeps the main findings.
+The audit is the one of 2026-12-30, in `job-reports/agentic-audit/`: `agentic-architecture-report-2026-12-30.html` for the diagrams, `report-data-2026-12-30.json` for the text, at commit `edb81c2`. Both are git-ignored, so the table keeps the main findings. It replaces the audit of 2026-12-15 (commit `28d840e`), which session 1 used: five sessions then, eight systems now.
 
 ## Status
 
 | # | Session | Audit verdict | Main findings | Already decided or planned | Status |
 |---|---|---|---|---|---|
-| 1 | Chat turn and voice input (retriever) | chat: simplify; voice: keep | History has no size limit, and three model calls re-read it. The voice cap counts bytes; the bill counts minutes. Model-written Cypher rests on an untested guard. A failed search is answered as "nothing on". | `guardrails` part 1: per-request cost and row ceilings, and an `EXPLAIN` read-only proof for the query the audit proposes to retire. `model-routing`: one call layer, `llm.py`, with retries, cost and tracing; no time limit named. | done 2026-12-17: `done/chat-and-voice-limits` (live and audited again 2026-12-28), `retrieval-accuracy` |
-| 2 | Promoter submission (pusher) | extend | Turns have no size, count or output limit. A reply that will not parse looks like an empty draft. The flyer read has no prompt version and no eval. | `admin-reviews`: the pusher eval set waits for my labelled flyers, voice notes and documents. | todo |
-| 3 | City sweep (search) | extend | Auto-write publishes rows a person would drop: 136 of 249 in four October reviews. A failed duplicate check leaves a row new. Held rows can never be approved after auto-write. | Mine, 2026-10-08: auto-write stays on (`answers-and-direct-sweeps`). `scheduler`: weekly sweeps auto-write. | todo |
-| 4 | City discovery (search) | restructure | Posts are marked seen before they are read, so a stop or a crash loses paid posts. Trusted auto-write rests on a fixed 0.9 score. Rejected nights and seen posts come back. | `city-discovery-pipeline`, blocked on me: the Prefect login, then the GATE 5 queue review. | todo |
-| 5 | Offline tools | extend | `backfill_genres.py --write` asks the model again instead of writing the reviewed list, and drops each written event from vibe search. A stalled case kills an eval run. | `genres` step c: the backfill ran with my OK. | todo |
+| 1 | Chat turn (retriever) | keep (was simplify) | A failed place lookup is answered as "nothing on", and stored. Event names and descriptions reach the reply model as system text. The turn as a whole has no time limit, only its parts. | Its limits are live (`done/chat-and-voice-limits`). Lookup: `failed-place-lookup`. Event text: `guardrails` part 1. The turn's time limit is not planned. | done 2026-12-17 |
+| 2 | Promoter submission (pusher) | extend | No daily ceiling, no size limit of its own, no time limits. A new draft replaces the form. The duplicate rule misses one night worded two ways. | `promoter-limits` holds this session's work. `promoter-form-keeps-edits`, `dedup`. Session 1's rules on ceilings and time limits. | next |
+| 3 | City sweep (search) | extend | Auto-write is on unless the `.env` says no. A failed check counts as new, a failed question as nothing. Twin nights pass and weekly parties are held. No time limits, no tracing. | `search-failures`, `dedup`, `sweep-judge` step 4. Mine, 2026-12-30: nobody approves the weekly reports (`deeper-searches`). | todo |
+| 4 | City discovery (search) | extend (was restructure) | Dates read off web pages are not checked and still score 0.9. Nights are lost and posts are paid twice. Rejected nights come back. | `city-discovery-pipeline`, blocked on my review of the queue (GATE 5). | todo |
+| 5 | Graph backfill (search), new | keep | Its paid lookups are counted nowhere. An outage is stored as "no such place" for seven days. One failed status check starts a second paid job. | All three are placed: `failed-place-lookup`, `search-failures`. | todo |
+| 6 | Deeper search (Claude Code), new | restructure | Different nights become one, and doubts get lost. A failed step looks like success. | The readers have no shell since #405. `deeper-searches`: the faults, and the automated run still to design. | todo |
+| 7 | Offline tools | extend | The genre script writes new guesses, not the reviewed ones. The readers of flyers, captions, addresses and genres lack test cases. An edited prompt can ship unmeasured. | `genres` step 8, `guardrails` part 1. | todo |
+| 8 | Voice input (retriever) | keep | How often a name is misheard is not known. The 90 s cut is not tested on the laptop. | I skipped the recordings on 2026-12-17 and again on 2026-12-30. | done 2026-12-17; the rest is last |
 
-Findings that span systems are decided where they first come up and reused after: no daily spend limit per caller, no time limit on model calls or graph reads, model output written to the live graph with no person checking, and no tracing in the search service and most offline tools.
+Outside the table: the gateway holds no AI system, but its proxy library needs an upgrade, and that comes first: `gateway-proxy-upgrade`.
 
-Why this order: the live public systems first, then the promoter chat, which shares their missing limits. The search service is next; its weekly sweeps are not running yet (`scheduler` is blocked). The sweep comes before discovery because its write-gate answer also covers discovery's trusted path. The offline tools are last: I run them by hand, and the audit gave them priority 2.
+Findings that span systems are decided where they first come up and reused after: no time limit on model calls (pusher, search), no tracing in the search service, five rules for "the same night", a failure that reads as an empty result.
+
+The order (mine, 2026-12-30): 1. `gateway-proxy-upgrade`. 2. `promoter-form-keeps-edits`. 3. `promoter-limits`, with session 2. 4. `failed-place-lookup`. 5. Event text as data, in `guardrails`. 6. The sweep with `search-failures`, then discovery, the backfill, the deeper search, the offline tools and voice. Why: the upgrade is overdue, then what a promoter loses today, then the limits.
+
+All of these but `promoter-limits` can be built without a session: their choices are under Decisions, "Second audit". A session settles what its row still leaves open.
 
 ## How a session runs
 
-1. Start in a fresh session. Read this plan, then the row's system in `report-data.json`. I open the HTML report at that system for its diagrams.
+1. Start in a fresh session. Read this plan, then the row's system in `report-data-2026-12-30.json`. I open the HTML report at that system for its diagrams.
 2. Check the audit against the code as it is now: open every `file:lines` the system's issues and proposal cite. Mark each finding still true, changed or gone, and drop the gone ones.
 3. Find what is already decided or planned on each finding: my decisions in plans (open and `done/`), in the root and component `CLAUDE.md` files and in `docs/adr/`, and open plans with steps on it. Show them before asking. A finding that goes against one of my decisions is asked as "keep the decision or change it", with the new evidence.
 4. Walk the design questions below, one question dialog each. A question opens with what the code does now, with `file:line`, and one [bracket] line on the idea behind it. Two to four options, the recommended one first; each states its cost in money, speed, work and new ways to fail; "keep as is" is always one of them. Skip a question with no finding and no proposed change, and write "no change".
@@ -137,3 +144,48 @@ is the last stop while nothing tops it up.
 - Reused by later sessions, asked again only as exceptions: daily ceilings in the gateway with
   the prepaid balances behind them; time limits where each service builds its clients; measuring
   before each change.
+
+### Second audit (owner, 2026-12-30)
+
+The report reads `edb81c2`. Its findings were checked against `develop` at `52cdcdd`; since the
+report only the deeper search has changed. Gone: the shell of the deeper search's readers (#405).
+The others still stand. New, from checking the gateway's library versions: `gateway-proxy-upgrade`.
+
+The repository is public, on purpose (owner, 2026-12-30). So a plan says what to build; what does
+not belong in public is in Claude Code's private memory on my laptop, note `private-plan-notes`.
+
+Decisions kept or changed, where the report went against one:
+
+1. Auto-write (mine, 2026-10-08: on; off in the `.env` since 2026-12-24). Changed: off in the code
+   too. Why: one lost line would publish a week of unread rows. Cost accepted: a new machine writes
+   nothing until someone switches it on. In `search-failures`.
+2. "The same night" (2026-10-08: only the search service compares across a whole town, so a promoter
+   is never refused over a similar name). Kept; only the code that compares two names is shared.
+   Cost accepted: the rules stay different, on purpose. In `dedup`.
+3. Taking over a swept night (2026-10-16: publishing creates and verifies in one go). Changed, once
+   `ownership-e3` can verify: the take-over then waits as a claim. Why: today the first promoter to
+   publish it owns it, verified. Cost accepted: until then it stays so.
+4. Hand-listed sites in discovery (2026-11-10: the agenda stage reads every active dated site).
+   Changed: the sweep alone reads them. Why: it has each site's reading rules and discovery has
+   not. Cost accepted: their nights come with the weekly report, not in the queue. In
+   `city-discovery-pipeline`.
+5. The weekly readers (2026-12-24: agents every week until automated). Kept until that run is
+   designed. The report's idea, a fixed job every week and the agents once a month, is input for it.
+   In `deeper-searches`.
+6. Voice (2026-12-17: no recordings to measure with). Kept, and no ffmpeg on the laptop either. Cost
+   accepted: nobody knows how often a name is misheard, and the test of the 90 s cut is skipped
+   here.
+
+Choices on new ground:
+
+7. The promoter's form: after a hand edit the chat may still change the field, starting from the
+   edited form. Not a lock. In `promoter-form-keeps-edits`.
+8. Steps: `gateway-proxy-upgrade`, `promoter-form-keeps-edits` and `promoter-limits` are
+   `urgent-product-fix`; `failed-place-lookup` is `retrieval`; `search-failures` is `supply`; event
+   text as data is an early step of `guardrails`, with no plan of its own.
+
+Facts from me:
+
+- OpenAI and Anthropic stay prepaid, as in session 1.
+- Tavily gives 1,000 credits a month.
+- I switched off the OpenAI key on 2026-12-24. It was not a leak.
