@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: the weekly run of Thursday 2026-12-31 at 15:37, the eight cities with the readers that have no shell and the eight towns from their sweeps (`review.py` must have `join_twins` in this folder before it)
+next: the weekly run of Thursday 2026-12-31 at 15:37, the eight cities with the readers that have no shell and the eight towns from their sweeps
 ---
 # Deeper searches
 
@@ -54,7 +54,10 @@ what it reads and writes. A week's files go in `services/search/data/deep/<date>
 ignores and the search container mounts as `/app/data/deep/<date>/`.
 
 1. `snapshot` (in the container): the graph's coming nights and halls, and the sweep reports
-   that wait. Read only.
+   that wait. Read only. The container has the code of the day its image was built (28 December,
+   on 2026-12-30), so send it this folder's script:
+   `docker exec -i laiive-search .venv/bin/python - data/deep/<date> < services/search/agent/scripts/deep_search/snapshot.py`
+   (`make search-up` would rebuild the image, but it restarts the service: never during a sweep).
 2. The search agents: one `deep-search-reader` per part of each city, never a general-purpose
    agent. It cannot open a file, so its message holds the city, the part, the window, the
    `sources` of the city's rules file when it has any (pages every agent of that city reads
@@ -116,8 +119,8 @@ The week's sweep rows can come with the judge's verdicts (`sweep_review.json`, s
 - [x] 30 more double nights, found that day: hidden too, with the owner's OK.
 - [x] The review compares the kept rows again once it has named their halls, and the snapshot
       carries the artists: branch `fix/deep-search-double-nights`, 2026-12-30.
-- [ ] 8 double nights are left, at two hours or with one hour not known: hide one of each. And copy
-      the 20 ticket links that only a hidden night has. Two Aura writes, for the owner to OK.
+- [x] The last 8 double nights hidden, and the 20 ticket links and the one price that only a
+      hidden night had copied to its twin, 2026-12-30, with the owner's OK.
 - [ ] Every week: the eight cities again. Log below.
 - [ ] The faults the audit found in the merge, the review and the write (see "Faults from the
       audit of 2026-12-30").
@@ -242,14 +245,17 @@ Written is more than keep where the owner let a kind of doubt in.
 
 ## The double nights (2026-12-30)
 
-- 54 nights were in the graph twice. One of each pair is hidden now, in two batches the owner
-  agreed to: the 24 that the sweep's rows doubled on 2026-12-24, then 30 more at the same hour. 27
-  of these are at L'Auditori in Barcelona, and one each in San Francisco (Boof, 31 December),
-  Marseille (Acid Arab, 9 January) and Milano (Respighi, 19 February).
+- 62 nights were in the graph twice. One of each pair is hidden now, in three batches the owner
+  agreed to:
+  - the 24 that the sweep's rows doubled on 2026-12-24;
+  - 30 more at the same hour: 27 at L'Auditori in Barcelona, and one each in San Francisco (Boof,
+    31 December), Marseille (Acid Arab, 9 January) and Milano (Respighi, 19 February);
+  - 8 whose two hours differ or where one is not known: five of the Orchestra Sinfonica di Milano,
+    two in Barcelona, one in London.
 - Hidden means the status `cancelled`, set with the graph writer's own `update_event`. Nothing is
   deleted and the other night did not change. The one with fewer artists goes. Where both have as
   many, the one from the hall's own page stays, else the one with a price, else the older. The
-  chat's own query finds the 54 that stay and none of the hidden ones.
+  chat's own query finds the 62 that stay and none of the hidden ones.
 - To bring one back, set its status to `scheduled`. The graph already held 125 cancelled nights,
   so the status alone does not tell these apart. Their uids start with:
   `be289cfd` `93170ec3` `ac8f9809` `2621e779` `9e022679` `c6f84d39` `4aa16264` `179eb93f`
@@ -258,15 +264,15 @@ Written is more than keep where the owner let a kind of doubt in.
   `5ee74289` `f75671a8` `0719191f` `ddc305d1` `c56c0285` `717e158b` `a2804c6a` `a33c79dc`
   `7c490ddd` `4a37fdfd` `3c207915` `59011e75` `f80b0b5c` `45955af4` `6402226e` `c9ffd227`
   `44618c18` `1ca5d129` `2e318b3f` `5868fbb9` `0cee3d6e` `938dba48` `ce0880e6` `5c54b4a5`
-  `61206f12` `7956d37f` `b08f906d` `7ae0e62e` `d0d6cd6d` `c8dfcc8b`
+  `61206f12` `7956d37f` `b08f906d` `7ae0e62e` `d0d6cd6d` `c8dfcc8b` `ab8018dc` `97cb9845`
+  `cce4e432` `924741df` `e1b82c71` `03b28663` `35ce054c` `7097572b`
 - A hidden night keeps its place: the writer refuses the same name in the same hall that day,
   whatever its status.
-- What that choice overlooked: 20 of the nights that stay have no ticket link, and their hidden
-  twin has one.
-- Left in the graph, whatever the hour: 11 pairs. Eight are one concert each, five of them the
-  Orchestra Sinfonica di Milano's, two in Barcelona, one in London. Two are not clear and stay:
-  "Viva 2027!" and "Viva 2007!" in Lisboa, The Warden and Reality Unfolds in London. One is two
-  different shows, the opera scenes of two London music schools.
+- That choice looked at the line-up and not at the ticket link: 20 of the nights that stayed had
+  none, and their hidden twin had one. The links were copied over the same day, and one price.
+- Left in the graph, whatever the hour: three pairs. Two are not clear and stay: "Viva 2027!" and
+  "Viva 2007!" in Lisboa, The Warden and Reality Unfolds in London. One is two different shows,
+  the opera scenes of two London music schools.
 
 Why they were written, and what `review` does since:
 
@@ -362,7 +368,8 @@ when the two rows name two towns or two hours: about 100 on the files of 2026-12
 - 2026-12-30, owner: the agents stay weekly until the automated run is designed. The audit's idea,
   a fixed job every week and the agents once a month, is input for that design.
 - 2026-12-30, owner: of a night that is in the graph twice, the thinner one is hidden, not deleted
-  (the 54 of "The double nights").
+  (the 62 of "The double nights"). The one that stays takes the ticket link or the price that
+  only its twin had.
 - 2026-12-30, owner: Torino and its five towns, Marseille and Girona get a rules file each, so the
   weekly run covers them.
 - 2026-12-30, owner: the search agents get web tools and no shell.
