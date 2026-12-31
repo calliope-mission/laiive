@@ -167,7 +167,7 @@ repos:
   # 7. The gate on push (no GitHub CI since 2026-10-17, see CLAUDE.md)
   #######################################################################
   # Everything ci.yml used to run, kept in the Makefile so it is the same
-  # command by hand. Ten to fifteen minutes; `git push --no-verify` is for a
+  # command by hand. Four to seven minutes; `git push --no-verify` is for a
   # work-in-progress push that no PR will be opened from.
   - repo: local
     hooks:
