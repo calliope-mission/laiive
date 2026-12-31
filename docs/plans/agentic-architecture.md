@@ -22,11 +22,11 @@ The audit is the one of 2026-12-30, in `job-reports/agentic-audit/`: `agentic-ar
 | 7 | Offline tools | extend | The genre script writes new guesses, not the reviewed ones. The readers of flyers, captions, addresses and genres lack test cases. An edited prompt can ship unmeasured. | `genres` step 8, `guardrails` part 1. | todo |
 | 8 | Voice input (retriever) | keep | How often a name is misheard is not known. The 90 s cut is not tested on the laptop. | I skipped the recordings on 2026-12-17 and again on 2026-12-30. | done 2026-12-17; the rest is last |
 
-Outside the table: the gateway holds no AI system, but its proxy library needs an upgrade, and that comes first: `gateway-proxy-upgrade`.
+Outside the table: the gateway holds no AI system, but its proxy library needed an upgrade, and that came first: `done/gateway-proxy-upgrade`, live since 2026-12-31.
 
 Findings that span systems are decided where they first come up and reused after: no time limit on model calls (pusher, search), no tracing in the search service, five rules for "the same night", a failure that reads as an empty result.
 
-The order (mine, 2026-12-30): 1. `gateway-proxy-upgrade`. 2. `promoter-form-keeps-edits`. 3. `promoter-limits`, with session 2. 4. `failed-place-lookup`. 5. Event text as data, in `guardrails`. 6. The sweep with `search-failures`, then discovery, the backfill, the deeper search, the offline tools and voice. Why: the upgrade is overdue, then what a promoter loses today, then the limits.
+The order (mine, 2026-12-30): 1. `gateway-proxy-upgrade`, done 2026-12-31. 2. `promoter-form-keeps-edits`. 3. `promoter-limits`, with session 2. 4. `failed-place-lookup`. 5. Event text as data, in `guardrails`. 6. The sweep with `search-failures`, then discovery, the backfill, the deeper search, the offline tools and voice. Why: the upgrade is overdue, then what a promoter loses today, then the limits.
 
 All of these but `promoter-limits` can be built without a session: their choices are under Decisions, "Second audit". A session settles what its row still leaves open.
 

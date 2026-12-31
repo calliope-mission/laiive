@@ -28,6 +28,7 @@ Run from `services/gateway`.
 ## Traps
 
 - A pusher route exists only if `proxy.ts` names it. No catch-all: `tests/auth-routing.test.ts` pins this.
+- The proxy library, not our code, keeps a path under its prefix. `tests/proxy-paths.test.ts` pins this: run it after any upgrade of `@fastify/http-proxy` or `@fastify/reply-from`.
 - Proxied uploads stream through, so Fastify's body limit never sees them. A new upload route goes into `UPLOAD_ROUTES` in `server.ts`.
 - A new route that writes to the graph goes into `WRITE_ROUTES` in `server.ts`, or the `WRITES_DISABLED` switch will not stop it.
 - Only the chat proxies parse the body (`proxyPayloads: false`), because the conversation log reads it. Never buffer a streamed answer.
