@@ -150,6 +150,9 @@ export function UserMenu() {
               Admin
             </MenuLink>
           )}
+          <MenuLink to="/privacy" icon="account" pro={pro} onNavigate={() => setOpen(false)}>
+            {t.menu.privacy}
+          </MenuLink>
           <button
             type="button"
             onClick={() => {

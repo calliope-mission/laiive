@@ -27,6 +27,7 @@ import { FollowUps } from "@/chat/FollowUps";
 import { followUps } from "@/chat/followUpRules";
 import { GenreChips } from "@/chat/GenreChips";
 import { Markdown } from "@/components/Markdown";
+import { PrivacyLink } from "@/components/PrivacyLink";
 import { ViewSwitch } from "@/chat/ViewSwitch";
 import { useAuth } from "@/components/AuthProvider";
 import { claimTarget } from "@/lib/claimTarget";
@@ -97,7 +98,12 @@ export default function Chat() {
   const [status, setStatus] = useState<string | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
   const [location, setLocation] = useState<UserLocation | null>(storedLocation);
-  const remember = (here: UserLocation) => setLocation(rememberLocation(here));
+  // Hands back the rounded position, the only one that may leave the browser.
+  const remember = (here: UserLocation) => {
+    const rounded = rememberLocation(here);
+    setLocation(rounded);
+    return rounded;
+  };
   const abortRef = useRef<AbortController | null>(null);
   const [view, setView] = useState<View>(storedView);
   // The families the genre chips hid from the map and the cards (spec §5);
@@ -463,10 +469,7 @@ export default function Chat() {
     <>
       {message.needsLocation && message.requestId && !location && index === lastIndex && (
         <ShareLocation
-          onShared={(here) => {
-            remember(here);
-            void send(messages[index - 1]?.content, here);
-          }}
+          onShared={(here) => void send(messages[index - 1]?.content, remember(here))}
         />
       )}
       {!message.needsLocation && !location && index === offerAt && (
@@ -635,14 +638,17 @@ export default function Chat() {
                 {/* Under the chips, for whoever is not a promoter: the one line
                     of the consumer chat that speaks to the other side. The
                     owner's words (2026-10-16); /promote says how it works. */}
-                {role !== "pro" && role !== "admin" && (
-                  <p className="max-w-sm text-center text-md leading-[1.4] text-text-muted">
-                    {t.chat.promoteAsk}{" "}
-                    <Link to="/promote" className={cn("inline-flex min-h-11 items-center", LINK)}>
-                      {t.chat.promoteCta}
-                    </Link>
-                  </p>
-                )}
+                <div className="flex flex-col items-center gap-1">
+                  {role !== "pro" && role !== "admin" && (
+                    <p className="max-w-sm text-center text-md leading-[1.4] text-text-muted">
+                      {t.chat.promoteAsk}{" "}
+                      <Link to="/promote" className={cn("inline-flex min-h-11 items-center", LINK)}>
+                        {t.chat.promoteCta}
+                      </Link>
+                    </p>
+                  )}
+                  <PrivacyLink />
+                </div>
               </div>
             ) : (
               <div className="mx-auto flex max-w-3xl flex-col gap-3.5 pt-4">

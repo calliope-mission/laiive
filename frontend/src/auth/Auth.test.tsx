@@ -80,6 +80,13 @@ describe("the promoter door, by email", () => {
   });
 });
 
+describe("the way to the privacy page", () => {
+  it.each(["/auth", "/auth?kind=pro"])("is under the form at %s", (path) => {
+    renderAuthAt(path);
+    expect(screen.getByRole("link", { name: en.menu.privacy })).toHaveAttribute("href", "/privacy");
+  });
+});
+
 describe("?next= — where a screen that sent you here wants you back", () => {
   it("returns an invited person to the link after an email sign-in", async () => {
     // The invitation flow's whole second half. This used to travel in the
