@@ -5,7 +5,7 @@ gateway, which keeps each batch untouched in Supabase `trace_batches`. This
 replays every batch into the Phoenix on this machine under `prod-<project>`,
 so production and local runs stay apart, deletes what Phoenix took, and
 writes Phoenix's daily cost per laiive project into `daily_costs` for the
-admin console.
+admin console. What it loads, Phoenix deletes after 90 days.
 
 A batch Phoenix refuses stays in Supabase for the next run (the cron drops it
 after 30 days). Run from services/retriever, Phoenix up (`make phoenix`):
@@ -120,17 +120,18 @@ CREATE_MODEL = """mutation ($input: CreateModelMutationInput!) {
 }"""
 
 
+def ask(phoenix: httpx.Client, query: str, variables: dict | None = None) -> dict:
+    """One GraphQL call to Phoenix, which answers 200 to a query it refuses."""
+    body = {"query": query, "variables": variables or {}}
+    answer = phoenix.post("/graphql", json=body).raise_for_status().json()
+    if answer.get("errors"):
+        raise RuntimeError(answer["errors"][0]["message"])
+    return answer["data"]
+
+
 def add_prices(phoenix: httpx.Client) -> list[str]:
     """The PRICES Phoenix lacks, added as custom models; the names added."""
-
-    def ask(query: str, variables: dict | None = None) -> dict:
-        body = {"query": query, "variables": variables or {}}
-        answer = phoenix.post("/graphql", json=body).raise_for_status().json()
-        if answer.get("errors"):
-            raise RuntimeError(answer["errors"][0]["message"])
-        return answer["data"]
-
-    edges = ask(MODELS)["generativeModels"]["edges"]
+    edges = ask(phoenix, MODELS)["generativeModels"]["edges"]
     known = {edge["node"]["name"] for edge in edges}
     added = []
     for name, (p_in, p_out) in PRICES.items():
@@ -146,11 +147,63 @@ def add_prices(phoenix: httpx.Client) -> list[str]:
         ]
         pattern = f"^{re.escape(name)}$"
         ask(
+            phoenix,
             CREATE_MODEL,
             {"input": {"name": name, "namePattern": pattern, "costs": costs}},
         )
         added.append(name)
     return added
+
+
+# What people wrote is in these traces, and the privacy page says 90 days
+# (docs/plans/privacy-page.md). The laptop's Phoenix also holds the eval runs and
+# other projects, so the limit is a policy of its own, never Phoenix's default.
+POLICY = {
+    "name": "laiive production: 90 days",
+    "cronExpression": "0 3 * * *",
+    "rule": {"maxDays": {"maxDays": 90}},
+}
+POLICIES = """{
+  projects { edges { node { id name } } }
+  projectTraceRetentionPolicies { edges { node {
+    id name projects { edges { node { id } } }
+  } } }
+}"""
+CREATE_POLICY = """mutation ($input: CreateProjectTraceRetentionPolicyInput!) {
+  createProjectTraceRetentionPolicy(input: $input) { __typename }
+}"""
+PATCH_POLICY = """mutation ($input: PatchProjectTraceRetentionPolicyInput!) {
+  patchProjectTraceRetentionPolicy(input: $input) { __typename }
+}"""
+
+
+def limit_traces(phoenix: httpx.Client) -> list[str]:
+    """Put each production project under POLICY; the names newly put there."""
+    found = ask(phoenix, POLICIES)
+    production = {
+        edge["node"]["id"]: edge["node"]["name"]
+        for edge in found["projects"]["edges"]
+        if edge["node"]["name"].startswith(f"{PREFIX}laiive")
+    }
+    policy = next(
+        (
+            edge["node"]
+            for edge in found["projectTraceRetentionPolicies"]["edges"]
+            if edge["node"]["name"] == POLICY["name"]
+        ),
+        None,
+    )
+    held = {e["node"]["id"] for e in policy["projects"]["edges"]} if policy else set()
+    missing = [project for project in production if project not in held]
+    if missing and policy:
+        ask(
+            phoenix,
+            PATCH_POLICY,
+            {"input": {"id": policy["id"], "addProjects": missing}},
+        )
+    elif missing:
+        ask(phoenix, CREATE_POLICY, {"input": {**POLICY, "addProjects": missing}})
+    return [production[project] for project in missing]
 
 
 def daily_costs(phoenix: httpx.Client, days: int) -> list[dict]:
@@ -208,6 +261,8 @@ def main() -> None:
         print(f"prices added to Phoenix: {', '.join(added)}")
     loaded, failed = pull(supabase, phoenix)
     print(f"{loaded} batches loaded into Phoenix, {failed} left for the next run")
+    if limited := limit_traces(phoenix):
+        print(f"deleted after 90 days from now on: {', '.join(limited)}")
 
     rows = daily_costs(phoenix, args.days)
     if rows:

@@ -84,3 +84,57 @@ def test_only_the_missing_prices_are_added():
     haiku = created[0]
     assert haiku["namePattern"] == r"^claude\-haiku\-5\-5$"
     assert [c["costPerMillionTokens"] for c in haiku["costs"]] == [0.10, 0.50]
+
+
+def _phoenix_with(policies: list[dict]):
+    """A Phoenix with two production projects, the evals and somebody else's."""
+    import httpx
+
+    sent = []
+    names = ["prod-laiive-retriever", "prod-laiive-pusher", "laiive-evals", "other"]
+
+    def phoenix(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        if "mutation" in body["query"]:
+            sent.append(body["variables"]["input"])
+            return httpx.Response(200, json={"data": {}})
+        projects = [{"node": {"id": f"id-{name}", "name": name}} for name in names]
+        data = {
+            "projects": {"edges": projects},
+            "projectTraceRetentionPolicies": {"edges": [{"node": p} for p in policies]},
+        }
+        return httpx.Response(200, json={"data": data})
+
+    transport = httpx.MockTransport(phoenix)
+    return httpx.Client(base_url="http://phoenix", transport=transport), sent
+
+
+def _policy(name: str, *projects: str) -> dict:
+    held = [{"node": {"id": f"id-{project}"}} for project in projects]
+    return {"id": "policy", "name": name, "projects": {"edges": held}}
+
+
+def test_only_production_traces_get_the_90_days():
+    from agent.scripts.evals.traces import limit_traces
+
+    client, sent = _phoenix_with([_policy("Default", "prod-laiive-retriever")])
+    assert limit_traces(client) == ["prod-laiive-retriever", "prod-laiive-pusher"]
+    (created,) = sent
+    assert created["rule"] == {"maxDays": {"maxDays": 90}}
+    assert created["addProjects"] == [
+        "id-prod-laiive-retriever",
+        "id-prod-laiive-pusher",
+    ]
+
+
+def test_a_new_production_project_joins_the_policy_and_then_nothing_is_sent():
+    from agent.scripts.evals.traces import POLICY, limit_traces
+
+    client, sent = _phoenix_with([_policy(POLICY["name"], "prod-laiive-retriever")])
+    assert limit_traces(client) == ["prod-laiive-pusher"]
+    assert sent == [{"id": "policy", "addProjects": ["id-prod-laiive-pusher"]}]
+
+    both = _policy(POLICY["name"], "prod-laiive-retriever", "prod-laiive-pusher")
+    client, sent = _phoenix_with([both])
+    assert limit_traces(client) == []
+    assert sent == []
