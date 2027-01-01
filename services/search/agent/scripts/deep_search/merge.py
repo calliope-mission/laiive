@@ -18,7 +18,7 @@ import json
 import re
 import unicodedata
 from collections import Counter, defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from datetime import date, timedelta
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -32,6 +32,24 @@ DAYS_PAST_WINDOW = 120
 # Which part's spelling wins when two parts hold the same night: the parts that
 # read a hall's own calendar come before the listing sites.
 ORDER = ["rock", "jazz", "classical", "clubs", "city", "province", "listings"]
+# What a reader may say of a night (.claude/agents/deep-search-reader.md). It leaves
+# out what the page does not say.
+ROW_KEYS = (
+    "name",
+    "artists",
+    "date",
+    "time",
+    "venue",
+    "address",
+    "town",
+    "price_min",
+    "price_max",
+    "ticket_url",
+    "source_url",
+    "genre",
+    "kind",
+    "note",
+)
 TOWN_ALIASES = {
     "lisbon": "Lisboa",
     "milan": "Milano",
@@ -83,6 +101,8 @@ TWIN_KNOWS = (
     "artists",
 )
 HOUR = re.compile(r"[0-2]\d:[0-5]\d")
+# From here up, two names are one act and two spellings are one hall.
+SAME_NAME, SAME_HALL = 0.85, 0.6
 # What the judge of docs/plans/sweep-judge.md answers, in this module's words.
 JUDGE_WORDS = {"publish": "keep", "doubt": "doubt", "reject": "out"}
 
@@ -162,11 +182,11 @@ def twin(a: dict, b: dict) -> str | None:
     day_a, day_b = day_of(a), day_of(b)
     gap = abs((day_a - day_b).days)
     names, halls = name_match(a, b), hall_match(a, b)
-    if gap == 0 and names >= 0.85 and halls >= 0.6:
+    if gap == 0 and names >= SAME_NAME and halls >= SAME_HALL:
         return "same day, name and hall"
     if gap == 0 and names >= 0.93 and _names(a) and len(_names(a)[0]) >= 6:
         return "same day and name, hall worded differently"
-    if gap == 1 and names >= 0.9 and halls >= 0.6:
+    if gap == 1 and names >= 0.9 and halls >= SAME_HALL:
         first, second = (a, b) if day_a < day_b else (b, a)
         early, late = first.get("time") or "", second.get("time") or ""
         if "00:00" < late <= "06:30" or (late == "00:00" and early >= "22:00"):
@@ -174,22 +194,39 @@ def twin(a: dict, b: dict) -> str | None:
     return None
 
 
-def load_parts(folder: Path) -> list[dict]:
-    """Every row the search agents wrote, each marked with its part and number."""
-    stems = sorted(p.stem for p in folder.glob("*.json"))
-    stems = [s for s in ORDER if s in stems] + [s for s in stems if s not in ORDER]
-    rows = []
-    for stem in stems:
-        try:
-            data = json.loads((folder / f"{stem}.json").read_text(encoding="utf-8"))
-        except ValueError as error:
-            print("!! cannot read", stem, error)
+def flat_rows(entries: list) -> Iterator[dict]:
+    """One row a night. A reader writes what a hall's nights share once, beside `nights`."""
+    for entry in entries:
+        if not isinstance(entry, dict):
             continue
-        for n, row in enumerate(data):
-            if not isinstance(row, dict):
-                continue
-            row = dict(row, origin=stem, n=n)
-            artists = row.get("artists")
+        hall = {key: value for key, value in entry.items() if key != "nights"}
+        for night in entry.get("nights", [{}]):
+            yield {**dict.fromkeys(ROW_KEYS), **hall, **night}
+
+
+def load_parts(folder: Path) -> list[dict]:
+    """Every row the search agents wrote, each marked with its part and number.
+
+    A reader writes a file per hall, `<part>-<hall>.json`. The number names the
+    hall too, so a file that comes late moves no other row's key: the owner's
+    answers in `decisions.json` go by key.
+    """
+
+    def rank(path: Path) -> tuple[int, str]:
+        part = path.stem.partition("-")[0]
+        return ORDER.index(part) if part in ORDER else len(ORDER), path.stem
+
+    rows = []
+    for path in sorted(folder.glob("*.json"), key=rank):
+        part, _, hall = path.stem.partition("-")
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError as error:
+            print("!! cannot read", path.stem, error)
+            continue
+        for n, row in enumerate(flat_rows(data)):
+            row.update(origin=part, n=f"{hall}-{n}" if hall else n)
+            artists = row["artists"]
             if not isinstance(artists, list):
                 artists = [artists] if artists else []
             row["artists"] = [a for a in artists if isinstance(a, str) and a.strip()]
@@ -221,6 +258,9 @@ def sweep_rows(report: dict | None, review: dict) -> list[dict]:
             "code": "unjudged",
             "reason": "",
         }
+        if not (draft.get("name") and draft.get("venue")):
+            # `merge_city` drops such a deep row too, and `review` needs a hall.
+            answer = {"verdict": "out", "code": "no_real_hall", "reason": "no hall"}
         start = draft.get("start_at") or ""
         rows.append(
             {
@@ -298,6 +338,10 @@ def merge_city(
         for event in graph["events"]
         if plain(event["city"]) in here
     ]
+    for row in sweep:
+        # The newest waiting report may be weeks old, when this week's sweep failed.
+        if not day_of(row) or day_of(row) < first_day:
+            row.update(sweep_verdict="out", sweep_code="date", sweep_reason="past")
     base += [row for row in sweep if row["sweep_verdict"] != "out"]
     by_day = defaultdict(list)
     for row in base:
@@ -405,7 +449,10 @@ def main() -> int:
     )
     merged["report_id"] = report["id"] if report else None
     out = args.work / args.city / "merged.json"
+    # A town the agents do not search has the sweep's rows only, and no folder yet.
+    out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(merged, ensure_ascii=False), encoding="utf-8")
+    print("sweep report:", report["created_at"][:10] if report else "none waits")
     print(summary(merged, deep))
     return 0
 

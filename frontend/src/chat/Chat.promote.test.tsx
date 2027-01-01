@@ -46,6 +46,12 @@ describe("the welcome's promoter line", () => {
     );
   });
 
+  it.each([null, "pro"] as const)("has the privacy page under it, for a promoter too (%s)", (role) => {
+    auth.role = role;
+    open();
+    expect(screen.getByRole("link", { name: en.menu.privacy })).toHaveAttribute("href", "/privacy");
+  });
+
   it("is not shown to a promoter", () => {
     auth.role = "pro";
     open();

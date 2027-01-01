@@ -1,0 +1,21 @@
+{
+ "city": "Torino",
+ "halls": {
+  "Inalpi Arena (ex Pala Alpitour)": "Inalpi Arena",
+  "Pala Alpitour": "Inalpi Arena",
+  "blahblah": "Blah Blah",
+  "Auditorium del Lingotto": "Auditorium Giovanni Agnelli",
+  "Auditorium Lingotto": "Auditorium Giovanni Agnelli",
+  "Auditorium del Lingotto G. Agnelli": "Auditorium Giovanni Agnelli",
+  "Auditorium Giovanni Agnelli - Lingotto": "Auditorium Giovanni Agnelli",
+  "Teatro Concordia": "Teatro della Concordia"
+ },
+ "hall_town": {
+  "Teatro della Concordia": "Venaria Reale"
+ },
+ "out_halls": [
+  "Torino",
+  "Turin",
+  "via Roma"
+ ]
+}

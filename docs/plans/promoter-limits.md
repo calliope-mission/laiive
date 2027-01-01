@@ -1,0 +1,90 @@
+---
+status: todo
+step: urgent-product-fix
+next: step 1, the read-only numbers; then session 2 of agentic-architecture.md, where the owner picks the limits
+---
+# Promoter limits
+
+What `done/chat-and-voice-limits.md` did for the public chat, for the promoter's chat and uploads.
+They were left to session 2 of `agentic-architecture.md`; this plan holds that session's work.
+
+## What is open today
+
+Checked on 2026-12-30.
+
+- No daily ceiling: `daily(...)` counts only `chat` and `voice` (`services/gateway/src/daily.ts:14`)
+  and the promoter routes do not call it (`proxy.ts:141-159`). Only 120 requests a minute hold them
+  (`config.ts:102`).
+- No size limit of its own: a promoter's turn may carry 1 MiB, Fastify's default. The public chat
+  stops at 100 KiB.
+- No time limit: the pusher's three OpenAI clients are built with a key and nothing else
+  (`conversation.py:39`, `converters.py:21`, `graph.py:22`), so 600 s a try and two retries.
+- No cap on a reply's length, on the number of messages, or on the length of a draft's fields
+  (`laiive_shared/cards.py:111-142`). A walk sent by the page is not held to 25 drafts.
+- A `system` message from the browser is accepted (`services/pusher/agent/api.py:77`). The chat has
+  refused it since 2026-12-28.
+- A recording is limited in size, not in seconds (`laiive_shared/speech.py:27`). The chat cuts at
+  90 s with ffmpeg, which the pusher's image lacks.
+- Replies show links (`ProSubmit.tsx:354-359`). The chat's no longer do.
+
+The worst case in money was worked out on 2026-12-30. It is in Claude Code's private memory on the
+owner's laptop, note `private-plan-notes`: read it before session 2.
+
+## Steps
+
+- [ ] 1. Measure, read only. From `conversation_logs`: promoter turns a day and an account, the
+      largest body, messages in a conversation. From Phoenix: the slowest reading, reply, flyer and
+      recording, and the length of the recordings (the voice span is live since 2026-12-22). A sheet
+      of 25 events is the largest honest turn: send one and note its size and time.
+- [ ] 2. Session 2: the owner picks the numbers below and answers the questions at the end.
+- [ ] 3. Daily ceilings for an account: promoter turns, and uploads (recordings, flyers and
+      documents together). Two more kinds in `daily.ts`, with their variables in `.env.example`. A
+      walk of 25 events is at least 25 turns. The page says "back tomorrow" in the five languages.
+      Tests: `daily.test.ts` (the next one is refused, another account passes, a new day starts at
+      zero) and `ProSubmit.test.tsx` (the words, and the form stays).
+- [ ] 4. A size limit on `/api/push/chat`, the way `CHAT_MAX_BYTES` is set. Twenty-five drafts and
+      their conversation must fit. Test: one byte over gets a 413, the largest honest turn passes.
+- [ ] 5. Time limits where the clients are built, from step 1's slowest 1%. A starting guess: 60 s
+      and one retry for reading a sheet, 20 s and one retry for the rest. A cap on each reply, wide
+      enough for 25 events. Tests: each client carries its limit; a slow model gives the promoter an
+      error to act on and leaves the form as it was.
+- [ ] 6. What a request may hold: only `user` and `assistant` messages, a number of them, 25 drafts,
+      a length for each field. A field too long is cut, not refused. A ticket link must be a web
+      address, checked by the server and not only by the page (`EventForm.tsx:72-95`): in the shared
+      writer, so every way in has it. Tests: a `system` message gets a 422; 26 drafts are
+      refused; a 10,000-character name is cut; a link that is no web address is refused.
+- [ ] 7. Recordings in seconds, by the owner's choice below. Test: a three-minute recording is not
+      paid in full.
+- [ ] 8. Replies without links, as in the chat. Test: a reply with a markdown link shows none; the
+      page's own notices keep theirs.
+- [ ] 9. Compare: the worst case again, from the shipped limits; `make evals-pusher` against step 1;
+      then the audit skill on `services/pusher`.
+
+## Questions for session 2
+
+- The numbers of steps 3 to 6. A starting guess: 300 turns and 50 uploads a day for one account.
+- A recording's length. (a) The promoter's voice goes through the chat's own `/api/transcribe`,
+  which already cuts at 90 s, has its time limit and its ceiling: nothing new to build, and 90 s is
+  the most one note may last. (b) ffmpeg in the pusher's image: any length we choose, about 450 MB
+  more. (a) is my pick.
+
+Also for the session, from the audit:
+
+- A field the form does not show is published: `venue_type`, guessed by the model
+  (`EventForm.tsx:20-32, 327-330`). Show it, or leave it out.
+- A flyer with no hour can be published as 00:00, stated as a fact: the writer takes a promoter's
+  midnight at its word (`neo4j_writer.py:711-712`).
+- A walk stops at a night that already exists: the page shows the message and never offers the next
+  event (`ProSubmit.tsx:278-283`).
+- After a dropped connection the second try can answer "already exists" for a night the first try
+  has just written (`services/pusher/agent/graph.py:95-104`). The promoter reads a failure.
+- The flyer reading has no version number and no case of its own; its cases wait for the owner's
+  labelled flyers (`admin-reviews.md`).
+
+## Decisions
+
+- Owner, 2026-12-30: step `urgent-product-fix`, like `done/chat-and-voice-limits.md`, instead of
+  waiting for `guardrails` (step 10 of the roadmap).
+- Owner, 2026-12-30: OpenAI and Anthropic stay prepaid, as in session 1.
+- From session 1, unless session 2 finds an exception: ceilings in the gateway, time limits where a
+  service builds its clients, measuring before each change.

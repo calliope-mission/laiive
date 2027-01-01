@@ -9,6 +9,7 @@ import {
   rememberPendingPromoter,
 } from "@/auth/postAuth";
 import { AppHeader } from "@/components/AppHeader";
+import { PrivacyLink } from "@/components/PrivacyLink";
 import { ProBadge } from "@/components/ProBadge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -262,6 +263,7 @@ export default function Auth() {
       <Link to="/" className={cn("mt-3 inline-flex min-h-11 items-center text-sm", LINK)}>
         {t.auth.withoutAccount}
       </Link>
+      <PrivacyLink />
       </main>
     </div>
   );

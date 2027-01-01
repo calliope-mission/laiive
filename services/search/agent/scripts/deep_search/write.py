@@ -1,7 +1,7 @@
 """Write the week's kept rows into the graph, after the owner's OK.
 
-    docker exec laiive-search python -m agent.scripts.deep_search.write data/deep/2026-12-24 barcelona porto
-    docker exec -d laiive-search python -m agent.scripts.deep_search.write data/deep/2026-12-24 barcelona porto --write
+    docker exec laiive-search .venv/bin/python -m agent.scripts.deep_search.write data/deep/2026-12-24 barcelona porto
+    docker exec -d laiive-search .venv/bin/python -m agent.scripts.deep_search.write data/deep/2026-12-24 barcelona porto --write
 
 Without `--write` it writes nothing: it checks every kept row of the cities
 named against the writer's own model and prints the counts. With `--write` it

@@ -1,0 +1,22 @@
+{
+ "city": "Ivrea",
+ "halls": {
+  "Teatro Giacosa di Ivrea": "Teatro Giacosa"
+ },
+ "out_towns": [
+  "Roma",
+  "Torino"
+ ],
+ "groups": [
+  {
+   "group": "Casa del Jazz in Roma, which the sweep files under this town",
+   "verdict": "out",
+   "source": "casadeljazz\\.com"
+  },
+  {
+   "group": "a season's concert with a number for a name and no act",
+   "verdict": "doubt",
+   "name": "^(primo|secondo|terzo|quarto|quinto|sesto|settimo|ottavo|nono|decimo) concerto$"
+  }
+ ]
+}

@@ -50,12 +50,10 @@
          into the bundle (components/IconSprite.tsx). -->
     <link rel="preload" as="image" href="/brand/mark-fuchsia-alpha.png" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
+    <!-- The two faces every screen uses, from our own site (styles/fonts.css).
+         Nothing on this page may come from another company: /privacy says so. -->
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/dm-sans-latin.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/bebas-neue-latin.woff2" crossorigin />
   </head>
 
   <body>

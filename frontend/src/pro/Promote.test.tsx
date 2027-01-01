@@ -43,5 +43,6 @@ describe("the how-to page", () => {
       "/auth?kind=pro",
     );
     expect(screen.getByRole("link", { name: en.notFound.back })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: en.menu.privacy })).toHaveAttribute("href", "/privacy");
   });
 });

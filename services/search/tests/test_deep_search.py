@@ -2,13 +2,18 @@
 
 import json
 import re
+import subprocess
+import sys
 from datetime import date
+from pathlib import Path
 
 import pytest
 
 from agent.scripts.deep_search import doubts, merge, review, write
 
 FIRST, LAST = date(2026, 12, 24), date(2027, 2, 28)
+GUARD = Path(__file__).parents[3] / ".claude" / "hooks" / "deep_search_guard.py"
+WEEK = GUARD.parents[2] / "services" / "search" / "data" / "deep" / "2026-12-31"
 
 
 def deep(name, day, venue, **more):
@@ -54,6 +59,55 @@ def test_a_hall_key_drops_the_words_every_hall_has():
     assert merge.vkey("Sala Apolo Barcelona") == merge.vkey("Apolo") == "apolo"
     assert merge.vkey("Sala But Madrid") == merge.vkey("Sala But") == "but"
     assert merge.vkey("The Club") == "the club"  # nothing left: the plain name stands
+
+
+def hall_file(**night):
+    night = {"date": "2027-01-10", "name": "Ánimas de Índigo", **night}
+    return json.dumps([{"venue": "Hard Club", "nights": [night]}], ensure_ascii=False)
+
+
+def test_a_readers_files_become_one_row_a_night(tmp_path):
+    hall = {"venue": "Hard Club", "town": "Porto", "kind": "concert"}
+    nights = [
+        {"date": "2027-01-10", "name": "Capicua", "artists": ["Capicua"]},
+        {"date": "2027-01-11", "name": "Vinyl Night", "kind": "party"},
+    ]
+    files = {
+        "listings-agenda": [{"venue": "Fira", "date": "2027-01-12", "name": "B"}],
+        "rock-hard-club": [{**hall, "nights": nights}, {**hall, "nights": []}],
+    }
+    for stem, entries in files.items():
+        (tmp_path / f"{stem}.json").write_text(json.dumps(entries), encoding="utf-8")
+    rows = merge.load_parts(tmp_path)
+    assert [(r["origin"], r["n"], r["name"], r["kind"]) for r in rows] == [
+        ("rock", "hard-club-0", "Capicua", "concert"),
+        ("rock", "hard-club-1", "Vinyl Night", "party"),
+        ("listings", "agenda-0", "B", None),
+    ]
+    assert [r["artists"] for r in rows] == [["Capicua"], [], []]
+
+
+@pytest.mark.parametrize(
+    ("path", "content", "refused_for"),
+    [
+        (WEEK / "porto/parts/rock-hard-club.json", hall_file(), None),
+        (WEEK / "porto/addresses.json", "[]", None),
+        (WEEK / "porto/decisions.json", "[]", "you may only write"),
+        (WEEK / "porto/parts/../../../../../agent/x.json", "[]", "you may only write"),
+        (GUARD.parents[2] / ".git/hooks/post-checkout", "x", "you may only write"),
+        (WEEK / "porto/parts/rock-a.json", '[{"venue" "A"}]', "Not valid JSON"),
+        (WEEK / "porto/parts/rock-a.json", hall_file(name=""), "without a `name`"),
+        (WEEK / "porto/parts/rock-a.json", hall_file(date="Thursdays"), "'Ánimas de"),
+        (None, None, "could not read this write"),
+    ],
+)
+def test_the_guard_keeps_a_reader_to_its_own_files(path, content, refused_for):
+    """Exit code 2 is the only one that stops the write: anything else lets it through."""
+    wanted = {"file_path": str(path), "content": content} if path else None
+    asked = json.dumps({"tool_input": wanted}, ensure_ascii=False).encode()
+    done = subprocess.run([sys.executable, GUARD], input=asked, capture_output=True)
+    assert done.returncode == (2 if refused_for else 0)
+    assert (refused_for or "") in done.stderr.decode()
 
 
 def test_a_night_the_graph_holds_is_dropped_as_a_twin():
@@ -127,8 +181,8 @@ def test_a_sweep_row_keeps_what_its_deep_twin_knew():
 
 def test_the_judges_words_become_keep_doubt_and_out():
     report = {"id": "report-one-of-porto", "city": "Porto", "candidates": [
-        {"dedup_status": "new", "draft": {"name": "A", "start_at": "2027-01-10T20:00:00"}},
-        {"dedup_status": "new", "draft": {"name": "B", "start_at": "2027-01-11T20:00:00"}},
+        {"dedup_status": "new", "draft": {"name": "A", "start_at": "2027-01-10T20:00:00", "venue": "Fira"}},
+        {"dedup_status": "new", "draft": {"name": "B", "start_at": "2027-01-11T20:00:00", "venue": "Fira"}},
     ]}  # fmt: skip
     review_file = {
         "report-o-0": {"verdict": "publish"},
@@ -140,12 +194,119 @@ def test_the_judges_words_become_keep_doubt_and_out():
     ]
 
 
+def test_a_sweep_row_with_no_hall_is_out_and_leaves_its_deep_twin():
+    """Two of seven cities had one on 2026-12-24; `review` stopped at it, unjudged."""
+    report = {"id": "report-one-of-porto", "city": "Porto", "candidates": [
+        {"dedup_status": "new", "draft": {"name": "Capicua ao vivo", "start_at": "2027-01-10T20:00:00", "venue": None}},
+    ]}  # fmt: skip
+    sweep = merge.sweep_rows(report, {})
+    merged = merged_of([deep("Capicua ao vivo", "2027-01-10", "Hard Club")], sweep)
+    final = review.review_city(merged, {"city": "Porto"}, graph(), report)
+    assert [(row["key"], row["verdict"]) for row in final] == [("rock-0", "keep")]
+
+
+def sweep_report(*drafts, city="Porto"):
+    """A waiting report of the sweep, every row new."""
+    page = "https://hall.example/agenda"
+    return {
+        "id": "report-one-of-porto",
+        "city": city,
+        "status": "dry_run",
+        "created_at": "2026-12-30T06:00:00",
+        "candidates": [
+            {"dedup_status": "new", "source_url": page, "draft": draft}
+            for draft in drafts
+        ],
+    }
+
+
+def test_a_sweep_night_the_graph_words_differently_is_not_written_again():
+    """24 nights went in twice on 2026-12-24: only the agents' rows met the graph."""
+    at = {"start_at": "2027-01-13", "venue": "Le Cepac Silo", "city": "Marseille"}
+    names = ["La Rue Kétanou, Tournée", "Autre Groupe"]
+    report = sweep_report(*({"name": name, **at} for name in names), city="Marseille")
+    held = graph([("La Rue Ketanou", "2027-01-13T20:30:00", at["venue"], at["city"])])
+    judged = {f"report-o-{n}": {"verdict": "publish"} for n in range(2)}
+    sweep = merge.sweep_rows(report, judged)
+    merged = merge.merge_city("Marseille", [], sweep, held, FIRST, LAST)
+    rules = {"city": "Marseille"}
+    final = review.review_city(merged, rules, held, report)
+    assert [(item["verdict"], item["group"]) for item in final] == [
+        ("out", "the graph already holds this night"),
+        ("keep", ""),
+    ]
+    # The owner's answer on one row outranks this rule too.
+    answered = {"keys": {"sweep-0": "keep"}}
+    final = review.review_city(merged, rules, held, report, answered)
+    assert final[0]["verdict"] == "keep"
+
+
+def test_a_sweep_night_past_or_with_no_date_is_out():
+    """Girona's newest waiting report was two months old on 2026-12-30."""
+    days = ["2026-10-25T21:00:00", None, "2027-01-10T21:00:00"]
+    drafts = [{"name": "Act", "start_at": day, "venue": "Hard Club"} for day in days]
+    merged = merged_of([], sweep=merge.sweep_rows(sweep_report(*drafts), {}))
+    assert [row["sweep_verdict"] for row in merged["sweep"]] == ["out", "out", "doubt"]
+
+
+def test_a_town_no_agent_searches_is_merged_from_the_sweep_alone(
+    tmp_path, monkeypatch, capsys
+):
+    draft = {"name": "Coro", "start_at": "2027-01-06", "venue": "Piazza Cavour"}
+    week = {"graph": graph(), "reports": [sweep_report(draft, city="Chieri")]}
+    for name, data in week.items():
+        (tmp_path / f"{name}.json").write_text(json.dumps(data), encoding="utf-8")
+    asked = ["merge", str(tmp_path), "chieri", "--from", "2026-12-31"]
+    monkeypatch.setattr(sys, "argv", asked)
+    assert merge.main() == 0
+    merged = merge.read_json(tmp_path / "chieri" / "merged.json")
+    assert [row["name"] for row in merged["sweep"]] == ["Coro"]
+    assert "sweep report: 2026-12-30" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "rules, row, wanted",
+    [
+        ("chieri", {"source_url": "https://www.casadeljazz.com/x"}, "out"),
+        ("pinerolo", {"venue": "Tempio Valdese", "town": "Rorà"}, "doubt"),
+        ("pinerolo", {"venue": "Vie del borgo", "town": "Pomaretto"}, "out"),
+        ("pinerolo", {"venue": "Teatro Regio", "town": "Torino"}, "out"),
+        ("ivrea", {"name": "Quinto concerto"}, "doubt"),
+        ("torino", {"venue": "Teatro Concordia"}, "Teatro della Concordia, Venaria Reale"),
+        ("pinerolo", {"venue": "Fondazione Accademia di Musica"}, "Accademia di Musica, Pinerolo"),
+        ("marseille", {"venue": "THEATRE DU JEU DE PAUME"}, "Théâtre du Jeu de Paume, Aix-en-Provence"),
+        ("marseille", {"venue": "Grande Salle"}, "out"),
+        ("girona", {"venue": "Sala La Mirona de Salt"}, "La Mirona, Salt"),
+    ],
+)  # fmt: skip
+def test_a_town_only_the_sweep_reads_keeps_what_its_reports_taught(rules, row, wanted):
+    rules = merge.load_rules(rules)
+    row = {**deep("Act", "2027-01-10", "Duomo"), "town": rules["city"], **row}
+    item = final_of([row], rules)[0]
+    kept = f"{item['draft']['venue']}, {item['draft']['city']}"
+    assert (kept if item["verdict"] == "keep" else item["verdict"]) == wanted
+
+
 def test_a_hall_takes_the_name_the_graph_holds():
     final = final_of(
         [deep("Capicua", "2027-01-10", "hard club porto")],
         halls=[("Hard Club", "Porto")],
     )
     assert final[0]["draft"]["venue"] == "Hard Club"
+
+
+@pytest.mark.parametrize("last", ["Sala Apolo", "Teatre Apolo"])
+def test_of_two_graph_halls_under_one_key_the_busier_names_the_row(last):
+    """The last hall listed used to win: Teatre Apolo, for Sala Apolo's nights."""
+    names = sorted(["Sala Apolo", "Teatre Apolo"], key=lambda name: name == last)
+    events = [("Act", "2027-01-09T21:00:00", "Sala Apolo", "Barcelona")]
+    held = graph(events, [(name, "Barcelona") for name in names])
+    rows = [
+        dict(deep(f"Act {n}", "2027-01-10", name, n=n), town="Barcelona")
+        for n, name in enumerate(names)
+    ]
+    final = review.review_city(merged_of(rows), merge.load_rules("barcelona"), held)
+    assert [item["draft"]["venue"] for item in final] == names
 
 
 def test_a_hall_name_set_in_the_rules_is_final_and_may_name_a_stage():
@@ -247,6 +408,64 @@ def test_two_rows_that_meet_under_one_hall_name_leave_one():
     final = review.review_city(merged, {"city": "Porto", **rules}, graph())
     assert [item["verdict"] for item in final] == ["keep", "out"]
     assert final[1]["group"] == "twin after hall names were merged"
+
+
+def auditori(name, hall, n=0, **more):
+    row = deep(name, "2027-01-13", hall, n=n, **more)
+    return dict(row, town="Barcelona")
+
+
+SALA_1, CITY_LIST = "L'Auditori, Sala 1 Pau Casals", "L'Auditori de Barcelona"
+
+
+def test_one_concert_under_two_wordings_of_its_hall_is_one_night():
+    """27 nights of L'Auditori went in twice on 2026-12-24: the hall's page, the city's list."""
+    rows = [
+        auditori("Jove Capella Reial de Catalunya", SALA_1),
+        auditori('Concert "Jove Capella Reial de Catalunya"', CITY_LIST, 1, time="19:00", price_min=25),
+        auditori("Heroica de Beethoven", CITY_LIST, 2),
+    ]  # fmt: skip
+    assert len(merged_of(rows)["kept"]) == 3  # the merge sees two halls
+    first, second, other = final_of(rows, merge.load_rules("barcelona"))
+    assert (second["verdict"], second["group"]) == (
+        "out",
+        "twin after hall names were merged",
+    )
+    assert (first["verdict"], other["verdict"]) == ("keep", "keep")
+    # The row that stays has the hour and the price that only its twin knew.
+    assert first["draft"]["start_at"] == "2027-01-13T19:00:00"
+    assert (first["draft"]["price_min"], first["confirmed_by"]) == (25, 1)
+
+
+@pytest.mark.parametrize(
+    ("note", "decisions", "wanted"),
+    [
+        # A doubt joins the sure row, whichever comes first.
+        ("time unclear", {}, ["out", "keep"]),
+        # A row the rules put out takes nobody with it.
+        ("weekly, by rule", {}, ["out", "keep"]),
+        # The owner's answer on one row outranks this rule too.
+        (None, {"keys": {"rock-1": "keep"}}, ["keep", "keep"]),
+    ],
+)
+def test_of_two_wordings_the_surer_row_stays(note, decisions, wanted):
+    rows = [
+        auditori("Trio Orelon", SALA_1, note=note),
+        auditori('Concert "Trio Orelon"', CITY_LIST, 1),
+    ]
+    final = final_of(rows, merge.load_rules("barcelona"), decisions=decisions)
+    assert [item["verdict"] for item in final] == wanted
+
+
+def test_a_night_the_graph_knows_by_its_artists_is_not_written_again():
+    """The graph called it "Boof", the sweep by its headliner."""
+    row = deep("Dreamhouse NYE ft. Lushious Massacr", "2026-12-31", "Public Works")
+    held = graph([("Boof", "2026-12-31T21:00:00", "Public Works", "Porto")])
+    rules = {"city": "Porto"}
+    assert review.review_city(merged_of([row]), rules, held)[0]["verdict"] == "keep"
+    held["events"][0]["artists"] = ["Kyruh", "Lushious Massacr"]
+    final = review.review_city(merged_of([row]), rules, held)
+    assert final[0]["group"] == "the graph already holds this night"
 
 
 def test_a_price_takes_the_citys_currency():

@@ -18,11 +18,12 @@
 ### 1. foundation
 | file | status | next |
 |---|---|---|
+| agentic-architecture.md | active | session 2, promoter submission (pusher), in a fresh session |
 | repo-cleanup.md | active | owner unsets the retriever's LANGFUSE_* Fly secrets (phase 3); then the one-by-one list after phase 6 |
-| repo-structure.md | active | Stage 3 (retriever) in a fresh session on chore/structure-3-retriever, once Stage 2 is merged |
 | specs.md | active | step 1, docs/prd.md, in a fresh session |
 | done/foundation-refactor.md | done | none |
 | done/frontend-tweaks.md | done | none |
+| done/repo-structure.md | done | none |
 | done/ui-style-coherence.md | done | none; PR feat/ui-style-coherence to develop, the owner reads the screenshots and the deviations below |
 | done/visual-direction.md | done | none |
 
@@ -47,24 +48,29 @@
 ### 4. supply
 | file | status | next |
 |---|---|---|
+| deeper-searches.md | active | the weekly run of Thursday 2026-12-31, all eight cities (Madrid has its rules file since 2026-12-28) |
+| scheduler.md | active | review and approve the first week's reports (auto-write is off): seven cities on Wednesday 30 December, then Barcelona, Milano, Lisboa and Porto for the first time on Thursday 31 |
+| sweep-judge.md | active | step 1b, the same measure with the judge shown the graph's nights and the page's text; the owner then picks the model |
 | admin-reviews.md | blocked | the owner adds their flyers, voice notes and documents from the console and labels them; `make evals-pusher` once the set has a few; one open decision below (the search comments' box) |
 | answers-and-direct-sweeps.md | blocked | owner reads sweep logs; a sweep that surfaces visitbergamo.net/en/ confirms the swap |
 | bergamo-sweep.md | blocked | owner blocks portale.arci.it and re-pins La Piazzetta (#251); Eppen dateless pages |
-| city-discovery-pipeline.md | blocked | the owner merges the PR and logs in to Prefect Cloud so serve.py runs Friday's collect; GATE 5, the owner reviews the queue (247 pending) and the new bar sources; then `make pipeline-eval` and Phase 5 |
+| city-discovery-pipeline.md | blocked | serve.py runs since 2026-12-24 (the discovery review is a hand run now, `make discover`: `scheduler.md`); GATE 5, the owner reviews the queue (247 pending) and the new bar sources; then `make pipeline-eval` and Phase 5 |
 | dedup.md | blocked | owner reviews services/pusher/evals/dedup_review.csv |
 | fix-event-dates.md | blocked | release the date-only fix; then corrections in batches with the owner's OK, and the root causes, Ink Club first |
 | inkclub-music-rule.md | blocked | owner settles the 3 unsure verdicts |
-| scheduler.md | blocked | owner runs `prefect cloud login` (the saved key gets 401), then Start-ScheduledTask -TaskName "laiive flows" |
 | extraction-optimizer.md | todo | parse JSON-LD schema.org/Event before calling the LLM |
 | report-backlog.md | todo | dismiss the 3 zero-new reports and ~13 superseded same-city duplicates |
 | done/event-data-quality.md | done | none; genres is next in the owner's order |
 | done/event-groups-and-scenarios.md | done | none; the C2C page's next sweep should add its other nights to the group |
+| done/geocode-hamlets.md | done | nothing; the pusher has the rule since 2026-12-26 (v0.27.0) |
 | done/girona-sweep.md | done | none; whether Girona joins the weekly schedule is the owner's call |
 | done/london-sweep.md | done | none. San Francisco is swept weekly; London is hand-run until the owner adds it |
+| done/madrid-sweep.md | done | none; the twin halls a weekly Songkick read of Madrid would make wait in dedup.md |
 | done/marseille-sweep.md | done | none; browser work continues in search-browser-render.md |
 | done/san-francisco-sweep.md | done | none; the weekly sweeps outside Bergamo wait in scheduler.md for the owner's word |
 | done/search-browser-render.md | done | none; the Marseille sweep runs weekly (scheduler.md), browser sources included |
 | done/sweep-sources.md | done | none; read the first weekly Torino and Venaria Reale reports, their sources are new |
+| done/sweeps-2026-12-13.md | done | none; the cities' return to the weekly calendar waits in scheduler.md for the owner's word |
 | done/venue-pins.md | done | nothing; the Vitrolles city hint (step 5) is a follow-up for the sweep |
 
 ### 5. upgrades
@@ -81,7 +87,7 @@
 ### 7. launch
 | file | status | next |
 |---|---|---|
-| launch-city.md | blocked | owner answers the product questions below |
+| launch-city.md | blocked | owner answers the five questions, each with a proposal under "Proposed answers" |
 | staging-backend.md | todo | decide whether preview publishes may write to the production graph |
 | done/french-language.md | done | none |
 | done/light-mode.md | done | none |
@@ -102,22 +108,22 @@
 |---|---|---|
 | genres.md | blocked | owner checks formats and genres in the next sweep traces |
 | name-aliases.md | blocked | owner adds venue aliases through PATCH /api/venues/{uid}; dedup on write by alias (step 5) when a twin venue shows up |
-| wider-city-radius.md | blocked | the owner runs `make evals` on feat/wider-city-radius and merges the PR |
-| retrieval-accuracy.md | todo | run sub-queries in parallel and fuse with reciprocal rank fusion |
 | done/conversation-improvements.md | done | nothing; the weekly `make evals` watches the known gap (classifier case "near-me-has-no-radius-of-its-own") |
 | done/date-ranges-in-code.md | done | none; event-data-quality is next in the owner's order |
 | done/follow-up-context.md | done | none; merge after #147 |
 | done/location-and-distance.md | done | none; the follow-up is done in done/place-day-hour.md |
 | done/name-clarifier.md | done | none; user-places is next in the owner's order |
 | done/place-day-hour.md | done | none; the owner merges #144, #145, then this PR |
+| done/retrieval-accuracy.md | done | none; parallel sub-queries (step 6) come back only if traffic shows a need, and "Rock in Roma" stays as it is (owner, 2026-12-29) |
 | done/start-before.md | done | none; name-clarifier is next in the owner's order |
 | done/user-places.md | done | none |
 | done/weekday-in-code.md | done | none; start-before is next in the owner's order |
+| done/wider-city-radius.md | done | none |
 
 ### 10. guardrails
 | file | status | next |
 |---|---|---|
-| guardrails.md | todo | part 1, EXPLAIN-based read-only proof in safety_guard.py |
+| guardrails.md | todo | part 1, the output guard; the pusher's cost ceilings wait for agentic-architecture session 2 |
 
 ### 11. self-improvement
 | file | status | next |
@@ -127,8 +133,14 @@
 ### Quick fixes (`urgent-product-fix`)
 | file | status | next |
 |---|---|---|
+| chat-follow-ups-and-map-layout.md | active | step 5, the owner checks the map view on a phone |
+| done/chat-and-voice-limits.md | done | nothing; live since 2026-12-28 (v0.28.1). In production: 200 anonymous turns a day, 20 per address (Decisions) |
 | done/chat-maintenance-switch.md | done | none; the switch stays in the gateway for the next time |
+| done/login-redirect.md | done | nothing; live since 2026-12-26 (v0.27.1) |
 | done/next-n-days.md | done | none; ships with the next retriever deploy |
+| done/search-page-limit.md | done | nothing; the container and the scheduler run it since 2026-12-27 |
+| done/upload-dos.md | done | nothing; live since 2026-12-26 (v0.27.0) |
+| done/voice-auto-send.md | done | nothing; ships with v0.25.0 |
 
 Flags:
-- None.
+- `specs.md` is active but has not changed in 17 days (since 2026-12-12).

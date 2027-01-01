@@ -1,7 +1,7 @@
 ---
 status: active
 step: supply
-next: review and approve the first week's reports (auto-write is off): seven cities on Wednesday 30 December, then Barcelona, Milano, Lisboa and Porto for the first time on Thursday 31
+next: read the first reports of Barcelona, Milano, Lisboa and Porto (Thursday 31 December) and approve none; that day's deeper search writes the week's nights and dismisses the reports
 ---
 # Scheduler
 
@@ -74,6 +74,14 @@ next: review and approve the first week's reports (auto-write is off): seven cit
 - [ ] Optional: containerize `serve.py`.
 
 ## Decisions
+- Nobody approves a weekly report (owner, 2026-12-30). The deeper search of the week reads the
+  reports that wait, writes their good nights under the hall names the graph holds, and
+  dismisses them after its own write (`deeper-searches.md`). This replaces the "hand approve"
+  of 2026-12-24 below.
+  - Why: an approve writes each hall as the page spells it, which makes twin halls. A report
+    approved between the search's `snapshot` and its `write` can have its nights written twice.
+  - Sixteen reports a week, not the eleven named below: Torino's line sweeps six towns.
+  - Auto-write stays off, so a week whose search is skipped writes nothing. Its reports wait.
 - The schedules run (2026-12-24, owner: "start the runs today"). What it took:
   - 23 missed runs were deleted from Prefect Cloud first (owner: "Delete 22 late runs";
     two of October were past due under the name Scheduled). A runner that starts picks
@@ -118,7 +126,8 @@ next: review and approve the first week's reports (auto-write is off): seven cit
   `.env`, then `make search-up`; the container answers False). This replaces "accept it"
   of 2026-10-14. Every scheduled sweep now leaves a report that waits for a hand approve:
   eleven a week. What it answers: Madrid's first scheduled sweep would have opened twin
-  halls (`dedup.md`), and the four new cities have no review behind them.
+  halls (`dedup.md`), and the four new cities have no review behind them. (Owner,
+  2026-12-30: off becomes the default in the code too, `search-failures.md` step 1.)
 - Madrid is swept every week again (owner, 2026-12-23: "Launch a search for Madrid now,
   include it at the list of cities that have usual searches"). This replaces "Madrid,
   Barcelona and Berlin are no longer swept" for Madrid; Barcelona and Berlin stay out.

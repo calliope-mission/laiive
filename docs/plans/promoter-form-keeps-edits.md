@@ -1,0 +1,86 @@
+---
+status: todo
+step: urgent-product-fix
+next: step 1, the cases of a message merged into an open form, run three times on today's code
+---
+# The promoter's form keeps hand edits
+
+On the promoter page the chat fills in a form and the promoter corrects it by hand. The next
+message replaces the whole form with the server's own draft. Every hand edit is lost and nothing
+says so. A reload loses them too.
+
+Owner, 2026-12-30: after a hand edit the chat may still change that field, but it starts from the
+edited form. The page sends the form's values with each message. It is not a lock.
+
+## Why it happens
+
+- The form takes each new draft whole (`frontend/src/pro/EventForm.tsx:160-177`). Only a hall picked
+  from the list survives.
+- The page never sends the form. For a single event the server reads the whole conversation again
+  each turn (`services/pusher/agent/conversation.py:174`). In a walk (several events, one form after
+  the other) the page sends back the server's drafts, not the edited one (`ProSubmit.tsx:216`).
+- `sessionStorage` keeps the server's draft, so a reload brings that one back
+  (`ProSubmit.tsx:94-108`).
+- An empty answer from the model wipes the form. `refine_draft` means to keep the old draft
+  (`converters.py:139`), but `entry_to_draft({})` returns an empty draft, which counts as a good
+  one. Proven on 2026-12-30.
+
+## The rule
+
+1. The form open on the page is the draft.
+2. A message changes only the fields it speaks of. "There is no ticket link" empties that one.
+3. An empty or unreadable answer from the model changes nothing.
+4. What the promoter set by hand is not corrected back.
+
+## How
+
+- The page sends the open form in the shape a walk already uses (`walk: {drafts, cursor}`,
+  `conversation.py:111-119`), with one draft for a single event. The protocol does not change.
+- `refine_draft` asks the model only for the fields the message changes, with null for one to empty,
+  and code lays them over the draft. Today it asks for the whole draft again, so a slip of the model
+  can touch a field nobody spoke of.
+- Until a form is open nothing changes: the server reads the whole conversation, as today.
+- Cost accepted: once the form is open, a detail the first reading missed is not picked up later
+  unless it is said again. Walks work like that already.
+
+## Steps
+
+- [ ] 1. The cases first: `services/pusher/evals/datasets/refine/test_cases.json`, read live by
+      `tests/test_refine_cases.py` (marked `integration`, added to `make evals-pusher`). About
+      twelve: small talk after a hand edit; a message on another field; one on the edited field;
+      "take the price off"; a flyer that repeats the old hour; a second event once the form is open;
+      the date said again with its weekday; the five languages between them. Three runs on today's
+      code are the baseline. A second event is a known gap there: today's prompt drops it.
+- [ ] 2. The pusher merges only what was said (`refine_draft`, `REFINE_PROMPT`). Tests in
+      `test_conversation.py`: `{}` and an unreadable reply leave the draft as it was; a field the
+      reply does not name stays; null empties it; a value that cannot be read leaves the field; a
+      new date without its words drops the old `start_at_claim`.
+- [ ] 3. One open form is a set of one (`_walk_turn`): no "event 1 of 1", no `walk.state` frame, and
+      the reply asks about a mismatch first. A message that brings other events adds them behind the
+      open form, and the walk starts or grows. Without this a second event would be lost, which
+      works today for a single form and fails silently in a walk (`converters.py:79-81`). Tests: one
+      draft in, one form out; a second event gives a walk of two with the edited form first; past 25
+      the reply says so.
+- [ ] 4. The page. `EventForm` tells the page its values; `ProSubmit` sends them with every message
+      and keeps them in `sessionStorage`. A date changed by hand drops `start_at_claim`, the date as
+      the flyer worded it. If it stays, the chat asks again about the weekday the promoter has just
+      settled (proven). Tests in `EventForm.test.tsx` and `ProSubmit.test.tsx`: the edit is in the
+      request and still on the form after the reply; a reply that names the field changes it; a
+      reload keeps it; a picked hall still survives; the same on the second event of a walk.
+- [ ] 5. A correction is not put back. `check_draft` runs over the whole draft every turn, so a hall
+      the promoter set back to lower case is capitalised again. Correct only the fields the message
+      changed. Test: a hall retyped by hand comes back as typed after a message about the price.
+- [ ] 6. Compare: the cases three times against step 1, `make evals-pusher`, then by hand in the
+      browser (one event, a walk of three, a reload, a phone's width), and `make check`.
+- [ ] 7. Release, on the owner's word: the pusher first, then the page. An open page of the old
+      version sends no form and gets today's behaviour.
+
+## Seen on the way, for session 2
+
+In `promoter-limits.md`, "Also for the session": a field published without being shown, a flyer with
+no hour, a walk that stops on a night that already exists.
+
+## Decisions
+
+- Owner, 2026-12-30: second in line, step `urgent-product-fix`; not a lock (above). Cost accepted: a
+  message can still overwrite a hand edit when the model reads it as speaking of that field.

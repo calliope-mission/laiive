@@ -1,0 +1,16 @@
+{
+ "city": "Girona",
+ "halls": {
+  "Sala La Mirona": "La Mirona",
+  "Sala La Mirona de Salt": "La Mirona"
+ },
+ "hall_town": {
+  "La Mirona": "Salt"
+ },
+ "out_halls": [
+  "Black Music Festival"
+ ],
+ "out_towns": [
+  "Barcelona"
+ ]
+}
