@@ -83,3 +83,14 @@ select cron.schedule(
      )
     $$
 );
+
+-- An address somebody typed for a person who never came. An accepted
+-- invitation is the organisation's history and stays (owner, 2027-01-01).
+select cron.schedule(
+    'retention-organization-invitations',
+    '15 5 * * *',
+    $$
+  delete from public.organization_invitations
+   where accepted_at is null and expires_at < now() - interval '90 days'
+    $$
+);

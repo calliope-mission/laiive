@@ -28,6 +28,7 @@ create table public.eval_records (request_id text, created_at timestamptz);
 create table public.turn_feedback (request_id text, rating text, created_at timestamptz);
 create table public.eval_labels (request_id text, created_at timestamptz);
 create table public.push_records (request_id text, writer_verdict text, created_at timestamptz);
+create table public.organization_invitations (email text, expires_at timestamptz, accepted_at timestamptz);
 
 \echo '=== applying 20270101000041_retention_one_year.sql ==='
 \i /sb/migrations/20270101000041_retention_one_year.sql
@@ -54,6 +55,11 @@ insert into public.push_records values
   ('clean-new', 'updated', now() - interval '89 days'),
   ('refused', 'duplicate', now() - interval '91 days'),
   ('refused-old', 'error', now() - interval '367 days');
+insert into public.organization_invitations values
+  ('open', now() + interval '14 days', null),
+  ('ended', now() - interval '89 days', null),
+  ('ended-old', now() - interval '91 days', null),
+  ('joined', now() - interval '400 days', now() - interval '410 days');
 
 -- Every job, in the order of the night.
 do $$
@@ -74,11 +80,13 @@ end $$;
 
 do $$
 begin
-  assert (select count(*) from cron.jobs) = 5, 'five jobs';
+  assert (select count(*) from cron.jobs) = 6, 'six jobs';
   assert pg_temp.kept('conversation_logs') = 'down labeled new', pg_temp.kept('conversation_logs');
   assert pg_temp.kept('eval_records') = 'down labeled new', pg_temp.kept('eval_records');
   assert pg_temp.kept('turn_feedback') = 'down up', pg_temp.kept('turn_feedback');
   assert pg_temp.kept('eval_labels') = 'labeled never-logged', pg_temp.kept('eval_labels');
   assert pg_temp.kept('push_records') = 'clean-new refused', pg_temp.kept('push_records');
+  assert (select string_agg(email, ' ' order by email) from public.organization_invitations)
+    = 'ended joined open', 'invitations';
   raise notice 'PASS retention';
 end $$;
