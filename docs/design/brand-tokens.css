@@ -90,6 +90,6 @@
      bebas: ["Bebas Neue", "sans-serif"],
      sans:  ["DM Sans", "system-ui", "sans-serif"],
      mono:  ["IBM Plex Mono", "monospace"],
-   index.html Google Fonts:
-     family=Bebas+Neue&family=DM+Sans:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500
+   The files are our own copies: frontend/src/styles/fonts.css
+     (Bebas Neue; DM Sans 400, 500, 700; IBM Plex Mono 400, 500).
 */
