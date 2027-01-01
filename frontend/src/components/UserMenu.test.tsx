@@ -72,6 +72,17 @@ describe("the account menu", () => {
   });
 });
 
+describe("the way to the privacy page", () => {
+  it.each(["user", "pro", "admin"])("is in the menu of a %s", async (role) => {
+    auth.state.role = role;
+    const user = userEvent.setup();
+    renderMenuAt("/");
+
+    await user.click(screen.getByRole("button", { name: en.menu.aria }));
+    expect(screen.getByRole("link", { name: en.menu.privacy })).toHaveAttribute("href", "/privacy");
+  });
+});
+
 describe("who sees a door to the other surface", () => {
   /** Opens the menu and returns every link label inside it. */
   async function openMenuAt(path: string) {
@@ -96,10 +107,16 @@ describe("who sees a door to the other surface", () => {
 
   // It used to be reachable only from /pro, which made the way back to your
   // own events depend on where you happened to be standing. The two surfaces
-  // now offer the same four, differing only in which way the crossing points.
+  // now offer the same five, differing only in which way the crossing points.
   // Links only — sign out is a button, and it is on both.
   it("gives a promoter the same destinations from the chat", async () => {
-    expect(await openMenuAt("/")).toEqual([en.menu.settings, en.org.title, en.menu.print, en.menu.pro]);
+    expect(await openMenuAt("/")).toEqual([
+      en.menu.settings,
+      en.org.title,
+      en.menu.print,
+      en.menu.pro,
+      en.menu.privacy,
+    ]);
   });
 
   it("gives a promoter the same destinations from the promoter surface", async () => {
@@ -108,12 +125,19 @@ describe("who sees a door to the other surface", () => {
       en.org.title,
       en.menu.print,
       en.menu.toLaiive,
+      en.menu.privacy,
     ]);
   });
 
   it("names the organisation by its own name", async () => {
     seats.orgs = [{ display_name: "Sala Apolo" }, { display_name: "Razzmatazz" }];
-    expect(await openMenuAt("/")).toEqual([en.menu.settings, "Sala Apolo", en.menu.print, en.menu.pro]);
+    expect(await openMenuAt("/")).toEqual([
+      en.menu.settings,
+      "Sala Apolo",
+      en.menu.print,
+      en.menu.pro,
+      en.menu.privacy,
+    ]);
   });
 
   it("shows a plain user neither door, nor the admin one", async () => {

@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AiTab } from "@/admin/tabs/AiTab";
@@ -31,6 +32,9 @@ import ProPrint from "@/pro/ProPrint";
 import ProSubmit from "@/pro/ProSubmit";
 import Promote from "@/pro/Promote";
 import Saved from "@/account/Saved";
+
+/** Its text is long, in five languages, and most visits never open it. */
+const Privacy = lazy(() => import("@/components/Privacy"));
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
@@ -77,6 +81,14 @@ export default function App() {
               {/* Open to everybody: how an event gets on laiive, from the
                   welcome's promoter line. The free pro door is at its foot. */}
               <Route path="/promote" element={<Promote />} />
+              <Route
+                path="/privacy"
+                element={
+                  <Suspense fallback={<div className="min-h-[100dvh] bg-background" />}>
+                    <Privacy />
+                  </Suspense>
+                }
+              />
               <Route path="/pro" element={<ProSubmit />} />
               {/* Gated inside the page, like /pro: a promoter who lands here
                   without the role gets ProSubmit's refusal, which explains how

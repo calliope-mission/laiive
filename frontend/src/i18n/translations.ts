@@ -411,6 +411,7 @@ export interface Translations {
     pro: string;
     toLaiive: string;
     print: string;
+    privacy: string;
     signOut: string;
     signIn: string;
     aria: string;
@@ -805,6 +806,7 @@ export const translations: Record<Language, Translations> = {
       back: "back",
     },
     menu: {
+      privacy: "privacy",
       signOut: "sign out",
       signIn: "sign in",
       settings: "settings",
@@ -1197,6 +1199,7 @@ export const translations: Record<Language, Translations> = {
       back: "atrás",
     },
     menu: {
+      privacy: "privacidad",
       signOut: "cerrar sesión",
       signIn: "inicia sesión",
       settings: "ajustes",
@@ -1591,6 +1594,7 @@ export const translations: Record<Language, Translations> = {
       back: "indietro",
     },
     menu: {
+      privacy: "privacy",
       signOut: "esci",
       signIn: "accedi",
       settings: "impostazioni",
@@ -1983,6 +1987,7 @@ export const translations: Record<Language, Translations> = {
       back: "enrere",
     },
     menu: {
+      privacy: "privacitat",
       signOut: "tanca la sessió",
       signIn: "inicia sessió",
       settings: "configuració",
@@ -2375,6 +2380,7 @@ export const translations: Record<Language, Translations> = {
       back: "retour",
     },
     menu: {
+      privacy: "confidentialité",
       signOut: "se déconnecter",
       signIn: "se connecter",
       settings: "réglages",

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { AppHeader } from "@/components/AppHeader";
 import { Icon, type IconName } from "@/components/Icon";
+import { PrivacyLink } from "@/components/PrivacyLink";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/cn";
 import { LINK } from "@/lib/link";
@@ -54,6 +55,7 @@ export default function Promote() {
         <Link to="/" className={cn("inline-flex min-h-11 items-center self-center text-sm", LINK)}>
           {t.notFound.back}
         </Link>
+        <PrivacyLink />
       </main>
     </div>
   );

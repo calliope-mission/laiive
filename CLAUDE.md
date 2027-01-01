@@ -28,6 +28,8 @@
 - Never `async def` around blocking work in anything that yields SSE frames.
 - Never read `.history/` or `docs/pm-log.jsonl`.
 - Supabase writes and tag deletion or force-push: hand me the command. Aura writes need my OK.
+- A change that stores a new kind of personal data, adds a company that handles it, or changes how long
+  it is kept also changes the privacy page: `frontend/src/i18n/privacy.ts`, five languages, and its date.
 
 ## Git
 - `develop` is the trunk; `main` is production. Branch `<type>/<kebab-desc>` from `develop`, PR to `develop`.

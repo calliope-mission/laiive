@@ -17,6 +17,9 @@ export default mergeConfig(
       setupFiles: ["./src/test/setup.ts"],
       include: ["src/**/*.test.{ts,tsx}"],
       restoreMocks: true,
+      // `make check` runs its parts side by side. A test that types into a form takes under a second
+      // alone and ran past vitest's own 5 s there. This only has to catch a test that hangs.
+      testTimeout: 30_000,
       env: {
         VITE_API_URL: "http://localhost:8000",
         VITE_SUPABASE_URL: "http://localhost:54321",
