@@ -79,8 +79,12 @@ dev:
 test-shared:
 	cd services/shared && uv sync && uv run --no-sync python -m pytest -q
 
-test-retriever:
-	cd services/retriever && uv sync && uv run --no-sync python -m pytest -q -m "not integration"
+RETRIEVER_TESTS = not integration
+test-retriever: sync-retriever
+	cd services/retriever && uv run --no-sync python -m pytest -q -m "$(RETRIEVER_TESTS)"
+
+sync-retriever:
+	cd services/retriever && uv sync
 
 test-pusher:
 	cd services/pusher && uv sync && uv run --no-sync python -m pytest -q -m "not integration"
@@ -116,8 +120,18 @@ test-all: test-shared test-retriever test-pusher test-search test-gateway test-f
 # + lint + build for the two node packages, every unit suite, and the graph
 # tier against the throwaway Neo4j. The pre-push hook runs it; run it by hand
 # before opening a PR. Images are not built here: `make fly-deploy-*` builds
-# them at release. Ten to fifteen minutes.
-check: check-tree check-node test-all check-graph
+# them at release.
+#
+# The parts share nothing, so they run side by side: four to seven minutes, not
+# ten to fifteen. Each part prints when it ends. `make check CHECK_JOBS=1` runs
+# them one after another. The graph tests run in `check-graph` alone: the
+# retriever's unit suite would fill the same container at the same time.
+CHECK_JOBS ?= 6
+check:
+	$(MAKE) -j$(CHECK_JOBS) -Otarget check-parts
+
+check-parts: RETRIEVER_TESTS = not integration and not graph
+check-parts: check-tree check-node test-all check-graph
 
 check-tree:
 	pre-commit run --all-files
@@ -129,7 +143,8 @@ check-node:
 
 # A red tier leaves the container up for a look; `test-graph-up` is idempotent,
 # so the next run reuses it, and `make test-graph-down` removes it by hand.
-check-graph: test-graph-up
+# The sync is `test-retriever`'s too, so it never moves the venv under a test.
+check-graph: test-graph-up sync-retriever
 	$(MAKE) test-graph
 	$(MAKE) test-graph-down
 
