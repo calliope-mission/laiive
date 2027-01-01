@@ -1,7 +1,7 @@
 ---
 status: active
 step: launch
-next: the owner merges, applies migration 41 and checks points 5, 7 and 8 of step 2; then release and deploy
+next: the owner applies migration 41, signs at Fly.io and OpenAI (point 7), and looks at the page on a phone
 ---
 # Privacy page
 
@@ -160,22 +160,19 @@ the owner can confirm.
 5. **"We delete what we have about you."** Deleting the user in the Supabase dashboard takes the
    profile, the places, the saved nights and the seats with it. Chats, answers, feedback and publish
    records stay, with the account's id, because nothing ties them to the account. The recipe below
-   removes them. Its lines were run in Docker on 2027-01-01: only the other people's rows were left.
-   Still to do: the owner tries it once on a test account.
+   removes them. Done 2027-01-01 on production with a throwaway account: two chats, a thumbs-down, a
+   label, a publish record, an organisation and an accepted invitation. It was in 15 tables and 2 traces;
+   after the recipe a search of every table and of Phoenix found nothing, and the count of everybody
+   else's rows was the same.
 6. **"They do not train their models."** True: it is the default at both companies, and the owner
    looked on 2026-12-31: all data sharing is off in the OpenAI account.
 7. **"The standard contract terms."** The owner checks that the data processing terms are accepted at
    Supabase, Neo4j, Fly.io, Cloudflare, OpenAI, Anthropic and Piensa Solutions. Read on their sites
    2027-01-01: they are part of the terms of use at all of them but Fly.io, which has a document to sign
    (https://fly.io/dashboard/compliance). At Piensa Solutions they are section 9 of its privacy policy.
-8. **"Until you ask us to delete it", for sign-ins.** Supabase logs each sign-in. Check whether its log
-   table keeps rows of a deleted account, and empty those too. This counts them, read only:
-   ```sql
-   select count(*) from auth.audit_log_entries a where not exists
-     (select 1 from auth.users u where u.id::text = a.payload ->> 'actor_id');
-   ```
-   More than 0: the recipe gets a line for that table, or the log stops going to the database
-   (Authentication, Audit Logs).
+8. **"Until you ask us to delete it", for sign-ins.** Done 2027-01-01. Supabase's log table for sign-ins
+   (`auth.audit_log_entries`) is empty, also right after a sign-in, so it holds nobody. The sign-ins
+   themselves are in `auth.sessions`, which goes with the user.
 
 When the promoter's welcome email goes live (`pro-welcome-and-print-kit.md`, step 5), Resend joins the
 list of companies.
@@ -205,15 +202,17 @@ delete from public.conversation_logs where user_id = '<id>';
 delete from public.organization_invitations where accepted_by = '<id>' or lower(email) = lower('<email>');
 ```
 
-If nobody else is in the person's organisation, delete the organisation too: it holds a phone and an
-email address.
+If nobody else is in the person's organisation, delete the organisation too, before the user: it holds
+a phone and an email address.
+
+To check, search for the id and the email address in every table of `public` and `auth`: no row is left.
 
 ## Steps
 
 - [x] 1. The owner answered the open questions, 2026-12-31 (Decisions), and asked for no change to the
       text.
 - [ ] 2. Make the text true: points 1 to 4 in code and database, 5 tried once, 7 and 8 checked by the
-      owner. Done 2027-01-01 but for the owner's part: the migration, 5, 7 and 8.
+      owner. Done 2027-01-01 but for the owner's part: the migration and 7.
 - [x] 3. The text in es, it, ca and fr. The owner read them, 2027-01-01. In
       `frontend/src/i18n/privacy.ts`; `Privacy.test.tsx` checks that every language has the same blocks,
       figures and names.
@@ -221,9 +220,8 @@ email address.
       first screen, the account menu, the sign-up form and `/promote`. The text lives in its own file
       in `i18n/` and loads with the page, so the chat's first load does not grow. Done
       2027-01-01. Seen in a browser, light and dark, and at 360 px in the five languages.
-- [ ] 5. The owner approved the text and asked for the pull request, 2027-01-01. Left: release, deploy
-      (set `CHANGED` to that day; on the preview, `/fonts/*` answers with the year-long cache header), and
-      the owner's eyes on a phone.
+- [ ] 5. The owner approved the text and asked for the pull request, 2027-01-01. Released as
+      v0.30.0 the same day. Left: the owner's eyes on a phone.
 - [x] 6. A rule for later in the root `CLAUDE.md`, with the owner's OK, 2027-01-01: a change that stores a
       new kind of personal data, adds a company or changes a time limit also changes this text.
 
