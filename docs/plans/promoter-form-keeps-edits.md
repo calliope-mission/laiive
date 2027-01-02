@@ -94,6 +94,12 @@ edited form. The page sends the form's values with each message. It is not a loc
       the form, and nothing changed. It says so now.
 - [ ] 7. Release, on the owner's word: the pusher first, then the page. An open page of the old
       version sends no form and gets today's behaviour.
+- [ ] 8. A message about a night that waits behind the form changes that night (owner, 2027-01-02),
+      after the release. The model already names the night and the change; code lays it over that
+      draft, and the promoter sees it when its form opens. A night already published is not touched:
+      the chat points to the organisation page. Tests: the waiting draft changes and the open form
+      does not; a published one stays; two nights of the same artist change neither, and the chat
+      asks which.
 
 ## Seen on the way, for session 2
 
@@ -102,9 +108,8 @@ no hour, a walk that stops on a night that already exists.
 
 ## Left open
 
-- A message about a night that waits behind the form changes nothing: the chat says it can be changed
-  when its form opens. The model already names the night and the change, so applying it is a small
-  step. The owner's call.
+- Until step 8, a message about a night that waits behind the form changes nothing: the chat says it
+  can be changed when its form opens.
 - When a message moves the event to another hall and gives no street, the old hall's address stays on
   the form, as before this plan.
 
@@ -112,3 +117,5 @@ no hour, a walk that stops on a night that already exists.
 
 - Owner, 2026-12-30: second in line, step `urgent-product-fix`; not a lock (above). Cost accepted: a
   message can still overwrite a hand edit when the model reads it as speaking of that field.
+- Owner, 2027-01-02: the chat may change a night that waits behind the form (step 8), after the
+  release of steps 1 to 6.
