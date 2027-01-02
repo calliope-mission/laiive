@@ -1,7 +1,7 @@
 ---
 status: active
 step: urgent-product-fix
-next: step 2, the owner picks the numbers; step 1's results are under Findings
+next: steps 5 to 8 on `feat/promoter-limits`, then compare (step 9) and release
 ---
 # Promoter limits
 
@@ -36,7 +36,8 @@ owner's laptop, note `private-plan-notes`: read it before session 2.
       largest body, messages in a conversation. From Phoenix: the slowest reading, reply, flyer and
       recording, and the length of the recordings (the voice span is live since 2026-12-22). A sheet
       of 25 events is the largest honest turn: send one and note its size and time.
-- [ ] 2. Session 2: the owner picks the numbers below and answers the questions at the end.
+- [x] 2. Session 2: the owner picks the numbers below and answers the questions at the end.
+      Done 2027-01-02, under Decisions.
 - [ ] 3. Daily ceilings for an account: promoter turns, and uploads (recordings, flyers and
       documents together). Two more kinds in `daily.ts`, with their variables in `.env.example`. A
       walk of 25 events is at least 25 turns. The page says "back tomorrow" in the five languages.
@@ -106,5 +107,14 @@ Also for the session, from the audit:
 - Owner, 2026-12-30: step `urgent-product-fix`, like `done/chat-and-voice-limits.md`, instead of
   waiting for `guardrails` (step 10 of the roadmap).
 - Owner, 2026-12-30: OpenAI and Anthropic stay prepaid, as in session 1.
+- Owner, 2027-01-02, session 2, the numbers: 300 turns, 50 files and 50 recordings a day for one
+  account; 1,000 turns a day for all promoters together; 200 KB, 200 messages and 25 events in one
+  request; 60 s to read a programme or a photo and 20 s for the rest, one retry; 8,000 tokens for a
+  reading and 300 for a reply; 90 s for a recording, through the public chat's `/api/transcribe`.
+- Owner, same day, the four faults: `venue_type` is published only for a hall the graph knows; a
+  flyer with no hour leaves the hour empty and the chat asks; a set that meets a night already on
+  laiive offers the next one; a publish that worked before its connection dropped says so.
+- A full account is counted before the total of all promoters, so what it is refused takes nothing
+  from the others. A turn refused for its size is not counted at all.
 - From session 1, unless session 2 finds an exception: ceilings in the gateway, time limits where a
   service builds its clients, measuring before each change.

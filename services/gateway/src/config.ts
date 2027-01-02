@@ -30,6 +30,9 @@ export interface GatewayConfig {
   dailyVoiceAnonMax: number;
   dailyVoiceAddressMax: number;
   dailyVoiceAccountMax: number;
+  dailyPushAccountMax: number;
+  dailyPushTotalMax: number;
+  dailyFilesAccountMax: number;
   uploadMaxBytes: number;
   conversationLogging: boolean;
   resendUrl: string;
@@ -111,6 +114,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): GatewayConfig 
     dailyVoiceAnonMax: Number(env.DAILY_VOICE_ANON_MAX ?? 100),
     dailyVoiceAddressMax: Number(env.DAILY_VOICE_ADDRESS_MAX ?? 10),
     dailyVoiceAccountMax: Number(env.DAILY_VOICE_ACCOUNT_MAX ?? 50),
+    // The promoter's chat and uploads: each account, and all promoters' turns
+    // together (owner, 2027-01-02). A walk of 25 events is about 50 turns.
+    dailyPushAccountMax: Number(env.DAILY_PUSH_ACCOUNT_MAX ?? 300),
+    dailyPushTotalMax: Number(env.DAILY_PUSH_TOTAL_MAX ?? 1000),
+    dailyFilesAccountMax: Number(env.DAILY_FILES_ACCOUNT_MAX ?? 50),
     // Uploads stream straight through to the services, so this header check is
     // the only thing that stops a large body from reaching a metered API.
     uploadMaxBytes: Number(env.UPLOAD_MAX_BYTES ?? 10 * 1024 * 1024),

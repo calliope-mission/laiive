@@ -10,8 +10,22 @@ import type { GatewayConfig } from "./config.js";
  * account (docs/plans/done/chat-and-voice-limits.md, step 4). The per-minute quota
  * bounds a burst; this bounds the bill. The share is what keeps one visitor
  * from using up the day of all the others.
+ *
+ * `push` is a turn of the promoter's chat and `files` a flyer or a document they
+ * send (docs/plans/promoter-limits.md). Only accounts get there, and the turns
+ * have a total for all promoters too: they spend the same prepaid balance as the
+ * public chat.
  */
-export type DailyKind = "chat" | "voice";
+export type DailyKind = "chat" | "voice" | "push" | "files";
+
+interface Ceiling {
+  account: number;
+  /** All accounts together. */
+  everyone?: number;
+  /** Anonymous visitors: one address, and all of them. Unset where none gets in. */
+  address?: number;
+  anon?: number;
+}
 
 const TWO_DAYS_S = 2 * 24 * 60 * 60;
 
@@ -20,9 +34,11 @@ const TWO_DAYS_S = 2 * 24 * 60 * 60;
 const localDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" });
 
 export function createDailyCeiling(config: GatewayConfig, redis: Redis | undefined) {
-  const ceilings = {
+  const ceilings: Record<DailyKind, Ceiling> = {
     chat: { anon: config.dailyChatAnonMax, address: config.dailyChatAddressMax, account: config.dailyChatAccountMax },
     voice: { anon: config.dailyVoiceAnonMax, address: config.dailyVoiceAddressMax, account: config.dailyVoiceAccountMax },
+    push: { account: config.dailyPushAccountMax, everyone: config.dailyPushTotalMax },
+    files: { account: config.dailyFilesAccountMax },
   };
 
   // The count outlives the visit by two days, so Redis never holds the address.
@@ -59,16 +75,20 @@ export function createDailyCeiling(config: GatewayConfig, redis: Redis | undefin
     const day = localDate.format(new Date());
     const max = ceilings[kind];
     // In order, stopping at the first full one: a turn refused for its address
-    // must not use up the total of everyone else.
+    // or its account must not use up the total of everyone else.
     const buckets = request.user
-      ? [{ scope: "account", who: `user:${request.user.id}`, max: max.account }]
+      ? [
+          { scope: "account", who: `user:${request.user.id}`, max: max.account },
+          { scope: "everyone", who: "everyone", max: max.everyone ?? Infinity },
+        ]
       : [
-          { scope: "address", who: `address:${pseudonym(day, callerAddress(request, config))}`, max: max.address },
-          { scope: "anonymous", who: "anon", max: max.anon },
+          { scope: "address", who: `address:${pseudonym(day, callerAddress(request, config))}`, max: max.address ?? 0 },
+          { scope: "anonymous", who: "anon", max: max.anon ?? 0 },
         ];
     let full = false;
     try {
       for (const bucket of buckets) {
+        if (bucket.max === Infinity) continue;
         const used = await count(day, `${kind}:${bucket.who}`);
         if (used <= bucket.max) continue;
         full = true;
