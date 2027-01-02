@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 
 from laiive_shared import EventDraft, transcribe
+from laiive_shared.checks import weekday_doubt
 from laiive_shared.drafts import entries_from_json, entry_to_draft, strip_fences
 from laiive_shared.language import LANGUAGE_NAMES, normalize_language
 from laiive_shared.llm import sampling
@@ -75,7 +76,7 @@ Text to extract from:
 
 
 # Same rule, for the refine set (evals/datasets/refine/test_cases.json).
-REFINE_PROMPT_VERSION = "v2"
+REFINE_PROMPT_VERSION = "v3"
 
 REFINE_PROMPT = """A promoter has the form of ONE live music event open and writes to us beside it. Today is {today}.
 
@@ -99,9 +100,16 @@ Both use these fields:
 
 Every entry of "other_events" also says which event it is, in "which":
   "new"     an event we have nowhere yet
+  "form"    the form's own event, as one line of a list
   "listed"  one of the events we already have, if any are listed above: the
             message corrects it, moves it or only mentions it
-  "form"    the form's own event, as one line of a list
+  "unclear" the message changes one event of that list, fits two or more of
+            them, and does not say which
+The last two carry no details of their own, only the numbers of the list above
+and what the message changes, by the same rules as the form's "changes":
+  {{"which": "listed", "number": 3, "changes": {{"price_min": 15}}}}
+  {{"which": "unclear", "numbers": [3, 5], "changes": {{"price_min": 15}}}}
+An event that is only mentioned has "changes" {{}}.
 
 Rules:
 - The message decides what changes, not you. Leave out of "changes" every
@@ -110,6 +118,11 @@ Rules:
   empty are changes too.
 - Read a short answer with the chat's last words: "12" after a question about
   the price is a price of 12.
+- When the chat asked which event a change is for, an answer that only names the
+  event ("the first one", "the one on the 30th", "both") orders that change: one
+  "listed" entry for each event named, and in its "changes" the value the chat's
+  words speak of. Never leave those "changes" empty: after "Which one do you mean?
+  Shall I set the price to 15?", "the first one" is {{"price_min": 15}}.
 - To empty a field the message takes away ("take the price off", "there is no
   ticket link"), give it null. No price means price_min and price_max null;
   free means price_min 0.
@@ -125,6 +138,9 @@ Rules:
   null, and start_at left out.
 - When the message is a list, a sheet or a flyer with several events, write every
   one of them in "other_events", the form's own event too.
+- A change for the whole set ("all of them are 12 euros", "every night starts at
+  nine") goes in "changes" for the form, and in one "listed" entry for each event
+  of the list.
 - Another event takes a detail from the form only when the message says it is
   the same: "same place" copies venue, address and city, "same price" the
   prices, "we also play" the artists.
@@ -152,24 +168,32 @@ def _ask_json(prompt: str, what: str) -> object:
 
 @dataclass
 class Refined:
-    """What one message did to the open form."""
+    """What one message did to the set that is open. Events go by their index."""
 
-    draft: EventDraft
-    changed: set[str] = field(default_factory=set)
+    drafts: list[EventDraft]
+    # The fields that really moved, per event: the form's, and those of the
+    # nights that wait behind it.
+    changed: dict[int, set[str]] = field(default_factory=dict)
     others: list[EventDraft] = field(default_factory=list)
-    # The message would change a night of the set that is not on the form. It
-    # does not, and the chat has to say so.
-    elsewhere: bool = False
+    # Asked for and not done, so the chat has to say so: a change to a night
+    # that is already published, and one that fits several waiting nights.
+    published: bool = False
+    unclear: list[int] = field(default_factory=list)
+    wanted: dict = field(default_factory=dict)  # the change `unclear` is about
 
 
 def refine_draft(
-    draft: EventDraft,
+    drafts: Sequence[EventDraft],
+    cursor: int,
     text: str,
     question: str = "",
-    known: Sequence[EventDraft] = (),
     today: date | None = None,
 ) -> Refined:
     """Merge the promoter's latest message into the form that is open.
+
+    `drafts` is the set and `cursor` the one on the form. Those before it are
+    published and stay as they are; those after it wait, and a message may
+    change them too.
 
     The form is the truth, hand edits included: the model names only the fields
     the message speaks of and code lays them over the draft, so a slip of the
@@ -177,14 +201,15 @@ def refine_draft(
     nothing — a bad model reply must never eat the promoter's data.
 
     `question` is what the chat last said: "12" means nothing without it.
-    `known` is the rest of the set, so a message that names one of them does not
-    add it twice. `today` pins the clock for the refine set.
+    `today` pins the clock for the refine set.
     """
+    draft = drafts[cursor]
+    refined = Refined(list(drafts))
     data = _ask_json(
         REFINE_PROMPT.format(
             today=(today or date.today()).isoformat(),
             draft=draft.model_dump_json(exclude_none=True),
-            known=_known_note(known),
+            known=_known_note(drafts, cursor),
             question=question or "(nothing yet)",
             fields=EVENT_FIELDS,
             text=text,
@@ -192,36 +217,57 @@ def refine_draft(
         "refine",
     )
     if not isinstance(data, dict):
-        return Refined(draft)
+        return refined
     changes = data.get("changes")
     changes = changes if isinstance(changes, dict) else {}
 
-    seen = {_night(d) for d in known}
-    others = []
-    elsewhere = False
+    def change(index: int, said: dict) -> None:
+        after, moved = _merge(refined.drafts[index], said)
+        if moved and index < cursor:
+            refined.published = True
+        elif moved:
+            refined.drafts[index] = after
+            refined.changed[index] = refined.changed.get(index, set()) | moved
+
+    seen = {_night(d) for d in drafts}
     for entry in entries_from_json(data.get("other_events")):
+        if entry.get("which") in ("listed", "unclear"):
+            said = entry.get("changes")
+            named = _indexes(entry, len(drafts))
+            if not isinstance(said, dict) or not said:
+                continue  # only mentioned
+            # A published night is not what they mean when one still waits.
+            open_ones = [i for i in named if i >= cursor] or named
+            if len(open_ones) > 1:
+                refined.unclear, refined.wanted = open_ones, said
+            elif open_ones == [cursor]:
+                changes = {**said, **changes}
+            elif open_ones:
+                change(open_ones[0], said)
+            continue
         other = entry_to_draft(entry)
         if other is None or other == EventDraft():
             continue
-        # An empty cell of a sheet takes nothing away.
-        said = {name: value for name, value in entry.items() if value is not None}
-        if entry.get("which") == "listed":
-            # A night of the set that is not on the form: added here it would be
-            # there twice. Its title and the wording of its date are how a
-            # message names it, not a change to it.
-            elsewhere = elsewhere or any(
-                _merge(d, said)[1] - {"name", "start_at_claim"}
-                for d in known
-                if _night(d)[0] == _night(other)[0]
-            )
-        elif entry.get("which") == "form" or _night(other) == _night(draft):
-            # The form's own line in a list: a message like any other.
-            changes = {**said, **changes}
+        if entry.get("which") == "form" or _night(other) == _night(draft):
+            # The form's own line in a list: a message like any other, except
+            # that an empty cell takes nothing away.
+            own = {name: value for name, value in entry.items() if value is not None}
+            if norm(str(own.get("name", ""))) in map(norm, other.artists):
+                del own["name"]  # the artist again, not a title
+            changes = {**own, **changes}
         elif _night(other) not in seen:
             seen.add(_night(other))
-            others.append(other)
-    merged, changed = _merge(draft, changes)
-    return Refined(merged, changed, others, elsewhere)
+            refined.others.append(other)
+    change(cursor, changes)
+    return refined
+
+
+def _indexes(entry: dict, total: int) -> list[int]:
+    """The events an entry names by their number, as indexes of the set."""
+    numbers = entry.get("numbers") or [entry.get("number")]
+    if not isinstance(numbers, list):
+        return []
+    return sorted({n - 1 for n in numbers if type(n) is int and 1 <= n <= total})
 
 
 def _merge(draft: EventDraft, changes: dict) -> tuple[EventDraft, set[str]]:
@@ -251,10 +297,23 @@ def _merge(draft: EventDraft, changes: dict) -> tuple[EventDraft, set[str]]:
         and _day(update["start_at"]) != _day(draft.start_at)
     ):
         update["start_at_claim"] = None
+    # And a wording that agrees with its date has nothing to put right: a sheet
+    # that writes the same day as 22/01/2027 does not replace "Friday 22".
+    elif (
+        draft.start_at_claim
+        and _day(update.get("start_at", draft.start_at)) == _day(draft.start_at)
+        and not _contradicts(draft.start_at, draft.start_at_claim)
+        and not _contradicts(draft.start_at, update.get("start_at_claim"))
+    ):
+        update.pop("start_at_claim", None)
     changed = {name for name, value in update.items() if value != getattr(draft, name)}
     if not changed:
         return draft, changed
     return draft.model_copy(update={name: update[name] for name in changed}), changed
+
+
+def _contradicts(start_at: object, claim: object) -> bool:
+    return weekday_doubt(str(start_at or ""), str(claim or "")) is not None
 
 
 def _day(start_at: object) -> date | None:
@@ -270,18 +329,35 @@ def _night(draft: EventDraft) -> tuple:
     return who, (draft.start_at or "")[:16]
 
 
-def _known_note(known: Sequence[EventDraft]) -> str:
-    """The other events of the set, one line each, for the refine prompt."""
-    if not known:
+def _known_note(drafts: Sequence[EventDraft], cursor: int) -> str:
+    """The other events of the set, one numbered line each, for the refine
+    prompt. The numbers are the ones the chat and the page count with."""
+    if len(drafts) < 2:
         return ""
+    fields = {"name", "artists", "venue", "city", "start_at"}
     lines = "\n".join(
-        "- "
-        + d.model_dump_json(
-            include={"name", "artists", "venue", "start_at"}, exclude_none=True
-        )
-        for d in known
+        f"{i + 1}. {d.model_dump_json(include=fields, exclude_none=True)}"
+        + (" (already published)" if i < cursor else "")
+        for i, d in enumerate(drafts)
+        if i != cursor
     )
-    return f"\nThe events we already have beside it:\n{lines}\n"
+    # Told in general, the model changes both nights of an artist who plays two.
+    # Told where it happens, it says that it cannot tell.
+    nights: dict[object, list[int]] = {}
+    for i, d in enumerate(drafts[cursor + 1 :], start=cursor + 2):
+        nights.setdefault(_night(d)[0], []).append(i)
+    twins = "".join(
+        f"Events {numbers} are the same artist. A message that speaks of one gig of "
+        f'theirs and does not say which is "unclear", with "numbers": {numbers}: '
+        "one entry, never one for each. Only a message about both or all of them "
+        '("her gigs", "the two nights") gets a "listed" entry for each.\n'
+        for who, numbers in nights.items()
+        if who and len(numbers) > 1
+    )
+    return (
+        f"\nThe form is event {cursor + 1} of a set of {len(drafts)}. "
+        f"The other events we already have:\n{lines}\n{twins}"
+    )
 
 
 def extract_drafts_from_text(text: str, today: date | None = None) -> list[EventDraft]:

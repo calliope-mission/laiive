@@ -412,24 +412,64 @@ class TestAnOpenForm:
         assert any("brought 1 more event(s)" in p for p in prompts)
         assert not any("send the rest" in p for p in prompts)
 
-    @pytest.mark.parametrize(
-        "said, told",
-        [
-            ({"start_at": f"{SOON}T20:00:00"}, True),
-            ({"name": "Clara Roca at Sala Dos"}, False),  # only mentioned
-        ],
-    )
-    def test_a_change_to_a_night_not_on_the_form_is_not_promised(
-        self, mock_openai, said, told
-    ):
+    def test_a_night_behind_the_form_takes_its_change(self, mock_openai):
         waiting = EventDraft(artists=["Clara Roca"], start_at=f"{SOON}T21:00:00")
-        entry = {"artists": ["Clara Roca"], "which": "listed", **said}
+        said = {"start_at": f"{SOON}T20:00:00", "city": "Madrid", "venue": "Sala Dos"}
+        entry = {"which": "listed", "number": 2, "changes": said}
         set_extraction(mock_openai, {"changes": {}, "other_events": [entry]})
         drafts = [self.EDITED.model_copy(deep=True), waiting]
         turn = self.turn("two gigs", "ok", "Clara's is at eight", drafts=drafts)
-        assert turn.drafts == [self.EDITED, waiting]
+        currency = {"price_currency": "EUR"}
+        assert turn.drafts == [
+            self.EDITED,
+            waiting.model_copy(update={**said, **currency}),
+        ]
+        assert turn.cursor == 0
+        assert turn.missing[1] == ["address", "price_min"]
         prompts = _system_prompts(mock_openai)
-        assert any("It was NOT changed" in p for p in prompts) is told
+        assert any("event 2, Clara Roca at Sala Dos" in p for p in prompts)
+        assert not any("NOT changed" in p for p in prompts)
+
+    @pytest.mark.parametrize(
+        "cursor, entry, told",
+        [
+            (1, {"which": "listed", "number": 1}, "already published"),
+            (0, {"which": "unclear", "numbers": [2, 3]}, "the ticket price: 15"),
+            (0, {"which": "listed", "number": 2, "changes": {}}, None),  # mentioned
+        ],
+    )
+    def test_a_change_that_was_not_made_is_not_promised(
+        self, mock_openai, cursor, entry, told
+    ):
+        entry = {"changes": {"price_min": 15}, **entry}
+        set_extraction(mock_openai, {"changes": {}, "other_events": [entry]})
+        drafts = [EventDraft(artists=["Clara Roca"], price_min=9) for _ in range(3)]
+        messages = [{"role": "user", "content": "Clara's is 15"}]
+        turn = process_turn(messages, WalkInput(drafts=drafts, cursor=cursor))
+        assert [d.price_min for d in turn.drafts] == [9, 9, 9]
+        prompts = _system_prompts(mock_openai)
+        assert any("NOT" in p and told in p for p in prompts if told) is bool(told)
+        assert not any("that is done" in p for p in prompts)
+
+    def test_the_question_says_the_hour_alone_when_only_it_moves(self, mock_openai):
+        nights = [f"2099-11-{day}T21:00:00" for day in (13, 20, 27)]
+        drafts = [
+            EventDraft(artists=["Clara Roca"], start_at=night) for night in nights
+        ]
+        said = {"start_at": "2099-11-20T20:00:00"}
+        entry = {"which": "unclear", "numbers": [2, 3], "changes": said}
+        set_extraction(mock_openai, {"changes": {}, "other_events": [entry]})
+        self.turn("gigs", "ok", "Clara's is at eight", drafts=drafts)
+        assert any("(the hour: 20:00)" in p for p in _system_prompts(mock_openai))
+
+    def test_the_chat_is_told_what_its_message_did(self, mock_openai):
+        set_extraction(mock_openai, {"changes": {"price_min": 12}})
+        self.turn("a gig", "ok", "12 euros")
+        assert "event 1: the ticket price" in _system_prompts(mock_openai)[0]
+        mock_openai.reset_mock()
+        set_extraction(mock_openai, {"changes": {}})
+        self.turn("a gig", "ok", "thanks")
+        assert "changed nothing" in _system_prompts(mock_openai)[0]
 
     def test_a_set_never_grows_past_the_cap(self, mock_openai):
         others = [{"artists": [f"Band {i}"]} for i in range(5)]
@@ -473,22 +513,22 @@ class TestRefineDraft:
 
     def after(self, mock_openai, changes: dict) -> EventDraft:
         set_extraction(mock_openai, {"changes": changes})
-        return refine_draft(self.DRAFT, "a message").draft
+        return refine_draft([self.DRAFT], 0, "a message").drafts[0]
 
     def test_only_the_named_field_changes(self, mock_openai):
         set_extraction(mock_openai, {"changes": {"price_min": 20, "venue": "Sala X"}})
-        refined = refine_draft(self.DRAFT, "20 euros at Sala X")
-        assert refined.draft == self.DRAFT.model_copy(update={"price_min": 20.0})
-        assert refined.changed == {"price_min"}  # named again is not changed
+        refined = refine_draft([self.DRAFT], 0, "20 euros at Sala X")
+        assert refined.drafts == [self.DRAFT.model_copy(update={"price_min": 20.0})]
+        assert refined.changed == {0: {"price_min"}}  # named again is not changed
 
     @pytest.mark.parametrize(
         "reply", ["sure, done!", {}, [], {"changes": "none"}, {"price_min": 20}]
     )
     def test_an_empty_or_unreadable_reply_changes_nothing(self, mock_openai, reply):
         set_extraction(mock_openai, reply)
-        refined = refine_draft(self.DRAFT, "thanks")
-        assert refined.draft is self.DRAFT
-        assert (refined.changed, refined.others) == (set(), [])
+        refined = refine_draft([self.DRAFT], 0, "thanks")
+        assert refined.drafts[0] is self.DRAFT
+        assert (refined.changed, refined.others) == ({}, [])
 
     def test_null_empties_a_field(self, mock_openai):
         changes = {"ticket_url": None, "price_min": None, "artists": None}
@@ -522,21 +562,74 @@ class TestRefineDraft:
         after = self.after(mock_openai, {"start_at": "2099-11-14T22:30:00"})
         assert after.start_at_claim == "Saturday 14 November"
 
+    def test_a_wording_that_agrees_with_its_date_stays(self, mock_openai):
+        for claim in (None, "14/11/2099"):  # the same day, as a sheet writes it
+            assert self.after(mock_openai, {"start_at_claim": claim}) == self.DRAFT
+        # One that does not agree is the doubt the chat asks about.
+        said = self.after(mock_openai, {"start_at_claim": "Sunday 14 November"})
+        assert said.start_at_claim == "Sunday 14 November"
+        set_extraction(mock_openai, {"changes": {"start_at_claim": None}})
+        settled = refine_draft([said], 0, "the 14th is right").drafts[0]
+        assert settled.start_at_claim is None
+
     def test_an_event_we_already_have_is_not_added_again(self, mock_openai):
         known = EventDraft(artists=["Clara Roca"], start_at="2099-11-21T21:00")
         others = [
             self.DRAFT.model_dump(exclude_none=True),
             {"artists": ["CLARA ROCA"], "start_at": "2099-11-21T21:00:00"},
             {"artists": ["Clara Roca"], "start_at": "2099-11-22T21:00:00"},
-            # A night of the set, moved: the model says so, no rule could tell.
             {"artists": ["Clara Roca"], "start_at": "2099-11-23", "which": "listed"},
             {},
         ]
         set_extraction(mock_openai, {"changes": {}, "other_events": others})
-        refined = refine_draft(self.DRAFT, "the same list again", known=[known])
+        refined = refine_draft([self.DRAFT, known], 0, "the same list again")
         assert [d.start_at for d in refined.others] == ["2099-11-22T21:00:00"]
         prompt = mock_openai.chat.completions.create.call_args.kwargs["messages"][0]
         assert "Clara Roca" in prompt["content"]
+
+    # A published night, the form, and two that wait.
+    SET = [
+        EventDraft(artists=[who], start_at=f"2099-11-{day}T21:00:00", price_min=9)
+        for who, day in (("Mira", 13), ("Test", 14), ("Mira", 20), ("Mira", 27))
+    ]
+
+    @pytest.mark.parametrize(
+        "entry, moved, published, unclear",
+        [
+            ({"which": "listed", "number": 3}, {2}, False, []),
+            ({"which": "listed", "number": 1}, set(), True, []),
+            ({"which": "listed", "number": 2}, {1}, False, []),  # the form itself
+            ({"which": "listed", "number": 9}, set(), False, []),
+            ({"which": "listed", "number": "3"}, set(), False, []),
+            ({"which": "listed"}, set(), False, []),
+            ({"which": "unclear", "numbers": [3, 4]}, set(), False, [2, 3]),
+            # Only one of them still waits, so that is the one.
+            ({"which": "unclear", "numbers": [1, 3]}, {2}, False, []),
+            ({"which": "unclear", "numbers": "3, 4"}, set(), False, []),
+        ],
+    )
+    def test_a_message_reaches_the_night_it_names(
+        self, mock_openai, entry, moved, published, unclear
+    ):
+        entry = {**entry, "changes": {"price_min": 15}}
+        set_extraction(mock_openai, {"changes": {}, "other_events": [entry]})
+        refined = refine_draft(self.SET, 1, "Mira's is 15")
+        assert {i for i, d in enumerate(refined.drafts) if d.price_min == 15} == moved
+        assert refined.changed == {i: {"price_min"} for i in moved}
+        assert (refined.published, refined.unclear) == (published, unclear)
+        assert refined.others == []
+        assert all(d.price_min == 9 for d in self.SET)  # the caller's own
+
+    def test_the_prompt_numbers_the_set_and_says_what_is_published(self, mock_openai):
+        set_extraction(mock_openai, {"changes": {}})
+        refine_draft(self.SET, 1, "hello")
+        prompt = mock_openai.chat.completions.create.call_args.kwargs["messages"][0][
+            "content"
+        ]
+        assert "The form is event 2 of a set of 4" in prompt
+        lines = [line for line in prompt.splitlines() if line[:2] in ("1.", "3.", "4.")]
+        assert ["published" in line for line in lines] == [True, False, False]
+        assert "Events [3, 4] are the same artist" in prompt  # not 1, it is out
 
     @pytest.mark.parametrize("mark", [{"which": "form"}, {"which": "new"}, {}])
     def test_the_forms_own_line_in_a_sheet_fills_the_form(self, mock_openai, mark):
@@ -547,20 +640,23 @@ class TestRefineDraft:
             "address": "Calle Luna 12",
             "price_min": 9,
             "ticket_url": None,
+            "name": "TEST ARTIST",
             **mark,
         }
         set_extraction(
             mock_openai,
             {"changes": {"price_min": 20}, "other_events": [own, {"artists": ["B"]}]},
         )
-        refined = refine_draft(self.DRAFT, "the sheet; ours is 20 now")
-        assert refined.draft.address == "Calle Luna 12"
-        assert refined.draft.price_min == 20.0  # said outright, over the sheet
-        assert refined.draft.ticket_url == self.DRAFT.ticket_url  # an empty cell
+        refined = refine_draft([self.DRAFT], 0, "the sheet; ours is 20 now")
+        after = refined.drafts[0]
+        assert after.address == "Calle Luna 12"
+        assert after.name is None  # the artist again is not a title
+        assert after.price_min == 20.0  # said outright, over the sheet
+        assert after.ticket_url == self.DRAFT.ticket_url  # an empty cell
         assert [d.artists for d in refined.others] == [["B"]]
 
     def test_current_draft_travels_in_the_prompt(self, mock_openai):
-        refine_draft(EventDraft(artists=["A"], venue="Sala X"), "18 euros")
+        refine_draft([EventDraft(artists=["A"], venue="Sala X")], 0, "18 euros")
         prompt = mock_openai.chat.completions.create.call_args.kwargs["messages"][0][
             "content"
         ]
@@ -593,7 +689,7 @@ def test_every_prompt_points_edits_at_the_route_not_a_form():
     for prompt in (CLARIFY_PROMPT, HANDOFF_PROMPT, WALK_PROMPT):
         assert "/pro/org" in prompt
         assert "Edit button" in prompt
-    assert CONVERSATION_PROMPT_VERSION == "v9"
+    assert CONVERSATION_PROMPT_VERSION == "v10"
 
 
 def _system_prompts(mock_openai) -> list[str]:

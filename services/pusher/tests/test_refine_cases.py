@@ -17,8 +17,8 @@ from pathlib import Path
 import pytest
 from laiive_shared import EventDraft
 
-from agent.converters import REFINE_PROMPT_VERSION, refine_draft
-from evals.checks import GROUP_FIELDS, refine_problems
+from agent.converters import REFINE_PROMPT_VERSION, Refined, refine_draft
+from evals.checks import GROUP_FIELDS, refine_problems, set_problems
 
 DATASET = Path(__file__).resolve().parents[1] / "evals" / "datasets" / "refine"
 CASES_FILE = json.loads((DATASET / "test_cases.json").read_text(encoding="utf-8"))
@@ -33,6 +33,15 @@ PARAMS = [
     )
     for case in CASES
 ]
+
+
+def the_set(case: dict) -> tuple[list[EventDraft], int]:
+    """A case's events in their order, and which of them is on the form."""
+    published = case.get("published", [])
+    entries = [*published, case["draft"], *case.get("known", [])]
+    for entry in entries:
+        assert set(entry) <= set(EventDraft.model_fields), case["id"]
+    return [EventDraft(**entry) for entry in entries], len(published)
 
 
 def test_the_corpus_matches_the_live_prompt_version():
@@ -50,10 +59,16 @@ def test_every_case_can_be_read():
     for case in CASES:
         assert case["message"] and case["source"], case["id"]
         date.fromisoformat(case["today"])
-        assert set(case["draft"]) <= set(EventDraft.model_fields), case["id"]
+        drafts, cursor = the_set(case)
         expect = case["expect"]
-        assert set(expect) <= {"changes", "either", "doubt", "added"}, case["id"]
-        named = {*expect["changes"], *expect.get("either", ())}
+        assert set(expect) <= {
+            *("changes", "either", "doubt", "added", "waiting", "asks")
+        }, case["id"]
+        assert expect.get("asks") in (None, "published", "which"), case["id"]
+        waiting = expect.get("waiting", {})
+        behind = {str(i + 1) for i in range(cursor + 1, len(drafts))}
+        assert set(waiting) <= behind, case["id"]
+        named = {*expect["changes"], *expect.get("either", ())}.union(*waiting.values())
         assert named <= {*EventDraft.model_fields, *GROUP_FIELDS}, case["id"]
 
 
@@ -98,16 +113,31 @@ def test_a_problem_is_named_and_nothing_else():
     ]
 
 
+def test_a_night_that_waits_is_read_as_strictly():
+    form, clara = EventDraft(artists=["A"]), EventDraft(artists=["Clara Roca"])
+    dearer = clara.model_copy(update={"price_min": 15.0})
+    expect = {"changes": {}, "waiting": {"2": {"price_min": 15}}}
+    done = Refined([form, dearer])
+    assert set_problems([form, clara], 0, done, expect) == []
+    assert set_problems([form, clara], 0, done, {"changes": {}}) == [
+        "event 2 price_min: 15.0, and the message left it at None"
+    ]
+    asks = {"changes": {}, "asks": "which"}
+    assert set_problems([form, clara], 0, Refined([form, clara]), asks) == [
+        "asks which: False"
+    ]
+
+
 @pytest.mark.integration
 @pytest.mark.parametrize("case", PARAMS)
 def test_refine_case(case):
-    before = EventDraft(**case["draft"])
+    before, cursor = the_set(case)
     refined = refine_draft(
-        before.model_copy(deep=True),
+        before,
+        cursor,
         case["message"],
         question=case.get("asked", ""),
-        known=[EventDraft(**other) for other in case.get("known", ())],
         today=date.fromisoformat(case["today"]),
     )
-    wrong = refine_problems(before, refined.draft, case["expect"], refined.others)
+    wrong = set_problems(before, cursor, refined, case["expect"])
     assert not wrong, f"{case['id']}: " + "; ".join(wrong)

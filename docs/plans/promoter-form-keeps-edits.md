@@ -1,7 +1,7 @@
 ---
 status: active
 step: urgent-product-fix
-next: step 8, a message may change a night that waits behind the form
+next: release step 8, then this plan is done
 ---
 # The promoter's form keeps hand edits
 
@@ -96,12 +96,20 @@ edited form. The page sends the form's values with each message. It is not a loc
       version sends no form and gets today's behaviour.
       Done 2027-01-02, v0.30.1 (#415): pusher v30, then the site. One turn on the live pusher kept a
       hand-typed title, hour and hall through a price change.
-- [ ] 8. A message about a night that waits behind the form changes that night (owner, 2027-01-02),
+- [x] 8. A message about a night that waits behind the form changes that night (owner, 2027-01-02),
       after the release. The model already names the night and the change; code lays it over that
       draft, and the promoter sees it when its form opens. A night already published is not touched:
       the chat points to the organisation page. Tests: the waiting draft changes and the open form
       does not; a published one stays; two nights of the same artist change neither, and the chat
       asks which.
+      Done 2027-01-02 (refine prompt v3, chat prompt v10). Each night goes by its number in the set,
+      so "the third one" and "all of them are 10 euros" work. Nine new cases, 29 in the set: 29 of 29
+      in two runs. The sheet case had failed in the two runs before: it swapped the date's wording for
+      the sheet's own. Code now keeps a wording that agrees with its date. Whole exchanges on the real model found what the set could
+      not: the chat asked "which one?" without saying the change, so the answer had nothing to
+      apply, and it said "done" when nothing had moved. It is now told what each message changed and
+      what to ask: 24 of 24 exchanges. Known: "her two gigs start at eight" is often asked back
+      instead of done.
 
 ## Seen on the way, for session 2
 
@@ -110,8 +118,6 @@ no hour, a walk that stops on a night that already exists.
 
 ## Left open
 
-- Until step 8, a message about a night that waits behind the form changes nothing: the chat says it
-  can be changed when its form opens.
 - When a message moves the event to another hall and gives no street, the old hall's address stays on
   the form, as before this plan.
 

@@ -1,7 +1,7 @@
 {
-  "notes": "What one chat message may do to a form that is already open (docs/plans/promoter-form-keeps-edits.md), read live by the production model (agent/converters.py refine_draft, `make evals-pusher`). `draft` is the form as it stands, the promoter's hand edits in it; `source` says which values are theirs. `expect.changes` names every field the message speaks of, with the value it must end on: the vocabulary of the extraction set (null is empty, \"any\" is filled, a string is a case-insensitive equality). Every field that is not named must come back exactly as it was. `expect.either` lists the fields where a change and no change are both right. When `start_at` changes, its wording (`start_at_claim`) is free, but the two must agree on the weekday, unless `expect.doubt` says the message itself contradicts the calendar; a case may also ask for `doubt` on its own. `asked` is the chat's last line, when the message answers it; `known` is the other events of the set. `expect.added` is the other events the message brings. Each case pins `today`. Texts are written for the set; no promoter's words are kept here. Labels say what a reader of the message expects, never what the model answered; a case the model fails gets a known_gap, never a relabel.",
+  "notes": "What one chat message may do to a form that is already open (docs/plans/promoter-form-keeps-edits.md), read live by the production model (agent/converters.py refine_draft, `make evals-pusher`). `draft` is the form as it stands, the promoter's hand edits in it; `source` says which values are theirs. `expect.changes` names every field the message speaks of, with the value it must end on: the vocabulary of the extraction set (null is empty, \"any\" is filled, a string is a case-insensitive equality). Every field that is not named must come back exactly as it was. `expect.either` lists the fields where a change and no change are both right. When `start_at` changes, its wording (`start_at_claim`) is free, but the two must agree on the weekday, unless `expect.doubt` says the message itself contradicts the calendar; a case may also ask for `doubt` on its own. `asked` is the chat's last line, when the message answers it; `known` is the nights of the set that wait behind the form, `published` the ones before it. `expect.waiting` is what the message changes on them, by their number in the set; a night it does not name must stay as it was too. `expect.asks` is a change that was not made and the chat speaks about: `which` when it fits several waiting nights, `published` when the night is out already. `expect.added` is the other events the message brings. Each case pins `today`. Texts are written for the set; no promoter's words are kept here. Labels say what a reader of the message expects, never what the model answered; a case the model fails gets a known_gap, never a relabel.",
   "version": "1.0",
-  "prompt_version": "v2",
+  "prompt_version": "v3",
   "test_cases": [
     {
       "id": "en-thanks",
@@ -347,7 +347,7 @@
     },
     {
       "id": "en-about-another-night-of-the-set",
-      "source": "a correction to a night that waits behind the form: not for this form, and not a new night",
+      "source": "a correction to a night that waits behind the form: it changes that night, not the form, and adds none",
       "language": "en",
       "today": "2027-01-02",
       "draft": {
@@ -373,7 +373,10 @@
         }
       ],
       "message": "The Clara Roca night starts at 20:00, not 21:00.",
-      "expect": { "changes": {} }
+      "expect": {
+        "changes": {},
+        "waiting": { "3": { "start_at": "2027-01-30T20:00:00" } }
+      }
     },
     {
       "id": "es-sheet-with-this-event-in-it",
@@ -427,6 +430,511 @@
             "price_min": 14
           }
         ]
+      }
+    },
+    {
+      "id": "it-price-of-a-waiting-night",
+      "source": "a price for a night that waits behind the form: it lands there and not on the form",
+      "language": "it",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": [
+          "Los Ríos Secos"
+        ],
+        "start_at": "2027-01-22T22:00:00",
+        "venue": "Sala Nasti",
+        "address": "Calle Luna 12",
+        "city": "Madrid",
+        "price_min": 12,
+        "price_currency": "EUR",
+        "start_at_claim": "viernes 22 de enero"
+      },
+      "known": [
+        {
+          "artists": [
+            "Mira Tanaka Trio"
+          ],
+          "start_at": "2027-01-29T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        },
+        {
+          "artists": [
+            "Clara Roca"
+          ],
+          "start_at": "2027-01-30T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        }
+      ],
+      "message": "Il concerto di Clara Roca costa 15, non 12.",
+      "expect": {
+        "changes": {},
+        "waiting": {
+          "3": {
+            "price_min": 15
+          }
+        }
+      }
+    },
+    {
+      "id": "es-the-third-one-moves",
+      "source": "a night named by its place in the set, moved to another day: its hour stays",
+      "language": "es",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": [
+          "Los Ríos Secos"
+        ],
+        "start_at": "2027-01-22T22:00:00",
+        "venue": "Sala Nasti",
+        "address": "Calle Luna 12",
+        "city": "Madrid",
+        "price_min": 12,
+        "price_currency": "EUR",
+        "start_at_claim": "viernes 22 de enero"
+      },
+      "known": [
+        {
+          "artists": [
+            "Mira Tanaka Trio"
+          ],
+          "start_at": "2027-01-29T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        },
+        {
+          "artists": [
+            "Clara Roca"
+          ],
+          "start_at": "2027-01-30T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        }
+      ],
+      "message": "La tercera pasa al domingo 31 de enero.",
+      "expect": {
+        "changes": {},
+        "waiting": {
+          "3": {
+            "start_at": "2027-01-31T21:00:00"
+          }
+        }
+      }
+    },
+    {
+      "id": "fr-which-of-two",
+      "source": "two waiting nights of the same artist and nothing that says which: neither changes, and the chat asks",
+      "language": "fr",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": [
+          "Los Ríos Secos"
+        ],
+        "start_at": "2027-01-22T22:00:00",
+        "venue": "Sala Nasti",
+        "address": "Calle Luna 12",
+        "city": "Madrid",
+        "price_min": 12,
+        "price_currency": "EUR",
+        "start_at_claim": "viernes 22 de enero"
+      },
+      "known": [
+        {
+          "artists": [
+            "Mira Tanaka Trio"
+          ],
+          "start_at": "2027-01-29T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        },
+        {
+          "artists": [
+            "Clara Roca"
+          ],
+          "start_at": "2027-01-30T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        },
+        {
+          "artists": [
+            "Mira Tanaka Trio"
+          ],
+          "start_at": "2027-02-05T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        }
+      ],
+      "message": "Le concert de Mira Tanaka est à 15 euros.",
+      "expect": {
+        "changes": {},
+        "asks": "which"
+      }
+    },
+    {
+      "id": "fr-that-one",
+      "source": "the answer to that question: the change is in the chat's own words, the night in theirs",
+      "language": "fr",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": [
+          "Los Ríos Secos"
+        ],
+        "start_at": "2027-01-22T22:00:00",
+        "venue": "Sala Nasti",
+        "address": "Calle Luna 12",
+        "city": "Madrid",
+        "price_min": 12,
+        "price_currency": "EUR",
+        "start_at_claim": "viernes 22 de enero"
+      },
+      "known": [
+        {
+          "artists": [
+            "Mira Tanaka Trio"
+          ],
+          "start_at": "2027-01-29T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        },
+        {
+          "artists": [
+            "Clara Roca"
+          ],
+          "start_at": "2027-01-30T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        },
+        {
+          "artists": [
+            "Mira Tanaka Trio"
+          ],
+          "start_at": "2027-02-05T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        }
+      ],
+      "asked": "Quel concert de Mira Tanaka est à 15 euros : celui du 29 janvier ou celui du 5 février ?",
+      "message": "Celui du 5 février.",
+      "expect": {
+        "changes": {},
+        "waiting": {
+          "4": {
+            "price_min": 15
+          }
+        }
+      }
+    },
+    {
+      "id": "en-already-published",
+      "source": "a change to the night published a moment ago: this page cannot make it",
+      "language": "en",
+      "today": "2027-01-02",
+      "published": [
+        {
+          "artists": [
+            "Mira Tanaka Trio"
+          ],
+          "start_at": "2027-01-29T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        }
+      ],
+      "draft": {
+        "artists": [
+          "Los Ríos Secos"
+        ],
+        "start_at": "2027-01-22T22:00:00",
+        "venue": "Sala Nasti",
+        "address": "Calle Luna 12",
+        "city": "Madrid",
+        "price_min": 12,
+        "price_currency": "EUR",
+        "start_at_claim": "viernes 22 de enero"
+      },
+      "known": [
+        {
+          "artists": [
+            "Clara Roca"
+          ],
+          "start_at": "2027-01-30T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        }
+      ],
+      "message": "Wait, the Mira Tanaka gig was 15 euros, not 12.",
+      "expect": {
+        "changes": {},
+        "asks": "published"
+      }
+    },
+    {
+      "id": "ca-the-whole-set",
+      "source": "one sentence for every night: the form and each one that waits",
+      "language": "ca",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": [
+          "Los Ríos Secos"
+        ],
+        "start_at": "2027-01-22T22:00:00",
+        "venue": "Sala Nasti",
+        "address": "Calle Luna 12",
+        "city": "Madrid",
+        "price_min": 12,
+        "price_currency": "EUR",
+        "start_at_claim": "viernes 22 de enero"
+      },
+      "known": [
+        {
+          "artists": [
+            "Mira Tanaka Trio"
+          ],
+          "start_at": "2027-01-29T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        },
+        {
+          "artists": [
+            "Clara Roca"
+          ],
+          "start_at": "2027-01-30T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        }
+      ],
+      "message": "Totes les entrades són a 10 euros.",
+      "expect": {
+        "changes": {
+          "price_min": 10
+        },
+        "waiting": {
+          "2": {
+            "price_min": 10
+          },
+          "3": {
+            "price_min": 10
+          }
+        }
+      }
+    },
+    {
+      "id": "es-only-mentioned",
+      "source": "a waiting night named to speak of the form: only the form changes",
+      "language": "es",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": [
+          "Los Ríos Secos"
+        ],
+        "start_at": "2027-01-22T22:00:00",
+        "venue": "Sala Nasti",
+        "address": "Calle Luna 12",
+        "city": "Madrid",
+        "price_min": 12,
+        "price_currency": "EUR",
+        "start_at_claim": "viernes 22 de enero"
+      },
+      "known": [
+        {
+          "artists": [
+            "Mira Tanaka Trio"
+          ],
+          "start_at": "2027-01-29T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        },
+        {
+          "artists": [
+            "Clara Roca"
+          ],
+          "start_at": "2027-01-30T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        }
+      ],
+      "message": "Esta empieza a las 21:00, como la de Clara Roca.",
+      "expect": {
+        "changes": {
+          "start_at": "2027-01-22T21:00:00"
+        }
+      }
+    },
+    {
+      "id": "it-that-one",
+      "source": "the same answer after the chat asked in two questions: the change is in the second",
+      "language": "it",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": [
+          "Los Ríos Secos"
+        ],
+        "start_at": "2027-01-22T22:00:00",
+        "venue": "Sala Nasti",
+        "address": "Calle Luna 12",
+        "city": "Madrid",
+        "price_min": 12,
+        "price_currency": "EUR",
+        "start_at_claim": "viernes 22 de enero"
+      },
+      "known": [
+        {
+          "artists": [
+            "Mira Tanaka Trio"
+          ],
+          "start_at": "2027-01-29T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        },
+        {
+          "artists": [
+            "Clara Roca"
+          ],
+          "start_at": "2027-01-30T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        },
+        {
+          "artists": [
+            "Mira Tanaka Trio"
+          ],
+          "start_at": "2027-02-05T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        }
+      ],
+      "asked": "Intendi la serata di Mira Tanaka del 29 gennaio o quella del 5 febbraio? Vuoi impostare il prezzo a 15 euro?",
+      "message": "Quella del 29 gennaio.",
+      "expect": {
+        "changes": {},
+        "waiting": {
+          "2": {
+            "price_min": 15
+          }
+        }
+      }
+    },
+    {
+      "id": "es-both-of-them",
+      "source": "both nights, in answer to which one: the change lands on each",
+      "language": "es",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": [
+          "Los Ríos Secos"
+        ],
+        "start_at": "2027-01-22T22:00:00",
+        "venue": "Sala Nasti",
+        "address": "Calle Luna 12",
+        "city": "Madrid",
+        "price_min": 12,
+        "price_currency": "EUR",
+        "start_at_claim": "viernes 22 de enero"
+      },
+      "known": [
+        {
+          "artists": [
+            "Mira Tanaka Trio"
+          ],
+          "start_at": "2027-01-29T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        },
+        {
+          "artists": [
+            "Clara Roca"
+          ],
+          "start_at": "2027-01-30T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        },
+        {
+          "artists": [
+            "Mira Tanaka Trio"
+          ],
+          "start_at": "2027-02-05T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        }
+      ],
+      "asked": "¿Te refieres al concierto de Mira Tanaka del 29 de enero o al del 5 de febrero? No he cambiado ninguno; dime cuál debe costar 15.",
+      "message": "Los dos.",
+      "expect": {
+        "changes": {},
+        "waiting": {
+          "2": {
+            "price_min": 15
+          },
+          "4": {
+            "price_min": 15
+          }
+        }
       }
     }
   ]

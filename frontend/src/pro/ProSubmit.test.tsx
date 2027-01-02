@@ -237,6 +237,30 @@ describe("the open form is the draft", () => {
     expect(field("venue")).toHaveValue("la casa di alex");
   });
 
+  it("opens a waiting event with what a message changed on it", async () => {
+    const drafts = ["One", "Two"].map((name) => ({ ...DRAFT, name }));
+    await openForm(DRAFT, { drafts, missing: [[], []], cursor: 0, total: 2 });
+    type("venue", "la casa di alex");
+    // The reply carries the whole set: the second one dearer, the form as sent.
+    push.stream.mockImplementationOnce(async (_messages: unknown, { walk, handlers }: Options) => {
+      const [form, waiting] = walk!.drafts;
+      await answer({}, DRAFT, {
+        drafts: [form!, { ...waiting!, price_min: 15 }],
+        missing: [[], []],
+        cursor: 0,
+        total: 2,
+      })(_messages, { walk: null, handlers });
+    });
+    await say("the second one is 15");
+    expect(field("venue")).toHaveValue("la casa di alex");
+
+    push.save.mockResolvedValue({ event_name: "One", warnings: [] });
+    push.stream.mockImplementationOnce(answer());
+    await userEvent.click(screen.getByRole("button", { name: en.form.publish }));
+    await waitFor(() => expect(field("name")).toHaveValue("Two"));
+    expect(field("price_min")).toHaveValue(15);
+  });
+
   it("opens the next event clean after a publish, without the last one's edits", async () => {
     const drafts = ["One", "Two"].map((name) => ({ ...DRAFT, name }));
     await openForm(DRAFT, { drafts, missing: [[], []], cursor: 0, total: 2 });

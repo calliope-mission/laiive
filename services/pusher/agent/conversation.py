@@ -8,7 +8,8 @@ the form (form.extracted) is the only route to publication.
 
 Once a form is open, the form is the draft. The page sends it back with every
 message as the promoter left it, hand edits included (`WalkInput`), and the
-message changes only the fields it speaks of: nothing is extracted again.
+message changes only the fields it speaks of: nothing is extracted again. It may
+also change a night that waits behind the form; one already published it may not.
 
 A turn that recognizes several events at once (a spreadsheet, a festival
 line-up) starts a *walk*: the chat takes the promoter through the set one
@@ -17,6 +18,7 @@ date" → form → publish → "let's go with event 2". One open form is a set o
 one, and another event told beside it makes it a walk.
 """
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from laiive_shared import (
@@ -40,7 +42,7 @@ from .converters import extract_drafts_from_text, refine_draft
 
 _client = OpenAI(api_key=settings.openai_api_key)
 
-CONVERSATION_PROMPT_VERSION = "v9"
+CONVERSATION_PROMPT_VERSION = "v10"
 
 # Missing fields get one natural round and then the form, which is where an
 # empty box is easiest to fill. A doubt is not that: the form shows one date,
@@ -249,22 +251,22 @@ def process_turn(
 
 
 def _open_form_turn(messages: list[dict], walk: WalkInput, geocoder=None) -> PusherTurn:
-    """Refine the event under the cursor, leave the rest of the set alone, and
-    put any other event the message brings behind it."""
-    drafts = list(walk.drafts)
-    cursor = min(max(walk.cursor, 0), len(drafts) - 1)
+    """Refine the event under the cursor and those the message names behind it,
+    and put any new event the message brings at the end."""
+    cursor = min(max(walk.cursor, 0), len(walk.drafts) - 1)
 
     refined = refine_draft(
-        drafts[cursor],
+        walk.drafts,
+        cursor,
         unanswered_text(messages),
         question=_last_reply(messages),
-        known=[d for i, d in enumerate(drafts) if i != cursor],
     )
-    drafts[cursor] = refined.draft
+    drafts = refined.drafts
+    touched = {cursor: set[str](), **refined.changed}
     added = refined.others[: max(MAX_EVENTS_PER_TURN - len(drafts), 0)]
     truncated = len(added) < len(refined.others)
     drafts += added
-    for draft in (drafts[cursor], *added):
+    for draft in (*(drafts[i] for i in touched), *added):
         _default_currency(draft)
     # Only what this turn touched is checked: the others were checked on the
     # turn that produced them, so re-running the city lookup for all of them
@@ -274,9 +276,10 @@ def _open_form_turn(messages: list[dict], walk: WalkInput, geocoder=None) -> Pus
     checked = len(drafts) - len(added)
     corrections: list[list[Correction]] = [[] for _ in range(checked)]
     doubts: list[list[Doubt]] = [[] for _ in range(checked)]
-    corrections[cursor], doubts[cursor] = check_draft(
-        drafts[cursor], geocoder=geocoder, correctable=refined.changed
-    )
+    for i, changed in touched.items():
+        corrections[i], doubts[i] = check_draft(
+            drafts[i], geocoder=geocoder, correctable=changed
+        )
     new_corrections, new_doubts = _check_all(added, geocoder)
     corrections += new_corrections
     doubts += new_doubts
@@ -297,7 +300,7 @@ def _open_form_turn(messages: list[dict], walk: WalkInput, geocoder=None) -> Pus
             doubts=doubts,
             show_form=True,
             reply=_handoff(
-                messages, missing[0], doubts[0], language, settle_doubts=True
+                messages, missing[0], doubts[0], language, changed=refined.changed
             ),
         )
     return PusherTurn(
@@ -315,7 +318,10 @@ def _open_form_turn(messages: list[dict], walk: WalkInput, geocoder=None) -> Pus
             truncated=truncated,
             doubts=doubts[cursor],
             added=len(added),
-            elsewhere=refined.elsewhere,
+            changed=refined.changed,
+            published=refined.published,
+            unclear=refined.unclear,
+            wanted=refined.wanted,
         ),
         walk=True,
         cursor=cursor,
@@ -386,6 +392,24 @@ def _doubt_note(doubts: list[Doubt]) -> str:
     return f"\n\nSomething in what they sent does not add up: {asks}"
 
 
+def _changed_note(changed: Mapping[int, set[str]]) -> str:
+    """What the last message really did. Without it the reply model takes the
+    request for the deed and answers "done" to a change nobody made."""
+    if not changed:
+        return (
+            " Their last message changed nothing on any event: do not say or promise "
+            "that it did."
+        )
+    done = "; ".join(
+        f"event {i + 1}: {', '.join(sorted(_FIELD_LABELS.get(f, f) for f in fields))}"
+        for i, fields in sorted(changed.items())
+    )
+    return (
+        f" What their last message changed ({done}) is all it changed: do not say "
+        "or promise that anything else was."
+    )
+
+
 def _clarify(
     messages: list[dict],
     missing: list[str],
@@ -425,7 +449,7 @@ def _handoff(
     doubts: list[Doubt],
     language: str,
     ask_group: bool = False,
-    settle_doubts: bool = False,
+    changed: Mapping[int, set[str]] | None = None,
 ) -> str:
     note = (
         f" Some fields are still empty and highlighted: {_labels(missing)}."
@@ -437,10 +461,13 @@ def _handoff(
         # once asking has stopped getting anywhere. Saying so is the difference
         # between a promoter checking that field and one publishing past it.
         note += _doubt_note(doubts)
+    if changed is not None:
+        note += _changed_note(changed)
     ask = "telling them to check the details and publish when ready"
     if missing:
         ask += ", filling in what's highlighted"
-    if doubts and settle_doubts:
+    if doubts and changed is not None:
+        # The form was open already, so this doubt is news and not a dead end.
         ask = "asking about the mismatch before anything else"
     return _chat(
         HANDOFF_PROMPT.format(
@@ -470,7 +497,10 @@ def _walk_reply(
     truncated: bool = False,
     doubts: list[Doubt] | None = None,
     added: int = 0,
-    elsewhere: bool = False,
+    changed: Mapping[int, set[str]] | None = None,
+    published: bool = False,
+    unclear: Sequence[int] = (),
+    wanted: dict | None = None,
 ) -> str:
     gaps = missing[cursor]
     opening = (
@@ -486,11 +516,46 @@ def _walk_reply(
             f" Their message brought {added} more event(s), now waiting behind "
             "this one — start by saying so."
         )
-    if elsewhere:
+    moved = [i for i in changed or () if i != cursor]
+    if moved:
+        # Named one by one while that is short: "all of them" can be twenty-four.
+        what = (
+            "; ".join(f"event {i + 1}, {_event_summary(drafts[i])}" for i in moved)
+            if len(moved) <= 3
+            else f"{len(moved)} events"
+        )
         opening += (
-            " They asked to change another event of the set. It was NOT changed: "
-            "start by saying that only the event on the form can change now, and "
-            "that they can change the other one when its own form opens."
+            f" Their message also changed what waits behind this form ({what}). "
+            "That is done here and those are not published yet: start by saying it "
+            "is changed, and do not send them to their organisation page for it."
+        )
+    if published:
+        opening += (
+            " They asked to change an event of the set that is already published. "
+            "It was NOT changed: start by saying that its Edit button on their "
+            "organisation page (/pro/org) does that."
+        )
+    if unclear:
+        fits = "; ".join(
+            f"event {i + 1}, {_event_summary(drafts[i])}, {drafts[i].start_at}"
+            for i in unclear
+        )
+        # The reader gives a new hour with the day of one of the nights, and a
+        # question about "20:00 on the 29th" has its answer in it.
+        days = {(drafts[i].start_at or "")[:10] for i in unclear}
+        change = ", ".join(
+            f"the hour: {str(value)[11:16]}"
+            if name == "start_at" and str(value)[:10] in days
+            else f"{_FIELD_LABELS.get(name, name)}: {value}"
+            for name, value in (wanted or {}).items()
+        )
+        opening += (
+            f" They asked for a change ({change}) that fits more than one event "
+            f"({fits}). NOTHING was changed there: start by asking which one they "
+            f"mean, in ONE question that says the change ({change}) in words, such as "
+            '"Which one costs 15, the gig on 29 January or the one on 5 February?". '
+            "Their answer is read beside your question alone, so a question without "
+            "the change loses it."
         )
     truncation = (
         f" You could only take the first {MAX_EVENTS_PER_TURN} — ask them to send "
@@ -501,6 +566,8 @@ def _walk_reply(
     note = (
         f" Still missing and highlighted on the form: {_labels(gaps)}." if gaps else ""
     )
+    if changed is not None:
+        note += _changed_note(changed)
     note += _doubt_note(doubts or [])
     ask = (
         "ask naturally for the missing details"
