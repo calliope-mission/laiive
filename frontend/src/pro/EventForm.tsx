@@ -19,7 +19,6 @@ const REQUIRED = ["artists", "start_at", "venue", "address", "city", "price_min"
  */
 const FIELDS_LEAD: { key: DraftFieldKey & keyof EventDraft; type?: string }[] = [
   { key: "name" },
-  { key: "start_at", type: "datetime-local" },
 ];
 const FIELDS_REST: { key: DraftFieldKey & keyof EventDraft; type?: string }[] = [
   { key: "city" },
@@ -45,10 +44,15 @@ const GROUP_KINDS = [
 const FIELD =
   "border-pro-border bg-control focus-visible:ring-pro-accent [color-scheme:dark]";
 
-/** `datetime-local` wants "YYYY-MM-DDTHH:mm" and rejects anything longer. */
-function toInputDateTime(value: string | null | undefined): string {
-  if (!value) return "";
-  return value.slice(0, 16);
+/**
+ * The day and the hour of a start, each empty when the draft has none. Two
+ * inputs, not one `datetime-local`: that one shows nothing for a day without an
+ * hour, and a flyer often gives no hour.
+ */
+function startParts(value: string | null | undefined): { day: string; hour: string } {
+  const [, day = "", hour = ""] =
+    /^(\d{4}-\d{2}-\d{2})?(?:[T ](\d{2}:\d{2}))?/.exec(value ?? "") ?? [];
+  return { day, hour };
 }
 
 function dayOf(startAt: string | null | undefined): string {
@@ -59,7 +63,6 @@ function displayValue(draft: EventDraft, key: keyof EventDraft): string {
   const value = draft[key];
   if (value === null || value === undefined) return "";
   if (Array.isArray(value)) return value.join(", ");
-  if (key === "start_at") return toInputDateTime(String(value));
   return String(value);
 }
 
@@ -203,7 +206,6 @@ export function EventForm({
       ...current,
       venue: hit.name,
       city: current.city || hit.city || null,
-      venue_type: current.venue_type ?? hit.venue_type ?? null,
       // The on-file address rides INTO the draft rather than being nulled:
       // the walk's own missing_required then sees it (so the chat stops
       // asking for an address the graph already has), and the writer's
@@ -223,11 +225,16 @@ export function EventForm({
   };
 
   const filledArtists = artists.map((name) => name.trim()).filter(Boolean);
+  const start = startParts(values.start_at);
+  const setStart = (day: string, hour: string) =>
+    update("start_at", hour ? `${day}T${hour}` : day);
 
   useEffect(() => {
     onChange?.({
       ...values,
       artists: artists.map((name) => name.trim()).filter(Boolean),
+      // An hour still waiting for its day is no date the chat could read.
+      start_at: startParts(values.start_at).day ? values.start_at : null,
       // The date as the flyer worded it describes that date. Another day set by
       // hand settles it: kept, the chat would ask about the old weekday again.
       start_at_claim:
@@ -239,6 +246,7 @@ export function EventForm({
 
   const stillMissing = REQUIRED.filter((key) => {
     if (key === "artists") return filledArtists.length === 0;
+    if (key === "start_at") return !start.day || !start.hour;
     const value = values[key];
     return value === null || value === undefined || value === "";
   });
@@ -347,7 +355,14 @@ export function EventForm({
         }
         setTicketError(null);
         onSave(
-          { ...values, ticket_url: ticket, artists: filledArtists },
+          {
+            ...values,
+            ticket_url: ticket,
+            artists: filledArtists,
+            // Guessed from the flyer and shown nowhere on this form: only a hall
+            // laiive already knows says what kind it is.
+            venue_type: pick?.venue_type ?? null,
+          },
           pick?.uid ?? null,
         );
       }}
@@ -442,6 +457,51 @@ export function EventForm({
 
       <div className="grid gap-x-5 gap-y-3.5 pt-3.5 sm:grid-cols-2">
         {FIELDS_LEAD.map(renderField)}
+
+        {/* min-w-0: a grid cell is as wide as its content asks, and two pickers
+            side by side ask for more than a phone has. They wrap when they must. */}
+        <div className="flex min-w-0 flex-col gap-[7px]">
+          <span className="flex items-center gap-1.5">
+            <Label
+              pro={false}
+              htmlFor="field-start_at"
+              required
+              missing={stillMissing.includes("start_at")}
+            >
+              {t.form.labels.start_at}
+            </Label>
+            {doubted.includes("start_at") && (
+              <span className="font-mono text-2xs uppercase tracking-[0.11em] text-status-review">
+                {t.form.checkThis}
+              </span>
+            )}
+          </span>
+          <div className="flex flex-wrap gap-2">
+            <Input
+              id="field-start_at"
+              type="date"
+              value={start.day}
+              onChange={(event) => setStart(event.target.value, start.hour)}
+              className={cn(
+                FIELD,
+                "min-w-0 flex-[3_1_10.625rem] px-3",
+                !start.day && "border-destructive/60 focus-visible:ring-destructive",
+                start.day && doubted.includes("start_at") && "border-status-review/60",
+              )}
+            />
+            <Input
+              type="time"
+              aria-label={t.form.hour}
+              value={start.hour}
+              onChange={(event) => setStart(start.day, event.target.value)}
+              className={cn(
+                FIELD,
+                "min-w-0 flex-[2_1_7.875rem] px-3",
+                !start.hour && "border-destructive/60 focus-visible:ring-destructive",
+              )}
+            />
+          </div>
+        </div>
 
         {/* Venue: a combobox over the graph. Picking an existing venue reuses
             its identity (and its address below); typing past a pick clears it,
@@ -594,7 +654,13 @@ export function EventForm({
         </Button>
         {stillMissing.length > 0 && (
           <span className="text-sm leading-[1.4] text-muted-foreground">
-            {t.form.fillHint(stillMissing.map((key) => t.form.labels[key]).join(", "))}
+            {t.form.fillHint(
+              stillMissing
+                .map((key) =>
+                  key === "start_at" && start.day ? t.form.hour : t.form.labels[key],
+                )
+                .join(", "),
+            )}
           </span>
         )}
       </div>

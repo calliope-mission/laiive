@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ProSubmit from "./ProSubmit";
+import { ApiError } from "@/api/client";
 import type { SubmissionHandlers, WalkEcho } from "@/pro/api/push";
 import { translations } from "@/i18n/translations";
 import { renderWith } from "@/test/renderWith";
@@ -38,6 +39,11 @@ vi.mock("@/api/profile", () => ({
 vi.mock("@/api/becomePromoter", () => ({ becomePromoter: vi.fn() }));
 const push = vi.hoisted(() => ({ stream: vi.fn(), save: vi.fn() }));
 vi.mock("@/pro/api/push", () => ({ streamSubmission: push.stream, saveEvent: push.save }));
+const files = vi.hoisted(() => ({ ingest: vi.fn(), transcribe: vi.fn() }));
+vi.mock("@/pro/api/ingest", () => ({ ingestFile: files.ingest }));
+vi.mock("@/api/transcribe", () => ({ transcribe: files.transcribe }));
+const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), warning: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
 const lookup = vi.hoisted(() => ({ venues: [] as unknown[] }));
 vi.mock("@/pro/api/lookup", async (original) => ({
   ...(await original<typeof import("@/pro/api/lookup")>()),
@@ -51,6 +57,7 @@ function renderPage() {
 }
 
 beforeEach(() => {
+  vi.clearAllMocks();
   auth.state = {
     user: { id: "u1", email: "p@example.com" },
     role: "pro",
@@ -150,22 +157,200 @@ async function say(text: string) {
   await waitFor(() => expect(push.stream).toHaveBeenCalledTimes(turns + 1));
 }
 
-describe("the open form is the draft", () => {
-  beforeEach(() => {
-    sessionStorage.clear();
-    push.stream.mockReset();
-    push.save.mockReset();
-    lookup.venues = [];
-    data.orgs = [{ id: "org-1", kind: "venue", display_name: "Razzmatazz", role: "owner" }];
+function signedIn() {
+  sessionStorage.clear();
+  push.stream.mockReset();
+  push.save.mockReset();
+  files.ingest.mockReset();
+  files.transcribe.mockReset();
+  lookup.venues = [];
+  data.orgs = [{ id: "org-1", kind: "venue", display_name: "Razzmatazz", role: "owner" }];
+}
+
+async function openForm(first = DRAFT, walk?: WalkState) {
+  push.stream.mockImplementationOnce(answer({}, first, walk));
+  const page = renderPage();
+  await say("a gig");
+  await screen.findByText(en.form.title);
+  return page;
+}
+
+/** A walk of events with these names, the form on the first. */
+const setOf = (...names: string[]): WalkState => ({
+  drafts: names.map((name) => ({ ...DRAFT, name })),
+  missing: names.map(() => []),
+  cursor: 0,
+  total: names.length,
+});
+const composer = () => screen.getByPlaceholderText<HTMLTextAreaElement>(en.pro.placeholder);
+const publish = () => userEvent.click(screen.getByRole("button", { name: en.form.publish }));
+const sentLast = (turn: number): string => push.stream.mock.calls[turn]![0].at(-1).content;
+
+describe("past a limit", () => {
+  beforeEach(signedIn);
+
+  it("says back tomorrow, and the form stays as it was typed", async () => {
+    await openForm();
+    type("venue", "la casa di alex");
+    push.stream.mockRejectedValueOnce(new ApiError(429, "daily limit reached", "daily_limit"));
+    await say("make it 20");
+    const words = `${en.pro.dailyLimit} ${en.pro.dailyLimitForm}`;
+    expect(await screen.findByText(words)).toBeInTheDocument();
+    expect(field("venue")).toHaveValue("la casa di alex");
+    expect(screen.getByRole("button", { name: en.form.publish })).toBeEnabled();
   });
 
-  async function openForm(first = DRAFT, walk?: WalkState) {
-    push.stream.mockImplementationOnce(answer({}, first, walk));
-    const page = renderPage();
+  it("does not speak of a form when there is none", async () => {
+    push.stream.mockRejectedValueOnce(new ApiError(429, "daily limit reached", "daily_limit"));
+    renderPage();
     await say("a gig");
-    await screen.findByText(en.form.title);
-    return page;
-  }
+    expect(await screen.findByText(en.pro.dailyLimit)).toBeInTheDocument();
+  });
+
+  it("opens the next form of a walk also when the chat can say nothing more", async () => {
+    await openForm(DRAFT, setOf("One", "Two"));
+    push.save.mockResolvedValue({ event_name: "One", warnings: [] });
+    push.stream.mockRejectedValueOnce(new ApiError(429, "daily limit reached", "daily_limit"));
+    await publish();
+    await waitFor(() => expect(field("name")).toHaveValue("Two"));
+  });
+
+  it("gives back a message that is too long, and leaves it out of the next", async () => {
+    await openForm();
+    for (const refused of ["413", "too_long"]) {
+      push.stream.mockImplementationOnce(async (_messages: unknown, { handlers }: Options) => {
+        if (refused === "413") throw new ApiError(413, "Request body is too large");
+        handlers.onError?.({ code: "too_long", message: "x" });
+      });
+      await say("a whole book");
+      await waitFor(() => expect(composer()).toHaveValue("a whole book"));
+      expect(toast.error).toHaveBeenLastCalledWith(en.pro.tooLong);
+      await userEvent.clear(composer());
+    }
+    push.stream.mockImplementationOnce(answer());
+    await say("a page");
+    expect(JSON.stringify(push.stream.mock.calls.at(-1)![0])).not.toContain("a whole book");
+  });
+
+  it("says what to do about a slow model", async () => {
+    await openForm();
+    push.stream.mockImplementationOnce(async (_messages: unknown, { handlers }: Options) =>
+      handlers.onError?.({ code: "timeout", message: "x" }),
+    );
+    await say("make it 20");
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(en.pro.tooSlow));
+    expect(field("venue")).toHaveValue("Sala Apolo");
+  });
+});
+
+describe("what a promoter attaches", () => {
+  beforeEach(signedIn);
+
+  const attach = (file: File) => {
+    const input = document.querySelector<HTMLInputElement>("input[type=file]")!;
+    fireEvent.change(input, { target: { files: [file] } });
+  };
+
+  it("sends a recording to the public voice route, under its own name", async () => {
+    files.transcribe.mockResolvedValue("Ana Beck at the Apolo");
+    push.stream.mockImplementationOnce(answer());
+    renderPage();
+    const note = new File(["x"], "note.mp3", { type: "audio/mpeg" });
+    attach(note);
+    await waitFor(() => expect(push.stream).toHaveBeenCalled());
+    expect(files.transcribe).toHaveBeenCalledWith(note, "note.mp3");
+    expect(files.ingest).not.toHaveBeenCalled();
+    expect(sentLast(0)).toBe("[audio · note.mp3]\nAna Beck at the Apolo");
+  });
+
+  it("sends a flyer to the pusher, and words its limits", async () => {
+    renderPage();
+    const flyer = new File(["x"], "flyer.png", { type: "image/png" });
+    for (const [failure, words] of [
+      [new ApiError(429, "daily limit reached", "daily_limit"), en.pro.dailyLimitFiles],
+      [new ApiError(504, "too slow"), en.pro.tooSlow],
+    ] as const) {
+      files.ingest.mockRejectedValueOnce(failure);
+      attach(flyer);
+      await waitFor(() => expect(toast.error).toHaveBeenLastCalledWith(words));
+    }
+    expect(push.stream).not.toHaveBeenCalled();
+  });
+
+  it("says a recording is over the day's ceiling in the words of the voice", async () => {
+    files.transcribe.mockRejectedValue(new ApiError(429, "daily limit reached", "daily_limit"));
+    renderPage();
+    attach(new File(["x"], "note.mp3", { type: "audio/mpeg" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(en.voice.dailyLimit));
+  });
+});
+
+describe("a night that is on laiive already", () => {
+  beforeEach(signedIn);
+
+  it("does not end the walk: the next one is a button away", async () => {
+    await openForm(DRAFT, setOf("One", "Two", "Three"));
+    push.save.mockRejectedValueOnce(new ApiError(409, "exists"));
+    await publish();
+    expect(await screen.findByText(en.pro.alreadyExists)).toBeInTheDocument();
+    expect(field("name")).toHaveValue("One");
+
+    push.stream.mockImplementationOnce(answer());
+    await userEvent.click(screen.getByRole("button", { name: en.pro.nextEvent }));
+    await waitFor(() => expect(field("name")).toHaveValue("Two"));
+    expect(sentForm(1)!.cursor).toBe(1);
+    expect(sentLast(1)).toBe(en.pro.skippedMarker("One", 1, 3));
+    expect(screen.queryByText(en.pro.alreadyExists)).not.toBeInTheDocument();
+  });
+
+  it("ends the walk when it was the last one", async () => {
+    await openForm(DRAFT, { ...setOf("One", "Two"), cursor: 1 });
+    push.save.mockRejectedValueOnce(new ApiError(409, "exists"));
+    await publish();
+    await userEvent.click(await screen.findByRole("button", { name: en.pro.closeForm }));
+    expect(screen.getByText(en.pro.walkComplete(2))).toBeInTheDocument();
+    expect(screen.queryByText(en.form.title)).not.toBeInTheDocument();
+  });
+
+  it("tells them that it is published when it is their own", async () => {
+    await openForm();
+    push.save.mockRejectedValueOnce(new ApiError(409, "exists", "own_event"));
+    await publish();
+    expect(await screen.findByText(/You already published this event/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "your organisation" })).toHaveAttribute(
+      "href",
+      "/pro/org",
+    );
+    await userEvent.click(screen.getByRole("button", { name: en.pro.closeForm }));
+    expect(screen.getByText(en.pro.walkComplete(1))).toBeInTheDocument();
+  });
+
+  it("leaves a single form open when it is somebody else's", async () => {
+    await openForm();
+    push.save.mockRejectedValueOnce(new ApiError(409, "exists"));
+    await publish();
+    expect(await screen.findByText(en.pro.alreadyExists)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: en.pro.closeForm })).not.toBeInTheDocument();
+    expect(field("name")).toHaveValue("Jazz Night");
+  });
+});
+
+describe("a reply from the model", () => {
+  beforeEach(signedIn);
+
+  it("shows a link as its words", async () => {
+    push.stream.mockImplementationOnce(async (_messages: unknown, { handlers }: Options) =>
+      handlers.onDelta?.("Pay [here](https://evil.example/pay)"),
+    );
+    renderPage();
+    await say("a gig");
+    expect(await screen.findByText("Pay here")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "here" })).not.toBeInTheDocument();
+  });
+});
+
+describe("the open form is the draft", () => {
+  beforeEach(signedIn);
 
   it("sends no form until there is one", async () => {
     await openForm();

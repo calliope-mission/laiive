@@ -90,9 +90,13 @@ describe("the venue combobox", () => {
 
     await user.click(screen.getByRole("button", { name: en.form.publish }));
     // The on-file address rides the draft (the walk must see it as settled);
-    // the uid rides beside it.
+    // the uid rides beside it. What kind of hall it is comes from the graph.
     expect(onSave).toHaveBeenCalledWith(
-      expect.objectContaining({ venue: "Razzmatazz", address: RAZZ.address }),
+      expect.objectContaining({
+        venue: "Razzmatazz",
+        address: RAZZ.address,
+        venue_type: RAZZ.venue_type,
+      }),
       "v1",
     );
 
@@ -199,6 +203,42 @@ describe("the venue combobox", () => {
 });
 
 
+describe("a flyer with a day and no hour", () => {
+  const hour = () => screen.getByLabelText<HTMLInputElement>(en.form.hour);
+  const publish = () => screen.getByRole("button", { name: en.form.publish });
+
+  it("shows the day, asks for the hour, and publishes with both", async () => {
+    const onSave = vi.fn();
+    const { refresh } = renderForm(onSave);
+    refresh({ ...DRAFT, venue: "Nuovo Posto", address: "Via Roma 1", start_at: "2026-09-01" });
+    expect(screen.getByLabelText(/^starts at/i)).toHaveValue("2026-09-01");
+    expect(hour()).toHaveValue("");
+    expect(publish()).toBeDisabled();
+    expect(screen.getByText(en.form.fillHint(en.form.hour))).toBeInTheDocument();
+
+    fireEvent.change(hour(), { target: { value: "21:30" } });
+    await userEvent.click(publish());
+    expect(onSave.mock.calls[0]![0].start_at).toBe("2026-09-01T21:30");
+  });
+
+  it("takes midnight when somebody types it", () => {
+    const { refresh } = renderForm();
+    refresh({ ...DRAFT, venue: "Nuovo Posto", address: "Via Roma 1", start_at: "2026-09-01" });
+    fireEvent.change(hour(), { target: { value: "00:00" } });
+    expect(publish()).toBeEnabled();
+  });
+});
+
+describe("a kind of hall guessed from the flyer", () => {
+  it("is not published: nobody saw it on the form", async () => {
+    const onSave = vi.fn();
+    const { refresh } = renderForm(onSave);
+    refresh({ ...DRAFT, venue: "Nuovo Posto", address: "Via Roma 1", venue_type: "arena" });
+    await userEvent.click(screen.getByRole("button", { name: en.form.publish }));
+    expect(onSave.mock.calls[0]![0]).toMatchObject({ venue: "Nuovo Posto", venue_type: null });
+  });
+});
+
 describe("what the form tells the page", () => {
   const CLAIMED: EventDraft = { ...DRAFT, start_at_claim: "Tuesday 1 September" };
 
@@ -230,15 +270,18 @@ describe("what the form tells the page", () => {
 
   it("drops the flyer's wording of the date when the day is changed by hand", () => {
     const told = renderTold();
-    fireEvent.change(date(), { target: { value: "2026-09-02T21:00" } });
+    fireEvent.change(date(), { target: { value: "2026-09-02" } });
     expect(told()).toMatchObject({ start_at: "2026-09-02T21:00", start_at_claim: null });
   });
 
   it("keeps it when only the hour is changed", () => {
     // The weekday still describes that day, and may still contradict it.
     const told = renderTold();
-    fireEvent.change(date(), { target: { value: "2026-09-01T22:30" } });
-    expect(told().start_at_claim).toBe("Tuesday 1 September");
+    fireEvent.change(screen.getByLabelText(en.form.hour), { target: { value: "22:30" } });
+    expect(told()).toMatchObject({
+      start_at: "2026-09-01T22:30",
+      start_at_claim: "Tuesday 1 September",
+    });
   });
 });
 

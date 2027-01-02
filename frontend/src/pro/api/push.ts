@@ -18,8 +18,13 @@ export interface SubmissionHandlers {
   onForm?: (form: FormExtracted) => void;
   onWalk?: (walk: WalkState) => void;
   onDelta?: (text: string) => void;
-  onError?: (message: string) => void;
+  /** `code` is what the page words itself: `timeout`, `too_long`. */
+  onError?: (error: { code: string; message: string }) => void;
 }
+
+/** The service refuses more (`MAX_MESSAGES`). Once a form is open it is the form
+ *  that holds what was said, so the oldest lines are the ones to leave out. */
+const MAX_MESSAGES = 200;
 
 /** What the page has open, sent up with each message: the draft set and the
  *  cursor, the one under it as the form shows it. One event is a set of one. */
@@ -54,7 +59,7 @@ export async function streamSubmission(
     method: "POST",
     signal,
     body: JSON.stringify({
-      messages: messages.map(({ role, content }) => ({ role, content })),
+      messages: messages.slice(-MAX_MESSAGES).map(({ role, content }) => ({ role, content })),
       ...(walk ? { walk } : {}),
     }),
   });
@@ -74,7 +79,7 @@ export async function streamSubmission(
         handlers.onDelta?.(frame.data.text);
         break;
       case "error":
-        handlers.onError?.(frame.data.message);
+        handlers.onError?.(frame.data);
         break;
       default:
         break;

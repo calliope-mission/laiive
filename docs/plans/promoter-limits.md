@@ -1,7 +1,7 @@
 ---
 status: active
 step: urgent-product-fix
-next: steps 5 to 8 on `feat/promoter-limits`, then compare (step 9) and release
+next: step 9 on `feat/promoter-limits`, then release (gateway, site, pusher last, for the voice)
 ---
 # Promoter limits
 
@@ -38,26 +38,27 @@ owner's laptop, note `private-plan-notes`: read it before session 2.
       of 25 events is the largest honest turn: send one and note its size and time.
 - [x] 2. Session 2: the owner picks the numbers below and answers the questions at the end.
       Done 2027-01-02, under Decisions.
-- [ ] 3. Daily ceilings for an account: promoter turns, and uploads (recordings, flyers and
+- [x] 3. Daily ceilings for an account: promoter turns, and uploads (recordings, flyers and
       documents together). Two more kinds in `daily.ts`, with their variables in `.env.example`. A
       walk of 25 events is at least 25 turns. The page says "back tomorrow" in the five languages.
       Tests: `daily.test.ts` (the next one is refused, another account passes, a new day starts at
       zero) and `ProSubmit.test.tsx` (the words, and the form stays).
-- [ ] 4. A size limit on `/api/push/chat`, the way `CHAT_MAX_BYTES` is set. Twenty-five drafts and
+- [x] 4. A size limit on `/api/push/chat`, the way `CHAT_MAX_BYTES` is set. Twenty-five drafts and
       their conversation must fit. Test: one byte over gets a 413, the largest honest turn passes.
-- [ ] 5. Time limits where the clients are built, from step 1's slowest 1%. A starting guess: 60 s
+- [x] 5. Time limits where the clients are built, from step 1's slowest 1%. A starting guess: 60 s
       and one retry for reading a sheet, 20 s and one retry for the rest. A cap on each reply, wide
       enough for 25 events. Tests: each client carries its limit; a slow model gives the promoter an
       error to act on and leaves the form as it was.
-- [ ] 6. What a request may hold: only `user` and `assistant` messages, a number of them, 25 drafts,
+- [x] 6. What a request may hold: only `user` and `assistant` messages, a number of them, 25 drafts,
       a length for each field. A field too long is cut, not refused. A ticket link must be a web
       address, checked by the server and not only by the page (`EventForm.tsx:72-95`): in the shared
       writer, so every way in has it. Tests: a `system` message gets a 422; 26 drafts are
       refused; a 10,000-character name is cut; a link that is no web address is refused.
-- [ ] 7. Recordings in seconds, by the owner's choice below. Test: a three-minute recording is not
+- [x] 7. Recordings in seconds, by the owner's choice below. Test: a three-minute recording is not
       paid in full.
-- [ ] 8. Replies without links, as in the chat. Test: a reply with a markdown link shows none; the
+- [x] 8. Replies without links, as in the chat. Test: a reply with a markdown link shows none; the
       page's own notices keep theirs.
+- [x] The four faults under "Also for the session", by the owner's answers below.
 - [ ] 9. Compare: the worst case again, from the shipped limits; `make evals-pusher` against step 1;
       then the audit skill on `services/pusher`.
 
@@ -116,5 +117,17 @@ Also for the session, from the audit:
   laiive offers the next one; a publish that worked before its connection dropped says so.
 - A full account is counted before the total of all promoters, so what it is refused takes nothing
   from the others. A turn refused for its size is not counted at all.
+- The hour. The model wrote `T00:00` for 44 of 44 nights with no hour and for 16 of 16 at midnight,
+  so nothing in its answer tells them apart. Code reads the words instead, in the five languages:
+  no prompt changed. The form shows the day and the hour apart, because one picker for both shows
+  nothing for a day without an hour.
+- A reading cut at 8,000 tokens keeps the events that were written to their end and asks for the
+  rest. With a form open it changes nothing, and the page gives the message back.
+- After a publish the next form opens at once, not with the chat's reply: a walk goes on when the
+  reply fails or the day's messages are used up.
+- Field lengths, mine: 2,000 characters for the description, 300 for the address, 200 for a name, 50
+  artists. The longest description of the invented programme had 157.
+- An account's own night published twice says "you already published this event" with the way to its
+  organisation page: what a second sending changed was not applied, so "published" alone would hide it.
 - From session 1, unless session 2 finds an exception: ceilings in the gateway, time limits where a
   service builds its clients, measuring before each change.
