@@ -1,7 +1,7 @@
 ---
 status: active
 step: urgent-product-fix
-next: step 9 on `feat/promoter-limits`, then release (gateway, site, pusher last, for the voice)
+next: release `feat/promoter-limits` (gateway, site, pusher last, for the voice); two small findings wait for the owner
 ---
 # Promoter limits
 
@@ -59,7 +59,7 @@ owner's laptop, note `private-plan-notes`: read it before session 2.
 - [x] 8. Replies without links, as in the chat. Test: a reply with a markdown link shows none; the
       page's own notices keep theirs.
 - [x] The four faults under "Also for the session", by the owner's answers below.
-- [ ] 9. Compare: the worst case again, from the shipped limits; `make evals-pusher` against step 1;
+- [x] 9. Compare: the worst case again, from the shipped limits; `make evals-pusher` against step 1;
       then the audit skill on `services/pusher`.
 
 ## Findings (step 1, 2027-01-02)
@@ -134,5 +134,16 @@ Also for the session, from the audit:
   artists. The longest description of the invented programme had 157.
 - An account's own night published twice says "you already published this event" with the way to its
   organisation page: what a second sending changed was not applied, so "published" alone would hide it.
+- Step 9, 2027-01-02. The refine set passes 32 of 32. In the extraction set only `es-tomorrow` is red,
+  as on `develop`. The largest honest programme (25 nights, 19 kB) is read in 18 s; one of 90 nights
+  takes 40 s and gives its first 25, and the chat says so.
+- The audit skill on `services/pusher`, against 2026-12-30: both high findings are closed, no limits
+  and a chat turn that overwrote the form. Its verdict is to keep the design. Left, all medium:
+  - the duplicate rule, which has its own plans (`dedup`, `ownership-e3`);
+  - an extraction that does not parse counts as "no events", and can open a blank form;
+  - one more, in the owner's private notes.
+
+  The report is `agentic-architecture-report-pusher-2027-01-02.html` in `job-reports/agentic-audit/`,
+  git-ignored.
 - From session 1, unless session 2 finds an exception: ceilings in the gateway, time limits where a
   service builds its clients, measuring before each change.
