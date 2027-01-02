@@ -25,7 +25,8 @@ Run from `services/pusher`: `config.py` reads the root `.env` as `../../.env`.
 
 ## Conventions
 
-- The server keeps no state. The browser sends the whole conversation with every turn, and in a walk the draft list and its cursor.
+- The server keeps no state. The browser sends the whole conversation with every turn, and once a form is open the form itself, hand edits included: `walk`, a draft list and its cursor, with one draft for a single event.
+- An open form is the draft. A message changes only the fields it speaks of (`refine_draft`): the model names them, code lays them over the draft, and `check_draft` corrects only those.
 - The form is the only way to publish. `POST /validate-event` is the one route that creates an event; the chat never writes.
 - The owner of a write is the gateway's `X-User-Id` header, never a field of the body.
 - A new module-level client (OpenAI, Neo4j, HTTP, the geocoder) is patched in `tests/conftest.py` and added to the list at its top. Without that the tests call the real service.

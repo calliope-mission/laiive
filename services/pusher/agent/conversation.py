@@ -6,13 +6,15 @@ assistant messages tells us how many clarification rounds already happened.
 No in-process sessions, no hashed session ids, no "type yes" write path —
 the form (form.extracted) is the only route to publication.
 
+Once a form is open, the form is the draft. The page sends it back with every
+message as the promoter left it, hand edits included (`WalkInput`), and the
+message changes only the fields it speaks of: nothing is extracted again.
+
 A turn that recognizes several events at once (a spreadsheet, a festival
 line-up) starts a *walk*: the chat takes the promoter through the set one
 event per turn — "event 1 of 5, here is what I have, I need the price and the
-date" → form → publish → "let's go with event 2". The client persists the
-draft list and echoes it back with the cursor each message (`WalkInput`), so
-the server stays stateless and a walk turn refines only the event under the
-cursor instead of re-extracting all N.
+date" → form → publish → "let's go with event 2". One open form is a set of
+one, and another event told beside it makes it a walk.
 """
 
 from dataclasses import dataclass, field
@@ -38,7 +40,7 @@ from .converters import extract_drafts_from_text, refine_draft
 
 _client = OpenAI(api_key=settings.openai_api_key)
 
-CONVERSATION_PROMPT_VERSION = "v8"
+CONVERSATION_PROMPT_VERSION = "v9"
 
 # Missing fields get one natural round and then the form, which is where an
 # empty box is easiest to fill. A doubt is not that: the form shows one date,
@@ -64,7 +66,7 @@ If the promoter asks to change or cancel an event that is already published, do 
 
 A review form with the extracted event details is being shown to the promoter right now, next to your message.{missing_note}{group_note}
 
-Write ONE short sentence telling them to check the details and publish when ready{missing_hint}{group_hint}."""
+Write ONE short sentence {ask}{group_hint}."""
 
 WALK_PROMPT = """You help event promoters publish live music events. Warm, brief, professional.
 If the promoter asks to change or cancel an event that is already published, do not build a draft for it — point them to their organisation page (/pro/org), where every published event has an Edit button.
@@ -109,10 +111,11 @@ DEFAULT_CURRENCY = "EUR"
 
 
 class WalkInput(BaseModel):
-    """The client-carried walk state, echoed back with each message.
+    """What the page has open, sent up with each message.
 
-    The browser persists the draft set walk.state gave it and sends it up with
-    the cursor; the numbering cannot drift and the server holds nothing.
+    The draft set and the cursor, the one under the cursor as the form shows it
+    at that moment. A single event is a set of one. The numbering cannot drift
+    and the server holds nothing.
     """
 
     drafts: list[EventDraft]
@@ -138,6 +141,11 @@ def clarification_rounds(history: list[dict] | None) -> int:
     return sum(1 for m in history or [] if m.get("role") == "assistant")
 
 
+def _default_currency(draft: EventDraft) -> None:
+    if draft.city and not draft.price_currency:
+        draft.price_currency = DEFAULT_CURRENCY
+
+
 def _check_all(
     drafts: list[EventDraft], geocoder
 ) -> tuple[list[list[Correction]], list[list[Doubt]]]:
@@ -156,8 +164,8 @@ def process_turn(
 ) -> PusherTurn:
     """One submission-chat turn.
 
-    Mid-walk (`walk` carries drafts) nothing is re-extracted: only the event
-    under the cursor is refined with the promoter's latest message.
+    With a form open (`walk` carries drafts) nothing is re-extracted: only the
+    event under the cursor is refined with the promoter's latest message.
 
     Otherwise every event described in the full conversation is extracted. One
     event keeps the old shape — at most one natural clarification round, then
@@ -166,7 +174,7 @@ def process_turn(
     the intro *is* the ask, so there is no set-wide clarification round.
     """
     if walk is not None and walk.drafts:
-        return _walk_turn(messages, walk, geocoder)
+        return _open_form_turn(messages, walk, geocoder)
 
     history = messages[:-1]
     user_text = "\n".join(m["content"] for m in messages if m.get("role") == "user")
@@ -183,8 +191,7 @@ def process_turn(
     drafts = extracted[:MAX_EVENTS_PER_TURN] or [EventDraft()]
 
     for draft in drafts:
-        if draft.city and not draft.price_currency:
-            draft.price_currency = DEFAULT_CURRENCY
+        _default_currency(draft)
     # Before missing_required, because a correction can fill a field in - a city
     # the gazetteer resolves is no longer the empty box it looked like.
     corrections, doubts = _check_all(drafts, geocoder)
@@ -241,21 +248,38 @@ def process_turn(
     )
 
 
-def _walk_turn(messages: list[dict], walk: WalkInput, geocoder=None) -> PusherTurn:
-    """Refine the event under the cursor, leave the rest of the set alone."""
+def _open_form_turn(messages: list[dict], walk: WalkInput, geocoder=None) -> PusherTurn:
+    """Refine the event under the cursor, leave the rest of the set alone, and
+    put any other event the message brings behind it."""
     drafts = list(walk.drafts)
     cursor = min(max(walk.cursor, 0), len(drafts) - 1)
 
-    drafts[cursor] = refine_draft(drafts[cursor], latest_user_text(messages))
-    if drafts[cursor].city and not drafts[cursor].price_currency:
-        drafts[cursor].price_currency = DEFAULT_CURRENCY
-    # Only the event under the cursor is re-checked: the others were checked on
-    # the turn that produced them and nothing has touched them since, so
-    # re-running the city lookup for all of them would spend a geocode apiece
-    # to learn what we already know.
-    corrections: list[list[Correction]] = [[] for _ in drafts]
-    doubts: list[list[Doubt]] = [[] for _ in drafts]
-    corrections[cursor], doubts[cursor] = check_draft(drafts[cursor], geocoder=geocoder)
+    refined = refine_draft(
+        drafts[cursor],
+        unanswered_text(messages),
+        question=_last_reply(messages),
+        known=[d for i, d in enumerate(drafts) if i != cursor],
+    )
+    drafts[cursor] = refined.draft
+    added = refined.others[: max(MAX_EVENTS_PER_TURN - len(drafts), 0)]
+    truncated = len(added) < len(refined.others)
+    drafts += added
+    for draft in (drafts[cursor], *added):
+        _default_currency(draft)
+    # Only what this turn touched is checked: the others were checked on the
+    # turn that produced them, so re-running the city lookup for all of them
+    # would spend a geocode apiece to learn what we already know. And on the
+    # open form only the fields the message changed are corrected: the rest is
+    # as the promoter left it.
+    checked = len(drafts) - len(added)
+    corrections: list[list[Correction]] = [[] for _ in range(checked)]
+    doubts: list[list[Doubt]] = [[] for _ in range(checked)]
+    corrections[cursor], doubts[cursor] = check_draft(
+        drafts[cursor], geocoder=geocoder, correctable=refined.changed
+    )
+    new_corrections, new_doubts = _check_all(added, geocoder)
+    corrections += new_corrections
+    doubts += new_doubts
     missing = [missing_required(draft) for draft in drafts]
 
     language = detect_language(
@@ -264,6 +288,18 @@ def _walk_turn(messages: list[dict], walk: WalkInput, geocoder=None) -> PusherTu
         latest_user_text(messages),
         settings.reasoning,
     )
+    if len(drafts) == 1:
+        # One event is not a walk: no "event 1 of 1", no walk.state.
+        return PusherTurn(
+            drafts=drafts,
+            missing=missing,
+            corrections=corrections,
+            doubts=doubts,
+            show_form=True,
+            reply=_handoff(
+                messages, missing[0], doubts[0], language, settle_doubts=True
+            ),
+        )
     return PusherTurn(
         drafts=drafts,
         missing=missing,
@@ -271,7 +307,14 @@ def _walk_turn(messages: list[dict], walk: WalkInput, geocoder=None) -> PusherTu
         doubts=doubts,
         show_form=True,
         reply=_walk_reply(
-            messages, drafts, missing, cursor, language, doubts=doubts[cursor]
+            messages,
+            drafts,
+            missing,
+            cursor,
+            language,
+            truncated=truncated,
+            doubts=doubts[cursor],
+            added=len(added),
         ),
         walk=True,
         cursor=cursor,
@@ -290,6 +333,26 @@ def latest_user_text(messages: list[dict]) -> str:
     """
     for message in reversed(messages):
         if message.get("role") == "user" and message.get("content"):
+            return str(message["content"])
+    return ""
+
+
+def unanswered_text(messages: list[dict]) -> str:
+    """What the promoter wrote since the chat last spoke. Usually one message;
+    more when a turn was stopped or failed, and nothing else would read it."""
+    texts: list[str] = []
+    for message in reversed(messages):
+        if message.get("role") == "assistant":
+            break
+        if message.get("role") == "user" and message.get("content"):
+            texts.append(str(message["content"]))
+    return "\n".join(reversed(texts))
+
+
+def _last_reply(messages: list[dict]) -> str:
+    """The chat's own last words: what a bare "12" answers."""
+    for message in reversed(messages):
+        if message.get("role") == "assistant" and message.get("content"):
             return str(message["content"])
     return ""
 
@@ -361,6 +424,7 @@ def _handoff(
     doubts: list[Doubt],
     language: str,
     ask_group: bool = False,
+    settle_doubts: bool = False,
 ) -> str:
     note = (
         f" Some fields are still empty and highlighted: {_labels(missing)}."
@@ -372,11 +436,15 @@ def _handoff(
         # once asking has stopped getting anywhere. Saying so is the difference
         # between a promoter checking that field and one publishing past it.
         note += _doubt_note(doubts)
-    hint = ", filling in what's highlighted" if missing else ""
+    ask = "telling them to check the details and publish when ready"
+    if missing:
+        ask += ", filling in what's highlighted"
+    if doubts and settle_doubts:
+        ask = "asking about the mismatch before anything else"
     return _chat(
         HANDOFF_PROMPT.format(
             missing_note=note,
-            missing_hint=hint,
+            ask=ask,
             group_note=GROUP_NOTE if ask_group else "",
             group_hint=GROUP_HINT if ask_group else "",
         ),
@@ -400,6 +468,7 @@ def _walk_reply(
     entering: bool = False,
     truncated: bool = False,
     doubts: list[Doubt] | None = None,
+    added: int = 0,
 ) -> str:
     gaps = missing[cursor]
     opening = (
@@ -410,6 +479,11 @@ def _walk_reply(
     )
     if entering and not any(d.group for d in drafts):
         opening += WALK_GROUP_NOTE
+    if added:
+        opening += (
+            f" Their message brought {added} more event(s), now waiting behind "
+            "this one — start by saying so."
+        )
     truncation = (
         f" You could only take the first {MAX_EVENTS_PER_TURN} — ask them to send "
         "the rest in a separate message."

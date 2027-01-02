@@ -196,7 +196,7 @@ class TestChatStreamV2:
 
     def test_walk_turn_refines_only_the_cursor(self, client, mock_openai):
         """Echoed walk state: no re-extraction, the cursor's draft refined."""
-        set_extraction(mock_openai, {**COMPLETE, "venue": "Second Venue"})
+        set_extraction(mock_openai, {"changes": {"venue": "Second Venue"}})
         body = client.post(
             "/chat/stream",
             json={
@@ -226,6 +226,30 @@ class TestChatStreamV2:
         form = json.loads(frames["form.extracted"][len("data: ") :])
         assert (form["index"], form["total"]) == (1, 3)
         assert form["draft"]["venue"] == "Second Venue"  # the refined cursor
+
+    def test_one_open_form_comes_back_as_the_page_sent_it(self, client, mock_openai):
+        """A single event the promoter edited: no walk.state, and only the field
+        the message speaks of moves."""
+        set_extraction(mock_openai, {"changes": {"price_min": 12}})
+        edited = {**COMPLETE, "venue": "la casa di alex", "price_min": None}
+        body = client.post(
+            "/chat/stream",
+            json={
+                "messages": [
+                    {"role": "user", "content": "a gig"},
+                    {"role": "assistant", "content": "how much is it?"},
+                    {"role": "user", "content": "12"},
+                ],
+                "walk": {"drafts": [edited], "cursor": 0},
+            },
+        ).text
+
+        frames = dict(_frames(body))
+        assert "walk.state" not in frames
+        form = json.loads(frames["form.extracted"][len("data: ") :])
+        assert (form["index"], form["total"]) == (0, 1)
+        assert form["draft"]["venue"] == "la casa di alex"
+        assert form["draft"]["price_min"] == 12.0
 
 
 class TestSupersededEndpointsAreGone:

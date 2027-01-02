@@ -17,6 +17,7 @@ tests stay offline, the same way `write_event` takes one.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from datetime import date, datetime
 
 from pydantic import BaseModel
@@ -180,6 +181,7 @@ def check_draft(
     geocoder=None,
     known_venue: str | None = None,
     today: date | None = None,
+    correctable: Collection[str] | None = None,
 ) -> tuple[list[Correction], list[Doubt]]:
     """Correct what can be corrected, ask about what cannot.
 
@@ -195,11 +197,17 @@ def check_draft(
     `known_venue` is the graph's own spelling of the venue when the caller
     already looked it up. Venues fork on spelling, so adopting the existing one
     is worth more here than anywhere else.
+
+    `correctable` names the only fields a correction may touch, for a draft the
+    promoter is already editing: a hall they set back to lower case stays as
+    they typed it. Doubts are asked about the whole draft either way.
     """
     corrections: list[Correction] = []
     doubts: list[Doubt] = []
 
     def correct(field: str, after: str, why: str) -> None:
+        if correctable is not None and field not in correctable:
+            return
         before = getattr(draft, field, None) or ""
         if after and after != before:
             setattr(draft, field, after)

@@ -1,7 +1,7 @@
 {
   "notes": "What one chat message may do to a form that is already open (docs/plans/promoter-form-keeps-edits.md), read live by the production model (agent/converters.py refine_draft, `make evals-pusher`). `draft` is the form as it stands, the promoter's hand edits in it; `source` says which values are theirs. `expect.changes` names every field the message speaks of, with the value it must end on: the vocabulary of the extraction set (null is empty, \"any\" is filled, a string is a case-insensitive equality). Every field that is not named must come back exactly as it was. `expect.either` lists the fields where a change and no change are both right. When `start_at` changes, its wording (`start_at_claim`) is free, but the two must agree on the weekday, unless `expect.doubt` says the message itself contradicts the calendar; a case may also ask for `doubt` on its own. `asked` is the chat's last line, when the message answers it. `expect.added` is the other events the message brings. Each case pins `today`. Texts are written for the set; no promoter's words are kept here. Labels say what a reader of the message expects, never what the model answered; a case the model fails gets a known_gap, never a relabel.",
   "version": "1.0",
-  "prompt_version": "v1",
+  "prompt_version": "v2",
   "test_cases": [
     {
       "id": "en-thanks",

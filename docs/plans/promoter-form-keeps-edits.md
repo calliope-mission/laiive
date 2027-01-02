@@ -1,7 +1,7 @@
 ---
 status: active
 step: urgent-product-fix
-next: step 2, the pusher merges only what the message said
+next: step 4, the page sends the open form
 ---
 # The promoter's form keeps hand edits
 
@@ -55,23 +55,27 @@ edited form. The page sends the form's values with each message. It is not a loc
       that bring a second event; "12" after the chat asked for the price, which changes nothing
       because this step never sees the question; "8 euro", which also fills the highest price; and
       "the date is right", which leaves the wording that raised the doubt.
-- [ ] 2. The pusher merges only what was said (`refine_draft`, `REFINE_PROMPT`). Tests in
+- [x] 2. The pusher merges only what was said (`refine_draft`, `REFINE_PROMPT`). Tests in
       `test_conversation.py`: `{}` and an unreadable reply leave the draft as it was; a field the
       reply does not name stays; null empties it; a value that cannot be read leaves the field; a
       new date without its words drops the old `start_at_claim`.
-- [ ] 3. One open form is a set of one (`_walk_turn`): no "event 1 of 1", no `walk.state` frame, and
+      Done 2027-01-02: 18 of 18 cases in five rounds. Two things the plan did not have: the prompt
+      also gets the chat's last line, or "12" means nothing; and the message is everything written
+      since that line, so what a failed turn left unread is not lost.
+- [x] 3. One open form is a set of one (`_walk_turn`): no "event 1 of 1", no `walk.state` frame, and
       the reply asks about a mismatch first. A message that brings other events adds them behind the
       open form, and the walk starts or grows. Without this a second event would be lost, which
       works today for a single form and fails silently in a walk (`converters.py:79-81`). Tests: one
       draft in, one form out; a second event gives a walk of two with the edited form first; past 25
       the reply says so.
+      Done 2027-01-02. An event we already have (same artists, same start) is not added again.
 - [ ] 4. The page. `EventForm` tells the page its values; `ProSubmit` sends them with every message
       and keeps them in `sessionStorage`. A date changed by hand drops `start_at_claim`, the date as
       the flyer worded it. If it stays, the chat asks again about the weekday the promoter has just
       settled (proven). Tests in `EventForm.test.tsx` and `ProSubmit.test.tsx`: the edit is in the
       request and still on the form after the reply; a reply that names the field changes it; a
       reload keeps it; a picked hall still survives; the same on the second event of a walk.
-- [ ] 5. A correction is not put back. `check_draft` runs over the whole draft every turn, so a hall
+- [x] 5. A correction is not put back. `check_draft` runs over the whole draft every turn, so a hall
       the promoter set back to lower case is capitalised again. Correct only the fields the message
       changed. Test: a hall retyped by hand comes back as typed after a message about the price.
 - [ ] 6. Compare: the cases three times against step 1, `make evals-pusher`, then by hand in the

@@ -7,12 +7,15 @@ prompts/functions merged here). Everything funnels into `EventDraft`.
 import base64
 import io
 import json
-from datetime import date
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from datetime import date, datetime
 
 from laiive_shared import EventDraft, transcribe
 from laiive_shared.drafts import entries_from_json, entry_to_draft, strip_fences
 from laiive_shared.language import LANGUAGE_NAMES, normalize_language
 from laiive_shared.llm import sampling
+from laiive_shared.normalize import norm
 from loguru import logger
 from openai import OpenAI
 
@@ -24,14 +27,8 @@ _client = OpenAI(api_key=settings.openai_api_key)
 # (evals/datasets/extraction/test_cases.json) is read against this version.
 EXTRACTION_PROMPT_VERSION = "v1"
 
-EXTRACTION_PROMPT = """Extract live music events from this text. Today is {today}.
-
-The text may describe ONE event or MANY — a spreadsheet of gigs, a festival
-line-up, a promoter listing their season. Return every event you find.
-
-Return JSON of the form {{"events": [ ... ]}}, where each entry carries ONLY
-the fields you can actually identify:
-{{
+# What an event is made of, as the extraction and the refine prompt both ask it.
+EVENT_FIELDS = """{
   "name": string,            // event title if stated (do NOT invent one)
   "artists": [string, ...],  // performing artists/bands/DJs
   "start_at": "YYYY-MM-DDTHH:MM:SS",  // resolve relative dates using today's date
@@ -46,8 +43,17 @@ the fields you can actually identify:
   "description": string,     // short description in the text's own words
   "genre": string,           // lowercase-hyphenated slug, e.g. "indie-rock"
   "ticket_url": string,
-  "group": {{"name": string, "kind": "festival" | "town_celebration" | "convention" | "season" | "other"}},  // only when the text says the night is part of a NAMED festival, celebration, convention or series of events; the name without its year
-}}
+  "group": {"name": string, "kind": "festival" | "town_celebration" | "convention" | "season" | "other"},  // only when the text says the night is part of a NAMED festival, celebration, convention or series of events; the name without its year
+}"""
+
+EXTRACTION_PROMPT = """Extract live music events from this text. Today is {today}.
+
+The text may describe ONE event or MANY — a spreadsheet of gigs, a festival
+line-up, a promoter listing their season. Return every event you find.
+
+Return JSON of the form {{"events": [ ... ]}}, where each entry carries ONLY
+the fields you can actually identify:
+{fields}
 
 Rules:
 - One entry per event; a single event is a list of one.
@@ -69,39 +75,52 @@ Text to extract from:
 
 
 # Same rule, for the refine set (evals/datasets/refine/test_cases.json).
-REFINE_PROMPT_VERSION = "v1"
+REFINE_PROMPT_VERSION = "v2"
 
-REFINE_PROMPT = """A promoter is completing the details of ONE live music event. Today is {today}.
+REFINE_PROMPT = """A promoter has the form of ONE live music event open and writes to us beside it. Today is {today}.
 
-Current draft (JSON):
+The form as it stands now (JSON). They may have typed any of it by hand:
 {draft}
+{known}
+The chat's last words to them:
+{question}
 
-The promoter's latest message:
+Their new message:
 {text}
 
-If the message adds or corrects details of THIS event, merge them into the
-draft. If it clearly talks about a different event, or carries no event
-details at all (a greeting, a confirmation), return the draft unchanged.
+Say what the message does, as one JSON object:
+{{"changes": {{ ... }}, "other_events": [ ... ]}}
 
-Return the full updated draft as a single JSON object with the same fields as
-the input, plus any of: name, artists (list), start_at ("YYYY-MM-DDTHH:MM:SS",
-resolve relative dates from today), start_at_claim (the date verbatim as the
-promoter worded it, when this message states one in words), venue, address,
-city, venue_type ("club" | "bar" | "concert_hall" | "arena" |
-"festival_site" | "open_air" | "other", only when stated), price_min (number, 0 for free), price_max (number),
-price_currency (ISO code, only when stated or implied by symbol), description,
-genre (lowercase-hyphenated slug), ticket_url, group ({{"name": string,
-"kind": "festival" | "town_celebration" | "convention" | "season" | "other"}},
-only when the promoter says the night is part of a named festival,
-celebration, convention or series of events; the name without its year).
+"changes" carries ONLY the fields of the form that the message itself adds,
+corrects or takes away, each with its new value. "other_events" carries the
+events the message describes that are NOT the form's event, one entry each.
+Both use these fields:
+{fields}
 
 Rules:
-- NEVER invent data; never drop a field the message did not change.
-- Numbers for prices — no currency symbols.
-- When this message restates the date, replace start_at_claim with its wording
-  and re-resolve start_at from it. When it does not mention the date, leave
-  both exactly as they are — a stale claim would be checked against a date it
-  was never written beside.
+- The message decides what changes, not you. Leave out of "changes" every
+  field it does not speak of, and never reword, respell or complete one.
+- Read a short answer with the chat's last words: "12" after a question about
+  the price is a price of 12.
+- To empty a field the message takes away ("take the price off", "there is no
+  ticket link"), give it null. No price means price_min and price_max null;
+  free means price_min 0.
+- "artists" is the whole list as it must read now: the names on the form spelled
+  as they are there, plus or minus what the message says.
+- The form's night moved to another day or hour is a change of start_at, not
+  another event. Keep the hour when only the day moves, and the day when only
+  the hour does.
+- start_at_claim is a QUOTE of the date as this message words it, even when its
+  weekday and its date disagree: never fix either one.
+- When the chat asked which is right, the weekday or the date, and the message
+  keeps the date the form has, the old quote was the mistake: start_at_claim
+  null, and start_at left out.
+- Another event takes a detail from the form only when the message says it is
+  the same: "same place" copies venue, address and city, "same price" the
+  prices, "we also play" the artists.
+- A greeting, a thank you, "looks good", or the news that an event was
+  published changes nothing: {{"changes": {{}}, "other_events": []}}.
+- NEVER invent data. Numbers for prices — no currency symbols.
 - JSON only. No explanation, no markdown fences."""
 
 
@@ -121,26 +140,118 @@ def _ask_json(prompt: str, what: str) -> object:
         return None
 
 
-def refine_draft(draft: EventDraft, text: str, today: date | None = None) -> EventDraft:
-    """Merge the promoter's latest message into one draft — the walk's turn.
+@dataclass
+class Refined:
+    """What one message did to the open form."""
 
-    Mid-walk there is no full re-extraction: only the event under the cursor
-    is refined, so a turn costs one draft's worth of tokens however long the
-    set is. Anything unparseable falls back to the draft unchanged — a bad
-    model reply must never eat the promoter's data. `today` pins the clock for
-    the refine set, as in `extract_drafts_from_text`.
+    draft: EventDraft
+    changed: set[str] = field(default_factory=set)
+    others: list[EventDraft] = field(default_factory=list)
+
+
+def refine_draft(
+    draft: EventDraft,
+    text: str,
+    question: str = "",
+    known: Sequence[EventDraft] = (),
+    today: date | None = None,
+) -> Refined:
+    """Merge the promoter's latest message into the form that is open.
+
+    The form is the truth, hand edits included: the model names only the fields
+    the message speaks of and code lays them over the draft, so a slip of the
+    model cannot touch a field nobody mentioned. Anything unreadable changes
+    nothing — a bad model reply must never eat the promoter's data.
+
+    `question` is what the chat last said: "12" means nothing without it.
+    `known` is the rest of the set, so a message that names one of them does not
+    add it twice. `today` pins the clock for the refine set.
     """
     data = _ask_json(
         REFINE_PROMPT.format(
             today=(today or date.today()).isoformat(),
             draft=draft.model_dump_json(exclude_none=True),
+            known=_known_note(known),
+            question=question or "(nothing yet)",
+            fields=EVENT_FIELDS,
             text=text,
         ),
         "refine",
     )
     if not isinstance(data, dict):
-        return draft
-    return entry_to_draft(data) or draft
+        return Refined(draft)
+    changes = data.get("changes")
+    merged, changed = _merge(draft, changes if isinstance(changes, dict) else {})
+
+    seen = {_night(d) for d in (draft, merged, *known)}
+    others = []
+    for entry in entries_from_json(data.get("other_events")):
+        other = entry_to_draft(entry)
+        if other is None or other == EventDraft() or _night(other) in seen:
+            continue
+        seen.add(_night(other))
+        others.append(other)
+    return Refined(merged, changed, others)
+
+
+def _merge(draft: EventDraft, changes: dict) -> tuple[EventDraft, set[str]]:
+    """The named fields laid over the draft, and which of them really moved.
+
+    null empties a field. A value that cannot be read leaves it as it was: the
+    promoter's own is worth more than nothing.
+    """
+    update: dict[str, object] = {}
+    for name, value in changes.items():
+        if name not in EventDraft.model_fields:
+            continue
+        if value is None or value == []:
+            update[name] = [] if name == "artists" else None
+            continue
+        entry = entry_to_draft({name: value})
+        read = getattr(entry, name) if entry else None
+        if read in (None, "", []) or (name == "start_at" and _day(read) is None):
+            logger.warning(f"Refine gave an unreadable {name}: {str(value)[:80]}")
+            continue
+        update[name] = read
+    # The wording of a date describes that date. Another day without words of its
+    # own drops the old ones, or the chat asks again about a weekday that is gone.
+    if (
+        "start_at" in update
+        and "start_at_claim" not in update
+        and _day(update["start_at"]) != _day(draft.start_at)
+    ):
+        update["start_at_claim"] = None
+    changed = {name for name, value in update.items() if value != getattr(draft, name)}
+    if not changed:
+        return draft, changed
+    return draft.model_copy(update={name: update[name] for name in changed}), changed
+
+
+def _day(start_at: object) -> date | None:
+    try:
+        return datetime.fromisoformat(str(start_at)).date()
+    except ValueError:
+        return None
+
+
+def _night(draft: EventDraft) -> tuple:
+    """Who plays and when: enough to see that a message repeats an event."""
+    who = tuple(sorted(norm(name) for name in draft.artists)) or norm(draft.name or "")
+    return who, (draft.start_at or "")[:16]
+
+
+def _known_note(known: Sequence[EventDraft]) -> str:
+    """The other events of the set, one line each, for the refine prompt."""
+    if not known:
+        return ""
+    lines = "\n".join(
+        "- "
+        + d.model_dump_json(
+            include={"name", "artists", "venue", "start_at"}, exclude_none=True
+        )
+        for d in known
+    )
+    return f"\nEvents we already have beside it. Never list them again:\n{lines}\n"
 
 
 def extract_drafts_from_text(text: str, today: date | None = None) -> list[EventDraft]:
@@ -153,7 +264,9 @@ def extract_drafts_from_text(text: str, today: date | None = None) -> list[Event
     the clock for the extraction set; the service never passes one.
     """
     data = _ask_json(
-        EXTRACTION_PROMPT.format(today=(today or date.today()).isoformat(), text=text),
+        EXTRACTION_PROMPT.format(
+            today=(today or date.today()).isoformat(), fields=EVENT_FIELDS, text=text
+        ),
         "extraction",
     )
     # An unparseable reply (None) has no entries, so it gives no drafts.

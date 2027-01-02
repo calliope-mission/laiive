@@ -102,10 +102,11 @@ def test_a_problem_is_named_and_nothing_else():
 @pytest.mark.parametrize("case", PARAMS)
 def test_refine_case(case):
     before = EventDraft(**case["draft"])
-    after = refine_draft(
+    refined = refine_draft(
         before.model_copy(deep=True),
         case["message"],
+        question=case.get("asked", ""),
         today=date.fromisoformat(case["today"]),
     )
-    wrong = refine_problems(before, after, case["expect"])
+    wrong = refine_problems(before, refined.draft, case["expect"], refined.others)
     assert not wrong, f"{case['id']}: " + "; ".join(wrong)
