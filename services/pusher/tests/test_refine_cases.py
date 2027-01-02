@@ -106,6 +106,7 @@ def test_refine_case(case):
         before.model_copy(deep=True),
         case["message"],
         question=case.get("asked", ""),
+        known=[EventDraft(**other) for other in case.get("known", ())],
         today=date.fromisoformat(case["today"]),
     )
     wrong = refine_problems(before, refined.draft, case["expect"], refined.others)

@@ -1,5 +1,5 @@
 {
-  "notes": "What one chat message may do to a form that is already open (docs/plans/promoter-form-keeps-edits.md), read live by the production model (agent/converters.py refine_draft, `make evals-pusher`). `draft` is the form as it stands, the promoter's hand edits in it; `source` says which values are theirs. `expect.changes` names every field the message speaks of, with the value it must end on: the vocabulary of the extraction set (null is empty, \"any\" is filled, a string is a case-insensitive equality). Every field that is not named must come back exactly as it was. `expect.either` lists the fields where a change and no change are both right. When `start_at` changes, its wording (`start_at_claim`) is free, but the two must agree on the weekday, unless `expect.doubt` says the message itself contradicts the calendar; a case may also ask for `doubt` on its own. `asked` is the chat's last line, when the message answers it. `expect.added` is the other events the message brings. Each case pins `today`. Texts are written for the set; no promoter's words are kept here. Labels say what a reader of the message expects, never what the model answered; a case the model fails gets a known_gap, never a relabel.",
+  "notes": "What one chat message may do to a form that is already open (docs/plans/promoter-form-keeps-edits.md), read live by the production model (agent/converters.py refine_draft, `make evals-pusher`). `draft` is the form as it stands, the promoter's hand edits in it; `source` says which values are theirs. `expect.changes` names every field the message speaks of, with the value it must end on: the vocabulary of the extraction set (null is empty, \"any\" is filled, a string is a case-insensitive equality). Every field that is not named must come back exactly as it was. `expect.either` lists the fields where a change and no change are both right. When `start_at` changes, its wording (`start_at_claim`) is free, but the two must agree on the weekday, unless `expect.doubt` says the message itself contradicts the calendar; a case may also ask for `doubt` on its own. `asked` is the chat's last line, when the message answers it; `known` is the other events of the set. `expect.added` is the other events the message brings. Each case pins `today`. Texts are written for the set; no promoter's words are kept here. Labels say what a reader of the message expects, never what the model answered; a case the model fails gets a known_gap, never a relabel.",
   "version": "1.0",
   "prompt_version": "v2",
   "test_cases": [
@@ -342,6 +342,59 @@
             "city": "Madrid",
             "price_min": 8
           }
+        ]
+      }
+    },
+    {
+      "id": "en-about-another-night-of-the-set",
+      "source": "a correction to a night that waits behind the form: not for this form, and not a new night",
+      "language": "en",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": ["Los Ríos Secos"],
+        "start_at": "2027-01-22T22:00:00",
+        "start_at_claim": "Friday 22 January",
+        "venue": "Sala Nasti",
+        "address": "Calle Luna 12",
+        "city": "Madrid",
+        "price_min": 12,
+        "price_currency": "EUR"
+      },
+      "known": [
+        {
+          "artists": ["Mira Tanaka Trio"],
+          "start_at": "2027-01-29T21:00:00",
+          "venue": "Sala Nasti"
+        },
+        {
+          "artists": ["Clara Roca"],
+          "start_at": "2027-01-30T21:00:00",
+          "venue": "Sala Nasti"
+        }
+      ],
+      "message": "The Clara Roca night starts at 20:00, not 21:00.",
+      "expect": { "changes": {} }
+    },
+    {
+      "id": "es-sheet-with-this-event-in-it",
+      "source": "a sheet attached while the form is open: one row is the form's own event and fills its price, the other two are new",
+      "language": "es",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": ["Los Ríos Secos"],
+        "start_at": "2027-01-22T22:00:00",
+        "start_at_claim": "viernes 22 de enero",
+        "venue": "Sala Nasti",
+        "address": "Calle Luna 12",
+        "city": "Madrid",
+        "price_currency": "EUR"
+      },
+      "message": "[document · enero.csv]\nfecha;artista;sala;direccion;ciudad;hora;precio\n22/01/2027;Los Ríos Secos;Sala Nasti;Calle Luna 12;Madrid;22:00;9\n29/01/2027;Clara Roca;Sala Nasti;Calle Luna 12;Madrid;21:00;10\n30/01/2027;Mira Tanaka Trio;Sala Nasti;Calle Luna 12;Madrid;21:30;14",
+      "expect": {
+        "changes": { "price_min": 9 },
+        "added": [
+          { "artists": ["Clara Roca"], "start_at": "2027-01-29T21:00:00", "price_min": 10 },
+          { "artists": ["Mira Tanaka Trio"], "start_at": "2027-01-30T21:30:00", "price_min": 14 }
         ]
       }
     },

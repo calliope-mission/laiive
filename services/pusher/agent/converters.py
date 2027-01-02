@@ -97,9 +97,17 @@ events the message describes that are NOT the form's event, one entry each.
 Both use these fields:
 {fields}
 
+Every entry of "other_events" also says which event it is, in "which":
+  "new"     an event we have nowhere yet
+  "listed"  one of the events we already have, if any are listed above: the
+            message corrects it, moves it or only mentions it
+  "form"    the form's own event, as one line of a list
+
 Rules:
 - The message decides what changes, not you. Leave out of "changes" every
-  field it does not speak of, and never reword, respell or complete one.
+  field it does not speak of, and never reword or respell one.
+- A flyer or a post speaks of every detail it prints: the ones the form has
+  empty are changes too.
 - Read a short answer with the chat's last words: "12" after a question about
   the price is a price of 12.
 - To empty a field the message takes away ("take the price off", "there is no
@@ -115,6 +123,8 @@ Rules:
 - When the chat asked which is right, the weekday or the date, and the message
   keeps the date the form has, the old quote was the mistake: start_at_claim
   null, and start_at left out.
+- When the message is a list, a sheet or a flyer with several events, write every
+  one of them in "other_events", the form's own event too.
 - Another event takes a detail from the form only when the message says it is
   the same: "same place" copies venue, address and city, "same price" the
   prices, "we also play" the artists.
@@ -181,16 +191,25 @@ def refine_draft(
     if not isinstance(data, dict):
         return Refined(draft)
     changes = data.get("changes")
-    merged, changed = _merge(draft, changes if isinstance(changes, dict) else {})
+    changes = changes if isinstance(changes, dict) else {}
 
-    seen = {_night(d) for d in (draft, merged, *known)}
+    seen = {_night(d) for d in known}
     others = []
     for entry in entries_from_json(data.get("other_events")):
         other = entry_to_draft(entry)
-        if other is None or other == EventDraft() or _night(other) in seen:
+        if other is None or other == EventDraft() or entry.get("which") == "listed":
+            # About a night of the set that is not on the form. It is told when
+            # its own form opens; added here it would be there twice.
             continue
-        seen.add(_night(other))
-        others.append(other)
+        if entry.get("which") == "form" or _night(other) == _night(draft):
+            # The form's own line in a sheet: a message like any other, except
+            # that an empty cell takes nothing away.
+            own = {name: value for name, value in entry.items() if value is not None}
+            changes = {**own, **changes}
+        elif _night(other) not in seen:
+            seen.add(_night(other))
+            others.append(other)
+    merged, changed = _merge(draft, changes)
     return Refined(merged, changed, others)
 
 
@@ -251,7 +270,7 @@ def _known_note(known: Sequence[EventDraft]) -> str:
         )
         for d in known
     )
-    return f"\nEvents we already have beside it. Never list them again:\n{lines}\n"
+    return f"\nThe events we already have beside it:\n{lines}\n"
 
 
 def extract_drafts_from_text(text: str, today: date | None = None) -> list[EventDraft]:

@@ -509,6 +509,8 @@ class TestRefineDraft:
             self.DRAFT.model_dump(exclude_none=True),
             {"artists": ["CLARA ROCA"], "start_at": "2099-11-21T21:00:00"},
             {"artists": ["Clara Roca"], "start_at": "2099-11-22T21:00:00"},
+            # A night of the set, moved: the model says so, no rule could tell.
+            {"artists": ["Clara Roca"], "start_at": "2099-11-23", "which": "listed"},
             {},
         ]
         set_extraction(mock_openai, {"changes": {}, "other_events": others})
@@ -516,6 +518,27 @@ class TestRefineDraft:
         assert [d.start_at for d in refined.others] == ["2099-11-22T21:00:00"]
         prompt = mock_openai.chat.completions.create.call_args.kwargs["messages"][0]
         assert "Clara Roca" in prompt["content"]
+
+    @pytest.mark.parametrize("mark", [{"which": "form"}, {"which": "new"}, {}])
+    def test_the_forms_own_line_in_a_sheet_fills_the_form(self, mock_openai, mark):
+        # Marked by the model, or seen by its artists and start when it forgets.
+        own = {
+            "artists": ["Test Artist"],
+            "start_at": "2099-11-14T21:00:00",
+            "address": "Calle Luna 12",
+            "price_min": 9,
+            "ticket_url": None,
+            **mark,
+        }
+        set_extraction(
+            mock_openai,
+            {"changes": {"price_min": 20}, "other_events": [own, {"artists": ["B"]}]},
+        )
+        refined = refine_draft(self.DRAFT, "the sheet; ours is 20 now")
+        assert refined.draft.address == "Calle Luna 12"
+        assert refined.draft.price_min == 20.0  # said outright, over the sheet
+        assert refined.draft.ticket_url == self.DRAFT.ticket_url  # an empty cell
+        assert [d.artists for d in refined.others] == [["B"]]
 
     def test_current_draft_travels_in_the_prompt(self, mock_openai):
         refine_draft(EventDraft(artists=["A"], venue="Sala X"), "18 euros")
