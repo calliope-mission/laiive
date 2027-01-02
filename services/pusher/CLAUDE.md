@@ -43,7 +43,7 @@ Run from `services/pusher`: `config.py` reads the root `.env` as `../../.env`.
 - `tests/conftest.py` blanks `INTERNAL_API_KEY`, the Supabase keys and Phoenix before the app is imported. Without that every request is a 403 and a write test inserts a real row.
 - A date in a fixture is built from today (`SOON` in `tests/conftest.py`). A fixed date ends up in the past, and the correction layer then questions it.
 - `agent/scripts/extraction_cases.py` is also library code: `agent/api.py` imports it for `POST /extraction-cases`. It finds the dataset by counting folders (`parents[2]`), so a move needs that number changed.
-- `refine_draft` returns the draft unchanged when the model's reply does not parse. A model swap that breaks the reply format loses the promoter's details with only a warning in the log.
+- `refine_draft` returns the draft unchanged when the model's reply does not parse: a model swap that breaks the reply format loses what the promoter wrote with only a warning in the log. The extraction raises `UnreadableAnswer` instead, because "no events" would open a blank form.
 - A waking Aura fails the first write. `agent/graph.py` retries once on a fresh driver, which is safe because the writer merges by identity. A second failure is a 503, not a 500. When the first try was written and only its answer was lost, the second one meets its own night, by its uid, and `graph.write_event` answers "created".
 - The geocode cache is `.geocode_cache.json` in the folder the service starts in, unless `REDIS_URL` is set. It is git-ignored.
 - The image copies the whole folder, tests and evals included, and starts `agent.api:app`. `agent/api.py` keeps its place.

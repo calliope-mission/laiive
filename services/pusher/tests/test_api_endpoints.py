@@ -154,6 +154,16 @@ class TestSlowOrEndlessAnswers:
         assert [name for name, _ in frames] == ["status", "form.extracted", "done"]
         assert '"missing":["price_min"]' in frames[1][1].replace(" ", "")
 
+    def test_an_unreadable_extraction_opens_no_blank_form(self, client, mock_openai):
+        set_extraction(mock_openai, "not json")
+        said = [
+            {"role": "user", "content": "Ana Beck at the Apolo on Friday"},
+            {"role": "assistant", "content": "At what time?"},
+            {"role": "user", "content": "at 21:00"},
+        ]
+        frames = _frames(client.post("/chat/stream", json={"messages": said}).text)
+        assert [name for name, _ in frames] == ["status", "error", "done"]
+
     def test_an_answer_cut_at_its_limit_changes_nothing(self, client, mock_openai):
         set_extraction(mock_openai, '{"changes": {"venue": "Hal')
         choice = mock_openai.chat.completions.create.return_value.choices[0]

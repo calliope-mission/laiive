@@ -241,9 +241,9 @@ export default function ProSubmit() {
               isFirstChunk ? [...prev, turn] : [...prev.slice(0, -1), turn],
             );
           },
-          onError: ({ code, message }) => {
+          onError: ({ code }) => {
             if (code === "too_long") tooLong();
-            else toast.error(code === "timeout" ? t.pro.tooSlow : message);
+            else toast.error(code === "timeout" ? t.pro.tooSlow : t.pro.genericError);
           },
         },
       });

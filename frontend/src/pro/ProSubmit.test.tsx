@@ -271,6 +271,19 @@ describe("past a limit", () => {
     expect(JSON.stringify(push.stream.mock.calls.at(-1)![0])).not.toContain("a whole book");
   });
 
+  it("opens no form on an answer nobody could read, and sends the words again", async () => {
+    push.stream.mockImplementationOnce(async (_messages: unknown, { handlers }: Options) =>
+      handlers.onError?.({ code: "internal_error", message: "x" }),
+    );
+    renderPage();
+    await say("Ana Beck at the Apolo");
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(en.pro.genericError));
+    expect(screen.queryByText(en.form.title)).not.toBeInTheDocument();
+    push.stream.mockImplementationOnce(answer());
+    await say("on Friday");
+    expect(JSON.stringify(push.stream.mock.calls[1]![0])).toContain("Ana Beck at the Apolo");
+  });
+
   it("says what to do about a slow model", async () => {
     await openForm();
     push.stream.mockImplementationOnce(async (_messages: unknown, { handlers }: Options) =>

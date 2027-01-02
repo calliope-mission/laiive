@@ -1,7 +1,7 @@
 ---
 status: active
 step: urgent-product-fix
-next: release `feat/promoter-limits` (gateway, site, pusher last, for the voice); two small findings wait for the owner
+next: release `feat/promoter-limits` (gateway, site, pusher last, for the voice)
 ---
 # Promoter limits
 
@@ -138,12 +138,11 @@ Also for the session, from the audit:
   as on `develop`. The largest honest programme (25 nights, 19 kB) is read in 18 s; one of 90 nights
   takes 40 s and gives its first 25, and the chat says so.
 - The audit skill on `services/pusher`, against 2026-12-30: both high findings are closed, no limits
-  and a chat turn that overwrote the form. Its verdict is to keep the design. Left, all medium:
-  - the duplicate rule, which has its own plans (`dedup`, `ownership-e3`);
-  - an extraction that does not parse counts as "no events", and can open a blank form;
-  - one more, in the owner's private notes.
-
-  The report is `agentic-architecture-report-pusher-2027-01-02.html` in `job-reports/agentic-audit/`,
+  and a chat turn that overwrote the form. Its verdict is to keep the design. Two of
+  its three medium findings are fixed on the same branch (owner, 2027-01-02): an extraction that does
+  not parse is an error and no longer a blank form (60 live greetings still read as "no events"), and
+  a refused request is logged without its text. The third is the duplicate rule, which has its own
+  plans (`dedup`, `ownership-e3`). The report is `agentic-architecture-report-pusher-2027-01-02.html` in `job-reports/agentic-audit/`,
   git-ignored.
 - From session 1, unless session 2 finds an exception: ceilings in the gateway, time limits where a
   service builds its clients, measuring before each change.

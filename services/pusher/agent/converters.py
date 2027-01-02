@@ -154,6 +154,10 @@ Rules:
 - JSON only. No explanation, no markdown fences."""
 
 
+class UnreadableAnswer(RuntimeError):
+    """The model answered the extraction with something that is no JSON."""
+
+
 class TooMuchToRead(RuntimeError):
     """One message holds more than one answer can carry (READ_TOKENS)."""
 
@@ -450,17 +454,20 @@ def read_events(text: str, today: date | None = None) -> tuple[list[EventDraft],
     """
     cut = False
     try:
-        # An unparseable reply (None) has no entries, so it gives no drafts.
-        entries = entries_from_json(
-            _ask_json(
-                EXTRACTION_PROMPT.format(
-                    today=(today or date.today()).isoformat(),
-                    fields=EVENT_FIELDS,
-                    text=text,
-                ),
-                "extraction",
-            )
+        answer = _ask_json(
+            EXTRACTION_PROMPT.format(
+                today=(today or date.today()).isoformat(),
+                fields=EVENT_FIELDS,
+                text=text,
+            ),
+            "extraction",
         )
+        if answer is None:
+            # Not "no events": that would open a blank form, and with a form open
+            # only the newest message is read. An error keeps the conversation,
+            # and the next message reads all of it again.
+            raise UnreadableAnswer("the extraction did not parse")
+        entries = entries_from_json(answer)
     except _Cut as e:
         cut, entries = True, e.entries()
         # One event is no list whose rest can be sent after it.

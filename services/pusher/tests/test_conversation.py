@@ -13,6 +13,7 @@ from agent.conversation import (
 )
 from agent.converters import (
     TooMuchToRead,
+    UnreadableAnswer,
     audio_to_text,
     document_to_text,
     extract_drafts_from_text,
@@ -57,10 +58,12 @@ class TestExtraction:
         assert draft.venue == "Test Venue"
         assert draft.price_min == 15.0
 
-    def test_invalid_json_gives_empty_draft(self, mock_openai):
+    def test_invalid_json_is_an_error_and_no_events_are_none(self, mock_openai):
         set_extraction(mock_openai, "not json")
-        draft = first_draft("gibberish")
-        assert draft.model_dump(exclude_none=True, exclude_defaults=True) == {}
+        with pytest.raises(UnreadableAnswer):
+            extract_drafts_from_text("a gig at the Apolo")
+        set_extraction(mock_openai, {"events": []})
+        assert extract_drafts_from_text("hello") == []
 
     def test_markdown_fences_stripped(self, mock_openai):
         set_extraction(mock_openai, "```json\n" + json.dumps(COMPLETE) + "\n```")
@@ -102,10 +105,6 @@ class TestMultiEventExtraction:
         set_extraction(mock_openai, {"events": [{"artists": {"bad": 1}}, COMPLETE]})
         drafts = extract_drafts_from_text("x")
         assert [d.venue for d in drafts] == ["Test Venue"]
-
-    def test_unparseable_response_gives_no_drafts(self, mock_openai):
-        set_extraction(mock_openai, "not json")
-        assert extract_drafts_from_text("gibberish") == []
 
 
 class TestAnAnswerCutAtItsLimit:
@@ -439,7 +438,7 @@ class TestWalk:
         assert turn.walk is True
 
     def test_nothing_extracted_still_makes_one_draft(self, mock_openai):
-        set_extraction(mock_openai, "not json")
+        set_extraction(mock_openai, {"events": []})
         turn = process_turn([{"role": "user", "content": "hello?"}])
         assert len(turn.drafts) == 1
         assert turn.show_form is False  # unchanged behavior: ask, don't dump a form
