@@ -73,6 +73,22 @@ describe("the promoter's ceilings", () => {
     expect((await recording(one)).statusCode).toBe(200);
   });
 
+  it("logs a refused turn without its text", async () => {
+    await start({ dailyPushAccountMax: 1, conversationLogging: true });
+    const promoter = await bearer("pro-log", "pro");
+    const body = { messages: [{ role: "user", content: "Ana Beck at the Apolo" }] };
+    supabase.logInserts.length = 0;
+    await submission(promoter, body);
+    await submission(promoter, body);
+    await vi.waitFor(() => expect(supabase.logInserts).toHaveLength(2));
+    expect(supabase.logInserts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ status: 200, payload: body }),
+        expect.objectContaining({ status: 429, payload: null, user_id: "pro-log" }),
+      ]),
+    );
+  });
+
   it("stops all promoters at the total, and one account's refusals take nothing from it", async () => {
     await start({ dailyPushAccountMax: 1, dailyPushTotalMax: 2 });
     const [one, two, three] = [await bearer("p1", "pro"), await bearer("p2", "pro"), await bearer("p3", "pro")];
