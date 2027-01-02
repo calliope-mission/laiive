@@ -1,0 +1,433 @@
+{
+  "notes": "What one chat message may do to a form that is already open (docs/plans/promoter-form-keeps-edits.md), read live by the production model (agent/converters.py refine_draft, `make evals-pusher`). `draft` is the form as it stands, the promoter's hand edits in it; `source` says which values are theirs. `expect.changes` names every field the message speaks of, with the value it must end on: the vocabulary of the extraction set (null is empty, \"any\" is filled, a string is a case-insensitive equality). Every field that is not named must come back exactly as it was. `expect.either` lists the fields where a change and no change are both right. When `start_at` changes, its wording (`start_at_claim`) is free, but the two must agree on the weekday, unless `expect.doubt` says the message itself contradicts the calendar; a case may also ask for `doubt` on its own. `asked` is the chat's last line, when the message answers it; `known` is the other events of the set. `expect.added` is the other events the message brings. Each case pins `today`. Texts are written for the set; no promoter's words are kept here. Labels say what a reader of the message expects, never what the model answered; a case the model fails gets a known_gap, never a relabel.",
+  "version": "1.0",
+  "prompt_version": "v2",
+  "test_cases": [
+    {
+      "id": "en-thanks",
+      "source": "small talk after a hand edit: the hour (the post said 21:30) and the price (it said 12) are the promoter's",
+      "language": "en",
+      "today": "2027-01-02",
+      "draft": {
+        "name": "Slow Drift + guests",
+        "artists": ["The Slow Drift"],
+        "start_at": "2027-01-15T22:00:00",
+        "venue": "Druso",
+        "address": "Via Alcide De Gasperi 30",
+        "city": "Ranica",
+        "price_min": 10,
+        "price_currency": "EUR",
+        "description": "Indie rock from Bergamo",
+        "genre": "indie-rock"
+      },
+      "message": "Great, thanks! I'll double-check it with the band and publish later.",
+      "expect": { "changes": {} }
+    },
+    {
+      "id": "es-published-marker",
+      "source": "the line the page writes after a publish, read against the next event of the walk: the published name belongs to the event before",
+      "language": "es",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": ["Los Ríos Secos"],
+        "start_at": "2027-01-22T21:00:00",
+        "start_at_claim": "viernes 22 de enero",
+        "venue": "Sala Nasti",
+        "address": "Calle Luna 12",
+        "city": "Madrid",
+        "price_min": 8,
+        "price_currency": "EUR"
+      },
+      "message": "He publicado \"Las Olas Negras en Sala Nasti\" (evento 1 de 3).",
+      "expect": { "changes": {} }
+    },
+    {
+      "id": "it-price-only",
+      "source": "a message on another field: the hall in lower case and the title are typed by hand, the genre was emptied by hand",
+      "language": "it",
+      "today": "2027-01-02",
+      "draft": {
+        "name": "Notte di jazz, 2ª edizione",
+        "artists": ["Lia Ferrante Quartet"],
+        "start_at": "2027-01-16T21:00:00",
+        "venue": "la casa di alex",
+        "address": "Via Moncalieri 5",
+        "city": "Milano",
+        "price_currency": "EUR"
+      },
+      "message": "L'ingresso costa 8 euro.",
+      "expect": { "changes": { "price_min": 8 } }
+    },
+    {
+      "id": "en-bare-answer",
+      "source": "the chat had just asked for the ticket price; the answer is a number and nothing else",
+      "language": "en",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": ["The Ferrymen"],
+        "start_at": "2027-01-22T20:00:00",
+        "start_at_claim": "Friday 22 January",
+        "venue": "The Anchor",
+        "address": "Carrer de la Força 8",
+        "city": "Girona",
+        "price_currency": "EUR"
+      },
+      "asked": "Almost there! How much is the ticket?",
+      "message": "12",
+      "expect": { "changes": { "price_min": 12 } }
+    },
+    {
+      "id": "es-hour-on-the-edited-field",
+      "source": "the hour was set to 22:00 by hand, and the message moves it again: not a lock (owner, 2026-12-30)",
+      "language": "es",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": ["Las Olas Negras"],
+        "start_at": "2027-01-16T22:00:00",
+        "venue": "Café Berlín",
+        "address": "Costanilla de los Ángeles 20",
+        "city": "Madrid",
+        "price_min": 8,
+        "price_currency": "EUR",
+        "genre": "indie-pop"
+      },
+      "message": "Al final empezamos a las 21:30.",
+      "expect": { "changes": { "start_at": "2027-01-16T21:30:00" } }
+    },
+    {
+      "id": "en-take-the-price-off",
+      "source": "a field emptied by a message",
+      "language": "en",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": ["Mira Tanaka Trio"],
+        "start_at": "2027-01-15T21:00:00",
+        "start_at_claim": "Friday 15 January",
+        "venue": "Paprica Jazz Club",
+        "address": "Via Borgo Palazzo 14",
+        "city": "Alzano Lombardo",
+        "price_min": 12,
+        "price_max": 15,
+        "price_currency": "EUR",
+        "genre": "jazz"
+      },
+      "message": "Take the price off, we haven't decided it yet.",
+      "expect": {
+        "changes": { "price_min": null, "price_max": null },
+        "either": ["price_currency"]
+      }
+    },
+    {
+      "id": "fr-no-ticket-link",
+      "source": "a field emptied by a message: the link was typed by hand, and so was the price",
+      "language": "fr",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": ["Les Marées"],
+        "start_at": "2027-01-23T20:30:00",
+        "start_at_claim": "samedi 23 janvier",
+        "venue": "Le Molotov",
+        "address": "3 place Paul Cézanne",
+        "city": "Marseille",
+        "price_min": 9,
+        "price_currency": "EUR",
+        "ticket_url": "https://billets.example.com/les-marees"
+      },
+      "message": "Il n'y a pas de billetterie en ligne, enlève le lien.",
+      "expect": { "changes": { "ticket_url": null } }
+    },
+    {
+      "id": "es-free-after-all",
+      "source": "free is a price of zero, not an empty price",
+      "language": "es",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": ["Los Ríos Secos"],
+        "start_at": "2027-01-22T22:00:00",
+        "start_at_claim": "viernes 22 de enero",
+        "venue": "Sala Nasti",
+        "address": "Calle Luna 12",
+        "city": "Madrid",
+        "price_min": 8,
+        "price_currency": "EUR",
+        "genre": "rock"
+      },
+      "message": "Al final la entrada es gratis.",
+      "expect": {
+        "changes": { "price_min": 0 },
+        "either": ["price_currency"]
+      }
+    },
+    {
+      "id": "en-one-more-artist",
+      "source": "a list grows: the name already there was corrected by hand and stays as typed",
+      "language": "en",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": ["the ferrymen"],
+        "start_at": "2027-01-22T20:00:00",
+        "start_at_claim": "Friday 22 January",
+        "venue": "The Anchor",
+        "address": "Carrer de la Força 8",
+        "city": "Girona",
+        "price_min": 0,
+        "price_currency": "EUR"
+      },
+      "message": "Nina Vale opens the night, add her to the line-up.",
+      "expect": { "changes": { "artists": ["the ferrymen", "Nina Vale"] } }
+    },
+    {
+      "id": "ca-part-of-a-festival",
+      "source": "the answer to the question the first reply asks",
+      "language": "ca",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": ["Vent del Nord"],
+        "start_at": "2027-01-23T20:30:00",
+        "start_at_claim": "dissabte 23 de gener",
+        "venue": "La Mirona",
+        "address": "Carrer Amnistia Internacional 11",
+        "city": "Salt",
+        "price_min": 18,
+        "price_max": 25,
+        "price_currency": "EUR"
+      },
+      "message": "Sí, forma part del festival Hivern Sonor.",
+      "expect": {
+        "changes": { "group_name": "Hivern Sonor", "group_kind": "festival" }
+      }
+    },
+    {
+      "id": "it-flyer-repeats-the-old-hour",
+      "source": "the hour was set to 22:00 by hand, then a flyer that prints 21:00 is attached. The flyer speaks of the hour, so it changes it: the cost the owner accepted on 2026-12-30",
+      "language": "it",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": ["Nuvola Nera"],
+        "start_at": "2027-01-22T22:00:00",
+        "venue": "Bolgia",
+        "city": "Bergamo",
+        "price_min": 15,
+        "price_currency": "EUR",
+        "genre": "techno"
+      },
+      "message": "[image · locandina.jpg]\nEvent name: Notte Elettrica\nArtist: Nuvola Nera\nDate and time: Venerdì 22 gennaio, ore 21:00\nVenue: Bolgia\nAddress: Via Grumello 10\nCity: Bergamo\nPrice: 15 €",
+      "expect": {
+        "changes": {
+          "name": "Notte Elettrica",
+          "address": "Via Grumello 10",
+          "start_at": "2027-01-22T21:00:00"
+        }
+      }
+    },
+    {
+      "id": "fr-moved-to-another-day",
+      "source": "the same night on another date, not a second event; the old wording of the date must not stay",
+      "language": "fr",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": ["Les Marées"],
+        "start_at": "2027-01-22T20:30:00",
+        "start_at_claim": "vendredi 22 janvier",
+        "venue": "Le Molotov",
+        "address": "3 place Paul Cézanne",
+        "city": "Marseille",
+        "price_min": 9,
+        "price_currency": "EUR"
+      },
+      "message": "Le concert est décalé au samedi 30 janvier, même heure.",
+      "expect": { "changes": { "start_at": "2027-01-30T20:30:00" } }
+    },
+    {
+      "id": "en-weekday-settled",
+      "source": "the flyer's day and date disagree (the 14th is a Thursday), the chat asked, and this settles it",
+      "language": "en",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": ["The Slow Drift"],
+        "start_at": "2027-01-14T21:30:00",
+        "start_at_claim": "Friday 14 January",
+        "venue": "Druso",
+        "address": "Via Alcide De Gasperi 30",
+        "city": "Ranica",
+        "price_min": 12,
+        "price_currency": "EUR"
+      },
+      "message": "Friday is right, so it's the 15th.",
+      "expect": { "changes": { "start_at": "2027-01-15T21:30:00" } }
+    },
+    {
+      "id": "it-new-date-wrong-weekday",
+      "source": "the new date is itself a contradiction (the 17th is a Sunday): the date is taken, the wording is kept, and the chat asks again",
+      "language": "it",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": ["Lia Ferrante Quartet"],
+        "start_at": "2027-01-22T21:00:00",
+        "start_at_claim": "venerdì 22 gennaio",
+        "venue": "Teatro Sociale",
+        "address": "Via Bartolomeo Colleoni 4",
+        "city": "Bergamo",
+        "price_min": 20,
+        "price_currency": "EUR"
+      },
+      "message": "Ho sbagliato data: è sabato 17 gennaio.",
+      "expect": {
+        "changes": { "start_at": "2027-01-17T21:00:00" },
+        "doubt": true
+      }
+    },
+    {
+      "id": "es-the-date-is-right",
+      "source": "the flyer's day and date disagree (the 14th is a Thursday), the chat asked, and the answer keeps the date: the wording that raised the doubt must not raise it again",
+      "language": "es",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": ["Las Olas Negras"],
+        "start_at": "2027-01-14T21:30:00",
+        "start_at_claim": "viernes 14 de enero",
+        "venue": "Café Berlín",
+        "address": "Costanilla de los Ángeles 20",
+        "city": "Madrid",
+        "price_min": 8,
+        "price_currency": "EUR"
+      },
+      "asked": "El cartel dice viernes, pero el 14 de enero es jueves. ¿Cuál es correcto, el día o la fecha?",
+      "message": "La fecha está bien, es el 14.",
+      "expect": { "changes": {}, "either": ["start_at_claim"], "doubt": false }
+    },
+    {
+      "id": "es-a-single-night",
+      "source": "the other answer to the question the first reply asks: no festival, so nothing changes",
+      "language": "es",
+      "today": "2027-01-02",
+      "draft": {
+        "name": "Noche de verano en enero",
+        "artists": ["Las Olas Negras"],
+        "start_at": "2027-01-16T21:30:00",
+        "venue": "Café Berlín",
+        "address": "Costanilla de los Ángeles 20",
+        "city": "Madrid",
+        "price_min": 8,
+        "price_currency": "EUR"
+      },
+      "asked": "Revisa los datos y publica cuando quieras. ¿Es una sola noche o parte de un festival o ciclo?",
+      "message": "Es una noche suelta.",
+      "expect": { "changes": {} }
+    },
+    {
+      "id": "es-same-band-another-night",
+      "source": "a second night that borrows its details from the form: a new event, not a new date for this one",
+      "language": "es",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": ["Los Ríos Secos"],
+        "start_at": "2027-01-22T22:00:00",
+        "start_at_claim": "viernes 22 de enero",
+        "venue": "Sala Nasti",
+        "address": "Calle Luna 12",
+        "city": "Madrid",
+        "price_min": 8,
+        "price_currency": "EUR"
+      },
+      "message": "Y tocamos también el sábado 30 de enero, mismo sitio, misma hora y mismo precio.",
+      "expect": {
+        "changes": {},
+        "added": [
+          {
+            "artists": ["Los Ríos Secos"],
+            "start_at": "2027-01-30T22:00:00",
+            "venue": "Sala Nasti",
+            "address": "Calle Luna 12",
+            "city": "Madrid",
+            "price_min": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "en-about-another-night-of-the-set",
+      "source": "a correction to a night that waits behind the form: not for this form, and not a new night",
+      "language": "en",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": ["Los Ríos Secos"],
+        "start_at": "2027-01-22T22:00:00",
+        "start_at_claim": "Friday 22 January",
+        "venue": "Sala Nasti",
+        "address": "Calle Luna 12",
+        "city": "Madrid",
+        "price_min": 12,
+        "price_currency": "EUR"
+      },
+      "known": [
+        {
+          "artists": ["Mira Tanaka Trio"],
+          "start_at": "2027-01-29T21:00:00",
+          "venue": "Sala Nasti"
+        },
+        {
+          "artists": ["Clara Roca"],
+          "start_at": "2027-01-30T21:00:00",
+          "venue": "Sala Nasti"
+        }
+      ],
+      "message": "The Clara Roca night starts at 20:00, not 21:00.",
+      "expect": { "changes": {} }
+    },
+    {
+      "id": "es-sheet-with-this-event-in-it",
+      "source": "a sheet attached while the form is open: one row is the form's own event and fills its price, the other two are new",
+      "language": "es",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": ["Los Ríos Secos"],
+        "start_at": "2027-01-22T22:00:00",
+        "start_at_claim": "viernes 22 de enero",
+        "venue": "Sala Nasti",
+        "address": "Calle Luna 12",
+        "city": "Madrid",
+        "price_currency": "EUR"
+      },
+      "message": "[document · enero.csv]\nfecha;artista;sala;direccion;ciudad;hora;precio\n22/01/2027;Los Ríos Secos;Sala Nasti;Calle Luna 12;Madrid;22:00;9\n29/01/2027;Clara Roca;Sala Nasti;Calle Luna 12;Madrid;21:00;10\n30/01/2027;Mira Tanaka Trio;Sala Nasti;Calle Luna 12;Madrid;21:30;14",
+      "expect": {
+        "changes": { "price_min": 9 },
+        "added": [
+          { "artists": ["Clara Roca"], "start_at": "2027-01-29T21:00:00", "price_min": 10 },
+          { "artists": ["Mira Tanaka Trio"], "start_at": "2027-01-30T21:30:00", "price_min": 14 }
+        ]
+      }
+    },
+    {
+      "id": "ca-second-event",
+      "source": "another night, told while the first one's form is open: the form stays and the night is not lost",
+      "language": "ca",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": ["Vent del Nord"],
+        "start_at": "2027-01-23T20:30:00",
+        "start_at_claim": "dissabte 23 de gener",
+        "venue": "La Mirona",
+        "address": "Carrer Amnistia Internacional 11",
+        "city": "Salt",
+        "price_min": 18,
+        "price_max": 25,
+        "price_currency": "EUR"
+      },
+      "message": "També tenim un altre concert: Clara Roca, divendres 29 de gener a les 21:00 a la Sala Apolo (Nou de la Rambla 113, Barcelona), 14 €.",
+      "expect": {
+        "changes": {},
+        "added": [
+          {
+            "artists": ["Clara Roca"],
+            "start_at": "2027-01-29T21:00:00",
+            "venue": "Sala Apolo",
+            "address": "any",
+            "city": "Barcelona",
+            "price_min": 14
+          }
+        ]
+      }
+    }
+  ]
+}

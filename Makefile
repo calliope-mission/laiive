@@ -169,10 +169,11 @@ evals: test-graph-up
 # inputs with the truth written beside them, read by the production extraction model.
 # The labelled set is pulled from the console first (admin-reviews.md part 2), so what
 # the owner labelled is what is measured; offline, the file as committed is read.
+# Then the refine set: what one message may do to a form that is already open.
 # A few cases to start, about $0.01 a run; no run file or Supabase row until it grows.
 evals-pusher:
 	-cd services/pusher && uv run --no-sync python -m agent.scripts.extraction_cases export
-	cd services/pusher && uv run --no-sync python -m pytest -v --timeout=120 -m integration tests/test_extraction_cases.py
+	cd services/pusher && uv run --no-sync python -m pytest -v --timeout=120 -m integration tests/test_extraction_cases.py tests/test_refine_cases.py
 
 # The model bench (docs/plans/done/model-bench.md): each role's suites over the models in
 # services/retriever/evals/models.toml, through OpenRouter (OPENROUTER_API_KEY in

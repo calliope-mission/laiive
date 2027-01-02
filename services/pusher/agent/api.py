@@ -250,7 +250,8 @@ async def _generate(request_id: str, messages: list[dict], walk: WalkInput | Non
     A conversation that carries several events (a spreadsheet, a line-up)
     walks them one per turn: walk.state carries the whole set for the client
     to persist and echo back, form.extracted only the event under the cursor.
-    A single event stays one form.extracted, index 0 of 1.
+    A single event stays one form.extracted, index 0 of 1, also when the page
+    sends its open form back (`walk` with one draft).
     """
     try:
         yield sse_frame(Status(state="extracting"))

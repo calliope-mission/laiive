@@ -190,6 +190,21 @@ def test_the_graph_spelling_of_a_venue_wins():
     assert corrections[0].why == "the name this venue already goes by"
 
 
+def test_only_the_named_fields_are_corrected_on_a_draft_being_edited():
+    # A hall the promoter set back to lower case stays as they typed it; what
+    # does not add up is still asked about.
+    draft = EventDraft(
+        venue="la casa di alex", city="barcelona", start_at="2020-01-01T21:00:00"
+    )
+    geo = FakeGeocoder({"barcelona": "Barcelona, Catalunya, España"})
+    corrections, doubts = check_draft(
+        draft, geocoder=geo, today=TODAY, correctable={"city"}
+    )
+    assert (draft.venue, draft.city) == ("la casa di alex", "Barcelona")
+    assert [c.field for c in corrections] == ["city"]
+    assert [d.field for d in doubts] == ["start_at"]
+
+
 def test_artists_are_never_recased():
     # No authority backs a guess at an artist's spelling, and renaming somebody's
     # act is a worse failure than a lowercase name the promoter fixes on the form.

@@ -51,6 +51,10 @@ function toInputDateTime(value: string | null | undefined): string {
   return value.slice(0, 16);
 }
 
+function dayOf(startAt: string | null | undefined): string {
+  return (startAt ?? "").slice(0, 10);
+}
+
 function displayValue(draft: EventDraft, key: keyof EventDraft): string {
   const value = draft[key];
   if (value === null || value === undefined) return "";
@@ -106,6 +110,7 @@ export function EventForm({
   corrections = [],
   doubted = [],
   onSave,
+  onChange,
   saving,
   mode = "publish",
 }: {
@@ -122,6 +127,11 @@ export function EventForm({
   doubted?: string[];
   /** The second argument is the picked graph venue's uid, when there is one. */
   onSave: (draft: EventDraft, venueUid: string | null) => void;
+  /**
+   * The form as it stands, on every edit: the chat sends it with the next
+   * message, because the form is the draft. Pass a stable function.
+   */
+  onChange?: (draft: EventDraft) => void;
   saving: boolean;
   /**
    * "edit" reuses the form for an owner's edit of a published event: the
@@ -151,10 +161,9 @@ export function EventForm({
   // dropping the pick must give their words back, not an empty field.
   const stashedAddress = useRef<string | null>(null);
 
-  // Each turn re-extracts over the whole conversation, so a later message can
-  // fill a field the user has not touched — take the server's draft as truth.
-  // Except the venue while a pick stands: the server never saw the pick and
-  // respells freely, so the settled identity survives any refresh that still
+  // The server was sent this form and changed only what the message spoke of,
+  // so its draft is taken whole. Except the venue while a pick stands: the
+  // server never saw the pick, so the settled identity survives any refresh that still
   // names it. Containment, not equality — the pick was found BY a typed
   // fragment ("razz" found "Razzmatazz") the server keeps re-emitting.
   useEffect(() => {
@@ -214,6 +223,19 @@ export function EventForm({
   };
 
   const filledArtists = artists.map((name) => name.trim()).filter(Boolean);
+
+  useEffect(() => {
+    onChange?.({
+      ...values,
+      artists: artists.map((name) => name.trim()).filter(Boolean),
+      // The date as the flyer worded it describes that date. Another day set by
+      // hand settles it: kept, the chat would ask about the old weekday again.
+      start_at_claim:
+        dayOf(values.start_at) === dayOf(draft.start_at) ? values.start_at_claim : null,
+    });
+    // `draft` is left out on purpose: a new one reaches `values` first.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [values, artists, onChange]);
 
   const stillMissing = REQUIRED.filter((key) => {
     if (key === "artists") return filledArtists.length === 0;
