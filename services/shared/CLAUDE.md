@@ -23,6 +23,7 @@ Run from `services/shared`. Nothing here reads the `.env`.
 - Nothing here imports a service, builds a model client, or reads a key or the environment. The caller passes in the model client, the embedding function, the geocoder and the settings.
 - A service writes to the graph only through the writer, which it calls from its own `agent/graph.py`.
 - A change to a model that `tests/test_ts_contract.py` mirrors changes `ts/protocol.ts` in the same commit. A new payload model also goes into `MIRRORED_MODELS` in that test, and a new event name into `SSE_EVENTS` in the TypeScript file.
+- What a field may hold is in `checks.py`, and the writer applies it to every create and edit: a text past its limit is cut with a warning, never refused; a ticket link that is no web address is refused to a promoter and left out of a sweep's night.
 - Wire names are snake_case on both sides. The frontend imports the types from `ts/protocol.ts` and never declares its own copy.
 - A public name that services import from the package top is listed in `laiive_shared/__init__.py`. The rest is imported from its module, such as `laiive_shared.geocode`.
 

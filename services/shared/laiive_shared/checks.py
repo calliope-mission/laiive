@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from collections.abc import Collection
 from datetime import date, datetime
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel
 
@@ -275,3 +276,76 @@ def check_draft(
     # promoter fixes on the form in one keystroke.
 
     return corrections, doubts
+
+
+# ── what a field may hold ────────────────────────────────────────────────────
+
+# Characters per text field, wide enough for anything a card, a page or an
+# embedding has a use for (docs/plans/promoter-limits.md). A list holds as many
+# names, each as long as the field's own number.
+TEXT_LIMITS = {
+    "name": 200,
+    "artists": 200,
+    "start_at": 60,
+    "venue": 200,
+    "venue_type": 60,
+    "stage": 200,
+    "address": 300,
+    "city": 120,
+    "price_currency": 10,
+    "genre": 60,
+    "genres": 60,
+    "aliases": 200,
+    "format_words": 120,
+    "description": 2000,
+}
+MAX_NAMES = 50
+MAX_LINK = 2000
+
+
+def within_limits(fields: dict) -> tuple[dict, list[str]]:
+    """The fields with every text cut to its limit, and a line for each cut.
+
+    Cut, not refused: a promoter who pasted a page into the description should
+    not lose the event over it. Anything that is not text passes as it is, for
+    the caller to judge.
+    """
+    out, warnings = dict(fields), []
+    for field, limit in TEXT_LIMITS.items():
+        value = out.get(field)
+        if isinstance(value, str):
+            kept: object = value[:limit].rstrip() if len(value) > limit else value
+        elif isinstance(value, list):
+            kept = [
+                name[:limit].rstrip() if isinstance(name, str) else name
+                for name in value[:MAX_NAMES]
+            ]
+        else:
+            continue
+        if kept != value:
+            out[field] = kept
+            what = field.replace("_", " ")
+            warnings.append(f"The {what} was too long and was cut.")
+    if isinstance(out.get("group"), dict):
+        out["group"], cut = within_limits(out["group"])
+        warnings += cut
+    return out, warnings
+
+
+def is_web_address(link: str) -> bool:
+    """Whether a card may open this link: http or https, a host with a dot, and
+    no name or password in it. The form checks the same, but the form is not
+    the only way in."""
+    if len(link) > MAX_LINK or any(c.isspace() for c in link):
+        return False
+    try:
+        url = urlsplit(link)
+        host = url.hostname or ""
+    except ValueError:
+        return False
+    return (
+        url.scheme in ("http", "https")
+        and "." in host.strip(".")
+        and url.username is None
+        and url.password is None
+    )

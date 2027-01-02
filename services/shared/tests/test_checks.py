@@ -6,6 +6,8 @@ from laiive_shared.cards import EventDraft
 from laiive_shared.normalize import canonical_city_name
 from laiive_shared.checks import (
     check_draft,
+    is_web_address,
+    within_limits,
     claimed_weekday,
     past_date_doubt,
     tidy_case,
@@ -225,3 +227,43 @@ def test_a_clean_draft_produces_nothing():
     geo = FakeGeocoder({"barcelona": "Barcelona, Catalunya, España"})
     corrections, doubts = check_draft(draft, geocoder=geo, today=TODAY)
     assert not corrections and not doubts
+
+
+@pytest.mark.parametrize(
+    "link, ok",
+    [
+        ("https://dice.fm/event/x?y=1", True),
+        ("http://tickets.example.com:8080/a", True),
+        ("HTTPS://DICE.FM/x", True),
+        ("javascript:alert(1)", False),
+        ("JavaScript://dice.fm/%0aalert(1)", False),
+        ("data:text/html,x", False),
+        ("//dice.fm/x", False),
+        ("dice.fm/x", False),
+        ("https://localhost/x", False),
+        ("https://dice.fm@evil.example/x", False),
+        ("https://[bad", False),
+        ("https://dice.fm/a b", False),
+        ("https://dice.fm/" + "a" * 3000, False),
+        ("", False),
+    ],
+)
+def test_what_counts_as_a_web_address(link, ok):
+    assert is_web_address(link) is ok
+
+
+def test_only_what_is_too_long_is_cut():
+    fields = {
+        "name": "n" * 300,
+        "artists": ["a" * 300, "Ana"],
+        "description": "fine",
+        "price_min": 12,
+        "group": {"name": "g" * 300, "kind": "festival"},
+        "venue": None,
+    }
+    fitted, warnings = within_limits(fields)
+    assert [len(fitted["name"]), len(fitted["artists"][0])] == [200, 200]
+    assert len(fitted["group"]["name"]) == 200
+    assert fitted["artists"][1] == "Ana" and fitted["price_min"] == 12
+    assert len(warnings) == 3
+    assert within_limits({"name": "Ana"}) == ({"name": "Ana"}, [])
