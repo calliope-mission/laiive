@@ -1,7 +1,7 @@
 ---
-status: todo
+status: active
 step: urgent-product-fix
-next: step 1, the cases of a message merged into an open form, run three times on today's code
+next: step 2, the pusher merges only what the message said
 ---
 # The promoter's form keeps hand edits
 
@@ -45,12 +45,16 @@ edited form. The page sends the form's values with each message. It is not a loc
 
 ## Steps
 
-- [ ] 1. The cases first: `services/pusher/evals/datasets/refine/test_cases.json`, read live by
+- [x] 1. The cases first: `services/pusher/evals/datasets/refine/test_cases.json`, read live by
       `tests/test_refine_cases.py` (marked `integration`, added to `make evals-pusher`). About
       twelve: small talk after a hand edit; a message on another field; one on the edited field;
       "take the price off"; a flyer that repeats the old hour; a second event once the form is open;
       the date said again with its weekday; the five languages between them. Three runs on today's
       code are the baseline. A second event is a known gap there: today's prompt drops it.
+      Done 2027-01-02: 18 cases, 13 pass, the same five fail in all three runs. They are the two
+      that bring a second event; "12" after the chat asked for the price, which changes nothing
+      because this step never sees the question; "8 euro", which also fills the highest price; and
+      "the date is right", which leaves the wording that raised the doubt.
 - [ ] 2. The pusher merges only what was said (`refine_draft`, `REFINE_PROMPT`). Tests in
       `test_conversation.py`: `{}` and an unreadable reply leave the draft as it was; a field the
       reply does not name stays; null empties it; a value that cannot be read leaves the field; a

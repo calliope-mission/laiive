@@ -68,6 +68,9 @@ Text to extract from:
 {text}"""
 
 
+# Same rule, for the refine set (evals/datasets/refine/test_cases.json).
+REFINE_PROMPT_VERSION = "v1"
+
 REFINE_PROMPT = """A promoter is completing the details of ONE live music event. Today is {today}.
 
 Current draft (JSON):
@@ -118,17 +121,18 @@ def _ask_json(prompt: str, what: str) -> object:
         return None
 
 
-def refine_draft(draft: EventDraft, text: str) -> EventDraft:
+def refine_draft(draft: EventDraft, text: str, today: date | None = None) -> EventDraft:
     """Merge the promoter's latest message into one draft — the walk's turn.
 
     Mid-walk there is no full re-extraction: only the event under the cursor
     is refined, so a turn costs one draft's worth of tokens however long the
     set is. Anything unparseable falls back to the draft unchanged — a bad
-    model reply must never eat the promoter's data.
+    model reply must never eat the promoter's data. `today` pins the clock for
+    the refine set, as in `extract_drafts_from_text`.
     """
     data = _ask_json(
         REFINE_PROMPT.format(
-            today=date.today().isoformat(),
+            today=(today or date.today()).isoformat(),
             draft=draft.model_dump_json(exclude_none=True),
             text=text,
         ),
