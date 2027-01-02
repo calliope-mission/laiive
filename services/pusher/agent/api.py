@@ -27,6 +27,7 @@ from laiive_shared import (
     sse_frame,
 )
 from loguru import logger
+from openai import APITimeoutError
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
@@ -35,8 +36,8 @@ from config import settings
 from . import graph, push_records
 from .conversation import WalkInput, process_turn
 from .converters import (
+    TooMuchToRead,
     UnreadableDocument,
-    audio_to_text,
     document_to_text,
     image_to_text,
     translate,
@@ -73,13 +74,18 @@ tracing_on = setup_tracing(
 # ============== Pydantic Models ==============
 
 
+# The page sends the last of them only (`pro/api/push.ts`): a walk of 25 events
+# with one correction each is 99.
+MAX_MESSAGES = 200
+
+
 class Message(BaseModel):
-    role: Literal["user", "assistant", "system"]
+    role: Literal["user", "assistant"]
     content: str
 
 
 class ChatStreamRequest(BaseModel):
-    messages: List[Message]
+    messages: List[Message] = Field(max_length=MAX_MESSAGES)
     walk: Optional[WalkInput] = None
 
 
@@ -135,6 +141,9 @@ def _raise_for(result) -> None:
     dict entry rather than a second copy of this function.
     """
     code = STATUS_CODES.get(result.status)
+    if code == 409 and result.own:
+        # The page says "published", not "already there", and moves on.
+        raise HTTPException(409, {"message": result.message, "code": "own_event"})
     if code:
         raise HTTPException(code, result.message)
     if result.status == "error":
@@ -290,8 +299,18 @@ async def _generate(request_id: str, messages: list[dict], walk: WalkInput | Non
         yield sse_frame(MessageDelta(text=turn.reply))
     except Exception as e:
         logger.error(f"[{request_id}] SSE stream error: {e}", exc_info=True)
-        yield sse_frame(Error(code="internal_error", message="Something went wrong."))
+        yield sse_frame(_error_for(e))
     yield sse_frame(Done(request_id=request_id))
+
+
+def _error_for(e: Exception) -> Error:
+    """What the page can tell a promoter to do about it: it words the two codes
+    itself, in their language, and keeps the form as it was."""
+    if isinstance(e, APITimeoutError):
+        return Error(code="timeout", message="That took too long. Try again.")
+    if isinstance(e, TooMuchToRead):
+        return Error(code="too_long", message="That is too much at once. Send less.")
+    return Error(code="internal_error", message="Something went wrong.")
 
 
 # ============== Multimodal ingestion ==============
@@ -303,7 +322,7 @@ async def ingest(
 ):
     """Turn any input modality into plain text.
 
-    Voice, flyer photo and PDF/DOCX all reduce to text here; the client
+    Flyer photo and PDF/DOCX reduce to text here; the client
     then appends that text to the conversation as an ordinary user message and
     the normal turn extracts the fields. That is the whole point of this
     endpoint: **one** extraction path over the whole conversation, so a photo
@@ -311,7 +330,8 @@ async def ingest(
     merge into one draft without any client-side merge rules.
 
     Returns `{kind, source, text}`. Extraction deliberately does not happen
-    here — /chat/stream owns it.
+    here — /chat/stream owns it. Nor does a recording: the page sends it to the
+    public chat's `/api/transcribe`, which pays for its first 90 seconds only.
     """
     if file is None:
         raise HTTPException(400, "Send a file")
@@ -324,18 +344,19 @@ async def ingest(
         if content_type.startswith("audio/") or filename.lower().endswith(
             ALLOWED_AUDIO_SUFFIXES
         ):
-            text = await run_in_threadpool(audio_to_text, payload, filename)
-            kind = "audio"
+            raise HTTPException(415, "Recordings are read at /api/transcribe.")
         elif content_type.startswith("image/"):
             text = await run_in_threadpool(image_to_text, payload, content_type)
             kind = "image"
         else:
             text = await run_in_threadpool(document_to_text, payload, filename)
             kind = "document"
-    except AudioTooLarge as e:
-        raise HTTPException(413, str(e)) from e
-    except (UnsupportedAudioFormat, UnreadableDocument, ValueError) as e:
+    except HTTPException:
+        raise
+    except (UnreadableDocument, ValueError) as e:
         raise HTTPException(400, str(e)) from e
+    except APITimeoutError as e:
+        raise HTTPException(504, "Reading that file took too long.") from e
     except Exception as e:
         logger.error(f"Ingestion of {filename} ({content_type}) failed: {e}")
         raise HTTPException(502, "Could not read that file") from e

@@ -936,6 +936,103 @@
           }
         }
       }
+    },
+    {
+      "id": "ca-skipped-marker",
+      "source": "the line the page writes when a night of the set was on laiive already, read against the next one",
+      "language": "ca",
+      "today": "2027-01-02",
+      "published": [
+        {
+          "artists": [
+            "Mira Tanaka Trio"
+          ],
+          "start_at": "2027-01-29T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        }
+      ],
+      "draft": {
+        "artists": [
+          "Los Ríos Secos"
+        ],
+        "venue": "Sala Nasti",
+        "address": "Calle Luna 12",
+        "city": "Madrid",
+        "price_min": 12,
+        "price_currency": "EUR",
+        "start_at": "2027-01-22T22:00:00",
+        "start_at_claim": "divendres 22 de gener"
+      },
+      "known": [
+        {
+          "artists": [
+            "Clara Roca"
+          ],
+          "start_at": "2027-01-30T21:00:00",
+          "venue": "Sala Nasti",
+          "address": "Calle Luna 12",
+          "city": "Madrid",
+          "price_min": 12,
+          "price_currency": "EUR"
+        }
+      ],
+      "message": "\"Mira Tanaka Trio\" ja era a laiive i l'he saltat (esdeveniment 1 de 3).",
+      "expect": {
+        "changes": {}
+      }
+    },
+    {
+      "id": "it-a-day-without-an-hour",
+      "source": "the hour is the promoter's own; the post that moves the night names none, and no hour is not midnight",
+      "language": "it",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": [
+          "Ana Beck Quartet"
+        ],
+        "venue": "Druso",
+        "address": "Via Locatelli 17",
+        "city": "Ponteranica",
+        "price_min": 10,
+        "price_currency": "EUR",
+        "start_at": "2027-01-22T21:30:00",
+        "start_at_claim": "venerdì 22 gennaio"
+      },
+      "message": "NUOVA DATA! Ana Beck Quartet, sabato 30 gennaio, Druso, Ponteranica. Ingresso 10 euro.",
+      "expect": {
+        "changes": {
+          "start_at": "2027-01-30T21:30:00"
+        }
+      }
+    },
+    {
+      "id": "es-the-hour-at-last",
+      "source": "the flyer had a day and no hour, and the chat asked for it",
+      "language": "es",
+      "today": "2027-01-02",
+      "draft": {
+        "artists": [
+          "Los Ríos Secos"
+        ],
+        "venue": "Sala Nasti",
+        "address": "Calle Luna 12",
+        "city": "Madrid",
+        "price_min": 12,
+        "price_currency": "EUR",
+        "start_at": "2027-01-22",
+        "start_at_claim": "viernes 22 de enero"
+      },
+      "asked": "¡Genial! ¿A qué hora empieza el concierto?",
+      "message": "a las nueve y media de la noche",
+      "expect": {
+        "changes": {
+          "start_at": "2027-01-22T21:30:00"
+        }
+      }
     }
   ]
 }

@@ -7,11 +7,13 @@ prompts/functions merged here). Everything funnels into `EventDraft`.
 import base64
 import io
 import json
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
 from laiive_shared import EventDraft, transcribe
+from laiive_shared.cards import has_explicit_time
 from laiive_shared.checks import weekday_doubt
 from laiive_shared.drafts import entries_from_json, entry_to_draft, strip_fences
 from laiive_shared.language import LANGUAGE_NAMES, normalize_language
@@ -20,9 +22,11 @@ from laiive_shared.normalize import norm
 from loguru import logger
 from openai import OpenAI
 
-from config import settings
+from config import MAX_RETRIES, READ_TIMEOUT_S, READ_TOKENS, TIMEOUT_S, settings
 
-_client = OpenAI(api_key=settings.openai_api_key)
+_client = OpenAI(
+    api_key=settings.openai_api_key, timeout=READ_TIMEOUT_S, max_retries=MAX_RETRIES
+)
 
 # Bumped on a reviewed change of the words below; the extraction set
 # (evals/datasets/extraction/test_cases.json) is read against this version.
@@ -150,20 +154,73 @@ Rules:
 - JSON only. No explanation, no markdown fences."""
 
 
+class TooMuchToRead(RuntimeError):
+    """One message holds more than one answer can carry (READ_TOKENS)."""
+
+
+class _Cut(TooMuchToRead):
+    """A JSON answer that stops in the middle."""
+
+    def __init__(self, content: str):
+        super().__init__("the answer was cut at its length limit")
+        self.content = content
+
+    def entries(self) -> list[dict]:
+        """The events of its list that were written to their end."""
+        found: list[dict] = []
+        decoder, at = json.JSONDecoder(), self.content.find("[")
+        while at >= 0 and (at := self.content.find("{", at)) >= 0:
+            try:
+                entry, at = decoder.raw_decode(self.content, at)
+            except json.JSONDecodeError:
+                break
+            found.append(entry)
+        return found
+
+
 def _ask_json(prompt: str, what: str) -> object:
     """The model's JSON answer to one prompt, or None (logged) when the reply
-    does not parse."""
+    does not parse. Raises `_Cut` when it ran into the length limit."""
     response = _client.chat.completions.create(
         model=settings.conversation_model,
         messages=[{"role": "user", "content": prompt}],
         **sampling(settings.reasoning, 0.0),
+        max_completion_tokens=READ_TOKENS,
     )
     content = strip_fences(response.choices[0].message.content.strip())
+    if response.choices[0].finish_reason == "length":
+        logger.warning(f"The {what} answer was cut at {READ_TOKENS} tokens")
+        raise _Cut(content)
     try:
         return json.loads(content)
     except json.JSONDecodeError:
         logger.warning(f"Failed to parse {what} response: {content[:200]}")
         return None
+
+
+# Midnight as a text states it. The model writes T00:00 for it and for a text
+# with no hour alike (all 44 hourless nights and all 16 at midnight of
+# 2027-01-02), so the words decide which it was. A spreadsheet's "00:00:00" is a
+# date with no hour.
+_MIDNIGHT = re.compile(
+    r"""\b(?:
+        (?<!:)0?0:00(?![:.]\d) | 00\.00 | 00?\s?h\b | 24:00 | 24\s?h\b | 12(?::00)?\s?a\.?m
+      | midnight | media\s?noche | mezzanotte | mitja\s?nit | minuit
+      | (?:a\sl[ae]s|alle|ore|at|à|h)\s?(?:00?|12|24|doce|dotze|dodici|douze|twelve)
+        \b(?![:.]?[1-9])
+      | (?:12|doce|dotze|dodici|douze|twelve)
+        \s(?:de\sla\s(?:noche|nit)|di\snotte|at\snight|du\ssoir)
+    )""",
+    re.IGNORECASE | re.VERBOSE,
+)
+
+
+def _stated_start(start_at: str | None, text: str) -> str | None:
+    """The start without an hour nobody stated: the day alone, so that the form
+    shows the hour as missing and the chat asks for it."""
+    if start_at and start_at[11:16] == "00:00" and not _MIDNIGHT.search(text):
+        return start_at[:10]
+    return start_at
 
 
 @dataclass
@@ -221,8 +278,11 @@ def refine_draft(
     changes = data.get("changes")
     changes = changes if isinstance(changes, dict) else {}
 
+    # A midnight the chat asked about is stated too, by a "yes".
+    words = f"{question}\n{text}"
+
     def change(index: int, said: dict) -> None:
-        after, moved = _merge(refined.drafts[index], said)
+        after, moved = _merge(refined.drafts[index], said, words)
         if moved and index < cursor:
             refined.published = True
         elif moved:
@@ -248,6 +308,7 @@ def refine_draft(
         other = entry_to_draft(entry)
         if other is None or other == EventDraft():
             continue
+        other.start_at = _stated_start(other.start_at, text)
         if entry.get("which") == "form" or _night(other) == _night(draft):
             # The form's own line in a list: a message like any other, except
             # that an empty cell takes nothing away.
@@ -270,11 +331,14 @@ def _indexes(entry: dict, total: int) -> list[int]:
     return sorted({n - 1 for n in numbers if type(n) is int and 1 <= n <= total})
 
 
-def _merge(draft: EventDraft, changes: dict) -> tuple[EventDraft, set[str]]:
+def _merge(
+    draft: EventDraft, changes: dict, words: str = ""
+) -> tuple[EventDraft, set[str]]:
     """The named fields laid over the draft, and which of them really moved.
 
     null empties a field. A value that cannot be read leaves it as it was: the
-    promoter's own is worth more than nothing.
+    promoter's own is worth more than nothing. `words` is the message: a day it
+    names without an hour keeps the hour the draft has.
     """
     update: dict[str, object] = {}
     for name, value in changes.items():
@@ -288,6 +352,10 @@ def _merge(draft: EventDraft, changes: dict) -> tuple[EventDraft, set[str]]:
         if read in (None, "", []) or (name == "start_at" and _day(read) is None):
             logger.warning(f"Refine gave an unreadable {name}: {str(value)[:80]}")
             continue
+        if name == "start_at":
+            read = _stated_start(read, words)
+            if not has_explicit_time(read) and _day(draft.start_at):
+                read = read[:10] + str(draft.start_at)[10:]
         update[name] = read
     # The wording of a date describes that date. Another day without words of its
     # own drops the old ones, or the chat asks again about a weekday that is gone.
@@ -361,7 +429,13 @@ def _known_note(drafts: Sequence[EventDraft], cursor: int) -> str:
 
 
 def extract_drafts_from_text(text: str, today: date | None = None) -> list[EventDraft]:
-    """LLM extraction of every event described in free text.
+    """The events of `read_events`, for who does not need to know if it read all."""
+    return read_events(text, today)[0]
+
+
+def read_events(text: str, today: date | None = None) -> tuple[list[EventDraft], bool]:
+    """LLM extraction of every event described in free text, and whether the text
+    held more than one answer can carry: the events are then its first ones.
 
     One extraction path whether the promoter sent one gig or fifty: the whole
     conversation is re-read every turn, so a later sentence ("all of them are
@@ -369,21 +443,32 @@ def extract_drafts_from_text(text: str, today: date | None = None) -> list[Event
     drafts without any merge rules on either side of the wire. `today` pins
     the clock for the extraction set; the service never passes one.
     """
-    data = _ask_json(
-        EXTRACTION_PROMPT.format(
-            today=(today or date.today()).isoformat(), fields=EVENT_FIELDS, text=text
-        ),
-        "extraction",
-    )
-    # An unparseable reply (None) has no entries, so it gives no drafts.
+    cut = False
+    try:
+        # An unparseable reply (None) has no entries, so it gives no drafts.
+        entries = entries_from_json(
+            _ask_json(
+                EXTRACTION_PROMPT.format(
+                    today=(today or date.today()).isoformat(),
+                    fields=EVENT_FIELDS,
+                    text=text,
+                ),
+                "extraction",
+            )
+        )
+    except _Cut as e:
+        cut, entries = True, e.entries()
+        # One event is no list whose rest can be sent after it.
+        if len(entries) < 2:
+            raise
     drafts = [
-        draft
-        for entry in entries_from_json(data)
-        if (draft := entry_to_draft(entry)) is not None
+        draft for entry in entries if (draft := entry_to_draft(entry)) is not None
     ]
+    for draft in drafts:
+        draft.start_at = _stated_start(draft.start_at, text)
     if len(drafts) > 1:
         logger.info(f"Extraction recognized {len(drafts)} events")
-    return drafts
+    return drafts, cut
 
 
 TRANSLATE_PROMPT = """Rewrite the text below in {language} ({code}).
@@ -416,6 +501,8 @@ def translate(text: str, to: str) -> str:
             }
         ],
         **sampling(settings.reasoning, 0.0),
+        max_completion_tokens=READ_TOKENS,
+        timeout=TIMEOUT_S,
     )
     return (response.choices[0].message.content or "").strip()
 
@@ -451,6 +538,7 @@ def image_to_text(image_bytes: bytes, mime_type: str = "image/png") -> str:
             }
         ],
         **sampling(settings.reasoning, 0.0),
+        max_completion_tokens=READ_TOKENS,
     )
     return response.choices[0].message.content.strip()
 

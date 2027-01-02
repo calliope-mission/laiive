@@ -12,6 +12,7 @@ from agent.conversation import (
     process_turn,
 )
 from agent.converters import (
+    TooMuchToRead,
     audio_to_text,
     document_to_text,
     extract_drafts_from_text,
@@ -105,6 +106,97 @@ class TestMultiEventExtraction:
     def test_unparseable_response_gives_no_drafts(self, mock_openai):
         set_extraction(mock_openai, "not json")
         assert extract_drafts_from_text("gibberish") == []
+
+
+class TestAnAnswerCutAtItsLimit:
+    def _cut(self, mock_openai, whole: int):
+        answer = json.dumps({"events": [COMPLETE] * (whole + 1)})
+        set_extraction(mock_openai, answer[:-20])
+        choice = mock_openai.chat.completions.create.return_value.choices[0]
+        choice.finish_reason = "length"
+
+    def test_the_events_written_to_their_end_are_kept(self, mock_openai):
+        self._cut(mock_openai, whole=3)
+        turn = process_turn([{"role": "user", "content": "a season"}])
+        assert len(turn.drafts) == 3
+        told = " ".join(_system_prompts(mock_openai))
+        assert "only take the first 3" in told
+
+    def test_one_event_without_an_end_is_refused(self, mock_openai):
+        for whole in (0, 1):
+            self._cut(mock_openai, whole)
+            with pytest.raises(TooMuchToRead):
+                process_turn([{"role": "user", "content": "endless"}])
+
+
+class TestAnHourNobodyStated:
+    """The model writes T00:00 for "midnight" and for no hour alike."""
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Friday 22 January at midnight",
+            "viernes 22 a medianoche",
+            "venerdì 22 a mezzanotte",
+            "divendres 22 a mitjanit",
+            "vendredi 22 à minuit",
+            "22/01 00:00",
+            "ore 00.00",
+            "viernes 22, 24h",
+            "vendredi 22, 0h",
+            "friday 12 am",
+            "friday 12:00 a.m.",
+            "a las 12 de la noche",
+            "a les dotze",
+            "alle 24",
+        ],
+    )
+    def test_a_stated_midnight_stays(self, mock_openai, text):
+        set_extraction(mock_openai, {**COMPLETE, "start_at": f"{SOON}T00:00:00"})
+        assert first_draft(text).start_at == f"{SOON}T00:00:00"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Friday 22 January, 15 euros",
+            "22/01/2027 00:00:00;Ana Beck;Madrid",  # a date out of a spreadsheet
+            "starts 21:00:00 on the other days",
+            '{"start": "2027-01-22T00:00"}',
+            "doors open, 10.00 EUR, or 24.00 at the door",
+            "abierto 24 horas",
+            "a las 12:30 cierra la taquilla",
+            "Calle 12, 2400 Madrid",
+        ],
+    )
+    def test_no_hour_leaves_the_day_alone(self, mock_openai, text):
+        set_extraction(mock_openai, {**COMPLETE, "start_at": f"{SOON}T00:00:00"})
+        assert first_draft(text).start_at == SOON
+
+    def test_the_chat_asks_for_the_hour_and_not_for_the_date(self, mock_openai):
+        set_extraction(mock_openai, {**COMPLETE, "start_at": f"{SOON}T00:00:00"})
+        turn = process_turn([{"role": "user", "content": "Ana Beck, Friday 22"}])
+        assert turn.missing == [["start_at"]]
+        assert turn.show_form is False
+        told = " ".join(_system_prompts(mock_openai))
+        assert "Missing: the hour it starts (the date is known)." in told
+
+    @pytest.mark.parametrize(
+        "form, said, text, after",
+        [
+            # A day without an hour keeps the one on the form...
+            ("T21:00", "T00:00:00", "it moved to the 23rd", "T21:00"),
+            ("T00:00", "T00:00:00", "it moved to the 23rd", "T00:00"),
+            # ...which may still be none.
+            ("", "T00:00:00", "it moved to the 23rd", ""),
+            ("T21:00", "T00:00:00", "at midnight, not at nine", "T00:00:00"),
+            ("", "T21:00:00", "at nine", "T21:00:00"),
+        ],
+    )
+    def test_a_message_beside_the_form(self, mock_openai, form, said, text, after):
+        set_extraction(mock_openai, {"changes": {"start_at": f"{SOON}{said}"}})
+        draft = EventDraft(**{**COMPLETE, "start_at": f"2099-01-01{form}"})
+        refined = refine_draft([draft], 0, text)
+        assert refined.drafts[0].start_at == f"{SOON}{after}"
 
 
 class TestTheCorrectionLayerInATurn:

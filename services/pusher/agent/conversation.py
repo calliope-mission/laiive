@@ -33,14 +33,16 @@ from laiive_shared import (
 from laiive_shared.llm import sampling
 from loguru import logger
 from openai import OpenAI
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from config import settings
+from config import MAX_RETRIES, REPLY_TOKENS, TIMEOUT_S, settings
 
-from .converters import extract_drafts_from_text, refine_draft
+from .converters import read_events, refine_draft
 
 
-_client = OpenAI(api_key=settings.openai_api_key)
+_client = OpenAI(
+    api_key=settings.openai_api_key, timeout=TIMEOUT_S, max_retries=MAX_RETRIES
+)
 
 CONVERSATION_PROMPT_VERSION = "v10"
 
@@ -120,7 +122,7 @@ class WalkInput(BaseModel):
     and the server holds nothing.
     """
 
-    drafts: list[EventDraft]
+    drafts: list[EventDraft] = Field(max_length=MAX_EVENTS_PER_TURN)
     cursor: int = 0
 
 
@@ -181,8 +183,8 @@ def process_turn(
     history = messages[:-1]
     user_text = "\n".join(m["content"] for m in messages if m.get("role") == "user")
 
-    extracted = extract_drafts_from_text(user_text)
-    truncated = len(extracted) > MAX_EVENTS_PER_TURN
+    extracted, cut = read_events(user_text)
+    truncated = cut or len(extracted) > MAX_EVENTS_PER_TURN
     if truncated:
         logger.warning(
             f"Conversation carries {len(extracted)} events — keeping the first "
@@ -238,7 +240,9 @@ def process_turn(
             corrections=corrections,
             doubts=doubts,
             show_form=False,
-            reply=_clarify(messages, missing[0], doubts[0], language, ask_group),
+            reply=_clarify(
+                messages, drafts[0], missing[0], doubts[0], language, ask_group
+            ),
         )
     return PusherTurn(
         drafts=drafts,
@@ -246,7 +250,7 @@ def process_turn(
         corrections=corrections,
         doubts=doubts,
         show_form=True,
-        reply=_handoff(messages, missing[0], doubts[0], language, ask_group),
+        reply=_handoff(messages, drafts[0], missing[0], doubts[0], language, ask_group),
     )
 
 
@@ -300,7 +304,12 @@ def _open_form_turn(messages: list[dict], walk: WalkInput, geocoder=None) -> Pus
             doubts=doubts,
             show_form=True,
             reply=_handoff(
-                messages, missing[0], doubts[0], language, changed=refined.changed
+                messages,
+                drafts[0],
+                missing[0],
+                doubts[0],
+                language,
+                changed=refined.changed,
             ),
         )
     return PusherTurn(
@@ -328,8 +337,13 @@ def _open_form_turn(messages: list[dict], walk: WalkInput, geocoder=None) -> Pus
     )
 
 
-def _labels(missing: list[str]) -> str:
-    return ", ".join(_FIELD_LABELS.get(f, f) for f in missing)
+def _labels(missing: list[str], draft: EventDraft) -> str:
+    labels = dict(_FIELD_LABELS)
+    if draft.start_at:
+        # A flyer with a day and no hour: asking for the date again reads as if
+        # nobody had looked at it.
+        labels["start_at"] = "the hour it starts (the date is known)"
+    return ", ".join(labels.get(f, f) for f in missing)
 
 
 def latest_user_text(messages: list[dict]) -> str:
@@ -375,6 +389,7 @@ def _chat(system: str, messages: list[dict], language: str) -> str:
             {"role": "system", "content": reply_language_instruction(language)},
         ],
         **sampling(settings.reasoning, 0.5),
+        max_completion_tokens=REPLY_TOKENS,
     )
     return response.choices[0].message.content.strip()
 
@@ -412,6 +427,7 @@ def _changed_note(changed: Mapping[int, set[str]]) -> str:
 
 def _clarify(
     messages: list[dict],
+    draft: EventDraft,
     missing: list[str],
     doubts: list[Doubt],
     language: str,
@@ -419,7 +435,7 @@ def _clarify(
 ) -> str:
     note = (
         f"\nThe promoter's message(s) did not include everything needed. "
-        f"Missing: {_labels(missing)}."
+        f"Missing: {_labels(missing, draft)}."
         if missing
         else ""
     )
@@ -445,6 +461,7 @@ def _clarify(
 
 def _handoff(
     messages: list[dict],
+    draft: EventDraft,
     missing: list[str],
     doubts: list[Doubt],
     language: str,
@@ -452,7 +469,7 @@ def _handoff(
     changed: Mapping[int, set[str]] | None = None,
 ) -> str:
     note = (
-        f" Some fields are still empty and highlighted: {_labels(missing)}."
+        f" Some fields are still empty and highlighted: {_labels(missing, draft)}."
         if missing
         else ""
     )
@@ -558,13 +575,15 @@ def _walk_reply(
             "the change loses it."
         )
     truncation = (
-        f" You could only take the first {MAX_EVENTS_PER_TURN} — ask them to send "
+        f" You could only take the first {len(drafts)} — ask them to send "
         "the rest in a separate message."
         if truncated
         else ""
     )
     note = (
-        f" Still missing and highlighted on the form: {_labels(gaps)}." if gaps else ""
+        f" Still missing and highlighted on the form: {_labels(gaps, drafts[cursor])}."
+        if gaps
+        else ""
     )
     if changed is not None:
         note += _changed_note(changed)

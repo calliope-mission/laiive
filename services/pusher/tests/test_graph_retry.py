@@ -45,6 +45,44 @@ def test_transient_error_rebuilds_the_driver_and_retries(monkeypatch):
     assert graph._driver is fresh
 
 
+def _second_try(monkeypatch, second: WriteResult) -> WriteResult:
+    """What a publish answers when its first try lost the connection while it
+    was writing e-1, and the second one met a night that is already there."""
+    dropped = WriteResult(status="error", uid="e-1", message="SessionExpired")
+    answers = iter([dropped, second])
+    monkeypatch.setattr(graph, "_shared_write_event", lambda *a, **k: next(answers))
+    monkeypatch.setattr(graph, "_driver", MagicMock())
+    monkeypatch.setattr(graph, "_build_driver", MagicMock)
+    embedded: list = []
+    monkeypatch.setattr(
+        graph, "backfill_embeddings", lambda *a, uids: embedded.extend(uids)
+    )
+    result = graph.write_event(EventDraft(), owner_id="me")
+    assert embedded == (["e-1"] if result.status == "created" else [])
+    return result
+
+
+def test_a_write_whose_answer_was_lost_is_a_publish(monkeypatch):
+    met = WriteResult(status="duplicate", own=True, uid="e-1", name="X")
+    result = _second_try(monkeypatch, met)
+    assert (result.status, result.uid, result.name) == ("created", "e-1", "X")
+
+
+def test_a_night_that_was_there_before_stays_a_duplicate(monkeypatch):
+    older = WriteResult(status="duplicate", own=True, uid="e-0")
+    assert _second_try(monkeypatch, older).status == "duplicate"
+    # Somebody else took the listing over between the two tries.
+    theirs = WriteResult(status="duplicate", own=False, uid="e-1")
+    assert _second_try(monkeypatch, theirs).status == "duplicate"
+
+
+def test_a_duplicate_at_the_first_try_is_one(monkeypatch):
+    met = WriteResult(status="duplicate", own=True, uid="e-1")
+    monkeypatch.setattr(graph, "_shared_write_event", lambda *a, **k: met)
+    monkeypatch.setattr(graph, "_driver", MagicMock())
+    assert graph.write_event(EventDraft(), owner_id="me").status == "duplicate"
+
+
 def test_a_real_error_is_not_retried(monkeypatch):
     broken = WriteResult(status="error", message="constraint violation")
     calls = []

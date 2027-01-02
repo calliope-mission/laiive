@@ -11,7 +11,7 @@ and every write goes through `laiive_shared.neo4j_writer`. The server keeps no
 state: the browser sends the whole conversation with every turn.
 
 Endpoints: `POST /chat/stream` (the submission chat, as a stream of server-sent
-events) · `POST /ingest` (voice, photo or document into text) ·
+events) · `POST /ingest` (photo or document into text) ·
 `POST /validate-event` (publish a draft the form approved) ·
 `PATCH /events/{uid}`, `/venues/{uid}`, `/artists/{uid}` (edit what the graph
 holds) · `POST /translate`, `POST /extraction-cases` (for the review boxes of
