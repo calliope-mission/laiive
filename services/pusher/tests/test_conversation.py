@@ -412,6 +412,25 @@ class TestAnOpenForm:
         assert any("brought 1 more event(s)" in p for p in prompts)
         assert not any("send the rest" in p for p in prompts)
 
+    @pytest.mark.parametrize(
+        "said, told",
+        [
+            ({"start_at": f"{SOON}T20:00:00"}, True),
+            ({"name": "Clara Roca at Sala Dos"}, False),  # only mentioned
+        ],
+    )
+    def test_a_change_to_a_night_not_on_the_form_is_not_promised(
+        self, mock_openai, said, told
+    ):
+        waiting = EventDraft(artists=["Clara Roca"], start_at=f"{SOON}T21:00:00")
+        entry = {"artists": ["Clara Roca"], "which": "listed", **said}
+        set_extraction(mock_openai, {"changes": {}, "other_events": [entry]})
+        drafts = [self.EDITED.model_copy(deep=True), waiting]
+        turn = self.turn("two gigs", "ok", "Clara's is at eight", drafts=drafts)
+        assert turn.drafts == [self.EDITED, waiting]
+        prompts = _system_prompts(mock_openai)
+        assert any("It was NOT changed" in p for p in prompts) is told
+
     def test_a_set_never_grows_past_the_cap(self, mock_openai):
         others = [{"artists": [f"Band {i}"]} for i in range(5)]
         set_extraction(mock_openai, {"changes": {}, "other_events": others})

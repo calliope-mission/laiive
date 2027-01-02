@@ -315,6 +315,7 @@ def _open_form_turn(messages: list[dict], walk: WalkInput, geocoder=None) -> Pus
             truncated=truncated,
             doubts=doubts[cursor],
             added=len(added),
+            elsewhere=refined.elsewhere,
         ),
         walk=True,
         cursor=cursor,
@@ -469,6 +470,7 @@ def _walk_reply(
     truncated: bool = False,
     doubts: list[Doubt] | None = None,
     added: int = 0,
+    elsewhere: bool = False,
 ) -> str:
     gaps = missing[cursor]
     opening = (
@@ -483,6 +485,12 @@ def _walk_reply(
         opening += (
             f" Their message brought {added} more event(s), now waiting behind "
             "this one — start by saying so."
+        )
+    if elsewhere:
+        opening += (
+            " They asked to change another event of the set. It was NOT changed: "
+            "start by saying that only the event on the form can change now, and "
+            "that they can change the other one when its own form opens."
         )
     truncation = (
         f" You could only take the first {MAX_EVENTS_PER_TURN} — ask them to send "

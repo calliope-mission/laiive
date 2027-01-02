@@ -157,6 +157,9 @@ class Refined:
     draft: EventDraft
     changed: set[str] = field(default_factory=set)
     others: list[EventDraft] = field(default_factory=list)
+    # The message would change a night of the set that is not on the form. It
+    # does not, and the chat has to say so.
+    elsewhere: bool = False
 
 
 def refine_draft(
@@ -195,22 +198,30 @@ def refine_draft(
 
     seen = {_night(d) for d in known}
     others = []
+    elsewhere = False
     for entry in entries_from_json(data.get("other_events")):
         other = entry_to_draft(entry)
-        if other is None or other == EventDraft() or entry.get("which") == "listed":
-            # About a night of the set that is not on the form. It is told when
-            # its own form opens; added here it would be there twice.
+        if other is None or other == EventDraft():
             continue
-        if entry.get("which") == "form" or _night(other) == _night(draft):
-            # The form's own line in a sheet: a message like any other, except
-            # that an empty cell takes nothing away.
-            own = {name: value for name, value in entry.items() if value is not None}
-            changes = {**own, **changes}
+        # An empty cell of a sheet takes nothing away.
+        said = {name: value for name, value in entry.items() if value is not None}
+        if entry.get("which") == "listed":
+            # A night of the set that is not on the form: added here it would be
+            # there twice. Its title and the wording of its date are how a
+            # message names it, not a change to it.
+            elsewhere = elsewhere or any(
+                _merge(d, said)[1] - {"name", "start_at_claim"}
+                for d in known
+                if _night(d)[0] == _night(other)[0]
+            )
+        elif entry.get("which") == "form" or _night(other) == _night(draft):
+            # The form's own line in a list: a message like any other.
+            changes = {**said, **changes}
         elif _night(other) not in seen:
             seen.add(_night(other))
             others.append(other)
     merged, changed = _merge(draft, changes)
-    return Refined(merged, changed, others)
+    return Refined(merged, changed, others, elsewhere)
 
 
 def _merge(draft: EventDraft, changes: dict) -> tuple[EventDraft, set[str]]:

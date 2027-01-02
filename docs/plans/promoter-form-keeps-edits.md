@@ -1,7 +1,7 @@
 ---
 status: active
 step: urgent-product-fix
-next: step 6, compare, and the browser by hand
+next: step 7, release on the owner's word: the pusher first, then the page
 ---
 # The promoter's form keeps hand edits
 
@@ -81,8 +81,17 @@ edited form. The page sends the form's values with each message. It is not a loc
 - [x] 5. A correction is not put back. `check_draft` runs over the whole draft every turn, so a hall
       the promoter set back to lower case is capitalised again. Correct only the fields the message
       changed. Test: a hall retyped by hand comes back as typed after a message about the price.
-- [ ] 6. Compare: the cases three times against step 1, `make evals-pusher`, then by hand in the
+- [x] 6. Compare: the cases three times against step 1, `make evals-pusher`, then by hand in the
       browser (one event, a walk of three, a reload, a phone's width), and `make check`.
+      Done 2027-01-02. The set is 20 cases now: 20 of 20 in three runs, against 13 of 18 before.
+      Messages kept apart from it found what it missed: a correction to a night that waits behind
+      the form added that night again, and a sheet lost the row of the open event. Both are fixed
+      and are the two new cases. Over the set and 23 such messages, 2 misses in 258 calls. The
+      extraction set has two red cases, `es-free-gig-wrong-weekday` and `es-tomorrow`; they are red
+      on `develop` too, and its prompt did not change. In the browser, with the real model and a
+      faked sign-in and publish: hand edits stay after a message, a reload and a publish, at 360 px
+      too. The chat used to answer "I am updating it" when asked to change a night that is not on
+      the form, and nothing changed. It says so now.
 - [ ] 7. Release, on the owner's word: the pusher first, then the page. An open page of the old
       version sends no form and gets today's behaviour.
 
@@ -90,6 +99,14 @@ edited form. The page sends the form's values with each message. It is not a loc
 
 In `promoter-limits.md`, "Also for the session": a field published without being shown, a flyer with
 no hour, a walk that stops on a night that already exists.
+
+## Left open
+
+- A message about a night that waits behind the form changes nothing: the chat says it can be changed
+  when its form opens. The model already names the night and the change, so applying it is a small
+  step. The owner's call.
+- When a message moves the event to another hall and gives no street, the old hall's address stays on
+  the form, as before this plan.
 
 ## Decisions
 
