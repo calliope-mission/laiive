@@ -76,6 +76,7 @@ A few cases to start; it joins the weekly `eval_runs` when it grows.
 `datasets/refine/test_cases.json` is one chat message against a form that is already open
 (docs/plans/promoter-form-keeps-edits.md), read live through `tests/test_refine_cases.py` by the
 same `make evals-pusher`. The fields the message speaks of must change; every other field must
-come back exactly as it was, because the promoter may have typed it. The file's notes say how a
+come back exactly as it was, because the promoter may have typed it. A message may also change a
+night that waits behind the form, and the rest of the set is read as strictly. The file's notes say how a
 case is read, and `checks.py` holds the pass rules of both sets. The cases are written by hand
 here: they have no console and no `export`.

@@ -2,16 +2,19 @@ import type { FastifyInstance } from "fastify";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { GatewayConfig } from "../src/config.js";
 import { network } from "../src/address.js";
+import { PUSH_MAX_BYTES } from "../src/proxy.js";
 import { buildServer } from "../src/server.js";
 import { startSupabaseStub, startUpstreamStub, testConfig } from "./helpers.js";
 
 let supabase: Awaited<ReturnType<typeof startSupabaseStub>>;
 let retriever: Awaited<ReturnType<typeof startUpstreamStub>>;
+let pusher: Awaited<ReturnType<typeof startUpstreamStub>>;
 let app: FastifyInstance;
 
 beforeAll(async () => {
   supabase = await startSupabaseStub();
   retriever = await startUpstreamStub();
+  pusher = await startUpstreamStub();
 });
 afterEach(async () => {
   vi.useRealTimers();
@@ -20,16 +23,17 @@ afterEach(async () => {
 afterAll(async () => {
   await supabase.close();
   await retriever.close();
+  await pusher.close();
 });
 
 const start = async (overrides: Partial<GatewayConfig>) => {
   app = await buildServer(
-    testConfig({ supabaseUrl: supabase.url, retrieverUrl: retriever.url, ...overrides }),
+    testConfig({ supabaseUrl: supabase.url, retrieverUrl: retriever.url, pusherUrl: pusher.url, ...overrides }),
   );
   await app.ready();
 };
-const bearer = async (sub: string) => ({
-  authorization: `Bearer ${await supabase.signToken({ sub, role: "user" })}`,
+const bearer = async (sub: string, role = "user") => ({
+  authorization: `Bearer ${await supabase.signToken({ sub, role })}`,
 });
 const turn = (headers: Record<string, string> = {}, ip = "10.0.0.1") =>
   app.inject({ method: "POST", url: "/api/chat/stream", headers, remoteAddress: ip, payload: { messages: [] } });
@@ -40,6 +44,74 @@ const recording = (headers: Record<string, string> = {}) =>
     headers: { "content-type": "audio/webm", ...headers },
     payload: Buffer.from("fake-audio"),
   });
+
+const submission = (headers: Record<string, string>, payload: object = { messages: [] }) =>
+  app.inject({ method: "POST", url: "/api/push/chat/stream", headers, payload });
+const flyer = (headers: Record<string, string>) =>
+  app.inject({
+    method: "POST",
+    url: "/api/push/ingest",
+    headers: { "content-type": "image/png", ...headers },
+    payload: Buffer.from("fake-image"),
+  });
+
+describe("the promoter's ceilings", () => {
+  it("gives each promoter their own turns, and their own files", async () => {
+    await start({ dailyPushAccountMax: 1, dailyFilesAccountMax: 1 });
+    const [one, two] = [await bearer("p1", "pro"), await bearer("p2", "pro")];
+    for (const send of [submission, flyer]) {
+      expect((await send(one)).statusCode).toBe(200);
+      const before = pusher.seen.length;
+      const refused = await send(one);
+      expect(refused.statusCode).toBe(429);
+      expect(refused.json()).toMatchObject({ code: "daily_limit" });
+      expect(pusher.seen).toHaveLength(before);
+      expect((await send(two)).statusCode).toBe(200);
+    }
+    // The public chat and the recordings have their own count.
+    expect((await turn(one)).statusCode).toBe(200);
+    expect((await recording(one)).statusCode).toBe(200);
+  });
+
+  it("logs a refused turn without its text", async () => {
+    await start({ dailyPushAccountMax: 1, conversationLogging: true });
+    const promoter = await bearer("pro-log", "pro");
+    const body = { messages: [{ role: "user", content: "Ana Beck at the Apolo" }] };
+    supabase.logInserts.length = 0;
+    await submission(promoter, body);
+    await submission(promoter, body);
+    await vi.waitFor(() => expect(supabase.logInserts).toHaveLength(2));
+    expect(supabase.logInserts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ status: 200, payload: body }),
+        expect.objectContaining({ status: 429, payload: null, user_id: "pro-log" }),
+      ]),
+    );
+  });
+
+  it("stops all promoters at the total, and one account's refusals take nothing from it", async () => {
+    await start({ dailyPushAccountMax: 1, dailyPushTotalMax: 2 });
+    const [one, two, three] = [await bearer("p1", "pro"), await bearer("p2", "pro"), await bearer("p3", "pro")];
+    expect((await submission(one)).statusCode).toBe(200);
+    for (let i = 0; i < 3; i++) expect((await submission(one)).statusCode).toBe(429);
+    expect((await submission(two)).statusCode).toBe(200);
+    expect((await submission(three)).json()).toMatchObject({ code: "daily_limit" });
+    // Files have no total, and the public chat does not feel it.
+    expect((await flyer(three)).statusCode).toBe(200);
+    expect((await turn(three)).statusCode).toBe(200);
+  });
+
+  it("does not count who may not enter, nor a turn that is too large", async () => {
+    await start({ dailyPushTotalMax: 1 });
+    expect((await submission(await bearer("u1"))).statusCode).toBe(403);
+    expect((await submission({})).statusCode).toBe(401);
+    const pro = await bearer("p1", "pro");
+    const sized = (bytes: number) => ({ messages: [{ role: "user", content: "a".repeat(bytes - 43) }] });
+    expect(JSON.stringify(sized(PUSH_MAX_BYTES))).toHaveLength(PUSH_MAX_BYTES);
+    expect((await submission(pro, sized(PUSH_MAX_BYTES + 1))).statusCode).toBe(413);
+    expect((await submission(pro, sized(PUSH_MAX_BYTES))).statusCode).toBe(200);
+  });
+});
 
 describe("the daily ceilings", () => {
   it("counts anonymous turns together, whatever their address, and lets an account through", async () => {

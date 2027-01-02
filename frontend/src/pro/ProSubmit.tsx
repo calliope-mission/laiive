@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { ApiError } from "@/api/client";
 import { useMyOrgs } from "@/api/organizations";
+import { transcribe } from "@/api/transcribe";
 import { ingestFile } from "@/pro/api/ingest";
 import {
   saveEvent,
@@ -28,6 +29,10 @@ import { cn } from "@/lib/cn";
 
 const ACCEPTED =
   "image/*,audio/*,.pdf,.docx,.txt,.md,.csv";
+
+/** The endings the voice service takes (`ALLOWED_AUDIO_SUFFIXES`). Some systems
+ *  name no type for a recording, or call it a video. */
+const RECORDING = /\.(webm|og[ga]|mp[34]|mpga|mpeg|m4a|wav|flac)$/i;
 
 /**
  * The open form and a multi-event walk survive a page reload: both live only in
@@ -72,6 +77,10 @@ function keepTyped(sent: EventDraft, now: EventDraft, reply: EventDraft): EventD
   return { ...reply, ...Object.fromEntries(kept) };
 }
 
+/** The day's ceiling, not the per-minute quota: waiting a minute does not help. */
+const isDailyLimit = (error: unknown): boolean =>
+  error instanceof ApiError && error.code === "daily_limit";
+
 export default function ProSubmit() {
   const { user, role, isLoading } = useAuth();
   const { t } = useTranslation();
@@ -111,13 +120,16 @@ export default function ProSubmit() {
   // stop can actually abort, so the composer never offers a stop that is a lie.
   const [streaming, setStreaming] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Says so and stays, unlike a toast: no more messages today, or a night that
+  // is on laiive already (`way` is the button that leads past it).
+  const [notice, setNotice] = useState<{ text: string; way?: () => void } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, draft, status]);
+  }, [messages, draft, status, notice]);
 
   useEffect(() => {
     if (messages.length === 0 && !walk && !draft) {
@@ -170,9 +182,22 @@ export default function ProSubmit() {
    * Send the conversation up. Before there is a form the server extracts over
    * all of it; after, the open form goes with it (`open`) and the newest
    * message changes only the fields it speaks of.
+   *
+   * False when the last message is too long to be read: it is taken out of the
+   * conversation, or it would stop every message after it too.
    */
-  const runTurn = async (history: SubmissionMessage[], open: WalkEcho | null) => {
+  const runTurn = async (
+    history: SubmissionMessage[],
+    open: WalkEcho | null,
+  ): Promise<boolean> => {
+    let readable = true;
+    const tooLong = () => {
+      readable = false;
+      setMessages(history.slice(0, -1));
+      toast.error(t.pro.tooLong);
+    };
     setMessages(history);
+    setNotice(null);
     setBusy(true);
     setStreaming(true);
 
@@ -181,6 +206,7 @@ export default function ProSubmit() {
 
     let answer = "";
     let started = false;
+    let formCame = false;
 
     try {
       await streamSubmission(history, {
@@ -191,6 +217,7 @@ export default function ProSubmit() {
             setStatus(state === "extracting" ? t.pro.statusExtracting : state),
           onWalk: (state) => setWalk(state),
           onForm: (reply) => {
+            formCame = true;
             const sent = open?.drafts[open.cursor];
             const now = formRef.current;
             const next = sent && now ? keepTyped(sent, now, reply.draft) : reply.draft;
@@ -214,14 +241,27 @@ export default function ProSubmit() {
               isFirstChunk ? [...prev, turn] : [...prev.slice(0, -1), turn],
             );
           },
-          onError: (message) => toast.error(message),
+          onError: ({ code }) => {
+            if (code === "too_long") tooLong();
+            else toast.error(code === "timeout" ? t.pro.tooSlow : t.pro.genericError);
+          },
         },
       });
+      // The message was read and the chat found no words for it. Without a line
+      // of its own here, the next turn would read the same message again.
+      if (formCame && !started) {
+        setMessages((prev) => [...prev, { role: "assistant", content: t.pro.formReady }]);
+      }
     } catch (error) {
       if (controller.signal.aborted) {
         // The promoter pressed stop; whatever streamed so far stands.
       } else if (error instanceof ApiError && error.status === 403) {
         toast.error(t.pro.notPromoter);
+      } else if (error instanceof ApiError && error.status === 413) {
+        tooLong();
+      } else if (isDailyLimit(error)) {
+        const rest = formRef.current ? ` ${t.pro.dailyLimitForm}` : "";
+        setNotice({ text: t.pro.dailyLimit + rest });
       } else {
         toast.error(error instanceof Error ? error.message : t.pro.genericError);
       }
@@ -231,6 +271,7 @@ export default function ProSubmit() {
       setStreaming(false);
       setStatus(null);
     }
+    return readable;
   };
 
   const stopStreaming = () => {
@@ -250,11 +291,21 @@ export default function ProSubmit() {
     return { drafts, cursor: walk.cursor };
   };
 
-  const send = (text: string) => {
+  const send = async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || busy) return;
     setInput("");
-    void runTurn([...messages, { role: "user", content: trimmed }], openForm());
+    const read = await runTurn([...messages, { role: "user", content: trimmed }], openForm());
+    if (!read) setInput(trimmed);
+  };
+
+  /** A recording, spoken here or attached: the public chat's own voice route. */
+  const listen = async (recording: Blob, name?: string): Promise<string> => {
+    try {
+      return await transcribe(recording, name);
+    } catch (error) {
+      throw isDailyLimit(error) ? new Error(t.voice.dailyLimit) : error;
+    }
   };
 
   /**
@@ -263,57 +314,85 @@ export default function ProSubmit() {
    * merges it with everything already said.
    */
   const attach = async (file: File) => {
+    const spoken = file.type.startsWith("audio/") || RECORDING.test(file.name);
     setBusy(true);
-    setStatus(t.pro.readingFile(file.name));
+    setNotice(null);
+    setStatus(spoken ? t.pro.listeningTo(file.name) : t.pro.readingFile(file.name));
     try {
-      const { text, source, kind } = await ingestFile(file);
+      const { text, source, kind } = spoken
+        ? { text: await listen(file, file.name), source: file.name, kind: "audio" }
+        : await ingestFile(file);
+      if (!text.trim()) throw new Error(t.voice.nothing);
       await runTurn(
         [...messages, { role: "user", content: `[${kind} · ${source}]\n${text}` }],
         openForm(),
       );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t.pro.couldNotRead);
+      if (isDailyLimit(error)) toast.error(t.pro.dailyLimitFiles);
+      else if (error instanceof ApiError && error.status === 504) toast.error(t.pro.tooSlow);
+      else toast.error(error instanceof Error ? error.message : t.pro.couldNotRead);
       setBusy(false);
       setStatus(null);
     }
   };
 
+  /**
+   * Past the event on the form: to the next one of the walk, or to the end.
+   * `line` is what the promoter's side says about the one left behind.
+   */
+  const goOn = async (left: EventDraft, line: (k: number, n: number) => string) => {
+    setNotice(null);
+    if (walk && walk.cursor + 1 < walk.total) {
+      // Mid-walk: keep the promoter's final edits in the echoed set, tell
+      // the server we advanced, and let it introduce the next event. The
+      // cursor is client-owned, so advance it here and now — advancing only
+      // when the server echoes walk.state let a stopped turn strand the
+      // cursor on the event just published. The next form is here already too:
+      // it opens even when the reply fails or the day's messages are used up.
+      const cursor = walk.cursor + 1;
+      const drafts = walk.drafts.map((d, i) => (i === walk.cursor ? left : d));
+      setWalk({ ...walk, drafts, cursor });
+      setDraft(drafts[cursor]!);
+      onFormChange(drafts[cursor]!);
+      setMissing(walk.missing[cursor] ?? []);
+      setCorrections([]);
+      setDoubted((walk.doubts?.[cursor] ?? []).map((d) => d.field));
+      const marker = line(cursor, walk.total);
+      await runTurn([...messages, { role: "user", content: marker }], { drafts, cursor });
+    } else {
+      // End of the walk: reset the draft state but leave a completion
+      // message behind. It names no event details, so a fresh listing
+      // typed after it extracts cleanly.
+      setWalk(null);
+      setDraft(null);
+      onFormChange(null);
+      setMissing([]);
+      setMessages([{ role: "assistant", content: t.pro.walkComplete(walk?.total ?? 1) }]);
+    }
+  };
+
   const publish = async (completed: EventDraft, venueUid: string | null) => {
     setSaving(true);
+    setNotice(null);
     try {
       const result = await saveEvent(completed, venueUid, publishOrg?.id ?? null);
       toast.success(t.pro.published(result.event_name ?? completed.name ?? "✓"));
       for (const warning of result.warnings ?? []) toast.warning(warning);
-      setDraft(null);
-      onFormChange(null);
-      setMissing([]);
-
-      if (walk && walk.cursor + 1 < walk.total) {
-        // Mid-walk: keep the promoter's final edits in the echoed set, tell
-        // the server we advanced, and let it introduce the next event. The
-        // cursor is client-owned, so advance it here and now — advancing only
-        // when the server echoes walk.state let a stopped turn strand the
-        // cursor on the event just published.
-        const drafts = walk.drafts.map((d, i) => (i === walk.cursor ? completed : d));
-        const advanced = { ...walk, drafts, cursor: walk.cursor + 1 };
-        setWalk(advanced);
-        const name = result.event_name ?? completed.name ?? "the event";
-        const marker = t.pro.publishedMarker(name, advanced.cursor, walk.total);
-        await runTurn([...messages, { role: "user", content: marker }], {
-          drafts,
-          cursor: advanced.cursor,
-        });
-      } else {
-        // End of the walk: reset the draft state but leave a completion
-        // message behind. It names no event details, so a fresh listing
-        // typed after it extracts cleanly.
-        const total = walk?.total ?? 1;
-        setWalk(null);
-        setMessages([{ role: "assistant", content: t.pro.walkComplete(total) }]);
-      }
+      const name = result.event_name ?? completed.name ?? "the event";
+      await goOn(completed, (k, n) => t.pro.publishedMarker(name, k, n));
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
-        toast.error(t.pro.alreadyExists);
+        // On laiive already, so the walk does not end here. Their own may be
+        // the publish whose answer never arrived.
+        const own = error.code === "own_event";
+        const name = completed.name || (completed.artists ?? []).join(", ");
+        setNotice({
+          text: own ? t.pro.alreadyYours : t.pro.alreadyExists,
+          way:
+            walk || own
+              ? () => void goOn(completed, (k, n) => t.pro.skippedMarker(name, k, n))
+              : undefined,
+        });
       } else {
         toast.error(error instanceof Error ? error.message : t.pro.publishFailed);
       }
@@ -390,7 +469,6 @@ export default function ProSubmit() {
               <Markdown
                 key={index}
                 text={message.content}
-                links
                 className="max-w-[85%] whitespace-pre-wrap text-xl leading-[1.55] text-pro-fg"
               />
             ),
@@ -410,6 +488,7 @@ export default function ProSubmit() {
                 </span>
               )}
               <EventForm
+                key={walk?.cursor ?? 0}
                 draft={draft}
                 missing={missing}
                 corrections={corrections}
@@ -417,7 +496,22 @@ export default function ProSubmit() {
                 onSave={publish}
                 onChange={onFormChange}
                 saving={saving}
+                waiting={busy}
               />
+            </div>
+          )}
+          {notice && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center gap-x-4 gap-y-2.5 text-lg leading-[1.5] text-pro-fg"
+            >
+              {/* The page's own words, so the one place here with a link. */}
+              <Markdown text={notice.text} links />
+              {notice.way && (
+                <Button variant="proNeutral" onClick={notice.way} disabled={busy || saving}>
+                  {walk && walk.cursor + 1 < walk.total ? t.pro.nextEvent : t.pro.closeForm}
+                </Button>
+              )}
             </div>
           )}
           <div ref={bottomRef} />
@@ -430,17 +524,15 @@ export default function ProSubmit() {
         <Composer
           value={input}
           onChange={setInput}
-          onSend={() => send(input)}
+          onSend={() => void send(input)}
           onStop={stopStreaming}
           isStreaming={streaming}
           disabled={busy || saving}
           accent="pro"
           placeholder={t.pro.placeholder}
-          transcribe={async (recording) => {
-            const file = new File([recording], "recording.webm", { type: "audio/webm" });
-            const { text } = await ingestFile(file);
-            return text;
-          }}
+          transcribe={listen}
+          // What the service reads of a recording.
+          maxRecordingSeconds={90}
           onTranscript={(text) => setInput((current) => (current ? `${current} ${text}` : text))}
           attachSlot={
             <>

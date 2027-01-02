@@ -303,6 +303,15 @@ export interface Translations {
     onboardingDismiss: string;
     statusExtracting: string;
     readingFile: (name: string) => string;
+    listeningTo: (name: string) => string;
+    /** The day's ceilings: the chat's, what is still possible with a form open, the files'. */
+    dailyLimit: string;
+    dailyLimitForm: string;
+    dailyLimitFiles: string;
+    tooSlow: string;
+    tooLong: string;
+    /** The chat's line when the form came and the reply did not. */
+    formReady: string;
     notPromoter: string;
     genericError: string;
     couldNotRead: string;
@@ -310,6 +319,11 @@ export interface Translations {
     publishedMarker: (name: string, k: number, n: number) => string;
     walkComplete: (n: number) => string;
     alreadyExists: string;
+    alreadyYours: string; // markdown, links to /pro/org
+    nextEvent: string;
+    closeForm: string;
+    /** Sent as the promoter's line, like publishedMarker. */
+    skippedMarker: (name: string, k: number, n: number) => string;
     publishFailed: string;
     eventOf: (k: number, n: number) => string;
     attach: string;
@@ -320,6 +334,8 @@ export interface Translations {
     title: string;
     stillNeeded: (n: number) => string;
     labels: Record<DraftFieldKey, string>;
+    /** Beside "starts at", which holds the day: an event may come with a day and no hour. */
+    hour: string;
     missingPlaceholder: string;
     /** Heading over the list of values the correction layer changed. */
     correctedTitle: string;
@@ -705,6 +721,13 @@ export const translations: Record<Language, Translations> = {
       onboardingDismiss: "don't show this again",
       statusExtracting: "reading what you sent…",
       readingFile: (name) => `reading ${name}…`,
+      listeningTo: (name) => `listening to ${name} (its first 90 seconds)…`,
+      dailyLimit: "That's all the messages for today. Come back tomorrow.",
+      dailyLimitForm: "You can still fill in the form and publish it.",
+      dailyLimitFiles: "That's all the files for today. You can still type the details.",
+      tooSlow: "That took too long. Try again, or send a smaller part.",
+      tooLong: "That is too much for one message. Send it in smaller parts.",
+      formReady: "The form is up to date. Check the marked fields, then publish it.",
       notPromoter: "Your account is not a pro account yet.",
       genericError: "Something went wrong",
       couldNotRead: "Could not read that file",
@@ -715,6 +738,10 @@ export const translations: Record<Language, Translations> = {
           ? `All ${n} events are live on laiive. Send another listing whenever you're ready.`
           : `Your event is live on laiive. Send another listing whenever you're ready.`,
       alreadyExists: "That event is already on laiive.",
+      alreadyYours: "You already published this event. To change it, go to [your organisation](/pro/org).",
+      nextEvent: "go to the next event",
+      closeForm: "close this form",
+      skippedMarker: (name, k, n) => `"${name}" was already on laiive, so I skipped it (event ${k} of ${n}).`,
       publishFailed: "Could not publish",
       eventOf: (k, n) => `event ${k} of ${n}`,
       attach: "Attach a flyer, document or recording",
@@ -739,6 +766,7 @@ export const translations: Record<Language, Translations> = {
         description: "description",
       },
       missingPlaceholder: "the assistant could not find this",
+      hour: "hour",
       correctedTitle: "corrected — change anything that looks wrong",
       checkThis: "check this",
       ticketNoteAria: "about the ticket link",
@@ -1098,6 +1126,13 @@ export const translations: Record<Language, Translations> = {
       onboardingDismiss: "no volver a mostrar",
       statusExtracting: "leyendo lo que has enviado…",
       readingFile: (name) => `leyendo ${name}…`,
+      listeningTo: (name) => `escuchando ${name} (los primeros 90 segundos)…`,
+      dailyLimit: "No quedan más mensajes por hoy. Vuelve mañana.",
+      dailyLimitForm: "Aún puedes rellenar el formulario y publicarlo.",
+      dailyLimitFiles: "No quedan más archivos por hoy. Aún puedes escribir los datos.",
+      tooSlow: "Ha tardado demasiado. Inténtalo de nuevo o envía una parte más pequeña.",
+      tooLong: "Es demasiado para un solo mensaje. Envíalo en partes más pequeñas.",
+      formReady: "El formulario está al día. Revisa los campos marcados y publícalo.",
       notPromoter: "Tu cuenta aún no es de promotor.",
       genericError: "Algo ha ido mal",
       couldNotRead: "No se pudo leer ese archivo",
@@ -1108,6 +1143,10 @@ export const translations: Record<Language, Translations> = {
           ? `Los ${n} eventos ya están en laiive. Envía otro listado cuando quieras.`
           : `Tu evento ya está en laiive. Envía otro listado cuando quieras.`,
       alreadyExists: "Ese evento ya está en laiive.",
+      alreadyYours: "Ya has publicado este evento. Para cambiarlo, ve a [tu organización](/pro/org).",
+      nextEvent: "pasar al siguiente evento",
+      closeForm: "cerrar este formulario",
+      skippedMarker: (name, k, n) => `"${name}" ya estaba en laiive y lo he saltado (evento ${k} de ${n}).`,
       publishFailed: "No se pudo publicar",
       eventOf: (k, n) => `evento ${k} de ${n}`,
       attach: "Adjunta un cartel, documento o grabación",
@@ -1132,6 +1171,7 @@ export const translations: Record<Language, Translations> = {
         description: "descripción",
       },
       missingPlaceholder: "el asistente no pudo encontrarlo",
+      hour: "hora",
       correctedTitle: "corregido — cambia lo que no cuadre",
       checkThis: "revisa esto",
       ticketNoteAria: "sobre el enlace de entradas",
@@ -1493,6 +1533,13 @@ export const translations: Record<Language, Translations> = {
       onboardingDismiss: "non mostrare più",
       statusExtracting: "leggo quello che hai inviato…",
       readingFile: (name) => `leggo ${name}…`,
+      listeningTo: (name) => `ascolto ${name} (i primi 90 secondi)…`,
+      dailyLimit: "I messaggi di oggi sono finiti. Torna domani.",
+      dailyLimitForm: "Puoi ancora compilare il modulo e pubblicarlo.",
+      dailyLimitFiles: "I file di oggi sono finiti. Puoi ancora scrivere i dettagli.",
+      tooSlow: "Ci è voluto troppo tempo. Riprova, o invia una parte più piccola.",
+      tooLong: "È troppo per un solo messaggio. Invialo in parti più piccole.",
+      formReady: "Il modulo è aggiornato. Controlla i campi segnati e pubblicalo.",
       notPromoter: "Il tuo account non è ancora un account promoter.",
       genericError: "Qualcosa è andato storto",
       couldNotRead: "Impossibile leggere quel file",
@@ -1503,6 +1550,10 @@ export const translations: Record<Language, Translations> = {
           ? `Tutti e ${n} gli eventi sono online su laiive. Invia un altro elenco quando vuoi.`
           : `Il tuo evento è online su laiive. Invia un altro elenco quando vuoi.`,
       alreadyExists: "Quell'evento è già su laiive.",
+      alreadyYours: "Hai già pubblicato questo evento. Per cambiarlo, vai alla [tua organizzazione](/pro/org).",
+      nextEvent: "vai al prossimo evento",
+      closeForm: "chiudi questo modulo",
+      skippedMarker: (name, k, n) => `"${name}" era già su laiive e l'ho saltato (evento ${k} di ${n}).`,
       publishFailed: "Impossibile pubblicare",
       eventOf: (k, n) => `evento ${k} di ${n}`,
       attach: "Allega un volantino, un documento o una registrazione",
@@ -1527,6 +1578,7 @@ export const translations: Record<Language, Translations> = {
         description: "descrizione",
       },
       missingPlaceholder: "l'assistente non è riuscito a trovarlo",
+      hour: "ora",
       correctedTitle: "corretto — cambia quello che non torna",
       checkThis: "controlla questo",
       ticketNoteAria: "informazioni sul link dei biglietti",
@@ -1886,6 +1938,13 @@ export const translations: Record<Language, Translations> = {
       onboardingDismiss: "no ho tornis a mostrar",
       statusExtracting: "llegint el que has enviat…",
       readingFile: (name) => `llegint ${name}…`,
+      listeningTo: (name) => `escoltant ${name} (els primers 90 segons)…`,
+      dailyLimit: "No queden més missatges per avui. Torna demà.",
+      dailyLimitForm: "Encara pots omplir el formulari i publicar-lo.",
+      dailyLimitFiles: "No queden més fitxers per avui. Encara pots escriure les dades.",
+      tooSlow: "Ha trigat massa. Torna-ho a provar o envia'n una part més petita.",
+      tooLong: "És massa per a un sol missatge. Envia-ho en parts més petites.",
+      formReady: "El formulari està al dia. Revisa els camps marcats i publica'l.",
       notPromoter: "El teu compte encara no és de promotor.",
       genericError: "Alguna cosa ha anat malament",
       couldNotRead: "No s'ha pogut llegir aquest fitxer",
@@ -1896,6 +1955,10 @@ export const translations: Record<Language, Translations> = {
           ? `Els ${n} esdeveniments ja són a laiive. Envia un altre llistat quan vulguis.`
           : `El teu esdeveniment ja és a laiive. Envia un altre llistat quan vulguis.`,
       alreadyExists: "Aquest esdeveniment ja és a laiive.",
+      alreadyYours: "Ja has publicat aquest esdeveniment. Per canviar-lo, ves a [la teva organització](/pro/org).",
+      nextEvent: "passa al proper esdeveniment",
+      closeForm: "tanca aquest formulari",
+      skippedMarker: (name, k, n) => `"${name}" ja era a laiive i l'he saltat (esdeveniment ${k} de ${n}).`,
       publishFailed: "No s'ha pogut publicar",
       eventOf: (k, n) => `esdeveniment ${k} de ${n}`,
       attach: "Adjunta un cartell, document o gravació",
@@ -1920,6 +1983,7 @@ export const translations: Record<Language, Translations> = {
         description: "descripció",
       },
       missingPlaceholder: "l'assistent no ho ha pogut trobar",
+      hour: "hora",
       correctedTitle: "corregit — canvia el que no quadri",
       checkThis: "revisa això",
       ticketNoteAria: "sobre l'enllaç d'entrades",
@@ -2279,6 +2343,13 @@ export const translations: Record<Language, Translations> = {
       onboardingDismiss: "ne plus afficher",
       statusExtracting: "je lis ce que tu as envoyé…",
       readingFile: (name) => `lecture de ${name}…`,
+      listeningTo: (name) => `j'écoute ${name} (les 90 premières secondes)…`,
+      dailyLimit: "Plus de messages pour aujourd'hui. Reviens demain.",
+      dailyLimitForm: "Tu peux encore remplir le formulaire et le publier.",
+      dailyLimitFiles: "Plus de fichiers pour aujourd'hui. Tu peux encore écrire les détails.",
+      tooSlow: "Ça a pris trop de temps. Réessaie, ou envoie une partie plus petite.",
+      tooLong: "C'est trop pour un seul message. Envoie-le en plusieurs parties.",
+      formReady: "Le formulaire est à jour. Vérifie les champs marqués, puis publie-le.",
       notPromoter: "Ton compte n'est pas encore un compte promoteur.",
       genericError: "Quelque chose s'est mal passé",
       couldNotRead: "Impossible de lire ce fichier",
@@ -2289,6 +2360,10 @@ export const translations: Record<Language, Translations> = {
           ? `Les ${n} événements sont sur laiive. Envoie une autre liste quand tu veux.`
           : `Ton événement est sur laiive. Envoie une autre liste quand tu veux.`,
       alreadyExists: "Cet événement est déjà sur laiive.",
+      alreadyYours: "Tu as déjà publié cet événement. Pour le modifier, va sur [ton organisation](/pro/org).",
+      nextEvent: "passer à l'événement suivant",
+      closeForm: "fermer ce formulaire",
+      skippedMarker: (name, k, n) => `"${name}" était déjà sur laiive, je l'ai passé (événement ${k} sur ${n}).`,
       publishFailed: "Publication impossible",
       eventOf: (k, n) => `événement ${k} sur ${n}`,
       attach: "Joins une affiche, un document ou un enregistrement",
@@ -2313,6 +2388,7 @@ export const translations: Record<Language, Translations> = {
         description: "description",
       },
       missingPlaceholder: "l'assistant ne l'a pas trouvé",
+      hour: "heure",
       correctedTitle: "corrigé — change ce qui ne va pas",
       checkThis: "vérifie ceci",
       ticketNoteAria: "à propos du lien billetterie",

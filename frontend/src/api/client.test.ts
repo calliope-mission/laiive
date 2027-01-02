@@ -43,6 +43,20 @@ describe("apiFetch and the content-type header", () => {
 });
 
 describe("a refusal", () => {
+  it("reads a service's message and its code out of `detail`", async () => {
+    for (const [detail, code] of [
+      ["already published", undefined],
+      [{ message: "already published", code: "own_event" }, "own_event"],
+    ]) {
+      fetchMock.mockResolvedValue(new Response(JSON.stringify({ detail }), { status: 409 }));
+      await expect(apiFetch("/api/publish", { method: "POST", body: "{}" })).rejects.toMatchObject({
+        status: 409,
+        code,
+        message: "already published",
+      });
+    }
+  });
+
   it("carries the gateway's message and its code", async () => {
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify({ code: "daily_limit", message: "back tomorrow" }), { status: 429 }),

@@ -253,6 +253,17 @@ class TestUpdateEvent:
         result = update_event(self._session(), "e-1", fields)
         assert result.status == "invalid"
 
+    @pytest.mark.parametrize("link", ["javascript:alert(1)", "dice.fm/x", "https://x"])
+    def test_a_link_that_is_no_web_address_is_refused(self, link):
+        result = update_event(self._session(), "e-1", {"ticket_url": link})
+        assert result.status == "invalid"
+        assert "ticket_url" in result.message
+
+    def test_a_text_past_its_limit_is_cut_and_said(self):
+        result = update_event(self._session(), "e-1", {"description": "a" * 10_000})
+        assert len(result.changed["description"]["new"]) == 2000
+        assert any("description" in w for w in result.warnings)
+
     def test_embedding_is_nulled_before_the_scoped_backfill(self):
         session = self._session()
         embedded: list[list[str]] = []
