@@ -199,11 +199,14 @@ def _ask_json(prompt: str, what: str) -> object:
 
 
 # Midnight as a text states it. The model writes T00:00 for it and for a text
-# with no hour alike (all 44 hourless nights and all 16 at midnight of
+# with no hour alike (all 29 hourless nights and all 16 at midnight of
 # 2027-01-02), so the words decide which it was. A spreadsheet's "00:00:00" is a
-# date with no hour.
+# date with no hour, and "until midnight" is an end. One text, one answer: in a
+# list with a night at midnight, the nights with no hour keep T00:00 too.
 _MIDNIGHT = re.compile(
-    r"""\b(?:
+    r"""(?<!until\s)(?<!till\s)(?<!hasta\s)(?<!hasta\sla\s)(?<!hasta\slas\s)
+    (?<!fino\sa\s)(?<!fino\salle\s)(?<!fins\sa\s)(?<!fins\sa\sla\s)(?<!jusqu['’]à\s)
+    \b(?:
         (?<!:)0?0:00(?![:.]\d) | 00\.00 | 00?\s?h\b | 24:00 | 24\s?h\b | 12(?::00)?\s?a\.?m
       | midnight | media\s?noche | mezzanotte | mitja\s?nit | minuit
       | (?:a\sl[ae]s|alle|ore|at|à|h)\s?(?:00?|12|24|doce|dotze|dodici|douze|twelve)

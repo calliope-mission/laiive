@@ -117,9 +117,10 @@ Also for the session, from the audit:
   laiive offers the next one; a publish that worked before its connection dropped says so.
 - A full account is counted before the total of all promoters, so what it is refused takes nothing
   from the others. A turn refused for its size is not counted at all.
-- The hour. The model wrote `T00:00` for 44 of 44 nights with no hour and for 16 of 16 at midnight,
+- The hour. The model wrote `T00:00` for 29 of 29 nights with no hour and for 16 of 16 at midnight,
   so nothing in its answer tells them apart. Code reads the words instead, in the five languages:
-  no prompt changed. The form shows the day and the hour apart, because one picker for both shows
+  no prompt changed. One text gets one answer: in a list with a night at midnight, the nights with no
+  hour keep 00:00 too. The form shows the day and the hour apart, because one picker for both shows
   nothing for a day without an hour.
 - A reading cut at 8,000 tokens keeps the events that were written to their end and asks for the
   rest. With a form open it changes nothing, and the page gives the message back.
