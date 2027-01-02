@@ -144,6 +144,11 @@ class TestAnHourNobodyStated:
             "ore 00.00",
             "viernes 22, 24h",
             "vendredi 22, 0h",
+            "vendredi 22 janvier à 00h00",
+            "ça commence à 0h00",
+            "samedi, 24h00",
+            "venerdì 22, h 00",
+            "friday 12.00 am",
             "friday 12 am",
             "friday 12:00 a.m.",
             "a las 12 de la noche",
@@ -170,6 +175,11 @@ class TestAnHourNobodyStated:
             "bar aperto fino a mezzanotte",
             "barra oberta fins a mitjanit",
             "bar ouvert jusqu'à minuit",
+            "bar ouvert jusqu'à 00h00",
+            "bar ouvert jusqu'à 00:00",
+            "bar aperto fino alle 00:00",
+            "barra oberta fins a les 00:00",
+            "les autres soirs à 21h00, ou 21 h 00",
             "a las 12:30 cierra la taquilla",
             "Calle 12, 2400 Madrid",
         ],
@@ -597,6 +607,29 @@ class TestAnOpenForm:
         assert "12 euros\nhello?" in prompt
         assert "How much is the ticket?" in prompt  # what "12" would answer
         assert "an older line" not in prompt
+
+
+class TestTheDoubtsOfWaitingEvents:
+    def test_they_are_there_on_every_turn(self, mock_openai):
+        """The page opens the next form before the chat speaks of it, so each
+        turn says which waiting nights have a date that does not add up."""
+        wrong = {
+            **COMPLETE,
+            "venue": "sala apolo",
+            "start_at": "2099-11-14T21:00:00",  # a Saturday
+            "start_at_claim": "Wednesday 14 November",
+        }
+        set_extraction(mock_openai, {"changes": {"price_min": 12}})
+        walk = WalkInput(drafts=[COMPLETE, COMPLETE, wrong], cursor=0)
+        turn = process_turn([{"role": "user", "content": "12 euros"}], walk)
+        assert [[d.field for d in doubts] for doubts in turn.doubts] == [
+            [],
+            [],
+            ["start_at"],
+        ]
+        # Asked about, and nothing else done to it.
+        assert turn.drafts[2].venue == "sala apolo"
+        assert turn.corrections[2] == []
 
 
 class TestRefineDraft:

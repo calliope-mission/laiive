@@ -141,9 +141,6 @@ def _raise_for(result) -> None:
     dict entry rather than a second copy of this function.
     """
     code = STATUS_CODES.get(result.status)
-    if code == 409 and result.own:
-        # The page says "published", not "already there", and moves on.
-        raise HTTPException(409, {"message": result.message, "code": "own_event"})
     if code:
         raise HTTPException(code, result.message)
     if result.status == "error":
@@ -177,6 +174,9 @@ def _write_or_raise(
         user_id=owner_id,
         draft=draft.model_dump(mode="json"),
     )
+    if result.status == "duplicate" and result.own:
+        # The page says "published", not "already there", and moves on.
+        raise HTTPException(409, {"message": result.message, "code": "own_event"})
     _raise_for(result)
     return result
 
@@ -271,6 +271,7 @@ async def _generate(request_id: str, messages: list[dict], walk: WalkInput | Non
                 WalkState(
                     drafts=turn.drafts,
                     missing=turn.missing,
+                    doubts=turn.doubts,
                     cursor=turn.cursor,
                     total=total,
                 )
@@ -296,7 +297,9 @@ async def _generate(request_id: str, messages: list[dict], walk: WalkInput | Non
                     total=1,
                 )
             )
-        yield sse_frame(MessageDelta(text=turn.reply))
+        # Empty when the reply model failed: the page then says a line of its own.
+        if turn.reply:
+            yield sse_frame(MessageDelta(text=turn.reply))
     except Exception as e:
         logger.error(f"[{request_id}] SSE stream error: {e}", exc_info=True)
         yield sse_frame(_error_for(e))

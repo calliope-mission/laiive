@@ -131,6 +131,29 @@ class TestSlowOrEndlessAnswers:
         assert [name for name, _ in frames] == ["status", "error", "done"]
         assert '"code":"timeout"' in frames[1][1].replace(" ", "")
 
+    def test_a_reply_that_fails_does_not_lose_what_was_read(self, client, mock_openai):
+        create = mock_openai.chat.completions.create
+
+        def slow_reply(**kwargs):
+            if kwargs["max_completion_tokens"] == 300:
+                raise TOO_SLOW
+            return create.return_value
+
+        create.side_effect = slow_reply
+        set_extraction(mock_openai, {"changes": {"price_min": 18}})
+        frames = self._turn(client)
+        # No message.delta: the page says a line of its own.
+        assert [name for name, _ in frames] == ["status", "form.extracted", "done"]
+        assert '"price_min":18' in frames[1][1].replace(" ", "")
+
+        # A first message with a gap is answered by a question. Without one, the
+        # form asks.
+        set_extraction(mock_openai, {**COMPLETE, "price_min": None})
+        said = {"messages": [{"role": "user", "content": "Jazz on Friday at 21:00"}]}
+        frames = _frames(client.post("/chat/stream", json=said).text)
+        assert [name for name, _ in frames] == ["status", "form.extracted", "done"]
+        assert '"missing":["price_min"]' in frames[1][1].replace(" ", "")
+
     def test_an_answer_cut_at_its_limit_changes_nothing(self, client, mock_openai):
         set_extraction(mock_openai, '{"changes": {"venue": "Hal')
         choice = mock_openai.chat.completions.create.return_value.choices[0]
@@ -585,6 +608,20 @@ class TestValidateEventDraft:
     def test_edit_route_404s_a_missing_node(self, client, mock_neo4j):
         response = client.patch("/venues/v-404", json={"fields": {"capacity": 100}})
         assert response.status_code == 404
+
+    def test_edit_route_409s_a_night_that_already_exists(self, client, monkeypatch):
+        from laiive_shared.neo4j_writer import UpdateResult
+
+        from agent import graph
+
+        monkeypatch.setattr(
+            graph,
+            "update_event",
+            lambda *a, **k: UpdateResult(status="duplicate", message="Already there."),
+        )
+        response = client.patch("/events/e-1", json={"fields": {"name": "Jazz"}})
+        assert response.status_code == 409
+        assert response.json()["detail"] == "Already there."
 
     def test_edit_route_422s_an_uneditable_field(self, client, mock_neo4j):
         response = client.patch("/artists/a-1", json={"fields": {"name": "New Name"}})

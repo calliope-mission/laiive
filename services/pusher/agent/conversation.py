@@ -32,7 +32,7 @@ from laiive_shared import (
 )
 from laiive_shared.llm import sampling
 from loguru import logger
-from openai import OpenAI
+from openai import OpenAI, OpenAIError
 from pydantic import BaseModel, Field
 
 from config import MAX_RETRIES, REPLY_TOKENS, TIMEOUT_S, settings
@@ -234,15 +234,17 @@ def process_turn(
     # A doubt outlives the first round on purpose: the promoter's answer has to
     # be re-extracted and re-checked before it counts as settled.
     if (missing[0] and rounds == 0) or (doubts[0] and rounds < MAX_DOUBT_ROUNDS):
+        question = _clarify(
+            messages, drafts[0], missing[0], doubts[0], language, ask_group
+        )
         return PusherTurn(
             drafts=drafts,
             missing=missing,
             corrections=corrections,
             doubts=doubts,
-            show_form=False,
-            reply=_clarify(
-                messages, drafts[0], missing[0], doubts[0], language, ask_group
-            ),
+            # With no question to answer, the form asks: its gaps are marked.
+            show_form=not question,
+            reply=question,
         )
     return PusherTurn(
         drafts=drafts,
@@ -284,6 +286,11 @@ def _open_form_turn(messages: list[dict], walk: WalkInput, geocoder=None) -> Pus
         corrections[i], doubts[i] = check_draft(
             drafts[i], geocoder=geocoder, correctable=changed
         )
+    # A date that does not add up is asked about again for every night that still
+    # waits. It costs no lookup, and the page marks it when that form opens.
+    for i in range(cursor + 1, checked):
+        if i not in touched:
+            doubts[i] = check_draft(drafts[i], correctable=())[1]
     new_corrections, new_doubts = _check_all(added, geocoder)
     corrections += new_corrections
     doubts += new_doubts
@@ -379,19 +386,26 @@ def _last_reply(messages: list[dict]) -> str:
 
 
 def _chat(system: str, messages: list[dict], language: str) -> str:
-    response = _client.chat.completions.create(
-        model=settings.conversation_model,
-        messages=[
-            {"role": "system", "content": system},
-            *messages,
-            # Last, after the conversation: the pasted event details are what
-            # the model used to take its language cue from.
-            {"role": "system", "content": reply_language_instruction(language)},
-        ],
-        **sampling(settings.reasoning, 0.5),
-        max_completion_tokens=REPLY_TOKENS,
-    )
-    return response.choices[0].message.content.strip()
+    """The reply, or "" when the model gives none. What was read from the message
+    is worth more than the sentence about it: it took longer and cost more, and
+    the form can go out without words."""
+    try:
+        response = _client.chat.completions.create(
+            model=settings.conversation_model,
+            messages=[
+                {"role": "system", "content": system},
+                *messages,
+                # Last, after the conversation: the pasted event details are what
+                # the model used to take its language cue from.
+                {"role": "system", "content": reply_language_instruction(language)},
+            ],
+            **sampling(settings.reasoning, 0.5),
+            max_completion_tokens=REPLY_TOKENS,
+        )
+    except OpenAIError as e:
+        logger.warning(f"No reply from the model, the form goes out without one: {e}")
+        return ""
+    return (response.choices[0].message.content or "").strip()
 
 
 def _doubt_note(doubts: list[Doubt]) -> str:

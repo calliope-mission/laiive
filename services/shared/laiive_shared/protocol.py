@@ -59,8 +59,8 @@ class FormExtracted(BaseModel):
     # the form shows so the promoter can overrule any of them. Doubts are the
     # questions the reply asks in the same breath as the missing fields.
     #
-    # Only on the form, not on walk.state: the promoter is looking at one event,
-    # and the walk re-checks each draft as its turn comes round.
+    # Corrections are only here, not on walk.state: the promoter is looking at one
+    # event, and the walk re-checks each draft as its turn comes round.
     corrections: list[Correction] = []
     doubts: list[Doubt] = []
     index: int = 0
@@ -71,6 +71,8 @@ class WalkState(BaseModel):
     event: ClassVar[str] = "walk.state"
     drafts: list[EventDraft]
     missing: list[list[str]]  # parallel to drafts
+    # Parallel too: the page opens the next form before the chat speaks of it.
+    doubts: list[list[Doubt]] = []
     cursor: int
     total: int
 
