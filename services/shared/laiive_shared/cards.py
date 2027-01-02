@@ -3,6 +3,8 @@
 Mirrored in ts/protocol.ts — tests/test_ts_contract.py fails on drift.
 """
 
+import re
+
 from pydantic import BaseModel
 
 
@@ -167,6 +169,21 @@ ADMIN_SEARCH_REQUIRED_FIELDS = ("name", "start_at", "venue", "city")
 VENUE_SUPPLIED_FIELDS = ("venue", "address", "city")
 
 
+def has_explicit_time(raw: str) -> bool:
+    """Whether the listing actually stated a time, or only a date.
+
+    A page that says "29 August" and nothing else parses to midnight, and
+    midnight then reads as a fact: 30 of 57 discovered events display a 00:00
+    start they never claimed. Rather than guess, the caller records this and
+    the card shows a date with no time.
+
+    Detected from the text, not from the parsed value, because a real midnight
+    gig ("2026-08-29T00:00") is indistinguishable from a defaulted one once it
+    is a datetime.
+    """
+    return bool(raw) and bool(re.search(r"\d{1,2}[:.]\d{2}", raw))
+
+
 def missing_required(
     draft: EventDraft,
     source: str = "pro_submission",
@@ -189,6 +206,14 @@ def missing_required(
     for field in required:
         value = getattr(draft, field)
         if value is None or value == [] or value == "":
+            missing.append(field)
+        elif (
+            field == "start_at"
+            and source == "pro_submission"
+            and not has_explicit_time(value)
+        ):
+            # A date alone would be published as midnight, and a promoter's
+            # midnight is taken at its word.
             missing.append(field)
     if venue_known:
         missing = [f for f in missing if f not in VENUE_SUPPLIED_FIELDS]

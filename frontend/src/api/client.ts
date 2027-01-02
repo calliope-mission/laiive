@@ -59,16 +59,18 @@ async function refusal(response: Response): Promise<{ message: string; code?: st
       code?: string;
       // FastAPI's HTTPException speaks `detail`; the pusher's duplicate and
       // outage messages pass through the gateway in that shape, and without
-      // this they all rendered as "request failed (409)".
-      detail?: string;
+      // this they all rendered as "request failed (409)". With a name for the
+      // refusal it is an object, and its words and name are read from there.
+      detail?: string | { message?: string; code?: string };
     };
+    const named = typeof body.detail === "object" ? body.detail : undefined;
     return {
       message:
         body.message ??
         body.error ??
-        (typeof body.detail === "string" ? body.detail : undefined) ??
+        (typeof body.detail === "string" ? body.detail : named?.message) ??
         unnamed,
-      code: body.code,
+      code: body.code ?? named?.code,
     };
   } catch {
     return { message: unnamed };

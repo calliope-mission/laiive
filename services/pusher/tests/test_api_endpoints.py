@@ -4,11 +4,22 @@ import io
 import json
 from unittest.mock import patch
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
+from openai import APITimeoutError
 
+from agent import conversation, converters, graph
 from agent.api import app
 from tests.test_conversation import COMPLETE, set_extraction
+
+# As the service builds them: the fixtures replace them in every test.
+REAL_CLIENTS = {
+    "chat": conversation._client,
+    "reading": converters._client,
+    "embeddings": graph._openai,
+}
+TOO_SLOW = APITimeoutError(httpx.Request("POST", "https://api.openai.com"))
 
 
 @pytest.fixture
@@ -83,6 +94,98 @@ class TestChatStreamRequests:
             "/chat/stream", json={"messages": [{"role": "bad", "content": "x"}]}
         )
         assert response.status_code == 422
+
+    def test_what_one_request_may_hold(self, client, mock_openai):
+        said = {"role": "user", "content": "x"}
+
+        def status(messages, drafts=1):
+            walk = {"drafts": [COMPLETE] * drafts, "cursor": 0}
+            body = {"messages": messages, "walk": walk}
+            return client.post("/chat/stream", json=body).status_code
+
+        assert status([said] * 200, drafts=25) == 200
+        assert status([said] * 201) == 422
+        assert status([said], drafts=26) == 422
+        assert status([{"role": "system", "content": "x"}, said]) == 422
+
+
+class TestSlowOrEndlessAnswers:
+    def test_each_client_has_its_time_limit(self):
+        limits = {k: (c.timeout, c.max_retries) for k, c in REAL_CLIENTS.items()}
+        assert limits == {"chat": (20, 1), "reading": (60, 1), "embeddings": (20, 1)}
+
+    def _turn(self, client) -> list[tuple[str, str]]:
+        response = client.post(
+            "/chat/stream",
+            json={
+                "messages": [{"role": "user", "content": "at 22:00"}],
+                "walk": {"drafts": [COMPLETE], "cursor": 0},
+            },
+        )
+        return _frames(response.text)
+
+    def test_a_slow_model_is_an_error_the_page_can_word(self, client, mock_openai):
+        mock_openai.chat.completions.create.side_effect = TOO_SLOW
+        frames = self._turn(client)
+        # No form frame: the page keeps the one it has.
+        assert [name for name, _ in frames] == ["status", "error", "done"]
+        assert '"code":"timeout"' in frames[1][1].replace(" ", "")
+
+    def test_a_reply_that_fails_does_not_lose_what_was_read(self, client, mock_openai):
+        create = mock_openai.chat.completions.create
+
+        def slow_reply(**kwargs):
+            if kwargs["max_completion_tokens"] == 300:
+                raise TOO_SLOW
+            return create.return_value
+
+        create.side_effect = slow_reply
+        set_extraction(mock_openai, {"changes": {"price_min": 18}})
+        frames = self._turn(client)
+        # No message.delta: the page says a line of its own.
+        assert [name for name, _ in frames] == ["status", "form.extracted", "done"]
+        assert '"price_min":18' in frames[1][1].replace(" ", "")
+
+        # A first message with a gap is answered by a question. Without one, the
+        # form asks.
+        set_extraction(mock_openai, {**COMPLETE, "price_min": None})
+        said = {"messages": [{"role": "user", "content": "Jazz on Friday at 21:00"}]}
+        frames = _frames(client.post("/chat/stream", json=said).text)
+        assert [name for name, _ in frames] == ["status", "form.extracted", "done"]
+        assert '"missing":["price_min"]' in frames[1][1].replace(" ", "")
+
+    def test_an_unreadable_extraction_opens_no_blank_form(self, client, mock_openai):
+        set_extraction(mock_openai, "not json")
+        said = [
+            {"role": "user", "content": "Ana Beck at the Apolo on Friday"},
+            {"role": "assistant", "content": "At what time?"},
+            {"role": "user", "content": "at 21:00"},
+        ]
+        frames = _frames(client.post("/chat/stream", json={"messages": said}).text)
+        assert [name for name, _ in frames] == ["status", "error", "done"]
+
+    def test_an_answer_cut_at_its_limit_changes_nothing(self, client, mock_openai):
+        set_extraction(mock_openai, '{"changes": {"venue": "Hal')
+        choice = mock_openai.chat.completions.create.return_value.choices[0]
+        choice.finish_reason = "length"
+        frames = self._turn(client)
+        assert [name for name, _ in frames] == ["status", "error", "done"]
+        assert '"code":"too_long"' in frames[1][1].replace(" ", "")
+
+    def test_a_slow_photo_is_a_504(self, client, mock_openai):
+        mock_openai.chat.completions.create.side_effect = TOO_SLOW
+        files = {"file": ("flyer.png", io.BytesIO(b"x"), "image/png")}
+        assert client.post("/ingest", files=files).status_code == 504
+
+    def test_every_answer_has_a_longest_length(self, client, mock_openai):
+        self._turn(client)
+        files = {"file": ("flyer.png", io.BytesIO(b"x"), "image/png")}
+        client.post("/ingest", files=files)
+        client.post("/translate", json={"text": "hola", "to": "en"})
+        calls = mock_openai.chat.completions.create.call_args_list
+        lengths = [call.kwargs["max_completion_tokens"] for call in calls]
+        # The reading, the language, the reply, the photo, the translation.
+        assert lengths == [8000, 5, 300, 8000, 8000]
 
 
 class TestRequestIdIsTheGateways:
@@ -375,10 +478,15 @@ class TestIngest:
             "/ingest", files={"file": (name, io.BytesIO(body), content_type)}
         )
 
-    def test_audio_returns_the_transcript(self, client):
-        data = self._upload(client, "note.webm", "audio/webm").json()
-        assert data["kind"] == "audio"
-        assert data["text"] == "Test Artist at Test Venue in Berlin on April 1st"
+    @pytest.mark.parametrize(
+        "name, kind",
+        [("note.webm", "audio/webm"), ("note.mp3", "application/octet-stream")],
+    )
+    def test_a_recording_is_refused(self, client, mock_openai, name, kind):
+        """`/api/transcribe` reads it, and pays for its first 90 seconds only."""
+        response = self._upload(client, name, kind)
+        assert response.status_code == 415
+        mock_openai.audio.transcriptions.create.assert_not_called()
 
     def test_image_returns_vision_text(self, client, mock_openai):
         mock_openai.chat.completions.create.return_value.choices[
@@ -432,14 +540,6 @@ class TestIngest:
     def test_unsupported_type_is_400(self, client):
         response = self._upload(client, "song.xyz", "application/octet-stream")
         assert response.status_code == 400
-
-    def test_oversized_audio_is_413(self, client):
-        from laiive_shared.speech import MAX_AUDIO_BYTES
-
-        response = self._upload(
-            client, "long.webm", "audio/webm", b"x" * (MAX_AUDIO_BYTES + 1)
-        )
-        assert response.status_code == 413
 
     def test_empty_result_is_422(self, client):
         response = self._upload(client, "blank.txt", "text/plain", b"   ")
@@ -518,6 +618,20 @@ class TestValidateEventDraft:
     def test_edit_route_404s_a_missing_node(self, client, mock_neo4j):
         response = client.patch("/venues/v-404", json={"fields": {"capacity": 100}})
         assert response.status_code == 404
+
+    def test_edit_route_409s_a_night_that_already_exists(self, client, monkeypatch):
+        from laiive_shared.neo4j_writer import UpdateResult
+
+        from agent import graph
+
+        monkeypatch.setattr(
+            graph,
+            "update_event",
+            lambda *a, **k: UpdateResult(status="duplicate", message="Already there."),
+        )
+        response = client.patch("/events/e-1", json={"fields": {"name": "Jazz"}})
+        assert response.status_code == 409
+        assert response.json()["detail"] == "Already there."
 
     def test_edit_route_422s_an_uneditable_field(self, client, mock_neo4j):
         response = client.patch("/artists/a-1", json={"fields": {"name": "New Name"}})
@@ -609,6 +723,27 @@ class TestValidateEventDraft:
         }
         response = client.post("/validate-event", json={"draft": self.DRAFT})
         assert response.status_code == 409
+        assert response.json()["detail"] == (
+            "That event is already published by its promoter."
+        )
+
+    def test_their_own_published_event_says_so(self, client, mock_neo4j):
+        mock_neo4j.fake_session.dedup_hit = {
+            "uid": "e-1",
+            "name": "Jazz Night",
+            "owner_id": "me",
+        }
+        response = client.post(
+            "/validate-event", json={"draft": self.DRAFT}, headers={"X-User-Id": "me"}
+        )
+        assert response.status_code == 409
+        assert response.json()["detail"]["code"] == "own_event"
+
+    def test_a_date_without_an_hour_is_422(self, client, mock_neo4j):
+        draft = {**self.DRAFT, "start_at": "2026-09-01"}
+        response = client.post("/validate-event", json={"draft": draft})
+        assert response.status_code == 422
+        assert "start_at" in response.json()["detail"]
 
     def test_publishing_over_an_unowned_listing_adopts_it(self, client, mock_neo4j):
         # The sweep's guess had no promoter behind it. Refusing here left that

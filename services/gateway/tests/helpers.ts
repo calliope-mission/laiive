@@ -592,6 +592,9 @@ export function testConfig(overrides: Partial<GatewayConfig> & { supabaseUrl: st
     dailyVoiceAnonMax: 1000,
     dailyVoiceAddressMax: 1000,
     dailyVoiceAccountMax: 1000,
+    dailyPushAccountMax: 1000,
+    dailyPushTotalMax: 1000,
+    dailyFilesAccountMax: 1000,
     // Small on purpose: the oversize test sends a few kB rather than 10 MB.
     uploadMaxBytes: 4096,
     conversationLogging: false,

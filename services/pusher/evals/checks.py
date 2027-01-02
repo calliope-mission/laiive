@@ -104,3 +104,28 @@ def refine_problems(
         for line in extraction_problems(added, {"count": len(others), "events": others})
     ]
     return wrong
+
+
+def set_problems(
+    before: Sequence[EventDraft], cursor: int, refined, expect: dict
+) -> list[str]:
+    """`refine_problems` over a whole set: the form at `cursor`, every other
+    night as strictly (`expect.waiting`, by its number in the set), and what the
+    chat was left to say (`expect.asks`)."""
+    wrong = refine_problems(
+        before[cursor], refined.drafts[cursor], expect, refined.others
+    )
+    waiting = expect.get("waiting", {})
+    for i, was in enumerate(before):
+        if i == cursor:
+            continue
+        want = {"changes": waiting.get(str(i + 1), {})}
+        wrong += [
+            f"event {i + 1} {line}"
+            for line in refine_problems(was, refined.drafts[i], want)
+        ]
+    asked = {"published": refined.published, "which": bool(refined.unclear)}
+    for what, got in asked.items():
+        if got != (expect.get("asks") == what):
+            wrong.append(f"asks {what}: {got}")
+    return wrong

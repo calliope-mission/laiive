@@ -296,6 +296,8 @@ export interface FormExtracted {
 export interface WalkState {
   drafts: EventDraft[];
   missing: string[][];
+  /** Parallel to `drafts`: the page opens the next form before the chat speaks of it. */
+  doubts?: Doubt[][];
   cursor: number;
   total: number;
 }

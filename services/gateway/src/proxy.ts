@@ -27,6 +27,13 @@ export function sessionIdOf(headers: IncomingHttpHeaders): string | undefined {
  */
 export const CHAT_MAX_BYTES = 100 * 1024;
 
+/**
+ * The same for the promoter's chat, which carries the open forms too. The last
+ * turn of a 25-event walk, with one correction on each, measured 52 kB
+ * (docs/plans/promoter-limits.md, Findings).
+ */
+export const PUSH_MAX_BYTES = 200 * 1024;
+
 export function registerProxies(
   app: FastifyInstance,
   config: GatewayConfig,
@@ -139,7 +146,11 @@ export function registerProxies(
   // per-entity (the ownership edit routes). A new pusher endpoint now has to be
   // named here to exist at all.
   app.register(async (scope) => {
+    scope.addHook("onRoute", (route) => {
+      route.bodyLimit = PUSH_MAX_BYTES;
+    });
     scope.addHook("preHandler", requireRole("pro"));
+    scope.addHook("preHandler", daily("push"));
     scope.register(httpProxy, {
       upstream: config.pusherUrl,
       prefix: "/api/push/chat",
@@ -147,6 +158,10 @@ export function registerProxies(
       proxyPayloads: false,
       replyOptions,
     });
+  });
+  app.register(async (scope) => {
+    scope.addHook("preHandler", requireRole("pro"));
+    scope.addHook("preHandler", daily("files"));
     // No /api/push/validate-event: the pusher's write is reached only through
     // /api/publish (routes/orgs.ts), which checks the org seat and records ownership.
     // A direct proxy wrote events nobody owned.

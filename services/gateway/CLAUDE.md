@@ -22,6 +22,7 @@ Run from `services/gateway`.
 - ES modules with NodeNext: a relative import ends in `.js`, also when the file is `.ts`.
 - Only `config.ts` reads the environment. A new setting is a field of `GatewayConfig`.
 - A route guards itself: `{ preHandler: requireRole("pro") }`. No token is an anonymous request, not an error. A token that is present and bad is a 401 on every route.
+- A route behind which a model is paid has a daily ceiling: `daily(kind)` after its `requireRole`, with the kind and its numbers in `daily.ts` and `config.ts`. An account is counted before a total, so a refused one takes nothing from the others.
 - `createSupabaseAdmin` uses the service-role key, so row-level security does not apply. The route checks who may do what.
 - The gateway never calls a model. A feature that needs one is proxied to a Python service.
 

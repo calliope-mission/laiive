@@ -4,6 +4,18 @@ from pydantic import Field, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+# How long one model call may take, and how often it is tried again (owner,
+# 2027-01-02, docs/plans/promoter-limits.md): the SDK's own are 600 s and two
+# retries. Reading a programme or a photo has the longer one: a poster with 25
+# nights took 34 s.
+TIMEOUT_S = 20.0
+READ_TIMEOUT_S = 60.0
+MAX_RETRIES = 1
+# The longest answer paid for, in tokens. 25 events are about 3,400, a reply 60.
+READ_TOKENS = 8_000
+REPLY_TOKENS = 300
+
+
 class Settings(BaseSettings):
     neo4j_uri: str = Field(..., alias="NEO4J_URI")
     neo4j_user: str = Field("neo4j", alias="NEO4J_USERNAME")

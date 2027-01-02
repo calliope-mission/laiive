@@ -21,7 +21,8 @@ const EXCLUDED_ROUTE = /^\/api\/chat\/feedback([/?]|$)/;
  * response bodies stream through the proxy and are not buffered here — the
  * answer side is the retriever's eval_records write, joined on request_id.
  * Payload is only available on the chat routes (parsed JSON); upload routes
- * stream past and log metadata only.
+ * stream past and log metadata only. A refused request (4xx) keeps its row
+ * without the payload: nobody answered it, so there is no turn to read back.
  */
 export function registerConversationLogging(app: FastifyInstance, config: GatewayConfig): void {
   if (!config.conversationLogging) return;
@@ -37,8 +38,9 @@ export function registerConversationLogging(app: FastifyInstance, config: Gatewa
     if (EXCLUDED_ROUTE.test(request.url)) return;
 
     const body = request.body;
+    const refused = reply.statusCode >= 400 && reply.statusCode < 500;
     const payload =
-      body !== null && typeof body === "object" && !Buffer.isBuffer(body) && !("pipe" in body)
+      !refused && body !== null && typeof body === "object" && !Buffer.isBuffer(body) && !("pipe" in body)
         ? body
         : null;
 

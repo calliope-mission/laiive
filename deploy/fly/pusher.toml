@@ -18,6 +18,11 @@ kill_timeout = 120
   auto_start_machines = true
   min_machines_running = 0
 
+  # Above the longest silence of one promoter's turn: a reading, the language and
+  # the reply, each tried twice, are 200 s (services/pusher/config.py).
+  [http_service.http_options]
+    idle_timeout = 240
+
 [checks]
   [checks.livez]
     type = "http"

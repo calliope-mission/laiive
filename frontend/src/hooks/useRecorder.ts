@@ -3,8 +3,7 @@ import { onceSilent } from "@/lib/silence";
 
 /**
  * Microphone capture for the chat composers. Returns the recording as a Blob —
- * transcription happens server-side (`/api/transcribe` for everyone,
- * `/api/push/ingest` inside the pro flow).
+ * transcription happens server-side (`/api/transcribe`).
  */
 export function useRecorder() {
   const [isRecording, setIsRecording] = useState(false);

@@ -1087,3 +1087,70 @@ def test_no_format_is_stored_as_nothing():
     session = FakeSession()
     write_event(session, FORMATTED.model_copy(), source="admin_search")
     assert _create_params(session)["format"] is None
+
+
+def _params(session: FakeSession) -> dict:
+    """What the one write of this call sent."""
+    return next(p for q, p in session.queries if "ticket_url" in p)
+
+
+def test_a_duplicate_says_whether_it_is_the_accounts_own():
+    hit = {"uid": "e-1", "name": "Jazz Night", "owner_id": "me"}
+
+    def answer(owner_id, **row):
+        session = FakeSession(dedup_hit={**hit, **row})
+        return write_event(session, DRAFT, source="pro_submission", owner_id=owner_id)
+
+    assert (answer("me").status, answer("me").own) == ("duplicate", True)
+    assert (answer("you").status, answer("you").own) == ("duplicate", False)
+    assert answer(None).own is False
+
+
+def test_a_write_that_dies_names_the_event_it_was_writing():
+    class Dropped(FakeSession):
+        def run(self, query, **params):
+            if "AS artist_uids" in query:
+                self.sent = params["event_uid"]
+                raise RuntimeError("SessionExpired")
+            return super().run(query, **params)
+
+    session = Dropped()
+    result = write_event(session, DRAFT, source="pro_submission", owner_id="me")
+    assert (result.status, result.uid) == ("error", session.sent)
+
+
+def test_a_text_past_its_limit_is_cut_and_the_event_still_written():
+    session = FakeSession()
+    long = DRAFT.model_copy(
+        update={"name": "n" * 10_000, "artists": [f"a{i}" for i in range(80)]}
+    )
+    result = write_event(session, long, source="pro_submission")
+    assert result.status == "created"
+    sent = _params(session)
+    assert (len(sent["name"]), len(sent["artists"])) == (200, 50)
+    assert any("name" in w for w in result.warnings)
+    assert long.name == "n" * 10_000  # the caller's own draft
+
+
+def test_a_ticket_link_must_be_a_web_address():
+    bad = DRAFT.model_copy(
+        update={"name": "Jazz Night", "ticket_url": "javascript:alert(1)"}
+    )
+    session = FakeSession()
+    refused = write_event(session, bad, source="pro_submission")
+    assert (refused.status, refused.missing) == ("invalid", ["ticket_url"])
+    assert session.queries == []
+    # A swept night is kept, without the link.
+    swept = write_event(session, bad, source="admin_search")
+    assert swept.status == "created"
+    assert _params(session)["ticket_url"] == ""
+
+
+def test_a_promoters_date_without_an_hour_is_not_published():
+    day = DRAFT.model_copy(update={"name": "Jazz Night", "start_at": "2026-09-01"})
+    result = write_event(FakeSession(), day, source="pro_submission")
+    assert (result.status, result.missing) == ("invalid", ["start_at"])
+    midnight = day.model_copy(update={"start_at": "2026-09-01T00:00"})
+    assert missing_required(midnight) == []
+    # A listing often has no hour, and is stored as one that has none.
+    assert missing_required(day, "admin_search") == []

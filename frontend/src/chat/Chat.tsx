@@ -16,7 +16,7 @@ import {
   type UserLocation,
   type View,
 } from "@/chat/api/chat";
-import { transcribe as transcribeRecording } from "@/chat/api/transcribe";
+import { transcribe as transcribeRecording } from "@/api/transcribe";
 import { useProfile } from "@/api/profile";
 import { fetchEventsByUid, useSavedUids, useToggleSaved } from "@/api/savedEvents";
 import { AppHeader } from "@/components/AppHeader";

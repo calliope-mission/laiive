@@ -12,7 +12,6 @@ module owns no API clients — that keeps test patching in one place per service
 import functools
 import logging
 import math
-import re
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -23,7 +22,8 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel
 from timezonefinder import TimezoneFinder
 
-from .cards import EventDraft, EventGroupDraft, missing_required
+from .cards import EventDraft, EventGroupDraft, has_explicit_time, missing_required
+from .checks import is_web_address, within_limits
 from .embedding_text import artist_text, event_text, venue_text
 from .geocode import AddressResolver, NominatimGeocoder
 from .normalize import (
@@ -78,6 +78,8 @@ class WriteResult(BaseModel):
     missing: list[str] = []
     warnings: list[str] = []
     message: str = ""
+    # A duplicate of a night this same account already published.
+    own: bool = False
     # What this write brought into existence, as opposed to what it linked to.
     # Ownership is recorded on creation - you made the thing - and a venue this
     # event merely names is somebody else's room, so the gateway needs the
@@ -90,21 +92,6 @@ class WriteResult(BaseModel):
     venue_uid: str | None = None
     venue_created: bool = False
     artist_uids_created: list[str] = []
-
-
-def has_explicit_time(raw: str) -> bool:
-    """Whether the listing actually stated a time, or only a date.
-
-    A page that says "29 August" and nothing else parses to midnight, and
-    midnight then reads as a fact: 30 of 57 discovered events display a 00:00
-    start they never claimed. Rather than guess, the caller records this and
-    the card shows a date with no time.
-
-    Detected from the text, not from the parsed value, because a real midnight
-    gig ("2026-08-29T00:00") is indistinguishable from a defaulted one once it
-    is a datetime.
-    """
-    return bool(raw) and bool(re.search(r"\d{1,2}[:.]\d{2}", raw))
 
 
 # Building the finder reads its boundary tables off disk, so it is built once
@@ -322,6 +309,20 @@ def write_event(
             refinement round-trips drafts through an LLM, and a uid a model
             invented dies on the MATCH below rather than forking a venue.
     """
+    fitted, warnings = within_limits(draft.model_dump())
+    if warnings:
+        draft = EventDraft(**fitted)
+    if draft.ticket_url and not is_web_address(draft.ticket_url):
+        if source == "pro_submission":
+            return WriteResult(
+                status="invalid",
+                missing=["ticket_url"],
+                message="The ticket link must be a web address (https://...).",
+            )
+        # A page's bad link is no reason to lose the night it was on.
+        draft = draft.model_copy(update={"ticket_url": None})
+        warnings.append("The ticket link was not a web address and was left out.")
+
     missing = missing_required(draft, source, venue_known=bool(venue_uid))
     if missing:
         return WriteResult(
@@ -402,7 +403,6 @@ def write_event(
     proposed_venue_uid = str(uuid.uuid4())
     name = event_name(draft.name, draft.artists)
     city = ident.city
-    warnings: list[str] = []
 
     # ── Dedup probe: same name + calendar day + venue + town ─────────────────
     #
@@ -440,6 +440,7 @@ def write_event(
                 if unowned
                 else [],
                 status="duplicate",
+                own=not unowned and existing["owner_id"] == owner_id,
                 uid=existing["uid"],
                 name=existing["name"],
                 venue=draft.venue,
@@ -733,7 +734,9 @@ def write_event(
         ).single()
     except Exception as e:  # neo4j errors surface as a typed result, not a 500
         logger.error("Event write failed: %s", e)
-        return WriteResult(status="error", message=str(e))
+        # With the uid: the connection can die after the write landed, and a
+        # second try knows by it that the night it meets is its own.
+        return WriteResult(status="error", uid=event_uid, message=str(e))
 
     if record is None:
         return WriteResult(status="error", message="No record returned from Neo4j")
@@ -893,6 +896,13 @@ def _parse_str(value, clear_to: str | None = "") -> str | None:
     return clear_to if not stripped else stripped
 
 
+def _parse_link(value) -> str | None:
+    link = _parse_str(value)
+    if link and not is_web_address(link):
+        raise ValueError("not a web address")
+    return link
+
+
 def _parse_price(value) -> float | None:
     if value is None:
         return None
@@ -1022,6 +1032,7 @@ def update_event(
             uid=uid,
             message=f"These fields cannot be edited: {', '.join(sorted(unknown))}",
         )
+    fields, warnings = within_limits(fields)
 
     try:
         current = session.run(
@@ -1058,7 +1069,6 @@ def update_event(
     changed: dict[str, dict] = {}
     sets: list[str] = []
     params: dict = {"uid": uid}
-    warnings: list[str] = []
 
     if "name" in fields:
         try:
@@ -1119,7 +1129,7 @@ def update_event(
         "price_max": ("cur_price_max", _parse_price),
         "price_currency": ("cur_price_currency", lambda v: _parse_str(v) or "EUR"),
         "description": ("cur_description", _parse_str),
-        "ticket_url": ("cur_ticket_url", _parse_str),
+        "ticket_url": ("cur_ticket_url", _parse_link),
     }
     if bad := _apply_scalars(fields, current, scalars, "e", changed, sets, params):
         return UpdateResult(
@@ -1403,6 +1413,7 @@ def update_venue(
             uid=uid,
             message=f"These fields cannot be edited: {', '.join(sorted(unknown))}",
         )
+    fields, warnings = within_limits(fields)
 
     try:
         current = session.run(
@@ -1430,7 +1441,6 @@ def update_venue(
     changed: dict[str, dict] = {}
     sets: list[str] = []
     params: dict = {"uid": uid}
-    warnings: list[str] = []
 
     scalars: dict[str, tuple[str, Callable]] = {
         "venue_type": ("cur_venue_type", _parse_str),
@@ -1558,6 +1568,7 @@ def update_artist(
             uid=uid,
             message=f"These fields cannot be edited: {', '.join(sorted(unknown))}",
         )
+    fields, warnings = within_limits(fields)
 
     try:
         current = session.run(
@@ -1579,7 +1590,6 @@ def update_artist(
     changed: dict[str, dict] = {}
     sets: list[str] = []
     params: dict = {"uid": uid}
-    warnings: list[str] = []
 
     scalars: dict[str, tuple[str, Callable]] = {
         "description": ("cur_description", _parse_str),

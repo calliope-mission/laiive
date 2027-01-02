@@ -1,6 +1,6 @@
 import { apiFetch } from "@/api/client";
 
-export type IngestKind = "audio" | "image" | "document";
+export type IngestKind = "image" | "document";
 
 export interface Ingested {
   kind: IngestKind;
@@ -9,8 +9,8 @@ export interface Ingested {
 }
 
 /**
- * Pro submission ingestion: voice, flyer photo and PDF/DOCX all reduce
- * to text server-side. The caller appends that text to the conversation, where
+ * Pro submission ingestion: flyer photo and PDF/DOCX reduce to text
+ * server-side; a recording does at `api/transcribe.ts`. The caller appends that text to the conversation, where
  * the single extraction path merges it with everything said so far.
  */
 export async function ingestFile(file: File): Promise<Ingested> {

@@ -20,7 +20,7 @@ vi.mock("@/chat/api/chat", async (original) => ({
   ...(await original<typeof import("@/chat/api/chat")>()),
   streamChat: mocks.streamChat,
 }));
-vi.mock("@/chat/api/transcribe", () => ({ transcribe: mocks.transcribe }));
+vi.mock("@/api/transcribe", () => ({ transcribe: mocks.transcribe }));
 vi.mock("@/hooks/useRecorder", () => ({ useRecorder: () => mocks.recorder }));
 vi.mock("@/api/savedEvents", () => ({
   fetchEventsByUid: vi.fn(),
