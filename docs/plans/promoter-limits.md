@@ -126,6 +126,10 @@ Also for the session, from the audit:
   rest. With a form open it changes nothing, and the page gives the message back.
 - After a publish the next form opens at once, not with the chat's reply: a walk goes on when the
   reply fails or the day's messages are used up.
+- From the review of the branch (2027-01-02): a reply that fails does not lose what was read;
+  `walk.state` carries the doubts of every waiting night, so a date that does not add up is marked
+  also when the chat is silent; once a form is open the page leaves out the oldest lines until the
+  message fits in 200 KB; and a form cannot be published while the chat is still answering.
 - Field lengths, mine: 2,000 characters for the description, 300 for the address, 200 for a name, 50
   artists. The longest description of the invented programme had 157.
 - An account's own night published twice says "you already published this event" with the way to its

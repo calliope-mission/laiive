@@ -115,6 +115,7 @@ export function EventForm({
   onSave,
   onChange,
   saving,
+  waiting = false,
   mode = "publish",
 }: {
   draft: EventDraft;
@@ -136,6 +137,8 @@ export function EventForm({
    */
   onChange?: (draft: EventDraft) => void;
   saving: boolean;
+  /** A chat turn is running, and its answer may still change this form. */
+  waiting?: boolean;
   /**
    * "edit" reuses the form for an owner's edit of a published event: the
    * identity fields (venue, address, city) and the lineup are locked — venue
@@ -180,11 +183,18 @@ export function EventForm({
         ? current
         : null;
     setPick(kept);
-    setValues(
-      kept
-        ? { ...draft, venue: kept.name, address: kept.address ?? draft.address }
-        : draft,
-    );
+    const next = kept
+      ? { ...draft, venue: kept.name, address: kept.address ?? draft.address }
+      : draft;
+    setValues((now) => {
+      // An hour typed before its day was never told to the page (onChange below),
+      // so no draft can bring it back: it waits here for the day.
+      const typed = startParts(now.start_at);
+      const given = startParts(next.start_at);
+      return typed.hour && !typed.day && !given.hour
+        ? { ...next, start_at: `${given.day}T${typed.hour}` }
+        : next;
+    });
     setArtists(artistRows(draft));
   }, [draft]);
 
@@ -642,7 +652,7 @@ export function EventForm({
         <Button
           type="submit"
           variant="cream"
-          disabled={saving || stillMissing.length > 0}
+          disabled={saving || waiting || stillMissing.length > 0}
         >
           {saving
             ? editing

@@ -310,6 +310,8 @@ export interface Translations {
     dailyLimitFiles: string;
     tooSlow: string;
     tooLong: string;
+    /** The chat's line when the form came and the reply did not. */
+    formReady: string;
     notPromoter: string;
     genericError: string;
     couldNotRead: string;
@@ -725,6 +727,7 @@ export const translations: Record<Language, Translations> = {
       dailyLimitFiles: "That's all the files for today. You can still type the details.",
       tooSlow: "That took too long. Try again, or send a smaller part.",
       tooLong: "That is too much for one message. Send it in smaller parts.",
+      formReady: "The form is up to date. Check the marked fields, then publish it.",
       notPromoter: "Your account is not a pro account yet.",
       genericError: "Something went wrong",
       couldNotRead: "Could not read that file",
@@ -1129,6 +1132,7 @@ export const translations: Record<Language, Translations> = {
       dailyLimitFiles: "No quedan más archivos por hoy. Aún puedes escribir los datos.",
       tooSlow: "Ha tardado demasiado. Inténtalo de nuevo o envía una parte más pequeña.",
       tooLong: "Es demasiado para un solo mensaje. Envíalo en partes más pequeñas.",
+      formReady: "El formulario está al día. Revisa los campos marcados y publícalo.",
       notPromoter: "Tu cuenta aún no es de promotor.",
       genericError: "Algo ha ido mal",
       couldNotRead: "No se pudo leer ese archivo",
@@ -1535,6 +1539,7 @@ export const translations: Record<Language, Translations> = {
       dailyLimitFiles: "I file di oggi sono finiti. Puoi ancora scrivere i dettagli.",
       tooSlow: "Ci è voluto troppo tempo. Riprova, o invia una parte più piccola.",
       tooLong: "È troppo per un solo messaggio. Invialo in parti più piccole.",
+      formReady: "Il modulo è aggiornato. Controlla i campi segnati e pubblicalo.",
       notPromoter: "Il tuo account non è ancora un account promoter.",
       genericError: "Qualcosa è andato storto",
       couldNotRead: "Impossibile leggere quel file",
@@ -1939,6 +1944,7 @@ export const translations: Record<Language, Translations> = {
       dailyLimitFiles: "No queden més fitxers per avui. Encara pots escriure les dades.",
       tooSlow: "Ha trigat massa. Torna-ho a provar o envia'n una part més petita.",
       tooLong: "És massa per a un sol missatge. Envia-ho en parts més petites.",
+      formReady: "El formulari està al dia. Revisa els camps marcats i publica'l.",
       notPromoter: "El teu compte encara no és de promotor.",
       genericError: "Alguna cosa ha anat malament",
       couldNotRead: "No s'ha pogut llegir aquest fitxer",
@@ -2343,6 +2349,7 @@ export const translations: Record<Language, Translations> = {
       dailyLimitFiles: "Plus de fichiers pour aujourd'hui. Tu peux encore écrire les détails.",
       tooSlow: "Ça a pris trop de temps. Réessaie, ou envoie une partie plus petite.",
       tooLong: "C'est trop pour un seul message. Envoie-le en plusieurs parties.",
+      formReady: "Le formulaire est à jour. Vérifie les champs marqués, puis publie-le.",
       notPromoter: "Ton compte n'est pas encore un compte promoteur.",
       genericError: "Quelque chose s'est mal passé",
       couldNotRead: "Impossible de lire ce fichier",

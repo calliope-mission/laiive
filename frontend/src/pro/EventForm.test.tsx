@@ -221,6 +221,19 @@ describe("a flyer with a day and no hour", () => {
     expect(onSave.mock.calls[0]![0].start_at).toBe("2026-09-01T21:30");
   });
 
+  it("keeps an hour typed before its day, until the chat brings the day", () => {
+    const { refresh } = renderForm();
+    const open = { ...DRAFT, venue: "Nuovo Posto", address: "Via Roma 1" };
+    refresh({ ...open, start_at: null });
+    fireEvent.change(hour(), { target: { value: "21:00" } });
+    refresh({ ...open, start_at: null, price_min: 12 });
+    expect(hour()).toHaveValue("21:00");
+    refresh({ ...open, start_at: "2026-09-01" });
+    expect(screen.getByLabelText(/^starts at/i)).toHaveValue("2026-09-01");
+    expect(hour()).toHaveValue("21:00");
+    expect(publish()).toBeEnabled();
+  });
+
   it("takes midnight when somebody types it", () => {
     const { refresh } = renderForm();
     refresh({ ...DRAFT, venue: "Nuovo Posto", address: "Via Roma 1", start_at: "2026-09-01" });

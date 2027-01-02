@@ -22,15 +22,30 @@ export interface SubmissionHandlers {
   onError?: (error: { code: string; message: string }) => void;
 }
 
-/** The service refuses more (`MAX_MESSAGES`). Once a form is open it is the form
- *  that holds what was said, so the oldest lines are the ones to leave out. */
+/** The service refuses more (`MAX_MESSAGES`), and the gateway a bigger body
+ *  (`PUSH_MAX_BYTES`). */
 const MAX_MESSAGES = 200;
+const MAX_BYTES = 200 * 1024;
 
 /** What the page has open, sent up with each message: the draft set and the
  *  cursor, the one under it as the form shows it. One event is a set of one. */
 export interface WalkEcho {
   drafts: EventDraft[];
   cursor: number;
+}
+
+/**
+ * What goes up. Once a form is open it is the form that holds what was said, so
+ * the oldest lines are left out until the rest fits: a long programme, sent
+ * once, would otherwise stop every message after it. Before that nothing may be
+ * left out in silence, because the events are read from all of it.
+ */
+function packed(messages: SubmissionMessage[], walk?: WalkEcho | null): string {
+  let recent = messages.slice(-MAX_MESSAGES).map(({ role, content }) => ({ role, content }));
+  const pack = () => JSON.stringify({ messages: recent, ...(walk ? { walk } : {}) });
+  const tooBig = () => new TextEncoder().encode(pack()).length > MAX_BYTES;
+  while (walk && recent.length > 1 && tooBig()) recent = recent.slice(1);
+  return pack();
 }
 
 /**
@@ -58,10 +73,7 @@ export async function streamSubmission(
   const response = await apiFetch("/api/push/chat/stream", {
     method: "POST",
     signal,
-    body: JSON.stringify({
-      messages: messages.slice(-MAX_MESSAGES).map(({ role, content }) => ({ role, content })),
-      ...(walk ? { walk } : {}),
-    }),
+    body: packed(messages, walk),
   });
 
   for await (const frame of readProtocolStream(response)) {

@@ -215,6 +215,45 @@ describe("past a limit", () => {
     await waitFor(() => expect(field("name")).toHaveValue("Two"));
   });
 
+  it("marks a date to check on the next form, also without the chat", async () => {
+    const doubt = { field: "start_at", question: "Wednesday or the 15th?" };
+    await openForm(DRAFT, setOf("One", "Two"));
+    // The server says it on every turn, for each night that waits.
+    push.stream.mockImplementationOnce(async (_messages: unknown, { handlers }: Options) =>
+      handlers.onWalk?.({ ...setOf("One", "Two"), doubts: [[], [doubt]] }),
+    );
+    await say("12 euros");
+    expect(screen.queryByText(en.form.checkThis)).not.toBeInTheDocument();
+    push.save.mockResolvedValue({ event_name: "One", warnings: [] });
+    push.stream.mockRejectedValueOnce(new ApiError(429, "daily limit reached", "daily_limit"));
+    await publish();
+    await waitFor(() => expect(field("name")).toHaveValue("Two"));
+    expect(screen.getByText(en.form.checkThis)).toBeInTheDocument();
+  });
+
+  it("says a line of its own when the form came and the chat's words did not", async () => {
+    push.stream.mockImplementationOnce(async (_messages: unknown, { handlers }: Options) =>
+      handlers.onForm?.({
+        draft: DRAFT,
+        missing: [],
+        corrections: [],
+        doubts: [],
+        index: 0,
+        total: 1,
+      }),
+    );
+    renderPage();
+    await say("a gig");
+    expect(await screen.findByText(en.pro.formReady)).toBeInTheDocument();
+    push.stream.mockImplementationOnce(answer());
+    await say("12 euros");
+    // It counts as an answer: "a gig" is not read a second time.
+    expect(push.stream.mock.calls[1]![0].at(-2)).toEqual({
+      role: "assistant",
+      content: en.pro.formReady,
+    });
+  });
+
   it("gives back a message that is too long, and leaves it out of the next", async () => {
     await openForm();
     for (const refused of ["413", "too_long"]) {
@@ -263,6 +302,24 @@ describe("what a promoter attaches", () => {
     expect(sentLast(0)).toBe("[audio · note.mp3]\nAna Beck at the Apolo");
   });
 
+  it("knows a recording by its name when the system gives no type", async () => {
+    files.transcribe.mockResolvedValue("Ana Beck at the Apolo");
+    push.stream.mockImplementation(answer());
+    renderPage();
+    for (const [name, type] of [
+      ["note.m4a", ""],
+      ["note.OGG", "application/ogg"],
+      ["note.mpga", ""],
+      ["note.mpeg", "video/mpeg"],
+    ] as const) {
+      files.transcribe.mockClear();
+      attach(new File(["x"], name, { type }));
+      await waitFor(() => expect(files.transcribe).toHaveBeenCalled());
+      await waitFor(() => expect(composer()).toBeEnabled());
+    }
+    expect(files.ingest).not.toHaveBeenCalled();
+  });
+
   it("sends a flyer to the pusher, and words its limits", async () => {
     renderPage();
     const flyer = new File(["x"], "flyer.png", { type: "image/png" });
@@ -301,6 +358,25 @@ describe("a night that is on laiive already", () => {
     expect(sentForm(1)!.cursor).toBe(1);
     expect(sentLast(1)).toBe(en.pro.skippedMarker("One", 1, 3));
     expect(screen.queryByText(en.pro.alreadyExists)).not.toBeInTheDocument();
+  });
+
+  it("waits for the chat's answer before the next one can be published", async () => {
+    await openForm(DRAFT, setOf("One", "Two", "Three"));
+    push.save.mockRejectedValueOnce(new ApiError(409, "exists"));
+    await publish();
+    let reply = () => {};
+    push.stream.mockImplementationOnce(async (messages: unknown, options: Options) => {
+      await new Promise<void>((done) => (reply = done));
+      await answer()(messages, options);
+    });
+    await userEvent.click(await screen.findByRole("button", { name: en.pro.nextEvent }));
+    await waitFor(() => expect(field("name")).toHaveValue("Two"));
+    // Its late frames would bring this form back over the third.
+    expect(screen.getByRole("button", { name: en.form.publish })).toBeDisabled();
+    reply();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: en.form.publish })).toBeEnabled(),
+    );
   });
 
   it("ends the walk when it was the last one", async () => {

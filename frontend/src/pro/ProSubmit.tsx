@@ -30,6 +30,10 @@ import { cn } from "@/lib/cn";
 const ACCEPTED =
   "image/*,audio/*,.pdf,.docx,.txt,.md,.csv";
 
+/** The endings the voice service takes (`ALLOWED_AUDIO_SUFFIXES`). Some systems
+ *  name no type for a recording, or call it a video. */
+const RECORDING = /\.(webm|og[ga]|mp[34]|mpga|mpeg|m4a|wav|flac)$/i;
+
 /**
  * The open form and a multi-event walk survive a page reload: both live only in
  * the browser (the server is stateless), so losing them would lose what the
@@ -202,6 +206,7 @@ export default function ProSubmit() {
 
     let answer = "";
     let started = false;
+    let formCame = false;
 
     try {
       await streamSubmission(history, {
@@ -212,6 +217,7 @@ export default function ProSubmit() {
             setStatus(state === "extracting" ? t.pro.statusExtracting : state),
           onWalk: (state) => setWalk(state),
           onForm: (reply) => {
+            formCame = true;
             const sent = open?.drafts[open.cursor];
             const now = formRef.current;
             const next = sent && now ? keepTyped(sent, now, reply.draft) : reply.draft;
@@ -241,6 +247,11 @@ export default function ProSubmit() {
           },
         },
       });
+      // The message was read and the chat found no words for it. Without a line
+      // of its own here, the next turn would read the same message again.
+      if (formCame && !started) {
+        setMessages((prev) => [...prev, { role: "assistant", content: t.pro.formReady }]);
+      }
     } catch (error) {
       if (controller.signal.aborted) {
         // The promoter pressed stop; whatever streamed so far stands.
@@ -303,7 +314,7 @@ export default function ProSubmit() {
    * merges it with everything already said.
    */
   const attach = async (file: File) => {
-    const spoken = file.type.startsWith("audio/");
+    const spoken = file.type.startsWith("audio/") || RECORDING.test(file.name);
     setBusy(true);
     setNotice(null);
     setStatus(spoken ? t.pro.listeningTo(file.name) : t.pro.readingFile(file.name));
@@ -345,7 +356,7 @@ export default function ProSubmit() {
       onFormChange(drafts[cursor]!);
       setMissing(walk.missing[cursor] ?? []);
       setCorrections([]);
-      setDoubted([]);
+      setDoubted((walk.doubts?.[cursor] ?? []).map((d) => d.field));
       const marker = line(cursor, walk.total);
       await runTurn([...messages, { role: "user", content: marker }], { drafts, cursor });
     } else {
@@ -485,6 +496,7 @@ export default function ProSubmit() {
                 onSave={publish}
                 onChange={onFormChange}
                 saving={saving}
+                waiting={busy}
               />
             </div>
           )}
