@@ -1,7 +1,7 @@
 ---
-status: todo
+status: active
 step: urgent-product-fix
-next: step 1, the read-only numbers; then session 2 of agentic-architecture.md, where the owner picks the limits
+next: step 2, the owner picks the numbers; step 1's results are under Findings
 ---
 # Promoter limits
 
@@ -32,7 +32,7 @@ owner's laptop, note `private-plan-notes`: read it before session 2.
 
 ## Steps
 
-- [ ] 1. Measure, read only. From `conversation_logs`: promoter turns a day and an account, the
+- [x] 1. Measure, read only. Done 2027-01-02, under Findings. From `conversation_logs`: promoter turns a day and an account, the
       largest body, messages in a conversation. From Phoenix: the slowest reading, reply, flyer and
       recording, and the length of the recordings (the voice span is live since 2026-12-22). A sheet
       of 25 events is the largest honest turn: send one and note its size and time.
@@ -59,6 +59,26 @@ owner's laptop, note `private-plan-notes`: read it before session 2.
       page's own notices keep theirs.
 - [ ] 9. Compare: the worst case again, from the shipped limits; `make evals-pusher` against step 1;
       then the audit skill on `services/pusher`.
+
+## Findings (step 1, 2027-01-02)
+
+Real use is still too little to set a number from, so the numbers come from the largest honest job:
+a typed programme of 25 nights, invented, on the production model.
+
+| What | Size | Time |
+| --- | --- | --- |
+| The sheet of 25, first turn (three runs) | 19 KB | 18 to 19 s; 16 to 17 s of it is the reading, 3,400 tokens out |
+| The last form of its walk, one correction a night (three runs) | 52 KB, 99 messages | 3 s |
+| The whole walk | 50 turns | about $0.05 |
+| A photo of a poster with one night | 0.1 MB | 2.5 s |
+| A photo of a poster with 25 nights (two runs) | 2.3 MB | 31 and 34 s, up to 2,100 tokens out |
+| A chat reply | 33 to 56 tokens | 1 to 4 s |
+
+- Step 5's guess of 20 s for everything but a sheet would cut the photo of a full poster: reading a
+  photo belongs with reading a sheet, at 60 s.
+- One short call took 11 s and one 12 s, next to larger ones. 20 s leaves room for that, 10 s would not.
+- The fields read from the sheet: the longest description had 157 characters, the longest link 70.
+- Recordings: none from the promoter's page in the traces, so their length is still unknown.
 
 ## Questions for session 2
 

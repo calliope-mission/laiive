@@ -1,7 +1,7 @@
 ---
 status: active
 step: urgent-product-fix
-next: step 7, release on the owner's word: the pusher first, then the page
+next: step 8, a message may change a night that waits behind the form
 ---
 # The promoter's form keeps hand edits
 
@@ -92,8 +92,10 @@ edited form. The page sends the form's values with each message. It is not a loc
       faked sign-in and publish: hand edits stay after a message, a reload and a publish, at 360 px
       too. The chat used to answer "I am updating it" when asked to change a night that is not on
       the form, and nothing changed. It says so now.
-- [ ] 7. Release, on the owner's word: the pusher first, then the page. An open page of the old
+- [x] 7. Release, on the owner's word: the pusher first, then the page. An open page of the old
       version sends no form and gets today's behaviour.
+      Done 2027-01-02, v0.30.1 (#415): pusher v30, then the site. One turn on the live pusher kept a
+      hand-typed title, hour and hall through a price change.
 - [ ] 8. A message about a night that waits behind the form changes that night (owner, 2027-01-02),
       after the release. The model already names the night and the change; code lays it over that
       draft, and the promoter sees it when its form opens. A night already published is not touched:
