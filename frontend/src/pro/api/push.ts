@@ -21,7 +21,8 @@ export interface SubmissionHandlers {
   onError?: (message: string) => void;
 }
 
-/** The client-carried walk state, echoed back with each message. */
+/** What the page has open, sent up with each message: the draft set and the
+ *  cursor, the one under it as the form shows it. One event is a set of one. */
 export interface WalkEcho {
   drafts: EventDraft[];
   cursor: number;
@@ -30,13 +31,14 @@ export interface WalkEcho {
 /**
  * One submission-chat turn against the pusher.
  *
- * The pusher is stateless: the whole conversation goes up every turn and
- * extraction runs over all of it, which is why text pulled out of a flyer or a
- * recording only has to be appended to `messages` to be merged into the draft.
+ * The pusher is stateless: the whole conversation goes up every turn. Until a
+ * form is open, extraction runs over all of it. Once one is, the form goes up
+ * too (`walk`) and the newest message changes only the fields it speaks of.
+ * Either way, text pulled out of a flyer or a recording only has to be appended
+ * to `messages`.
  *
  * A turn that recognized several events starts a walk — the server hands the
- * whole draft set back in walk.state, and we echo it (with the cursor) via
- * `walk` on every following turn so it can refine just the current event.
+ * whole draft set back in walk.state, and we echo it with the cursor.
  */
 export async function streamSubmission(
   messages: SubmissionMessage[],

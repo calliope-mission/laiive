@@ -1,5 +1,5 @@
 import type { EventDraft } from "@shared/protocol";
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EventForm } from "./EventForm";
@@ -198,6 +198,49 @@ describe("the venue combobox", () => {
   });
 });
 
+
+describe("what the form tells the page", () => {
+  const CLAIMED: EventDraft = { ...DRAFT, start_at_claim: "Tuesday 1 September" };
+
+  function renderTold() {
+    const onChange = vi.fn();
+    renderWith(
+      <EventForm
+        draft={CLAIMED}
+        missing={[]}
+        onSave={vi.fn()}
+        onChange={onChange}
+        saving={false}
+      />,
+    );
+    return () => onChange.mock.lastCall![0] as EventDraft;
+  }
+  const date = () => screen.getByLabelText(new RegExp("^" + en.form.labels.start_at, "i"));
+
+  it("is the draft as given, until somebody edits it", () => {
+    expect(renderTold()()).toEqual(CLAIMED);
+  });
+
+  it("carries an edit, and no blank artist row", async () => {
+    const told = renderTold();
+    await userEvent.click(screen.getByRole("button", { name: en.form.addArtist }));
+    fireEvent.change(screen.getByLabelText(/^venue/i), { target: { value: "la casa di alex" } });
+    expect(told()).toEqual({ ...CLAIMED, venue: "la casa di alex" });
+  });
+
+  it("drops the flyer's wording of the date when the day is changed by hand", () => {
+    const told = renderTold();
+    fireEvent.change(date(), { target: { value: "2026-09-02T21:00" } });
+    expect(told()).toMatchObject({ start_at: "2026-09-02T21:00", start_at_claim: null });
+  });
+
+  it("keeps it when only the hour is changed", () => {
+    // The weekday still describes that day, and may still contradict it.
+    const told = renderTold();
+    fireEvent.change(date(), { target: { value: "2026-09-01T22:30" } });
+    expect(told().start_at_claim).toBe("Tuesday 1 September");
+  });
+});
 
 describe("what the correction layer changed", () => {
   it("shows the old value beside the new one", () => {

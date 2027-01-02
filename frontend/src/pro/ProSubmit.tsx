@@ -1,11 +1,16 @@
 import type { Correction, EventDraft, WalkState } from "@shared/protocol";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { ApiError } from "@/api/client";
 import { useMyOrgs } from "@/api/organizations";
 import { ingestFile } from "@/pro/api/ingest";
-import { saveEvent, streamSubmission, type SubmissionMessage } from "@/pro/api/push";
+import {
+  saveEvent,
+  streamSubmission,
+  type SubmissionMessage,
+  type WalkEcho,
+} from "@/pro/api/push";
 import { Composer } from "@/components/Composer";
 import { EventForm } from "@/pro/EventForm";
 import { Icon } from "@/components/Icon";
@@ -25,15 +30,16 @@ const ACCEPTED =
   "image/*,audio/*,.pdf,.docx,.txt,.md,.csv";
 
 /**
- * A multi-event walk survives a page reload: the draft set lives only in the
- * browser (the server is stateless), so losing it would lose the promoter's
- * place mid-walk.
+ * The open form and a multi-event walk survive a page reload: both live only in
+ * the browser (the server is stateless), so losing them would lose what the
+ * promoter typed and their place mid-walk.
  */
 const STORAGE_KEY = "laiive-pro-submission";
 
 interface StoredSession {
   messages: SubmissionMessage[];
   walk: WalkState | null;
+  /** The form as it stood, hand edits included. */
   draft: EventDraft | null;
   missing: string[];
   // Restored with the rest: a promoter who reloads mid-submission would
@@ -50,6 +56,20 @@ function loadSession(): StoredSession | null {
   } catch {
     return null;
   }
+}
+
+const same = (a: unknown, b: unknown) =>
+  JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+/**
+ * The reply's draft, without undoing what the promoter typed while it was on
+ * its way: a field the reply left as it was sent keeps the value it has now.
+ */
+function keepTyped(sent: EventDraft, now: EventDraft, reply: EventDraft): EventDraft {
+  const kept = Object.entries(now).filter(([key]) =>
+    same(reply[key as keyof EventDraft], sent[key as keyof EventDraft]),
+  );
+  return { ...reply, ...Object.fromEntries(kept) };
 }
 
 export default function ProSubmit() {
@@ -69,7 +89,15 @@ export default function ProSubmit() {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<SubmissionMessage[]>(restored?.messages ?? []);
   const [walk, setWalk] = useState<WalkState | null>(restored?.walk ?? null);
+  // `draft` is what the form was last given; `form` is the form as it stands,
+  // hand edits included. The ref is the same value for a turn already running.
   const [draft, setDraft] = useState<EventDraft | null>(restored?.draft ?? null);
+  const [form, setForm] = useState<EventDraft | null>(restored?.draft ?? null);
+  const formRef = useRef(form);
+  const onFormChange = useCallback((next: EventDraft | null) => {
+    formRef.current = next;
+    setForm(next);
+  }, []);
   const [missing, setMissing] = useState<string[]>(restored?.missing ?? []);
   const [corrections, setCorrections] = useState<Correction[]>(
     restored?.corrections ?? [],
@@ -98,14 +126,14 @@ export default function ProSubmit() {
       const session: StoredSession = {
         messages,
         walk,
-        draft,
+        draft: draft && (form ?? draft),
         missing,
         corrections,
         doubted,
       };
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
     }
-  }, [messages, walk, draft, missing, corrections, doubted]);
+  }, [messages, walk, draft, form, missing, corrections, doubted]);
 
   if (isLoading || (user && orgsLoading)) return null;
   // Signed out: the door. Signed in without a promoter account, or a promoter
@@ -139,14 +167,11 @@ export default function ProSubmit() {
   }
 
   /**
-   * Send the conversation up. Outside a walk the server re-extracts over all
-   * of it; mid-walk we echo the draft set + cursor back (`walkEcho`) and it
-   * refines only the current event.
+   * Send the conversation up. Before there is a form the server extracts over
+   * all of it; after, the open form goes with it (`open`) and the newest
+   * message changes only the fields it speaks of.
    */
-  const runTurn = async (
-    history: SubmissionMessage[],
-    walkEcho?: { drafts: EventDraft[]; cursor: number } | null,
-  ) => {
+  const runTurn = async (history: SubmissionMessage[], open: WalkEcho | null) => {
     setMessages(history);
     setBusy(true);
     setStreaming(true);
@@ -159,17 +184,21 @@ export default function ProSubmit() {
 
     try {
       await streamSubmission(history, {
-        walk: walkEcho,
+        walk: open,
         signal: controller.signal,
         handlers: {
           onStatus: (state) =>
             setStatus(state === "extracting" ? t.pro.statusExtracting : state),
           onWalk: (state) => setWalk(state),
-          onForm: (form) => {
-            setDraft(form.draft);
-            setMissing(form.missing);
-            setCorrections(form.corrections);
-            setDoubted(form.doubts.map((d) => d.field));
+          onForm: (reply) => {
+            const sent = open?.drafts[open.cursor];
+            const now = formRef.current;
+            const next = sent && now ? keepTyped(sent, now, reply.draft) : reply.draft;
+            setDraft(next);
+            onFormChange(next);
+            setMissing(reply.missing);
+            setCorrections(reply.corrections);
+            setDoubted(reply.doubts.map((d) => d.field));
             setStatus(null);
           },
           onDelta: (chunk) => {
@@ -213,13 +242,19 @@ export default function ProSubmit() {
     setStatus(null);
   };
 
-  const walkEcho = walk ? { drafts: walk.drafts, cursor: walk.cursor } : null;
+  /** The form that is open, as it stands now, in its place in the set. */
+  const openForm = (): WalkEcho | null => {
+    const now = draft && formRef.current;
+    if (!walk) return now ? { drafts: [now], cursor: 0 } : null;
+    const drafts = walk.drafts.map((d, i) => (now && i === walk.cursor ? now : d));
+    return { drafts, cursor: walk.cursor };
+  };
 
   const send = (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || busy) return;
     setInput("");
-    void runTurn([...messages, { role: "user", content: trimmed }], walkEcho);
+    void runTurn([...messages, { role: "user", content: trimmed }], openForm());
   };
 
   /**
@@ -234,7 +269,7 @@ export default function ProSubmit() {
       const { text, source, kind } = await ingestFile(file);
       await runTurn(
         [...messages, { role: "user", content: `[${kind} · ${source}]\n${text}` }],
-        walkEcho,
+        openForm(),
       );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t.pro.couldNotRead);
@@ -250,6 +285,7 @@ export default function ProSubmit() {
       toast.success(t.pro.published(result.event_name ?? completed.name ?? "✓"));
       for (const warning of result.warnings ?? []) toast.warning(warning);
       setDraft(null);
+      onFormChange(null);
       setMissing([]);
 
       if (walk && walk.cursor + 1 < walk.total) {
@@ -379,6 +415,7 @@ export default function ProSubmit() {
                 corrections={corrections}
                 doubted={doubted}
                 onSave={publish}
+                onChange={onFormChange}
                 saving={saving}
               />
             </div>

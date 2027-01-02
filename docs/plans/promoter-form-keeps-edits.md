@@ -1,7 +1,7 @@
 ---
 status: active
 step: urgent-product-fix
-next: step 4, the page sends the open form
+next: step 6, compare, and the browser by hand
 ---
 # The promoter's form keeps hand edits
 
@@ -69,12 +69,15 @@ edited form. The page sends the form's values with each message. It is not a loc
       draft in, one form out; a second event gives a walk of two with the edited form first; past 25
       the reply says so.
       Done 2027-01-02. An event we already have (same artists, same start) is not added again.
-- [ ] 4. The page. `EventForm` tells the page its values; `ProSubmit` sends them with every message
+- [x] 4. The page. `EventForm` tells the page its values; `ProSubmit` sends them with every message
       and keeps them in `sessionStorage`. A date changed by hand drops `start_at_claim`, the date as
       the flyer worded it. If it stays, the chat asks again about the weekday the promoter has just
       settled (proven). Tests in `EventForm.test.tsx` and `ProSubmit.test.tsx`: the edit is in the
       request and still on the form after the reply; a reply that names the field changes it; a
       reload keeps it; a picked hall still survives; the same on the second event of a walk.
+      Done 2027-01-02. Also: what the promoter types while a reply is on its way is kept, unless the
+      reply changes that field. Only another day drops the flyer's wording; another hour keeps it,
+      here and in the pusher, because the weekday may still be wrong.
 - [x] 5. A correction is not put back. `check_draft` runs over the whole draft every turn, so a hall
       the promoter set back to lower case is capitalised again. Correct only the fields the message
       changed. Test: a hall retyped by hand comes back as typed after a message about the price.
