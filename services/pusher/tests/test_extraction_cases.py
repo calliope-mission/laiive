@@ -14,9 +14,7 @@ file under `media/`) goes through the pusher's own reader first, live, as
 
 Integration-only: every case is one live extraction on the production model
 (`make evals-pusher`); the unit run deselects it and conftest's mock steps aside
-for it. The pass rules sit beside the cases, as the retriever's did before its
-optimizer needed them; they move to a shared module when something else scores
-a draft.
+for it. The pass rules are in evals/checks.py, shared with the refine set.
 """
 
 import json
@@ -34,6 +32,7 @@ from agent.converters import (
     extract_drafts_from_text,
     image_to_text,
 )
+from evals.checks import GROUP_FIELDS, extraction_problems
 
 DATASET = Path(__file__).resolve().parents[1] / "evals" / "datasets" / "extraction"
 MEDIA = DATASET / "media"
@@ -73,55 +72,10 @@ def test_every_case_asserts_something():
         assert events and all(events), case["id"]
         assert case["expect"].get("count", len(events)) >= len(events), case["id"]
         for field in case["expect"]["events"][0]:
-            assert field in EventDraft.model_fields or field in (
-                "group_name",
-                "group_kind",
-            ), (case["id"], field)
-
-
-def matches(actual, expected) -> bool:
-    """The set's vocabulary (the classifier set's, in services/retriever/evals/
-    checks.py): `null` means empty, `"any"` means filled, anything else an
-    equality, case-insensitive for strings."""
-    if expected is None:
-        return not actual
-    if expected == "any":
-        return bool(actual)
-    if isinstance(expected, str) and isinstance(actual, str):
-        return actual.strip().lower() == expected.strip().lower()
-    return actual == expected
-
-
-def field_of(draft: EventDraft, field: str):
-    if field in ("group_name", "group_kind"):
-        return getattr(draft.group, field.removeprefix("group_"), None)
-    return getattr(draft, field)
-
-
-def extraction_problems(drafts: list[EventDraft], expect: dict) -> list[str]:
-    """What the extraction got wrong, one line each; empty when it passes.
-    Events are read by position: the prompt asks for text order."""
-    wrong: list[str] = []
-    if "count" in expect and len(drafts) != expect["count"]:
-        wrong.append(f"events: {len(drafts)} != {expect['count']}")
-    for i, want in enumerate(expect["events"], start=1):
-        if i > len(drafts):
-            wrong.append(f"event {i}: missing")
-            continue
-        draft = drafts[i - 1]
-        for field, value in want.items():
-            if field == "artists":
-                got = [name.lower() for name in draft.artists]
-                missing = [
-                    name for name in value if not any(name.lower() in g for g in got)
-                ]
-                if missing or len(got) != len(value):
-                    wrong.append(f"event {i} artists: {draft.artists!r} != {value!r}")
-            elif not matches(field_of(draft, field), value):
-                wrong.append(
-                    f"event {i} {field}: {field_of(draft, field)!r} != {value!r}"
-                )
-    return wrong
+            assert field in (*EventDraft.model_fields, *GROUP_FIELDS), (
+                case["id"],
+                field,
+            )
 
 
 def test_problems_name_each_wrong_field_and_nothing_else():

@@ -20,17 +20,18 @@ Run from `services/pusher`: `config.py` reads the root `.env` as `../../.env`.
 - `agent/graph.py`: the only door to the graph. It owns the Neo4j driver, the embeddings client and the geocoder. Every write goes through `laiive_shared.neo4j_writer`.
 - `agent/push_records.py`: one row per write attempt in Supabase `push_records`.
 - `agent/scripts/extraction_cases.py`: moves the extraction set between its dataset file and the admin console.
-- `evals/`: `datasets/extraction/` is the labelled extraction set, read live by `tests/test_extraction_cases.py`. `dedup_review.csv` is 52 labelled conversations still under review; no test reads it.
-- `tests/`: flat, six test files and `conftest.py`.
+- `evals/`: `datasets/extraction/` is the labelled extraction set, read live by `tests/test_extraction_cases.py`. `datasets/refine/` is what one message may do to an open form, read live by `tests/test_refine_cases.py`. `checks.py` holds the pass rules of both. `dedup_review.csv` is 52 labelled conversations still under review; no test reads it.
+- `tests/`: flat, seven test files and `conftest.py`.
 
 ## Conventions
 
-- The server keeps no state. The browser sends the whole conversation with every turn, and in a walk the draft list and its cursor.
+- The server keeps no state. The browser sends the whole conversation with every turn, and once a form is open the form itself, hand edits included: `walk`, a draft list and its cursor, with one draft for a single event.
+- An open form is the draft. A message changes only the fields it speaks of (`refine_draft`): the model names them, code lays them over the draft, and `check_draft` corrects only those.
 - The form is the only way to publish. `POST /validate-event` is the one route that creates an event; the chat never writes.
 - The owner of a write is the gateway's `X-User-Id` header, never a field of the body.
 - A new module-level client (OpenAI, Neo4j, HTTP, the geocoder) is patched in `tests/conftest.py` and added to the list at its top. Without that the tests call the real service.
 - A model call, a geocode and a graph write all block. A handler hands them to `asyncio.to_thread` or `run_in_threadpool`.
-- A prompt sits beside its `*_PROMPT_VERSION`: one in `agent/conversation.py`, one in `agent/converters.py`. Change a prompt, bump its version. Only the extraction prompt has an eval: run `make evals-pusher` after a change there. Nothing measures the chat replies, the refine prompt, the image prompt or the translate prompt.
+- A prompt sits beside its `*_PROMPT_VERSION`: one in `agent/conversation.py`, two in `agent/converters.py`. Change a prompt, bump its version. The extraction and refine prompts have an eval: run `make evals-pusher` after a change there. Nothing measures the chat replies, the image prompt or the translate prompt.
 - A `push_records` row that fails to write never fails the submission. `/health` reports how many failed.
 
 ## Traps
